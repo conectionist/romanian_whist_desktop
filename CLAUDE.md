@@ -66,7 +66,9 @@ The owner wants to see each phase's visual result without running the app. When 
    over a table, 1920×1034) and `menu.png` (the main-menu page, 1920×1080). Since phase 11,
    `sheet-history.png` and `sheet-last-trick.png` too, as the other sheets are. Since phase 13,
    `language.png`: the language dialog at its own size. And `new-game.png`: the New Game dialog
-   at its own size, with four players.
+   at its own size, with four players. And `menu-file-open.png`, `menu-game-open.png` and
+   `menu-view-open.png`: the 1920×1080 window on the main-menu page with each menu bar menu
+   open, drawn in where the bar places it.
 2. Pair each one with the mock-up picture of the same name in `docs/ui-redesign/screenshots/`
    (`.jpg`): client on the left, mock-up on the right, each labelled. Save the pair as
    `shots/phase-N/compare-<name>.png` (Pillow is installed). `shots/` is git-ignored, so these
