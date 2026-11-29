@@ -81,13 +81,13 @@ SettingsSheet::SettingsSheet(QWidget* parent) : Overlay(parent)
     const std::vector<QLabel*> speedWords = labelsOf(speedRow.row);
     const std::vector<QLabel*> animationWords = labelsOf(animationRow.row);
 
-    for(std::size_t column = 0 ; column < std::min(speedWords.size(), animationWords.size()) ; column++)
+    for(std::size_t word = 0 ; word < std::min(speedWords.size(), animationWords.size()) ; word++)
     {
-        const int width = std::max(speedWords[column]->sizeHint().width(),
-                                   animationWords[column]->sizeHint().width());
+        const int width = std::max(speedWords[word]->sizeHint().width(),
+                                   animationWords[word]->sizeHint().width());
 
-        speedWords[column]->setMinimumWidth(width);
-        animationWords[column]->setMinimumWidth(width);
+        speedWords[word]->setMinimumWidth(width);
+        animationWords[word]->setMinimumWidth(width);
     }
 
     // Their own spacing: a row in the sheet's column takes the column's, which is

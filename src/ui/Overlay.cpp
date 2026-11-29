@@ -807,8 +807,8 @@ void Overlay::setTheme(const Theme& theme)
     for(SheetButton* button : findChildren<SheetButton*>())
         button->setColours(table);
 
-    for(SheetTable* table : findChildren<SheetTable*>())
-        table->setColours(palette.table);
+    for(SheetTable* sheetTable : findChildren<SheetTable*>())
+        sheetTable->setColours(palette.table);
 
     update();
 }

@@ -27,7 +27,7 @@ constexpr std::array<Corners, 5> panelCorners = { {
 } };
 
 constexpr unsigned int fewestSeats = 2;
-constexpr unsigned int mostSeats = fewestSeats + panelCorners.size() - 1;
+constexpr unsigned int mostSeats = fewestSeats + static_cast<unsigned int>(panelCorners.size()) - 1;
 
 // table.js buildSeats()'s slide: how far a rack keeps clear of its own panel, the
 // step it slides by, how far it may slide, and the extra it takes once clear.

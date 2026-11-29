@@ -1052,14 +1052,14 @@ newgame::Config NewGameDialog::config() const
     return current;
 }
 
-void NewGameDialog::applyOpponentRange(bool playing)
+void NewGameDialog::applyOpponentRange(bool humanPlays)
 {
     // A watched game has no human seat, so it needs two bots at minimum and may
     // have six; a played one already has the human, so one bot is enough and
     // five is the ceiling. Section 13: a spinner that cannot reach an illegal
     // value beats an error message explaining one.
-    opponents->setRange(playing ? 1 : static_cast<int>(newgame::MinimumSeats),
-                        static_cast<int>(newgame::MaximumSeats) - (playing ? 1 : 0));
+    opponents->setRange(humanPlays ? 1 : static_cast<int>(newgame::MinimumSeats),
+                        static_cast<int>(newgame::MaximumSeats) - (humanPlays ? 1 : 0));
 }
 
 void NewGameDialog::rebuildOpponentRows()

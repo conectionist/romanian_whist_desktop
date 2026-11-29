@@ -401,18 +401,21 @@ TEST_CASE("Cards leave a hand exactly as they reach the table", "[sequence]")
     unsigned int currentRound = 0;
 
     std::vector<unsigned int> playedBySeat(kSeats, 0);
-    std::optional<unsigned int> dealt;
+    // A value and a flag, not an optional: GCC calls the optional's payload
+    // maybe-uninitialized at -O2, though every read is guarded.
+    unsigned int dealt = 0;
+    bool dealtKnown = false;
     std::set<std::pair<unsigned int, unsigned int>> countedThisRound;   // (trick, seat)
 
     const auto closeRound = [&](const GameSnapshot& last)
     {
-        if(!dealt)
+        if(!dealtKnown)
             return;
 
         for(std::size_t seat = 0 ; seat < kSeats ; seat++)
         {
             REQUIRE(last.seats[seat].cardsLeft == 0);
-            REQUIRE(playedBySeat[seat] == *dealt);
+            REQUIRE(playedBySeat[seat] == dealt);
         }
 
         roundsChecked++;
@@ -428,15 +431,16 @@ TEST_CASE("Cards leave a hand exactly as they reach the table", "[sequence]")
                 closeRound(*previous);
 
             currentRound = frame.roundNumber;
-            dealt.reset();
+            dealtKnown = false;
             countedThisRound.clear();
             std::fill(playedBySeat.begin(), playedBySeat.end(), 0);
         }
 
         // The deal: the first frame of the round on which anyone holds a card.
-        if(!dealt && frame.seats[0].cardsLeft > 0)
+        if(!dealtKnown && frame.seats[0].cardsLeft > 0)
         {
             dealt = frame.trickCount;
+            dealtKnown = true;
 
             for(const SeatView& seat : frame.seats)
                 REQUIRE(seat.cardsLeft == frame.trickCount);
@@ -449,10 +453,10 @@ TEST_CASE("Cards leave a hand exactly as they reach the table", "[sequence]")
                 playedBySeat[played.seatIndex]++;
         }
 
-        if(dealt)
+        if(dealtKnown)
         {
             for(std::size_t seat = 0 ; seat < kSeats ; seat++)
-                REQUIRE(frame.seats[seat].cardsLeft + playedBySeat[seat] == *dealt);
+                REQUIRE(frame.seats[seat].cardsLeft + playedBySeat[seat] == dealt);
         }
 
         previous = &frame;
