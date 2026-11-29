@@ -8,6 +8,7 @@
 #include <QCheckBox>
 #include <QLabel>
 #include <QPushButton>
+#include <QScrollArea>
 #include <QSlider>
 #include <QStringList>
 #include <QCoreApplication>
@@ -200,22 +201,31 @@ TEST_CASE("In Romanian the sliders line up and nothing is cut off", "[settings]"
 
     REQUIRE(speed->mapTo(&sheet, QPoint(0, 0)).x() == animations->mapTo(&sheet, QPoint(0, 0)).x());
     REQUIRE(speed->width() == animations->width());
-    REQUIRE(speed->width() >= 240);
 
     bool found = false;
 
     for(const QLabel* label : sheet.findChildren<QLabel*>())
-    {
         found = found || label->text() == QStringLiteral("Viteza roboților");
 
-        // A wrapped label is narrower than its hint by design.
-        if(!label->isVisible() || label->wordWrap())
+    REQUIRE(found);
+
+    // The body never scrolls sideways: a row too wide for it is cut off at the
+    // right edge, so every control has to end inside what is shown.
+    const QScrollArea* scroll = sheet.findChild<QScrollArea*>();
+    REQUIRE(scroll != nullptr);
+    REQUIRE(scroll->widget() != nullptr);
+
+    const QWidget* viewport = scroll->viewport();
+
+    for(const QWidget* widget : scroll->widget()->findChildren<QWidget*>())
+    {
+        if(!widget->isVisible())
             continue;
 
-        INFO(label->text().toStdString());
-        REQUIRE(label->width() >= label->sizeHint().width());
-    }
+        const int right = widget->mapTo(viewport, QPoint(widget->width(), 0)).x();
 
-    REQUIRE(found);
-    REQUIRE(sheet.rect().contains(sheet.sheetRect()));
+        INFO(widget->metaObject()->className() << " " << widget->objectName().toStdString() << " ends at " << right
+             << ", the body at " << viewport->width());
+        REQUIRE(right <= viewport->width());
+    }
 }

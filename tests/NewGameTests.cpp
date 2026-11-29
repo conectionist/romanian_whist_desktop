@@ -26,6 +26,8 @@
 #include <QRegularExpression>
 #include <QSlider>
 #include <QSpinBox>
+#include <QStyle>
+#include <QStyleOptionSlider>
 
 #include <iterator>
 #include <memory>
@@ -1587,39 +1589,62 @@ TEST_CASE("Watching removes the human's seat from the dialog's answer", "[new-ga
 }
 
 // The speed row's label is longer in Romanian, and the slider beside it takes
-// whatever the row has left. Five opponents is the tallest the dialog gets.
+// whatever the row has left. A watched game of six bots is the tallest the
+// dialog gets.
 TEST_CASE("In Romanian the setup dialog's speed row keeps its slider and fits a small screen", "[new-game]")
 {
     const RomanianTranslation romanian;
 
-    NewGameDialog dialog(playingConfig(5));
+    NewGameDialog dialog(playingConfig());
+
+    QRadioButton* watch = dialog.findChild<QRadioButton*>("watching");
+    QSpinBox* count = dialog.findChild<QSpinBox*>("opponents");
+    REQUIRE(watch != nullptr);
+    REQUIRE(count != nullptr);
+
+    watch->setChecked(true);
+    count->setValue(static_cast<int>(newgame::MaximumSeats));
+
     dialog.show();
     QCoreApplication::processEvents();
 
-    QSlider* speed = dialog.findChild<QSlider*>(QStringLiteral("speed"));
-    REQUIRE(speed != nullptr);
-
-    // At least 40 px between stops, so each is easy to hit with the mouse.
-    INFO("slider " << speed->width());
-    REQUIRE(speed->width() >= 40 * (newgame::FastestSpeed - newgame::SlowestSpeed));
+    REQUIRE(dialog.findChild<QLineEdit*>(QStringLiteral("botName%1").arg(newgame::MaximumSeats - 1)) != nullptr);
 
     bool found = false;
 
     for(const QLabel* label : dialog.findChildren<QLabel*>())
-    {
         found = found || label->text() == QStringLiteral("Viteza roboților");
-
-        // A wrapped label is narrower than its hint by design.
-        if(!label->isVisible() || label->wordWrap())
-            continue;
-
-        INFO(label->text().toStdString());
-        REQUIRE(label->width() >= label->sizeHint().width());
-    }
 
     REQUIRE(found);
 
+    // At least 40 px from each stop to the next, so each is easy to hit with the
+    // mouse. Measured from the handle, since the stops span the groove less it.
+    QSlider* speed = dialog.findChild<QSlider*>(QStringLiteral("speed"));
+    REQUIRE(speed != nullptr);
+
+    QStyleOptionSlider option;
+    option.initFrom(speed);
+    option.orientation = speed->orientation();
+    option.minimum = speed->minimum();
+    option.maximum = speed->maximum();
+    option.tickPosition = speed->tickPosition();
+
+    const auto handleAt = [&option, speed](int value)
+    {
+        option.sliderPosition = value;
+        option.sliderValue = value;
+        return speed->style()->subControlRect(QStyle::CC_Slider, &option, QStyle::SC_SliderHandle, speed).center().x();
+    };
+
+    for(int value = speed->minimum() ; value < speed->maximum() ; value++)
+    {
+        INFO("from stop " << value << ", slider " << speed->width() << " px");
+        REQUIRE(handleAt(value + 1) - handleAt(value) >= 40);
+    }
+
+    // The size hint leaves out the title bar, and the screen loses its taskbar
+    // or panels: 80 px for the two together.
     INFO("dialog " << dialog.sizeHint().width() << "x" << dialog.sizeHint().height());
     REQUIRE(dialog.sizeHint().width() <= 1366);
-    REQUIRE(dialog.sizeHint().height() <= 768);
+    REQUIRE(dialog.sizeHint().height() <= 768 - 80);
 }

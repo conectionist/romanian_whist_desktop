@@ -199,9 +199,9 @@ TEST_CASE("In Romanian the placeholder is a robot", "[names]")
     const RomanianTranslation romanian;
     std::mt19937 random(7);
 
-    const QStringList everyMan{ "T-800", "T-1000", "Adam", "Carl", "Alex" };
-    REQUIRE(playernames::draw(cyborg, Language::English, madeUp(), everyMan, 3, random) == QStringLiteral("Robot 3"));
-    REQUIRE(playernames::draw(man, Language::English, madeUp(), everyMan + QStringList{ "Robot 3" }, 3, random)
+    const QStringList everyMan{ "T-800", "T-1000", "Andrei", "Alex" };
+    REQUIRE(playernames::draw(cyborg, Language::Romanian, madeUp(), everyMan, 3, random) == QStringLiteral("Robot 3"));
+    REQUIRE(playernames::draw(man, Language::Romanian, madeUp(), everyMan + QStringList{ "Robot 3" }, 3, random)
             == QStringLiteral("Robot 4"));
 }
 
