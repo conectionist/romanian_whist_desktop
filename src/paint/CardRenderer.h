@@ -70,9 +70,9 @@ private:
     // Stamps the ratio, stores under the key, and hands back a copy.
     QPixmap finish(const QImage& image, quint64 key, qreal dpr) const;
 
-    // Each card's art, parsed once: a resize misses the pixmap cache on every
-    // frame, and parsing the file was most of a miss's cost. Bounded by the deck.
-    // A file that fails to parse leaves its entry empty, so it is tried again.
+    // Each card's art, parsed once: a resize misses the pixmap cache on every frame,
+    // and parsing is most of what a miss would cost. Keyed by indexOf() in a map,
+    // not an array of 52, which a new Rank would overrun.
     mutable std::unordered_map<unsigned int, std::unique_ptr<QSvgRenderer>> art;
 
     // MUTABLE AND BOUNDED. Mutable because caching is not observable through

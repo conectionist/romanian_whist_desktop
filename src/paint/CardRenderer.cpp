@@ -285,14 +285,9 @@ QImage CardRenderer::rasterizeFace(Card card, QSize physical) const
     return image;
 }
 
-// THE TABLE REDESIGN'S BACK, table.js backSvg(): a cream border, a burgundy field
-// with a gold lattice turned 45 degrees and a small dot at every crossing, a gold
-// frame round the lattice, and a burgundy oval with a gold diamond in the middle.
-//
-// PAINTED IN THE MOCK-UP'S OWN UNITS, its viewBox of 100 x 145, scaled to the
-// image - so every number below is copied from backSvg() as it is written. The
-// faces' aspect is 0.689 and the viewBox's 0.690; the difference is under a tenth
-// of a pixel on any card the table draws, so the scale is simply taken per axis.
+// The card back, table.js backSvg(): a cream border, a burgundy field with a gold
+// lattice and a dot at every crossing, a gold frame, and a burgundy oval with a gold
+// diamond. Painted in the mock-up's 100 x 145 viewBox, scaled per axis.
 QImage CardRenderer::paintBack(QSize physical) const
 {
     QImage image(physical, QImage::Format_ARGB32_Premultiplied);

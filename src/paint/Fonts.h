@@ -4,9 +4,9 @@
 #include <QFont>
 #include <QFontMetricsF>
 
-// The three bundled typefaces, none of them a system font: Cinzel Decorative for
-// the logo, Belleza for names, titles and buttons, Alegreya Sans for the rest.
-// Belleza replaces the Marcellus of page.html's CSS, which has no ș or ț.
+// The three bundled typefaces, none of them a system font: Cinzel Decorative for the
+// logo, Belleza for names, titles and buttons, Alegreya Sans for the rest. Comments
+// that quote page.html's "Marcellus" mean Belleza: Marcellus has no ș or ț.
 namespace fonts
 {
 
@@ -23,9 +23,9 @@ namespace fonts
 // otherwise is text that looks slightly wrong and no clue why.
 void registerBundled();
 
-// The fallback chains: each leads with its bundled family, then the mock-up CSS's
-// own. A QFont and not a list of names, because CSS's "serif" and "sans-serif"
-// are style hints to Qt, not families. No size or weight: set both on a copy.
+// The fallback chains, each led by its bundled family. A QFont and not a list of
+// names: fontconfig aliases CSS's "serif" and "sans-serif" on Linux only, so in
+// setFamilies() they match nothing on Windows or macOS.
 QFont logo();
 QFont heading();
 QFont body();

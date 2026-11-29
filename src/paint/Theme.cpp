@@ -398,24 +398,13 @@ void drawCovering(QPainter& painter, const AvatarArt& art, const QRectF& box)
     painter.restore();
 }
 
-// WHAT A CACHED PICTURE WAS PAINTED FOR: a size, a ratio and the colours. One
-// struct, compared whole by its own operator==, so the day the key gains a field
-// it gains it for every cache below at once - which is the drift the note on
-// Theme::Cache records happening twice when each cache spelled its key out.
-//
-// ALL OF ThemeColours, not the colours the painter beneath it reads today. Which
-// members a painter depends on is not visible from the cache lookup, and the
-// answer changes: a per-colour key was how the avatar cache came to miss the
-// accent, which paintAvatar() read then and the plaque colour alone did not
-// cover. A copy of the colours rather than a hash of them, so the comparison can
-// neither collide nor miss a member.
-//
-// The ratio through devicepixels::ratioKey() rather than compared as a float, so
-// two bit patterns of the same ratio are one key and the quantization is the one
-// CardRenderer's cache uses.
+// What a cached picture was painted for: a size, a ratio and the colours. One struct
+// compared whole, so a new field reaches every cache at once. All of ThemeColours,
+// as a copy: a painter may read any member.
 struct PictureKey
 {
     QSize size;
+    // From devicepixels::ratioKey(): two bit patterns of one ratio are one key.
     int dpr = 0;
     ThemeColours colours;
 
@@ -473,7 +462,7 @@ struct Theme::Cache
 {
     CachedPicture background;
 
-    // The redesign's room, held exactly as the background above is.
+    // The room, held exactly as the background above is.
     CachedPicture room;
 
     // ONE BOX SIZE AT A TIME, rather than a growing map keyed on the size. Every
@@ -504,7 +493,7 @@ Theme Theme::light()
     theme.tableSurface = QColor(0x3D, 0x6B, 0x54);
     theme.textPrimary = QColor(0x1C, 0x1F, 0x1D);
 
-    // The dark table in the light theme too - see Theme.h.
+    // Dark in the light theme too: the mock-up is a dark room with no light variant.
     theme.table = tablePalette();
 
     theme.cache = std::make_shared<Cache>();
