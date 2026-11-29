@@ -14,15 +14,7 @@ QT_BEGIN_NAMESPACE
 class QLabel;
 QT_END_NAMESPACE
 
-// Section 16.2's end of the game: the final standings, who won, and the two ways
-// on. D2's panel, PULLED FORWARD INTO D1 by D1's own review - a finished game
-// cleared `gameRunning`, which is what the pause menu is gated on, so Menu and
-// Esc were both dead and the only thing left in the menu bar was View. There was
-// no route from a finished game to anywhere, which made "play again" - the thing
-// D1 exists to build - unreachable from the ending it exists for.
-//
-// D2 KEEPS THE REST OF ITS STEP: roundScored()'s RoundResult payload and the
-// round sheet are untouched here. This is the one bullet the dead end needed.
+// The end of the game: the final standings, who won, and the two ways on.
 namespace gameover
 {
 
@@ -31,29 +23,15 @@ namespace gameover
 // reads, Q_DECLARE_TR_FUNCTIONS is class-only, and a tr() wrapper of our own
 // would hide every string in here from lupdate.
 
-// PORTED FROM romanian_whist_terminal, src/Renderer.cpp - Renderer::
-// winnerAnnouncement(), with its test (section 21.4). Verbatim in its wording
-// and its structure; std::string became QString and the pieces go through
-// translate(), which is the whole of what changed.
-//
-// "Ana wins with 47 points." for one, "Ana and Bogdan tie for first with 47
-// points." for two, "Ana, Bogdan and Dan tie for first with 47 points." for
-// three - the last name joined with "and" rather than a comma, however many
-// there are.
-//
-// TAKES THE WINNERS, NOT THE STANDINGS, and that is the whole point of the
-// function existing in both clients: standings.front() names ONE winner of a
-// drawn game, which is the bug the terminal shipped in 2.1.0 and which
-// getWinners() was added in 4.1.0 to end.
+// The terminal client's wording: "Ana wins with 47 points.", "Ana and Bogdan tie
+// for first with 47 points.", the last name joined with "and". Takes the winners,
+// not the standings: standings.front() names one winner of a drawn game.
 QString winnerAnnouncement(const std::vector<romanian_whist::Standing>& winners);
 
 } // namespace gameover
 
-// The panel itself. An Overlay, for two reasons: section 16.2 draws this OVER
-// the final state - section 4.1 publishes the last snapshot before emitting
-// gameOver precisely so the table underneath is the game that just ended - and
-// section 4.4 wants nothing application-modal standing over a window whose X
-// must keep working.
+// The panel itself. An Overlay: it is drawn over the final table, and nothing
+// application-modal may stand over a window whose close button must keep working.
 class GameOverPanel : public Overlay
 {
     Q_OBJECT
@@ -79,10 +57,9 @@ signals:
     void playAgainRequested();
     void mainMenuRequested();
 
-    // The quiet Round history between the two (the redesign's phase 11, by the
-    // owner's call of 2026-10-22): the game's every round, which this panel's dim
-    // otherwise keeps the table's own button from. Opened over the panel and closed
-    // back to it.
+    // The quiet Round history between the two: the game's every round, which this
+    // panel's dim otherwise keeps the table's own button from. Opened over the
+    // panel and closed back to it.
     void historyRequested();
 
 private:
@@ -105,11 +82,9 @@ private:
     // .meta line - or, on the failure face, what went wrong.
     QLabel* announcement = nullptr;
 
-    // The standings table, as labels in a grid. Not painted like the scoreboard
-    // is: that panel repaints on every one of a game's ~1300 frames and this one
-    // is built once at the end of a game, so the reason for painting there is
-    // absent here - and labels keep the text selectable and reachable, which
-    // section 20's accessibility pass will thank this for.
+    // The standings table, as labels in a grid. Not painted like the scoreboard: it
+    // is built once at the end of a game, and labels keep the text selectable and
+    // reachable.
     SheetTable* rows = nullptr;
 
     SheetButton* playAgain = nullptr;

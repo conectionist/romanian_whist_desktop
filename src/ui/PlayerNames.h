@@ -14,12 +14,9 @@
 #include <string>
 #include <vector>
 
-// THE NAMES NEW GAME GIVES THE BOTS: resources/names.qrc, :/names/player_names.json.
-//
-// Drawn at random by the rules the avatars follow (the owner's call, 2026-10-23):
-// a name of the bot's gender, from its strategy's own names when it has any, in the
-// app's language. Drawn in the dialog, where they can still be changed, and never
-// twice at one table - the engine refuses two equal names.
+// The names New Game gives the bots: resources/names.qrc,
+// :/names/player_names.json. Drawn at random as the avatars are: of the bot's
+// gender, from its strategy's own names when it has any, in the app's language.
 namespace playernames
 {
 struct Name
@@ -50,15 +47,9 @@ std::vector<Name> parse(const QByteArray& json);
 // The list, read once.
 const std::vector<Name>& catalogue();
 
-// ONE NAME FOR A BOT, by the owner's rules, none of `taken` (compared ignoring
-// case, as New Game compares names):
-//
-// 1. One of the names dedicated to its strategy that suit its gender and the
-//    language, at random, if any is free.
-// 2. Otherwise one of the names dedicated to no strategy that suit them.
-// 3. Otherwise a placeholder, "Bot 3" from `seatNumber` up, the first that is free.
-//
-// The list is a parameter so a test can hand it one of its own.
+// One name for a bot, none of `taken` (compared ignoring case): at random, a free
+// name dedicated to its strategy that suits its gender and the language; or else an
+// undedicated one that does; or else a placeholder, "Bot 3" from `seatNumber` up.
 QString draw(const avatars::Wearer& bot, language::Language language, const std::vector<Name>& names,
              const QStringList& taken, int seatNumber, std::mt19937& random);
 }

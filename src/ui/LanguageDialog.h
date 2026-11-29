@@ -16,16 +16,9 @@
 
 class QPainter;
 
-// THE LANGUAGE THE CLIENT RUNS IN (the redesign's phase 13, the owner's call of
-// 2026-10-23): chosen before the main window is built, so every string is made
-// in it from the start and nothing has to be translated again while the app runs.
-//
-// TWO WAYS TO CHOOSE, and nothing remembered between runs yet (settings on disk
-// are section 20's):
-//
-// - `--language en` or `--language ro` on the command line starts in that
-//   language, without asking;
-// - otherwise LanguageDialog asks, Romanian lit to start (the owner's call).
+// The language the client runs in, chosen before the main window is built, so every
+// string is made in it from the start. `--language en` or `--language ro` chooses
+// without asking; otherwise LanguageDialog asks, Romanian lit to start.
 namespace language
 {
 
