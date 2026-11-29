@@ -387,7 +387,7 @@ private:
     // THE BOUNDS THE SPINNER TAKES, in one place because they are set twice: once
     // when the dialog is built and again whenever the radio moves. Written out
     // twice, they were set correctly on the second path only - see the body.
-    void applyOpponentRange(bool playing);
+    void applyOpponentRange(bool humanPlays);
 
     // Reads every control into `current`, then re-runs the two things that
     // depend on all of it: the summary line and whether Deal is enabled.

@@ -91,10 +91,14 @@ jobs:
       # variable at runtime with core.exportVariable(), which a static linter
       # cannot see, and pointing CMAKE_PREFIX_PATH at ${QT_ROOT_DIR} is the usage
       # that action's own README prescribes. Do not "fix" it.
+      #
+      # WHIST_DESKTOP_WERROR makes a warning in our code or the engine's headers fail the build.
+      # A runner image that brings a newer compiler can turn this red with no code change: fix the
+      # warning, or pin the image.
       - name: Configure
         env:
           CMAKE_PREFIX_PATH: ${{ env.QT_ROOT_DIR }}
-        run: cmake --preset release
+        run: cmake --preset release -DWHIST_DESKTOP_WERROR=ON
 
       # Also derives the artifact name and the install prefix, so the three jobs
       # differ in exactly one word - the platform - and the Windows path handling
@@ -358,7 +362,7 @@ jobs:
       - name: Configure
         env:
           CMAKE_PREFIX_PATH: ${{ env.QT_ROOT_DIR }}
-        run: cmake --preset release
+        run: cmake --preset release -DWHIST_DESKTOP_WERROR=ON
 
       # See the note on this step in build-linux. This is the job the separator
       # normalisation exists for.
@@ -440,7 +444,7 @@ jobs:
           cache: true
 
       - name: Configure
-        run: cmake --preset release -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR"
+        run: cmake --preset release -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR" -DWHIST_DESKTOP_WERROR=ON
 
       # See the note on this step in build-linux.
       - name: Get project version

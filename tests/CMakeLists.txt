@@ -8,6 +8,11 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(Catch2)
 
+# System headers, so a warning GCC reports inside Catch2's macros cannot fail a
+# WHIST_DESKTOP_WERROR build. FetchContent's SYSTEM option needs CMake 3.25.
+get_target_property(catch2_includes Catch2 INTERFACE_INCLUDE_DIRECTORIES)
+set_target_properties(Catch2 PROPERTIES INTERFACE_SYSTEM_INCLUDE_DIRECTORIES "${catch2_includes}")
+
 add_executable(desktop_tests
     HandLayoutTests.cpp
     SnapshotTests.cpp

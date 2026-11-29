@@ -62,9 +62,15 @@ old binary and reports it green — a preset last configured before a commit tha
 the old number and passes. All three presets must report the same count as each other. This has
 already happened once: `release` reported 42 while `default` reported 46.
 
-Warnings are on for `desktop_core` and `desktop_tests` only (`-Wall -Wextra -Wpedantic`, `/W4` on
-MSVC); the engine submodule and Catch2 are built as they come. The build should be silent. If a
-change makes it noisy, that is the finding.
+Warnings are on for `desktop_core`, `desktop_tests` and the executable only (`-Wall -Wextra
+-Wpedantic`, `/W4` on MSVC); the engine submodule and Catch2 are built as they come. The build should
+be silent. If a change makes it noisy, that is the finding.
+
+CI configures with `-DWHIST_DESKTOP_WERROR=ON`, which makes those warnings errors. Adding it
+locally shows only what your compiler reports at that build type. CI can still fail on a warning a
+local build never shows: MSVC's `/W4` also reports narrowing and names that hide others, which GCC
+and Clang don't at this warning level, and some GCC warnings appear only in optimised builds such
+as `release`.
 
 ## Sanitizers, for anything that touches a thread
 
