@@ -289,8 +289,8 @@ cover this behaviour well, which makes the refactor safe.
   `CMAKE_COMPILE_WARNING_AS_ERROR` would not. **Done** (#75). Catch2's headers are marked as
   system headers, so a warning inside them can't fail the build. The engine's own CI keeps its
   headers clean.
-- Run the `asan` preset's tests in CI, on Linux, nightly or on PRs to `master`. **Done** (#76), on PRs
-  and pushes to `master`. The suite needed no leak suppressions.
+- Run the `asan` preset's tests in CI, on Linux, nightly or on PRs to `master`. **Done** (#76), on
+  PRs and pushes to `master`. The suite needed no leak suppressions.
 
 ### 4. Use C++20 where it reads better
 

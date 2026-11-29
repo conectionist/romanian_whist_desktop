@@ -106,7 +106,8 @@ the same options:
 
 ```bash
 cmake --preset asan -DCMAKE_PREFIX_PATH=$QT && nice -n 19 cmake --build --preset asan -j 2
-ASAN_OPTIONS=detect_leaks=1:strict_string_checks=1 UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 \
+ASAN_OPTIONS=detect_leaks=1:strict_string_checks=1 \
+UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 \
     nice -n 19 ctest --preset asan -j 1
 ```
 
