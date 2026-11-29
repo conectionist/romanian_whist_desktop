@@ -168,7 +168,8 @@ None of this is a bug, but it is not what a C++20 codebase used as an example wo
 - No clang-tidy or other static analysis.
 - `-Werror` is off on purpose (`CMakeLists.txt`), but CI does not turn warnings into errors either,
   so a new warning passes unnoticed. **Done:** CI configures with `WHIST_DESKTOP_WERROR=ON` (#75).
-- The ASan/UBSan preset exists but CI does not run it.
+- The ASan/UBSan preset exists but CI does not run it. **Done:** CI's `asan-linux` job runs the
+  test suite under it (#76).
 
 ### 6. Planning documents live next to the code
 
@@ -288,7 +289,8 @@ cover this behaviour well, which makes the refactor safe.
   `CMAKE_COMPILE_WARNING_AS_ERROR` would not. **Done** (#75). Catch2's headers are marked as
   system headers, so a warning inside them can't fail the build. The engine's own CI keeps its
   headers clean.
-- Run the `asan` preset's tests in CI, on Linux, nightly or on PRs to `master`.
+- Run the `asan` preset's tests in CI, on Linux, nightly or on PRs to `master`. **Done** (#76), on
+  PRs and pushes to `master`. The suite needed no leak suppressions.
 
 ### 4. Use C++20 where it reads better
 

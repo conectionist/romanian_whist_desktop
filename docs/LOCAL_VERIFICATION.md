@@ -99,6 +99,18 @@ running a line. That is an environment quirk, not a fault in this code.
 Swap `thread` for `address,undefined` for the ASan/UBSan pass, which needs no `setarch`. Run each
 several times with `--order rand`: a race that reproduces once in twenty is the normal case.
 
+CI's `asan-linux` job runs the ASan/UBSan pass on PRs and pushes to `master`, except those that
+change only Markdown. It uses the `asan` preset, with leak detection on and UBSan stopping at the
+first error. It needs no suppressions: the suite is clean. To run it locally the way CI does, with
+the same options:
+
+```bash
+cmake --preset asan -DCMAKE_PREFIX_PATH=$QT && nice -n 19 cmake --build --preset asan -j 2
+ASAN_OPTIONS=detect_leaks=1:strict_string_checks=1 \
+UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 \
+    nice -n 19 ctest --preset asan -j 1
+```
+
 ### TSan is not silent on a clean tree, and the count is not the signal
 
 **A clean tree reports hundreds of warnings and passes every test.** Measured at C1 on Qt 6.11.2 it

@@ -497,6 +497,46 @@ jobs:
           path: ${{ steps.version.outputs.name }}.tar.gz
           archive: false   # see the note in build-linux
 
+  # The test suite under AddressSanitizer and UBSan, offscreen. Not in release's needs: a runner or
+  # Qt change can turn this red with no change of ours, and that should not hold up a release.
+  asan-linux:
+    name: ASan/UBSan tests (Linux)
+    runs-on: ubuntu-24.04
+    # A normal run takes about 11 minutes. Without a limit, a hang holds the runner for 6 hours.
+    timeout-minutes: 30
+    # Set for the Build step too: catch_discover_tests runs the instrumented binary to list the
+    # tests.
+    env:
+      ASAN_OPTIONS: detect_leaks=1:strict_string_checks=1
+      UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          cache: true
+
+      # libgl-dev provides libGL.so, which CMakeLists.txt's OpenGL_GL_PREFERENCE needs to configure.
+      # The tests run offscreen, so nothing XCB is needed.
+      - name: Install libgl-dev
+        run: sudo apt-get update && sudo apt-get install -y libgl-dev
+
+      - name: Configure
+        env:
+          CMAKE_PREFIX_PATH: ${{ env.QT_ROOT_DIR }}
+        run: cmake --preset asan
+
+      - name: Build
+        run: cmake --build --preset asan --parallel 4
+
+      # The slowest test takes about 8 s under the sanitizers. 120 s fails a hung test well before
+      # ctest's default of 1500 s.
+      - name: Test
+        run: ctest --preset asan --output-on-failure --no-tests=error --timeout 120
+
   release:
     needs: [build-linux, smoke-test-linux, build-windows, build-macos]
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
