@@ -56,6 +56,7 @@ jobs:
     runs-on: ubuntu-22.04
     outputs:
       name: ${{ steps.version.outputs.name }}
+      appimage: ${{ steps.version.outputs.appimage }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -113,6 +114,7 @@ jobs:
           name="romanian_whist_desktop-$version-linux"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "appimage=romanian_whist_desktop-$version-linux-x86_64.AppImage" >> "$GITHUB_OUTPUT"
           echo "prefix=${GITHUB_WORKSPACE//\\//}/staging/$name" >> "$GITHUB_OUTPUT"
 
       # --parallel needs a number. Without one, make gets a bare -j and starts
@@ -187,6 +189,51 @@ jobs:
         working-directory: staging
         run: cmake -E tar czf "../${{ steps.version.outputs.name }}.tar.gz" "${{ steps.version.outputs.name }}"
 
+      # The AppImage is the staged tree as it is, plus what an AppImage needs at its root: AppRun,
+      # the .desktop file and the icon. appimagetool only packs a directory, so nothing is deployed
+      # again and the AppImage ships exactly the tarball's libraries and plugins.
+      #
+      # AppRun can be a symlink: the executable finds lib/ and bin/qt.conf through /proc/self/exe,
+      # which resolves it.
+      - name: Assemble the AppDir
+        run: |
+          cp -a "staging/${{ steps.version.outputs.name }}" AppDir
+          cp packaging/linux/romanian_whist_desktop.desktop AppDir/
+          cp resources/images/icon/romanian_whist_desktop.png AppDir/
+          ln -s romanian_whist_desktop.png AppDir/.DirIcon
+          ln -s bin/romanian_whist_desktop AppDir/AppRun
+
+      # Pinned, as Qt is. Without --runtime-file appimagetool downloads the runtime's floating
+      # "continuous" build. This runtime is static, so the AppImage needs FUSE but not libfuse2.
+      # APPIMAGE_EXTRACT_AND_RUN lets appimagetool, itself an AppImage, run without FUSE.
+      - name: Build the AppImage
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: '1'
+          ARCH: x86_64
+        run: |
+          curl -fsSLO https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage
+          curl -fsSLO https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64
+          sha256sum -c <<'SUMS'
+          ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0  appimagetool-x86_64.AppImage
+          2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d  runtime-x86_64
+          SUMS
+          chmod +x appimagetool-x86_64.AppImage
+          ./appimagetool-x86_64.AppImage --runtime-file runtime-x86_64 AppDir "${{ steps.version.outputs.appimage }}"
+
+      # The AppImage must hold the tarball's tree and only the four files the AppDir step adds.
+      - name: Verify the AppImage
+        run: |
+          chmod +x "${{ steps.version.outputs.appimage }}"
+          "./${{ steps.version.outputs.appimage }}" --appimage-extract > /dev/null
+          expected=$( (cd "staging/${{ steps.version.outputs.name }}" && find . ; printf '%s\n' ./AppRun ./.DirIcon ./romanian_whist_desktop.desktop ./romanian_whist_desktop.png) | sort)
+          actual=$(cd squashfs-root && find . | sort)
+          if [ "$expected" != "$actual" ]; then
+            echo "::error::The AppImage's files differ from the tarball's tree (< tarball, > AppImage)."
+            diff <(echo "$expected") <(echo "$actual")
+            exit 1
+          fi
+          rm -rf squashfs-root
+
       # archive: false uploads the tarball as-is. Without it upload-artifact wraps
       # everything in a zip of its own, so downloading from the Actions page gives
       # a zip containing a tar.gz - two archives to get at one tree. The tarball
@@ -204,6 +251,14 @@ jobs:
           path: ${{ steps.version.outputs.name }}.tar.gz
           archive: false
 
+      # The download from the run page loses the executable bit. The smoke test and the README
+      # say to chmod +x it.
+      - name: Upload the AppImage
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ steps.version.outputs.appimage }}
+          archive: false
+
   # Starts the released tarball on clean systems. The packages are the ones the stock
   # Ubuntu desktop ISOs install, so a library missing here is missing on a user's machine.
   smoke-test-linux:
@@ -219,6 +274,11 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: ${{ needs.build-linux.outputs.name }}.tar.gz
+          skip-decompress: true
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: ${{ needs.build-linux.outputs.appimage }}
           skip-decompress: true
 
       - name: Install the desktop's libraries
@@ -254,23 +314,34 @@ jobs:
 
       # --language skips the first-run language dialog (titled Whist), so the window waited for
       # is the main one. It must appear within 20 s and the app must still be running 2 s later.
-      - name: Start the app
-        working-directory: ${{ needs.build-linux.outputs.name }}
+      #
+      # The AppImage starts with --appimage-extract-and-run because a container has no FUSE.
+      - name: Start the app, from the tarball and from the AppImage
         env:
           QT_DEBUG_PLUGINS: '1'
+          TREE: ${{ needs.build-linux.outputs.name }}
+          APPIMAGE: ${{ needs.build-linux.outputs.appimage }}
         run: |
-          xvfb-run -a sh -c '
-            bin/romanian_whist_desktop --language en &
-            app=$!
-            timeout 20 xdotool search --sync --onlyvisible --name "^Romanian Whist\$" > /dev/null
-            shown=$?
-            sleep 2
-            kill -0 "$app" 2> /dev/null
-            running=$?
-            kill "$app" 2> /dev/null
-            [ "$shown" -eq 0 ] && [ "$running" -eq 0 ]
-          ' || {
+          starts() {
+            xvfb-run -a sh -c '
+              "$@" --language en &
+              app=$!
+              timeout 20 xdotool search --sync --onlyvisible --name "^Romanian Whist\$" > /dev/null
+              shown=$?
+              sleep 2
+              kill -0 "$app" 2> /dev/null
+              running=$?
+              kill "$app" 2> /dev/null
+              [ "$shown" -eq 0 ] && [ "$running" -eq 0 ]
+            ' sh "$@"
+          }
+          starts "$TREE/bin/romanian_whist_desktop" || {
             echo "::error::The main window did not appear, or the app did not stay running, on ${{ matrix.image }}."
+            exit 1
+          }
+          chmod +x "$APPIMAGE"
+          starts "./$APPIMAGE" --appimage-extract-and-run || {
+            echo "::error::The AppImage's main window did not appear, or it did not stay running, on ${{ matrix.image }}."
             exit 1
           }
 
@@ -453,7 +524,7 @@ jobs:
           fi
 
       # skip-decompress because the build jobs upload with archive: false, so
-      # these artifacts are the .tar.gz and .zip files themselves rather than
+      # these artifacts are the .tar.gz, .zip and .AppImage files themselves rather than
       # zips wrapping them. Without it the download step would unpack them and
       # leave directories, and the release below attaches files.
       - name: Download artifacts
