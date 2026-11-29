@@ -11,10 +11,8 @@
 
 #include <iostream>
 
-// The application's icon, painted from the table's medallion. A tool, not a test: the tag is
-// hidden. Its picture is committed as resources/images/icon/romanian_whist_desktop.png, so run it
-// again only when the logo changes, and copy the result there:
-//
+// The application's icon, from the table's medallion: a tool behind a hidden tag. Its picture is
+// committed as resources/images/icon/romanian_whist_desktop.png. Run it when the logo changes:
 //     WHIST_SHOTS_DIR=/some/dir ./build/tests/desktop_tests "[.icon]"
 namespace
 {
