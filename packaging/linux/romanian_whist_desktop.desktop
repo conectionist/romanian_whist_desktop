@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Romanian Whist
+Name[ro]=Whist
+Comment=The trick-taking card game where you say how many tricks you will take
+Comment[ro]=Jocul de cărți în care spui câte mâini vei face
+Exec=romanian_whist_desktop
+Icon=romanian_whist_desktop
+Terminal=false
+Categories=Game;CardGame;
+StartupWMClass=romanian_whist_desktop

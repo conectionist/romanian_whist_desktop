@@ -58,6 +58,7 @@ add_executable(desktop_tests
     LanguageTests.cpp
     ScoreboardTests.cpp
     ScreenshotTool.cpp
+    IconTool.cpp
     ResizeTiming.cpp
     TestApp.cpp
 )

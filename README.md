@@ -128,12 +128,19 @@ Get the latest version from the [Releases page](https://github.com/conectionist/
 
 | System | File | To start it |
 |---|---|---|
+| Linux | `romanian_whist_desktop-<version>-linux-x86_64.AppImage` | Make it executable, then double-click it. |
 | Linux | `romanian_whist_desktop-<version>-linux.tar.gz` | Unpack it and run `bin/romanian_whist_desktop`. |
 | Windows | `romanian_whist_desktop-<version>-windows.zip` | Unzip it and run `bin\romanian_whist_desktop.exe`. |
 | macOS | `romanian_whist_desktop-<version>-macos.tar.gz` | Unpack it and open `romanian_whist_desktop.app`. |
 
 Everything the game needs is in the archive; there is nothing to install. The builds aren't
 code-signed, so Windows and macOS may warn you the first time you open them.
+
+On Linux, the AppImage is one file to keep and start. The tarball ships the same files, unpacked, for
+when you want to see everything in it. A browser doesn't keep the AppImage executable, so make it
+executable first, in its Properties or with `chmod +x romanian_whist_desktop-*.AppImage`. The
+AppImage needs FUSE, which desktop distributions install. Without it, start the AppImage with
+`--appimage-extract-and-run`.
 
 The game asks for a language when it starts. To skip the question, start it with
 `--language en` or `--language ro`.
