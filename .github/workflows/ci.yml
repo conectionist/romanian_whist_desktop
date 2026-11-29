@@ -71,7 +71,7 @@ jobs:
       # whatever the host happens to have.
       #
       # libgl-dev provides libGL.so, which CMakeLists.txt's OpenGL_GL_PREFERENCE needs. Without it
-      # FindOpenGL falls back to libOpenGL, and the release needs libopengl0 again.
+      # FindOpenGL falls back to libOpenGL, and the release then needs libopengl0.
       - name: Install patchelf, libxcb-cursor0 and libgl-dev
         run: sudo apt-get update && sudo apt-get install -y patchelf libxcb-cursor0 libgl-dev
 
@@ -164,9 +164,16 @@ jobs:
             find staging
             exit 1
           fi
-          gl_needed=$(readelf -d staging/*/bin/romanian_whist_desktop | grep -E 'libOpenGL|libGLX' || true)
+          exe=$(find staging -path '*/bin/romanian_whist_desktop' -type f -print -quit)
+          if [ -z "$exe" ]; then
+            echo "::error::No bin/romanian_whist_desktop in the staging tree."
+            find staging
+            exit 1
+          fi
+          dynamic=$(readelf -d "$exe")
+          gl_needed=$(echo "$dynamic" | grep -E 'libOpenGL|libGLX' || true)
           if [ -n "$gl_needed" ]; then
-            echo "::error::The executable needs libglvnd's libOpenGL or libGLX, which Ubuntu 26.04 does not install:"
+            echo "::error::The executable needs libglvnd's libraries: CMake used them because it did not find libGL.so. Ubuntu 26.04 does not install libOpenGL.so.0."
             echo "$gl_needed"
             exit 1
           fi

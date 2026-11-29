@@ -30,6 +30,10 @@ project(romanian_whist_desktop
 # libGL is already needed by Qt's own libraries, so the linker drops it from ours.
 set(OpenGL_GL_PREFERENCE LEGACY)
 find_package(Qt6 6.7 REQUIRED COMPONENTS Widgets LinguistTools Svg)
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT OPENGL_gl_LIBRARY)
+    message(WARNING "libGL.so not found (apt install libgl-dev): the executable will need "
+                    "libOpenGL.so.0, which many desktops lack.")
+endif()
 
 # Turns on AUTOMOC and AUTOUIC and the rest of the modern defaults, so they do
 # not have to be set one at a time. NOT AUTORCC - see the card art below, where
