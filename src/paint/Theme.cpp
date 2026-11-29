@@ -238,7 +238,7 @@ Theme::TablePalette tablePalette()
     table.bubbleText = QColor(0x2A, 0x1A, 0x0A);
     table.bubbleShadow = rgba(0, 0, 0, 0.5);
 
-    // Sections 2.9 to 2.11, from page.html. .panel.btn:hover: inset 0 0 0 4px
+    // From page.html. .panel.btn:hover: inset 0 0 0 4px
     // rgba(242, 211, 140, 0.6) and 0 0 18px rgba(242, 211, 140, 0.25). The rules:
     // .score th's border-bottom, .score .divider and .trickinfo .prompt's border-top,
     // all 1px rgba(201, 164, 92, 0.25). .score .trump img: 0 4px 12px
