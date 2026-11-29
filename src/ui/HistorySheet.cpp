@@ -108,8 +108,8 @@ void HistorySheet::showHistory(const std::vector<RoundResult>& rounds, const std
 
             const RoundSeatResult& seat = round.seats[i];
 
-            // THE SIGN CARRIES IT and the colour makes it quick (section 18), as on
-            // the round sheet, whose spelling of a round score this is.
+            // The sign carries it and the colour makes it quick, as on the round
+            // sheet, whose spelling of a round score this is.
             SheetTable::Tone tone = SheetTable::Tone::Plain;
 
             if(seat.roundScore > 0)

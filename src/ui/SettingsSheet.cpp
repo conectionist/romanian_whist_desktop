@@ -53,10 +53,9 @@ SettingsSheet::SettingsSheet(QWidget* parent) : Overlay(parent)
     speed->setObjectName(QStringLiteral("settingsSpeed"));
     speed->setMinimumWidth(240);
 
-    // THE ANIMATIONS' ROW, in the same shape and under it (phase 12): "Card
-    // animations", Off, the slider, Slow, with the four stops of motion::Pace. Only
-    // the two ends are named, as the speed row's are; the stops between are where
-    // the default sits, at the third.
+    // The animations' row, in the same shape and under it: "Card animations", Off,
+    // the slider, Slow, with the four stops of motion::Pace. Only the two ends are
+    // named, as the speed row's are; the default sits at the third stop.
     const newgame::SliderRow animationRow = newgame::buildSliderRow(panel, tr("Card animations"), tr("Off"),
                                                                     tr("Slow"), 0, motion::stopCount - 1, 12);
     animations = animationRow.slider;

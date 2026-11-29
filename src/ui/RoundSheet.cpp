@@ -19,15 +19,9 @@ constexpr unsigned int warnAt = payoutStreak - 1;
 
 QString roundsheet::titleFor(const RoundResult& result)
 {
-    // THE CARD COUNT AND THE ROUND TYPE THROUGH infostrip's OWN FUNCTIONS, not
-    // second copies of either. The scoreboard says the same round all round, and
-    // two spellings of Forehead is exactly the drift section 7 warns about - one of
-    // them would be the one lupdate collects.
-    //
-    // One arg() taking three rather than three chained: a player cannot reach
-    // this string, but the rule SnapshotLog.cpp states holds anyway - arg() fills
-    // the lowest placeholder still standing, including one that arrived inside a
-    // string it just substituted.
+    // The card count and the round type through infostrip's own functions, so the
+    // sheet and the scoreboard spell them the same. One arg() taking three, not
+    // three chained: arg() also fills a placeholder inside what it just put in.
     return QCoreApplication::translate("roundsheet", "Round %1 · %2 · %3")
         .arg(QString::number(result.roundNumber),
              infostrip::cardsText(result.trickCount),
@@ -62,11 +56,9 @@ QString roundsheet::arrowFor(const RoundSeatResult& seat)
 
 QString roundsheet::roundScoreFor(const RoundSeatResult& seat)
 {
-    // THE SIGN IS THE CUE and the colour only makes it quick, which is section
-    // 18's rule and the one the scoreboard's round column kept until the table
-    // redesign's phase 8 took the column away. A negative number
-    // already carries its own minus; a positive one has to be given its plus, or
-    // the two columns read as unrelated kinds of number.
+    // The sign is the cue and the colour only makes it quick. A negative number
+    // carries its own minus; a positive one has to be given its plus, or the two
+    // columns read as unrelated kinds of number.
     if(seat.roundScore > 0)
         return QStringLiteral("+%1").arg(seat.roundScore);
 
@@ -135,13 +127,9 @@ RoundSheet::RoundSheet(QWidget* parent) : Overlay(parent)
     inside->addWidget(meta);
     inside->addSpacing(16);
 
-    // THE MOCK-UP'S FIVE COLUMNS, and the words the redesign's phase 8 left this
-    // sheet to settle with its look: Player, Bid, Taken, Round, Total - the sheet's
-    // own now, under its own context. The scoreboard says B, T and PTS in a panel
-    // with no room for words.
-    //
-    // A literal at every call site, for BidStripItem.h's reason: a wrapper of our
-    // own would hide these from lupdate.
+    // The mock-up's five columns: Player, Bid, Taken, Round, Total, under the
+    // sheet's own context. A literal at every call site: a wrapper of our own would
+    // hide these from lupdate.
     rows = new SheetTable(panel);
     rows->setObjectName("roundRows");
     rows->setColumns({ { QCoreApplication::translate("roundsheet", "Player"), Qt::AlignLeft },
@@ -189,8 +177,8 @@ void RoundSheet::showResult(const RoundResult& result)
 
     for(const RoundSeatResult& seat : result.seats)
     {
-        // THE COLOUR REINFORCES THE SIGN rather than replacing it (section 18).
-        // Zero takes neither, because zero went neither way.
+        // The colour reinforces the sign and does not replace it. Zero takes
+        // neither, because zero went neither way.
         SheetTable::Tone tone = SheetTable::Tone::Plain;
 
         if(seat.roundScore > 0)
@@ -198,9 +186,8 @@ void RoundSheet::showResult(const RoundResult& result)
         else if(seat.roundScore < 0)
             tone = SheetTable::Tone::Bad;
 
-        // Your own name bold, as the scoreboard drew it until the table redesign's
-        // phase 8: a table of four names is read by finding your own first. A dash,
-        // not a zero, for a seat that never bid.
+        // Your own name bold: a table of four names is read by finding your own
+        // first. A dash, not a zero, for a seat that never bid.
         rows->addRow({ { QString::fromStdString(seat.name), SheetTable::Tone::Plain, seat.isHuman },
                        { seat.hasBet ? QString::number(seat.bet) : hudtext::dash() },
                        { QString::number(seat.tricksWon) },

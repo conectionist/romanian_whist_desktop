@@ -25,10 +25,9 @@ using romanian_whist::Suit;
 namespace
 {
 
-// A black card for the sizes, so the rank pip is being judged at its hardest,
-// and a RED one for the dimmed sample - section 18's desaturation is invisible
-// on a card that was already black and white, which is exactly the case where
-// checking it by eye would report a pass it had not earned.
+// A black card for the sizes, so the rank pip is judged at its hardest, and a red
+// one for the dimmed sample: desaturation is invisible on a card that is already
+// black and white.
 const Card sizeSample(Rank::Ace, Suit::Spades);
 const Card dimmedSample(Rank::Queen, Suit::Hearts);
 
@@ -77,14 +76,9 @@ void CardArtCanvas::paintEvent(QPaintEvent*)
 
     painter.drawPixmap(rect(), theme.background(size(), dpr));
 
-    // THE UNIT, and every position below derived from it: the largest card the
-    // row fits across the canvas, and no taller than half of it so the captions
-    // have room beneath.
-    //
-    // THIS WINDOW'S OWN, where it used to be Theme's. Theme derived the TABLE'S
-    // card height from the window, and this borrowed it; the table redesign's
-    // phase 2 gave the table fixed card sizes in a space the view scales, so the
-    // derivation went with it and what is left is a question only this canvas asks.
+    // The unit, and every position below derived from it: the largest card the row
+    // fits across the canvas, and no taller than half of it so the captions have
+    // room beneath.
     const qreal across = (width() - 2.0 * margin - gapsInRow * gap) / rowInCardHeights;
     const qreal unit = std::clamp(std::min(height() * 0.5, across), minimumUnit, maximumUnit);
 
