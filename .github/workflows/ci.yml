@@ -502,6 +502,8 @@ jobs:
   asan-linux:
     name: ASan/UBSan tests (Linux)
     runs-on: ubuntu-24.04
+    # A normal run takes about 11 minutes. Without a limit, a hang holds the runner for 6 hours.
+    timeout-minutes: 30
     # Set for the Build step too: catch_discover_tests runs the instrumented binary to list the tests.
     env:
       ASAN_OPTIONS: detect_leaks=1:strict_string_checks=1
@@ -516,7 +518,8 @@ jobs:
           version: ${{ env.QT_VERSION }}
           cache: true
 
-      # See the note on this step in build-linux. The tests run offscreen, so nothing XCB is needed.
+      # libgl-dev provides libGL.so, which CMakeLists.txt's OpenGL_GL_PREFERENCE needs to configure.
+      # The tests run offscreen, so nothing XCB is needed.
       - name: Install libgl-dev
         run: sudo apt-get update && sudo apt-get install -y libgl-dev
 
@@ -528,8 +531,10 @@ jobs:
       - name: Build
         run: cmake --build --preset asan --parallel 4
 
+      # The slowest test takes about 8 s under the sanitizers. 120 s fails a hung test well before
+      # ctest's default of 1500 s.
       - name: Test
-        run: ctest --preset asan --output-on-failure --no-tests=error
+        run: ctest --preset asan --output-on-failure --no-tests=error --timeout 120
 
   release:
     needs: [build-linux, smoke-test-linux, build-windows, build-macos]
