@@ -89,21 +89,8 @@ unsigned int QtMoveProvider::makeBet(const BetContext& context)
 
         cv.wait(lock, [this, prompt]{ return answeredPrompt == prompt || abandoned; });
 
-        // Still needed, and not made redundant by the check above: the wait
-        // returns on an abandon with `answer` empty, and falling through would
-        // dereference an empty optional.
-        //
-        // NO TEST CAN PIN THIS LINE, and C5 established that by trying. Delete
-        // it and the run stays green: the garbage read fails the range check
-        // below, the loop goes round, and the pre-prompt check throws
-        // GameAbandoned anyway - so the game ends cleanly and every shutdown
-        // assertion still holds. It was caught by a probe assertion on
-        // `answer.has_value()`, which is not a thing the suite could assert
-        // without asserting that a working mechanism does not work.
-        //
-        // Same shape as the QPixmap(":/cards/x.svg") trap in B1 and the
-        // qRegisterMetaType pair in C1: the comment IS the defence. playCard()
-        // has the identical line with the identical property.
+        // The wait also returns on an abandon, with `answer` empty: never read
+        // it after one. No test fails if this line is removed, so keep it.
         if(abandoned)
             throw GameAbandoned{};
 

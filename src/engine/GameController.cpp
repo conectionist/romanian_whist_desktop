@@ -53,14 +53,8 @@ void GameController::prepare(std::optional<Seat> humanSeat, Pacing pacing)
         engine = nullptr;
     }
 
-    // THE PREVIOUS GAME'S UNDELIVERED SIGNALS, dropped on the floor - and this
-    // one call is the whole reason the signals above are mirrored here. It is
-    // its own function since D1's review, because prepare() stopped being the
-    // only moment an old game's queue is worthless: abandoning one to the main
-    // menu is another, and that path was leaving the backlog to repaint the
-    // status bar over the menu page.
-    //
-    // AFTER stop(), which prepare() calls first, so that holds by construction.
+    // Drops the previous game's undelivered signals. stop() has joined the
+    // thread by now, so nothing can post behind the purge.
     discardQueuedSignals();
 
     // KEPT, because start() needs to know which seat the player drives - see
@@ -100,9 +94,7 @@ void GameController::prepare(std::optional<Seat> humanSeat, Pacing pacing)
     connect(gameBridge.get(), &GameBridge::cardRequested, this, &GameController::cardRequested);
     connect(gameBridge.get(), &GameBridge::gameFailed,    this, &GameController::gameFailed);
 
-    // A spectator game gets no provider at all: there is no human seat for one
-    // to serve, and stop() is written knowing this pointer is null for the whole
-    // of phase A.
+    // A spectator game has no human seat, so it gets no provider.
     movePlayer = humanSeat ? std::make_unique<QtMoveProvider>(gameBridge.get())
                            : nullptr;
 }
@@ -335,9 +327,7 @@ void GameController::stop()
             engine->requestStop();   // ends cleanly at the next round, bid or trick boundary
     }
 
-    // NULL-CHECKED, and not defensively: a spectator game has no human seat and
-    // so no provider at all, and phase A is a spectator game - so the very first
-    // game this client ever plays reaches this line with nothing there.
+    // Null in a spectator game, which has no provider.
     if(movePlayer)
         movePlayer->abandon();       // unblocks a provider parked mid-prompt
 
