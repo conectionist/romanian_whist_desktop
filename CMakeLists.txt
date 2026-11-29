@@ -24,7 +24,16 @@ project(romanian_whist_desktop
 # tests/CMakeLists.txt's qt_add_lrelease(LRELEASE_TARGET) all arrived in 6.7.
 # Before it they do not fail with a version message: the older signatures read
 # these keywords as file or target names (PR #42's review, finding #1).
+#
+# Qt6::Gui passes OpenGL::GL on to us. Its default, libglvnd's libOpenGL and libGLX, ends up in
+# the executable's DT_NEEDED although nothing here calls OpenGL, and many desktops lack libOpenGL.
+# libGL is already needed by Qt's own libraries, so the linker drops it from ours.
+set(OpenGL_GL_PREFERENCE LEGACY)
 find_package(Qt6 6.7 REQUIRED COMPONENTS Widgets LinguistTools Svg)
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT OPENGL_gl_LIBRARY)
+    message(WARNING "libGL.so not found (apt install libgl-dev): the executable will need "
+                    "libOpenGL.so.0, which many desktops lack.")
+endif()
 
 # Turns on AUTOMOC and AUTOUIC and the rest of the modern defaults, so they do
 # not have to be set one at a time. NOT AUTORCC - see the card art below, where
