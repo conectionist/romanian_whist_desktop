@@ -1,0 +1,7 @@
+<!DOCTYPE RCC><RCC version="1.0">
+    <!-- The application's icon, painted from the table's medallion by tests/IconTool.cpp. PNG,
+         because it decodes without the imageformats plugin the deploy step strips. -->
+    <qresource prefix="/icon">
+        <file alias="romanian_whist_desktop.png">images/icon/romanian_whist_desktop.png</file>
+    </qresource>
+</RCC>

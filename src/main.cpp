@@ -7,6 +7,7 @@
 #include <QApplication>
 #include <QCommandLineOption>
 #include <QCommandLineParser>
+#include <QIcon>
 #include <QTranslator>
 
 #include <optional>
@@ -24,6 +25,11 @@ int main(int argc, char *argv[])
     // After the QApplication, which owns the font database, and before
     // MainWindow, so no widget ever lays text out without these faces.
     fonts::registerBundled();
+
+    // Before the language dialog, the first window. A desktop that has the .desktop file installed
+    // matches the window to it by this name.
+    a.setWindowIcon(QIcon(QStringLiteral(":/icon/romanian_whist_desktop.png")));
+    QGuiApplication::setDesktopFileName(QStringLiteral("romanian_whist_desktop"));
 
     // THE LANGUAGE, BEFORE ANYTHING IS BUILT IN IT (the redesign's phase 13, the
     // owner's call of 2026-10-23): --language en|ro says it, and without one the
