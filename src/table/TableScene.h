@@ -71,9 +71,9 @@ public:
     // this, so the room and the table cannot be in two different themes.
     const Theme& currentTheme() const { return theme; }
 
-    // SECTION 2.13's BID STRIP, on the felt over the logo. Like the fan and the
-    // trick panel it has a second source the snapshot cannot supply - the prompt
-    // for your bid - and MainWindow hands that over through here.
+    // The bid strip, on the felt over the logo. Like the fan and the trick panel it
+    // has a second source: MainWindow hands it the prompt for your bid through
+    // here.
     BidStripItem* bidStripItem() const { return bidStrip; }
 
     // WHERE THE CURSOR LAST WAS over a view of this scene, in table space, and
