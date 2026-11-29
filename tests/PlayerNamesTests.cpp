@@ -1,5 +1,6 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include "RomanianTranslation.h"
 #include "ui/LanguageDialog.h"
 #include "ui/NewGameDialog.h"
 #include "ui/PlayerNames.h"
@@ -191,6 +192,17 @@ TEST_CASE("When a group runs out the next is drawn from and then a placeholder",
     REQUIRE(playernames::draw(cyborg, Language::English, madeUp(), everyMan, 3, random) == QStringLiteral("Bot 3"));
     REQUIRE(playernames::draw(man, Language::English, madeUp(), everyMan + QStringList{ "Bot 3" }, 3, random)
             == QStringLiteral("Bot 4"));
+}
+
+TEST_CASE("In Romanian the placeholder is a robot", "[names]")
+{
+    const RomanianTranslation romanian;
+    std::mt19937 random(7);
+
+    const QStringList everyMan{ "T-800", "T-1000", "Adam", "Carl", "Alex" };
+    REQUIRE(playernames::draw(cyborg, Language::English, madeUp(), everyMan, 3, random) == QStringLiteral("Robot 3"));
+    REQUIRE(playernames::draw(man, Language::English, madeUp(), everyMan + QStringList{ "Robot 3" }, 3, random)
+            == QStringLiteral("Robot 4"));
 }
 
 TEST_CASE("Every name of a group is sometimes the one drawn", "[names]")

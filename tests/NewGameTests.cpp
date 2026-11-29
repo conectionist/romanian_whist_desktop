@@ -1,6 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "GameFixtures.h"
+#include "RomanianTranslation.h"
 
 #include "paint/Avatars.h"
 #include "ui/LanguageDialog.h"
@@ -23,6 +24,7 @@
 #include <QPushButton>
 #include <QRadioButton>
 #include <QRegularExpression>
+#include <QSlider>
 #include <QSpinBox>
 
 #include <iterator>
@@ -1582,4 +1584,42 @@ TEST_CASE("Watching removes the human's seat from the dialog's answer", "[new-ga
     REQUIRE(count != nullptr);
     REQUIRE(count->minimum() == static_cast<int>(newgame::MinimumSeats));
     REQUIRE(count->maximum() == static_cast<int>(newgame::MaximumSeats));
+}
+
+// The speed row's label is longer in Romanian, and the slider beside it takes
+// whatever the row has left. Five opponents is the tallest the dialog gets.
+TEST_CASE("In Romanian the setup dialog's speed row keeps its slider and fits a small screen", "[new-game]")
+{
+    const RomanianTranslation romanian;
+
+    NewGameDialog dialog(playingConfig(5));
+    dialog.show();
+    QCoreApplication::processEvents();
+
+    QSlider* speed = dialog.findChild<QSlider*>(QStringLiteral("speed"));
+    REQUIRE(speed != nullptr);
+
+    // At least 40 px between stops, so each is easy to hit with the mouse.
+    INFO("slider " << speed->width());
+    REQUIRE(speed->width() >= 40 * (newgame::FastestSpeed - newgame::SlowestSpeed));
+
+    bool found = false;
+
+    for(const QLabel* label : dialog.findChildren<QLabel*>())
+    {
+        found = found || label->text() == QStringLiteral("Viteza roboților");
+
+        // A wrapped label is narrower than its hint by design.
+        if(!label->isVisible() || label->wordWrap())
+            continue;
+
+        INFO(label->text().toStdString());
+        REQUIRE(label->width() >= label->sizeHint().width());
+    }
+
+    REQUIRE(found);
+
+    INFO("dialog " << dialog.sizeHint().width() << "x" << dialog.sizeHint().height());
+    REQUIRE(dialog.sizeHint().width() <= 1366);
+    REQUIRE(dialog.sizeHint().height() <= 768);
 }

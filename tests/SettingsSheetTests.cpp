@@ -1,5 +1,6 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include "RomanianTranslation.h"
 #include "table/Motion.h"
 #include "ui/NewGameDialog.h"
 #include "ui/SettingsSheet.h"
@@ -174,4 +175,47 @@ TEST_CASE("The two sliders start and end together", "[settings]")
 
     // One above the other, the animations' second.
     REQUIRE(animations->mapTo(&sheet, QPoint(0, 0)).y() > speed->mapTo(&sheet, QPoint(0, 0)).y());
+}
+
+// The Romanian words are longer, and the longest sets the label column for both
+// sliders, so the sliders lose what the label gains.
+TEST_CASE("In Romanian the sliders line up and nothing is cut off", "[settings]")
+{
+    const RomanianTranslation romanian;
+
+    QWidget page;
+    page.resize(1000, 700);
+
+    SettingsSheet sheet(&page);
+    sheet.setValues(newgame::DefaultSpeed, false, motion::Pace::Normal);
+
+    page.show();
+    sheet.show();
+    QCoreApplication::processEvents();
+
+    QSlider* speed = sheet.findChild<QSlider*>(QStringLiteral("settingsSpeed"));
+    QSlider* animations = sheet.findChild<QSlider*>(QStringLiteral("settingsAnimations"));
+    REQUIRE(speed != nullptr);
+    REQUIRE(animations != nullptr);
+
+    REQUIRE(speed->mapTo(&sheet, QPoint(0, 0)).x() == animations->mapTo(&sheet, QPoint(0, 0)).x());
+    REQUIRE(speed->width() == animations->width());
+    REQUIRE(speed->width() >= 240);
+
+    bool found = false;
+
+    for(const QLabel* label : sheet.findChildren<QLabel*>())
+    {
+        found = found || label->text() == QStringLiteral("Viteza roboților");
+
+        // A wrapped label is narrower than its hint by design.
+        if(!label->isVisible() || label->wordWrap())
+            continue;
+
+        INFO(label->text().toStdString());
+        REQUIRE(label->width() >= label->sizeHint().width());
+    }
+
+    REQUIRE(found);
+    REQUIRE(sheet.rect().contains(sheet.sheetRect()));
 }

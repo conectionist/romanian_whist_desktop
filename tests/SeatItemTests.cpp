@@ -216,6 +216,20 @@ TEST_CASE("A long name is elided to the column", "[seat]")
     }
 }
 
+TEST_CASE("Romanian's longest placeholder name is drawn whole", "[seat]")
+{
+    // Six seats give placeholders up to "Robot 6", which has to fit beside the
+    // marker without an ellipsis.
+    const SeatView view = unseen(QStringLiteral("Robot 6"));
+    const qreal width = seatitem::layoutFor(tablespace::panelSize).text.width();
+
+    for(const bool active : { false, true })
+    {
+        INFO("active " << active);
+        REQUIRE(seatitem::nameLineFor(view, active, width).name == QStringLiteral("Robot 6"));
+    }
+}
+
 TEST_CASE("A short name is drawn whole", "[seat]")
 {
     SeatView view = unseen(QStringLiteral("Ana"));
