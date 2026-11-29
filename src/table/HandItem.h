@@ -18,15 +18,9 @@
 class CardItem;
 class CardRenderer;
 
-// WHERE YOUR CARDS GO, which is the part of the fan with a right answer - so a free
-// function, as trickitem's and rackitem's are, checked with no scene.
-//
-// The table redesign's section 2.8, from table.js renderHand(). The cards step
-// along the bottom of the rim, centred on the table: 84 apart, closing up so the fan
-// is never wider than 720, which a full hand of eight is - each card then covers
-// about half of the one before it. They drop away toward the ends on an arc, and
-// each is turned 1.9 degrees for every step it is from the middle, about a hinge
-// 1.3 card-heights below its own top: under your panel, so the fan opens from it.
+// Where your cards go, from table.js renderHand(): 84 apart along the bottom of the
+// rim, closing up so the fan is never wider than 720, dropping toward the ends on
+// an arc and turned 1.9 degrees for every step from the middle.
 namespace handitem
 {
 
@@ -38,22 +32,9 @@ tablespace::Placement cardPlacement(std::size_t count, std::size_t slot, QSizeF 
 
 } // namespace handitem
 
-// Your hand, fanned along the bottom of the table.
-//
-// TWO SOURCES, NEVER ONE, and section 4.0 is the whole of why. Between turns the
-// fan comes from GameSnapshot::hand and is drawn DISABLED: a snapshot carries no
-// legality - HandEntry::legal is always true on one - and it is EMPTY in a
-// Forehead or Hidden round, so it could never be the thing a player clicks. On
-// your turn it is redrawn from PlayPrompt, which is the only object in the
-// program holding the cards, the legal set and the way back to the engine's own
-// hand positions at once. A fan that only ever read the snapshot cannot be
-// clicked and shows nothing for the last two rounds of every default game.
-//
-// A QGraphicsObject in the scene, not a widget over the view. Two
-// reasons, and the first is the one that would be expensive to undo: section
-// 18.2 animates a card from here to the table with QPropertyAnimation on
-// CardItem::pos, and the cards are already QGraphicsObjects. The second is that
-// the fan overlaps the table's own space and has to sort with it.
+// Your hand, fanned along the bottom of the table. Between turns it is drawn
+// disabled from GameSnapshot::hand, which has no legality and is empty in a blind
+// round; on your turn from PlayPrompt, which has the legal set and the positions.
 class HandItem : public QGraphicsObject
 {
     Q_OBJECT
@@ -66,21 +47,13 @@ public:
     explicit HandItem(const CardRenderer* renderer, cardshadow::Cache* shadows = nullptr,
                       QGraphicsItem* parent = nullptr);
 
-    // BETWEEN TURNS. Drawn disabled whatever this says, because a snapshot's hand
-    // is for looking at - see the class comment.
-    //
-    // IGNORED WHILE A PROMPT IS LIVE, and that is not a convenience: TableScene
-    // re-sources the fan from its last snapshot on every theme change, and the
-    // system's colour scheme can flip in the middle of your turn - as every
-    // resize could until the table redesign's phase 2. See the definition for
-    // what taking it there would cost.
+    // Between turns: drawn disabled. Ignored while a prompt is live, because
+    // TableScene sets the hand again from its last snapshot on every theme change,
+    // and the colour scheme can flip in the middle of your turn.
     void setHand(const std::vector<HandEntry>& hand);
 
-    // YOUR TURN. Legality that means something, or - in a blind round, where
-    // `entries` is empty and `blind` is set - handIndex.size() face-down backs,
-    // every one of them playable. The hand is NOT SENT AND THEN NOT DRAWN in
-    // those rounds; it is not sent, and a count of positions is all there is to
-    // draw from (section 17).
+    // Your turn. In a blind round `entries` is empty and `blind` is set: the hand
+    // is not sent, so handIndex.size() face-down backs are drawn, all playable.
     void setPrompt(const PlayPrompt& prompt);
 
     // Nothing to show: between games, and after the fan has been answered.
@@ -169,28 +142,9 @@ private:
     // otherwise. From slotAt(), so it is the card a click would reach.
     void showCursor();
 
-    // WHICH SLOT IS UNDER A POINT, and it is not "the first whose box contains
-    // it". The cards overlap by about half and later ones are drawn ON TOP, so
-    // the card a player is pointing at is the LAST one that contains the point.
-    // First-match returns the card underneath, and every click in an overlap -
-    // which is most of the fan - plays a neighbour.
-    //
-    // IN EACH CARD'S OWN FRAME, since every card is turned, and on the card as it
-    // RESTS - plus, for the raised card, where it has risen to. That is the
-    // mock-up's rule: the browser hovers the button, which stays where it is, and
-    // the face, which rises. Tested on the risen card alone, the strip it rose
-    // from would let the cursor go, the card would drop back under it, and it
-    // would rise again on the next move: a card that flickers.
-    //
-    // THE PRICE, ACCEPTED ON PURPOSE: in that strip the raised card is hit while
-    // something else is drawn there - the card beneath it, or the felt - so a
-    // click there plays the raised card, not the face under the cursor. No rule
-    // can make the two agree there without the flicker: raised, the card uncovers
-    // the strip; dropped, it covers it again. The card played is the one that is
-    // lit, the strip is the bottom 30 of a 225-high card, under your plaque for
-    // the middle cards, and players click nearer a card's middle. Not raising a
-    // card for a cursor in its bottom 30 would make them agree, at the cost of
-    // the mock-up's behaviour; PR #33's review weighed that and left it.
+    // The last card that contains the point, since later cards are drawn on top. A
+    // raised card is hit where it rests and where it has risen to, or it would
+    // flicker; so a click in the strip it uncovers plays it, on purpose.
     std::optional<std::size_t> slotAt(QPointF position) const;
 
     // The slot to raise for a cursor at `position`: slotAt(), if that card can be

@@ -5,17 +5,9 @@
 #include <QPointF>
 #include <QtGlobal>
 
-// HOW MUCH THE TABLE MOVES (the table redesign's phase 12): the one setting that
-// decides it, and the numbers the animations read.
-//
-// A SETTING, NOT A CONSTANT, by the owner's call of 2026-10-22: the card's flight
-// and the trick's sweep are the mock-up's own lengths (360 and 480 ms) by default,
-// and a player who wants them quicker, slower or gone says so in Settings. Off is
-// also the "reduce motion" of section 18.2: Qt 6.11 has no system setting to read
-// (QAccessibilityHints only reports contrast), so the preference is ours.
-//
-// NO ITEM IN THIS FILE, only numbers and curves, so a test can say what each pace
-// means without a scene.
+// How much the table moves: the one setting that decides it, and the numbers the
+// animations read. Off is also "reduce motion": Qt 6.11 has no system setting to
+// read. No item here, only numbers and curves, so a test needs no scene.
 namespace motion
 {
 
@@ -29,7 +21,7 @@ enum class Pace
     Slow,
 };
 
-// The mock-up's own, which is what the owner played and approved.
+// The mock-up's own lengths.
 inline constexpr Pace defaultPace = Pace::Normal;
 
 inline constexpr int stopCount = 4;
@@ -55,8 +47,7 @@ inline constexpr int bubbleMs = 1600;
 inline constexpr int bubbleStillMs = 1500;
 
 // Normal's length times this: 0, 0.5, 1 and 1.6 (the mock-up's own "Relaxed" pace).
-// At Quick the lengths are 180 and 240 ms, which is section 18.2's budget for a card
-// to the table.
+// At Quick the lengths are 180 and 240 ms.
 qreal factorFor(Pace pace);
 
 // In milliseconds, and zero at Off: nothing flies and nothing sweeps.

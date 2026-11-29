@@ -13,19 +13,9 @@
 
 class CardRenderer;
 
-// One card on the table, face up or face down.
-//
-// A QGraphicsObject RATHER THAN A QGraphicsItem, and that is a phase E decision
-// taken here because it costs nothing here. Section 18.2 animates a card from
-// the hand to the table with QPropertyAnimation on `pos`, which needs the QObject
-// and the property that only QGraphicsObject brings; changing the base class of
-// every card later is a change to every file that touches one. Nothing in B2
-// animates, and nothing in B2 pays for this.
-//
-// IT OWNS NO ART AND BUILDS NO PATH. Every pixel comes from CardRenderer, which
-// section 18.1 makes the only thing that knows a card is a file - so this holds
-// a pointer to one rather than a pixmap, and paint() is a blit of whatever that
-// hands back for the size and ratio it is being drawn at.
+// One card on the table, face up or face down. A QGraphicsObject, so that `pos` can
+// be animated. It owns no art: paint() blits what CardRenderer hands back for the
+// size and ratio it is drawn at.
 class CardItem : public QGraphicsObject
 {
     Q_OBJECT
@@ -40,9 +30,7 @@ public:
     // Face up. The card is the whole of what it draws.
     void setFace(romanian_whist::Card card);
 
-    // Face down - an opponent's hand, a Forehead round, a Hidden one. Not a
-    // special case anywhere but here, which is section 18.1's argument for
-    // CardRenderer::back() existing at all.
+    // Face down: an opponent's hand, a Forehead round, a Hidden one.
     void setBack();
 
     // In SCENE units - table units, which the view scales to the window - and it
@@ -51,22 +39,14 @@ public:
     // cannot be set to a shape the art does not have.
     void setCardHeight(qreal height);
 
-    // A CARD ON THE FELT (the table redesign's section 2.7): it casts a shadow,
-    // and the winning card of a partly played trick rises toward its own top,
-    // ringed in gold-bright and glowing. THE CALLER READS PlayedCardView::isWinning
-    // AND NEVER RECOMPUTES IT - that is the engine's own ranking, so the
-    // highlight cannot disagree with the winner it eventually declares.
-    //
-    // `shadows` is the picture cache every card that casts a shadow shares, owned
-    // with the renderer, which outlives the item.
+    // A card on the felt: it casts a shadow, and the trick's winning card rises,
+    // ringed in gold-bright and glowing. `winning` is the engine's own ranking
+    // (PlayedCardView::isWinning). `shadows` is the cache every card shares.
     void setPlayed(bool winning, const Theme::TablePalette& palette, cardshadow::Cache* shadows);
 
-    // A CARD IN YOUR HAND (section 2.8): it casts the hand's shadow, and raised -
-    // the playable card under the cursor - it rises toward its own top, ringed in
-    // gold-bright and glowing. THE RISE IS DRAWN, NOT A MOVE: the item stays where
-    // the fan put it and turned as the fan turned it, so the card rises along its
-    // own tilt, and what lies under the cursor is decided by HandItem: where each
-    // card rests, and where the raised one has risen to.
+    // A card in your hand: it casts the hand's shadow, and raised under the cursor
+    // it rises toward its own top, ringed in gold-bright and glowing. The rise is
+    // drawn, not a move: the item stays put, and HandItem does the hit test.
     void setHeld(bool raised, const Theme::TablePalette& palette, cardshadow::Cache* shadows);
 
     // What setPlayed() or setHeld() last said: READ-ONLY and for tests. None for a

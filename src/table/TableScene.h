@@ -29,24 +29,9 @@ class TableTopItem;
 class TrickItem;
 class TrickPanelItem;
 
-// The table: name panels round it, racks on its rim, the trick on its felt.
-//
-// IN TABLE SPACE, A FIXED SET OF COORDINATES (TableSpace.h) that TableView scales
-// to the window. The scene rect is the fit box and never changes, so nothing here
-// knows how big the window is and a resize moves nothing - it is the view's
-// transform that changes, and the whole table scales as one picture.
-//
-// IT READS ONE SNAPSHOT AND NOTHING ELSE. Section 3's cardinal rule is that
-// widgets never touch the engine, and the reason is not tidiness: the engine has
-// no locking anywhere, so a GUI-thread read racing the game thread is a torn
-// read of a hand mid-mutation. Everything drawn here arrives as a value on a
-// queued signal.
-//
-// ITEMS ARE BUILT ONCE AND UPDATED IN PLACE, not cleared and rebuilt per frame.
-// A game publishes about 1300 snapshots and rebuilding six plaques and six cards
-// for each of them is work for nothing - but the real reason is phase E, which
-// animates a CardItem's pos from where it was to where it is going, and cannot
-// if the item it was is gone.
+// The table, in table space (TableSpace.h), which TableView scales to the window: a
+// resize moves nothing here. It reads one snapshot and never the engine, which has
+// no locking. Items are built once and updated in place, so a card can be animated.
 class TableScene : public QGraphicsScene
 {
     Q_OBJECT
@@ -59,18 +44,13 @@ public:
     // to blank the table by dropping one.
     void setSnapshot(std::shared_ptr<const GameSnapshot> snapshot);
 
-    // A NEW GAME IS ABOUT TO BE DEALT (MainWindow::startGame()): what the last one
-    // had in motion ends here - the trick on the felt, its sweep, and every bid
-    // bubble. A snapshot carries nothing that names its game, so the scene cannot
-    // tell the next game's first frame from the last game's next one, and guessing
-    // from the round number let both through (PR #38's review, findings #1-#3).
+    // A new game is about to be dealt (MainWindow::startGame()): the trick on the
+    // felt, its sweep and every bid bubble end here. A snapshot does not name its
+    // game, so the scene cannot tell a new game's first frame by itself.
     void newGame();
 
-    // THE FAN, which has a second source the snapshot cannot supply. Everything
-    // else on this table is drawn from the snapshot and only the snapshot, and
-    // the hand is the documented exception (section 4.0): between turns it
-    // follows setSnapshot() like the rest, and on your turn MainWindow redraws it
-    // from the prompt through here.
+    // The fan. Between turns it follows setSnapshot() like the rest; on your turn
+    // MainWindow redraws it from the prompt through here.
     HandItem* handItem() const { return hand; }
 
     // The frame the table is drawn from, or null before the first one. READ-ONLY
@@ -81,10 +61,9 @@ public:
 
     void setTheme(const Theme& theme);
 
-    // HOW MUCH THE TABLE MOVES (the redesign's phase 12): Settings' "Card
-    // animations", handed over by MainWindow, live, as the pace is. OFF UNTIL SAID
-    // OTHERWISE, so a scene built on its own - in a test, or the screenshot tool -
-    // shows each frame at once, finished; the window sets the shipped default.
+    // How much the table moves: Settings' "Card animations", set live by
+    // MainWindow. Off until set, so a scene built on its own, in a test or the
+    // screenshot tool, shows each frame finished.
     void setMotion(motion::Pace pace);
     motion::Pace motionPace() const { return animationPace; }
 
@@ -122,29 +101,23 @@ public:
     // The trick, and with it the cards in flight: for tests in the same way.
     const TrickItem* trickItem() const { return trick; }
 
-    // SEAT `seat`'S BID BUBBLE (phase 12), shown for a moment as its bid is made:
-    // READ-ONLY and for tests in the same way. Null for a seat the table has never had.
+    // Seat `seat`'s bid bubble, shown for a moment as its bid is made. Read-only,
+    // for tests. Null for a seat the table has never had.
     BidBubbleItem* bidBubble(std::size_t seat) const { return seat < bubbles.size() ? bubbles[seat] : nullptr; }
 
-    // PINS THE CORNER PANELS TO THE WINDOW (section 2.1): `visible` is the part of
-    // the scene the viewport shows, in table space, and `scale` the view's pixels
-    // per table unit. Each panel goes tablespace::hudInset pixels in from its
-    // corner. TableView calls this on every fit, and nothing else moves when it
-    // does - the corner panels are the scene's only items that follow the window.
-    //
-    // NOT SHOWN UNTIL THERE IS SOMEWHERE TO PIN THEM AND A GAME TO SHOW: a scene
-    // drawn without a view, or a table with no snapshot yet, has no corner panels.
+    // Pins the corner panels to the window, each tablespace::hudInset pixels in
+    // from its corner: `visible` is the part of the scene the viewport shows, in
+    // table space, and `scale` the view's pixels per table unit.
     void pinHud(const QRectF& visible, qreal scale);
 
-    // Section 2.9's scoreboard, top-right since 2026-10-24. READ-ONLY and for tests.
+    // The scoreboard, top-right. Read-only, for tests.
     const ScoreboardItem* scoreboardItem() const { return scoreboard; }
 
-    // Section 2.10's trick panel, top-left since 2026-10-24. Like the fan, it has a
-    // second source the snapshot cannot supply - the prompt for your card - and
-    // MainWindow hands that over through here.
+    // The trick panel, top-left. Like the fan, it has a second source: MainWindow
+    // hands it the prompt for your card through here.
     TrickPanelItem* trickPanelItem() const { return trickPanel; }
 
-    // Section 2.11's two buttons, whose clicked() MainWindow opens a sheet on.
+    // The two corner buttons, whose clicked() MainWindow opens a sheet on.
     TableButtonItem* historyButton() const { return history; }
     TableButtonItem* lastTrickButton() const { return lastTrick; }
 
@@ -161,10 +134,9 @@ private:
     // before the first snapshot.
     seatlayout::Places relayout();
 
-    // A BID JUST MADE, between the last frame and `next`: each seat whose bid is in
-    // now and was not then, in the same round, says it over its panel (phase 12).
-    // Another table clears them all; another game is newGame()'s to clear.
-    // `places` are relayout()'s for `next`.
+    // A bid just made, between the last frame and `next`: each seat whose bid is in
+    // now and was not then, in the same round, says it over its panel. Another
+    // table clears them all, as newGame() does. `places` are for `next`.
     void announceBids(const GameSnapshot* last, const GameSnapshot& next, const seatlayout::Places& places);
 
     // Grown when a game has more seats than the last one did, panels and racks
@@ -212,7 +184,7 @@ private:
     std::vector<SeatItem*> seats;
 
     // Every seat's rack, indexed as `seats` is. Yours is built with the rest and
-    // never shown: your hand is the fan at the bottom (section 2.6).
+    // never shown: your hand is the fan at the bottom.
     std::vector<RackItem*> racks;
 
     // Every seat's bid bubble, indexed as `seats` is.
@@ -220,11 +192,10 @@ private:
 
     TrickItem* trick = nullptr;
 
-    // The rhombus on the felt marking who leads the trick (section 2.7).
+    // The rhombus on the felt marking who leads the trick.
     LeadMarkItem* leadMark = nullptr;
 
-    // The human's fan. Built for every game, and hidden in a spectator one -
-    // section 14: "the bottom hand area is not drawn at all".
+    // The human's fan. Built for every game, and hidden in a spectator one.
     HandItem* hand = nullptr;
 
     // The corner panels (tablespace::z::hud).

@@ -21,40 +21,19 @@ class CardItem;
 class CardRenderer;
 class QVariantAnimation;
 
-// WHERE THE TRICK GOES, which is the part of it with a right answer - so free
-// functions, the split rackitem and seatlayout follow, checked with no scene.
-//
-// The table redesign's section 2.7, from table.js trickPos() and renderTrick():
-// each opponent's card lands squarely in front of their rack, turned to line up
-// with it, and yours just above your hand.
+// Where the trick goes, as free functions checked with no scene. From table.js
+// trickPos() and renderTrick(): each opponent's card lands in front of their rack,
+// turned to line up with it, and yours just above your hand.
 namespace trickitem
 {
 
-// WHERE `seat`'S PLAYED CARD LIES.
-//
-// EVERY CARD'S INNER EDGE TOUCHES THE ROUND LOGO (tablespace::playedFromCentre),
-// so the whole trick lies on one circle about it (phase 13).
-//
-// An opponent's - and a spectated seat 0's, which is drawn as one - is on the line
-// from the table's centre at its rack's angle (seatlayout::rackAngle()), turned as
-// the rack is (rackitem::frameRotation()): so the side seats' cards lie sideways
-// and the top seat's is upside down, each reading the right way up to its owner. A
-// quarter turn exactly when it is one.
-//
-// Yours is straight below the centre, not turned, and clear of your hand.
-//
-// THE SEATS ARE NOT EVENLY SPACED - section 2.5's panels are placed by hand - so
-// with five or six players some neighbours' inner corners overlap by a little,
-// and with six your card stands a little apart from its two neighbours. The owner
-// saw both and kept them (2026-10-23), rather than spacing the cards evenly and
-// turning them up to 17 degrees away from their racks.
-//
-// From the seat's place, worked out once (seatlayout::place()); the card's size
-// is the table's, by `seatCount`.
+// Where `seat`'s played card lies: its inner edge touches the round logo
+// (tablespace::playedFromCentre), on the line from the centre at its rack's angle,
+// turned as the rack is. Yours is straight below the centre, not turned.
 tablespace::Placement cardPlacement(unsigned int seatCount, const seatlayout::Place& place);
 
-// The same for a seat by number: none for a seat with no panel - a player count
-// section 2.5 has no row for, or a seat that is not at the table.
+// The same for a seat by number: none for a seat with no panel, which is a player
+// count outside 2 to 6 or a seat that is not at the table.
 std::optional<tablespace::Placement> cardPlacement(unsigned int seatCount, int humanSeat, unsigned int seat);
 
 // WHERE THE LEAD RHOMBUS GOES FOR `seat`: an opponent's on the felt's gold circle
@@ -78,38 +57,9 @@ std::optional<unsigned int> leadSeat(const GameSnapshot& snapshot);
 
 } // namespace trickitem
 
-// The trick, growing in the middle of the table.
-//
-// Each card lies in front of its owner's rack, so who played what is read off the
-// table rather than off a list of names - which is section 14's whole argument for
-// a GUI over the terminal's "Ana played the king of hearts".
-//
-// SEATS COME OFF THE TRICK, NOT OFF ARITHMETIC. PlayedCardView carries
-// seatIndex for exactly this reason: getTrickLeaderSeat() has already moved to
-// the WINNER by the time the trick-end frame is drawn, so a table rebuilt as
-// (leader + i) % playerCount draws the last trick of every round under the wrong
-// names. IGameObserver.h says so in its onTrickWon comment, the terminal's
-// rebuildTable() carries the same note, and Snapshot.cpp's own rebuildTable()
-// has it a third time. This walks snapshot.table and reads the seat off each
-// entry.
-//
-// IT DRAWS NOTHING ITSELF: the cards are its children, and the lead rhombus is
-// LeadMarkItem, a rung above them in tablespace::z.
-//
-// A CARD FLIES TO THE FELT (phase 12), when the pace says so and a frame adds one
-// to the trick the last frame showed: from your hand for yours, from the owner's
-// panel for a bot's, as table.js's animateIn() does. THE SCENE'S OWN, and nothing
-// the game waits for: it is worked out from two frames side by side, and a frame
-// that does not agree with it - a trick cleared, a new round, a card that is not the
-// one flying - ends it where it was going. The target is always where
-// trickitem::cardPlacement() puts the card, so a flight and a card at rest end in the
-// same place by construction.
-//
-// AND A FINISHED TRICK SWEEPS TO ITS WINNER as the felt clears (table.js sweep()):
-// the frame after the full trick has an empty table, and the cards it no longer
-// shows shrink and fade toward the winner's panel. Not at a round's end - the last
-// trick stays under the round sheet, as it always has - and not past the next card
-// put down, which ends the sweep where it was going.
+// The trick, in the middle of the table. Seats are read off
+// PlayedCardView::seatIndex, never counted from the leader, which is the winner by
+// a trick's last frame. Flights and sweeps come from comparing two frames.
 class TrickItem : public QGraphicsObject
 {
     Q_OBJECT
@@ -136,10 +86,9 @@ public:
     void setTrick(const GameSnapshot& snapshot, const seatlayout::Places& places, const Theme& theme,
                   const HandPlace& fromHand = {});
 
-    // A NEW GAME: the felt goes bare, every flight and sweep ends, and the next frame
-    // is a first frame, with nothing to fly from or sweep. Without it, a new game's
-    // first frame in the same round, with as many seats, read as the frame that
-    // cleared the last game's final trick and swept it (PR #38's review, finding #1).
+    // A new game: the felt goes bare, every flight and sweep ends, and the next
+    // frame is a first frame. Without it, a new game's first frame could read as
+    // the frame that cleared the last game's final trick, and sweep it.
     void clear();
 
     // HOW MUCH THE TRICK MOVES. Off by default, so an item on its own places every

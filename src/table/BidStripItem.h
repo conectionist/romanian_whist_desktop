@@ -17,23 +17,9 @@
 #include <memory>
 #include <optional>
 
-// Section 15.1's strip: the question, one button per legal bid, and a line under
-// them - the reason one bid is struck out, or how the bids stand so far.
-//
-// ON THE FELT SINCE THE TABLE REDESIGN'S PHASE 10 (section 2.13): a panel at
-// (428, 486), 680 wide, over the logo, drawn and scaled with the table like every
-// other panel on it. It was a widget floated over the bottom of the view until
-// then, placed above your hand by TableScene::overlayBottom().
-//
-// IN THE SCENE, NOT A WIDGET OVER IT, by the owner's call of 2026-10-21 - the
-// corner panels' arrangement (phase 8): one cached picture, at the pixels it lands
-// on, which a window being dragged scales rather than paints again.
-//
-// A PANEL AND NOT A QDialog, which is a shutdown decision rather than a taste one.
-// QDialog::exec() would spin a nested event loop for exactly as long as the game
-// thread is parked in makeBet(), which is unbounded - and a modal dialog takes the
-// close button with it, so MainWindow::closeEvent never runs, stop() is never
-// called, and abandon() never wakes the provider. See section 4.4.
+// The bid strip: the question, a button per legal bid, and a line under them. An
+// item on the felt, cached and scaled with the table. Never a modal QDialog: the
+// window could not be closed while the game thread waits in makeBet().
 namespace bidstrip
 {
 
@@ -74,9 +60,8 @@ Fields fieldsFor(const BetPrompt& prompt, const GameSnapshot& snapshot);
 // Whether `bet` is one the strip offers: on it, and not the forbidden one.
 bool offers(const Fields& fields, unsigned int bet);
 
-// WHAT A KEY PRESS MEANS WHILE THE STRIP IS UP (section 15.1): the digit keys bid
-// directly. Read on the window rather than on the strip, as the hand's digits are,
-// so the window asks here and does what it is told.
+// What a key press means while the strip is up: the digit keys bid directly. Read
+// on the window, as the hand's digits are, so the window asks here.
 struct KeyAnswer
 {
     enum class Kind
@@ -85,8 +70,7 @@ struct KeyAnswer
         // reaches it.
         Pass,
 
-        // The forbidden bid's digit, which section 15.1 asks to be ignored: taken,
-        // and nothing bid.
+        // The forbidden bid's digit: taken, and nothing bid.
         Refuse,
 
         Bid
@@ -104,8 +88,8 @@ struct KeyAnswer
 // BASED, where the hand's digits count from 1: a bid of zero is a real bid.
 KeyAnswer answerKey(int key, Qt::KeyboardModifiers modifiers, const Fields& fields);
 
-// The strip's size in table units, its top-left at its origin: section 2.13's
-// width, and the height its question, bids and note stack to.
+// The strip's size in table units, its top-left at its origin: the mock-up's width,
+// and the height its question, bids and note stack to.
 QSizeF sizeFor(const Fields& fields);
 
 // Where the button for `bet` is, in the strip's own frame. Empty for a bid the

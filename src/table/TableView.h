@@ -8,25 +8,9 @@
 
 class TableScene;
 
-// The window onto the table.
-//
-// A SCALED VIEW OF A FIXED TABLE. The scene is laid out once in table space
-// (TableSpace.h) and this fits it to the window with a uniform scale, centred -
-// the table redesign's section 2.1, and its mock-up's fit(). A resize changes the
-// scale and nothing else, so the table can neither jump nor reflow.
-//
-// IT WAS THE OPPOSITE UNTIL THE REDESIGN'S PHASE 2: scene units were view pixels,
-// one to one, and the layout was recomputed per window size instead. The reason
-// was B1's: CardRenderer rasterizes each card at exactly the size it is drawn at,
-// times the device pixel ratio, and a view transform would resample that pixmap
-// on its way to the screen and undo it at the last step. That contract still
-// holds - every pixmap now asks devicepixels::effectiveRatio() for the pixels it
-// lands on, the view's scale included, and while a resize settles this view
-// freezes that answer on its viewport (resizeEvent()). So the scale costs the
-// cards nothing, and everything drawn as vectors was never at risk.
-//
-// AND THE ROOM BEHIND THE TABLE, which is this view's background: it fills the
-// whole viewport, the letterbox the fit box leaves included.
+// The window onto the table. The scene is laid out once in table space
+// (TableSpace.h) and this fits it to the window with a uniform scale, centred.
+// While a resize settles it freezes devicepixels::effectiveRatio()'s answer.
 class TableView : public QGraphicsView
 {
     Q_OBJECT

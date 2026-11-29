@@ -15,8 +15,8 @@
 namespace cardtext
 {
 
-// ♥ ♦ ♠ ♣. Section 15.2's own spelling - "You must follow ♥", not "You must
-// follow hearts" - and the one that needs no translation.
+// ♥ ♦ ♠ ♣: "You must follow ♥", not "You must follow hearts". It needs no
+// translation.
 QString symbol(romanian_whist::Suit suit);
 
 // The rank and the suit's glyph: "K♥", "10♠", "A♦". The court cards' letters are
