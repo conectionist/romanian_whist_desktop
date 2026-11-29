@@ -29,7 +29,7 @@ inline constexpr qreal width = 264.0;
 
 // The line for your own turn to play: why the dimmed cards are out. The prompt
 // holds legality and the snapshot the lead suit. A restricted hand is one with an
-// illegal card: a player void in the lead suit must still play a trump.
+// illegal card: a player void in the lead suit must play a trump if they hold one.
 QString yourTurn(const PlayPrompt& prompt, const GameSnapshot& snapshot);
 
 // Everything the panel says.

@@ -98,21 +98,15 @@ HandItem::HandItem(const CardRenderer* _renderer, cardshadow::Cache* _shadows, Q
 
 void HandItem::setHand(const std::vector<HandEntry>& hand)
 {
-    // The prompt outranks the snapshot while it is live. TableScene::relayout()
-    // sets the hand from the snapshot on every theme change, also while the engine
-    // waits in playCard(): in a blind round that hand is empty, and the game hangs.
+    // The prompt outranks the snapshot while it is live: TableScene::relayout()
+    // sets the hand from the snapshot on every theme change, even while the engine
+    // waits in playCard(). Without this return a blind round's empty hand hangs it.
     if(source == Source::Prompt)
         return;
 
-    // NOTHING TO DO IF NOTHING CHANGED. A game publishes about 1300 snapshots and
-    // every theme change arrives here as well; rebuilding deletes and re-news
-    // every CardItem in the fan, which is the churn TableScene's class comment
-    // rules out for the seats and the trick - and, from 18.2 on, a card deleted
-    // out from under the animation moving it.
-    //
-    // `backs` is part of the question: a blind round's fan is backs against an
-    // empty `entries`, and the snapshot hand that follows it is empty too, so the
-    // entries alone would compare equal and leave the backs standing.
+    // Nothing to do if nothing changed: rebuilding deletes and re-creates every
+    // CardItem in the fan. `backs` is part of the question: a blind round's fan is
+    // backs against an empty `entries`, as empty as the snapshot's hand.
     if(backs == 0 && sameEntries(entries, hand))
         return;
 

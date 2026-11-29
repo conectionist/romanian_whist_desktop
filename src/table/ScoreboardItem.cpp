@@ -148,8 +148,7 @@ QSizeF trumpCardSize(const CardRenderer& cards)
 }
 
 // A painter, or nothing: the panel is laid out by the same walk that paints it, so
-// the size it asks for is the size it draws: the old scoreboard widget once worked
-// its columns out twice, and the two drifted.
+// the size it asks for is the size it draws.
 struct Canvas
 {
     QPainter* painter = nullptr;
@@ -334,7 +333,7 @@ qreal layOut(const scoreboard::Shown& shown, const scoreboard::Columns& columns,
                               size);
 
             // Beneath, not cut out: the card is opaque and laid straight over it,
-            // as a rack's cards are (PHASE5_REVIEW_FINDINGS.md #1).
+            // as a rack's cards are.
             shadows::drawShapeShadow(*painter, paths::rounded(card, trumpRadius), trumpShadowOffset,
                                      trumpShadowBlur, canvas.palette->trumpShadow,
                                      shadows::Side::Beneath);
@@ -486,9 +485,9 @@ QString tensionWording()
         .join(QChar(u'\n'));
 }
 
-// The tension at its widest, which the content is never narrower than, so the line
-// never wraps and the panel keeps its size as the bids come in. Measured with the
-// font's widest digit, not an 8: in Alegreya Sans a 0 and a 4 are wider.
+// The tension at its widest, so the line never wraps and the panel keeps its size
+// as the bids come in. Two digits for a bid total or an excess and one for the
+// tricks, each the font's widest: a 0 and a 4 are wider than an 8.
 qreal widestTension(const textruns::Style& style)
 {
     const QString one(1, widestDigit(style.plain));

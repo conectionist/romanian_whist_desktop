@@ -141,9 +141,9 @@ const Styles& measuring()
     return styles;
 }
 
-// A line with a name in it, on one line: a name of up to 20 characters would wrap
-// the line and make the panel taller, so the name is elided to what the rest of the
-// line leaves. `build` makes the line around a name.
+// A line with a name in it, on one line: a long name would wrap the line and make
+// the panel taller, so the name is elided to what the rest of the line leaves.
+// `build` makes the line around a name.
 template<typename Build>
 textruns::Line onOneLine(const QString& name, const textruns::Style& style,
                          textruns::Emphasis emphasis, Build&& build)
@@ -164,6 +164,7 @@ textruns::Line onOneLine(const QString& name, const textruns::Style& style,
         if(over <= 0.0 || elided.isEmpty())
             return line;
 
+        // The runs are measured apart, so the line can still run over: elide again.
         room -= over;
     }
 }

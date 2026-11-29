@@ -3,14 +3,9 @@
 
 #include <QGraphicsItem>
 
-// TURNS `item` TO `degrees`, AND ONLY WHEN IT TURNS.
-//
-// QGraphicsItem::setRotation() calls prepareGeometryChange() before it checks
-// whether the angle has changed, so setting the angle an item already has repaints
-// its whole area. The racks, the played cards and the lead rhombus are all turned
-// on every snapshot - about 1300 a game - so a snapshot that changed nothing on the
-// table repainted all of them, and everything beneath (PHASE5_REVIEW_FINDINGS.md #8).
-// Every item turned from a snapshot is turned through this (#17).
+// Turns `item` to `degrees`, and only when it turns. QGraphicsItem::setRotation()
+// calls prepareGeometryChange() before it checks whether the angle changed, so the
+// same angle set on every snapshot would repaint the item's whole area.
 inline void turnTo(QGraphicsItem& item, qreal degrees)
 {
     if(item.rotation() != degrees)

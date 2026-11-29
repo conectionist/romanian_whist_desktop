@@ -21,9 +21,9 @@ class CardItem;
 class CardRenderer;
 class QVariantAnimation;
 
-// Where the trick goes, as free functions checked with no scene. From table.js
-// trickPos() and renderTrick(): each opponent's card lands in front of their rack,
-// turned to line up with it, and yours just above your hand.
+// Where the trick goes, as free functions checked with no scene: each opponent's
+// card lies in front of their rack, turned to line up with it, and yours straight
+// below the centre.
 namespace trickitem
 {
 

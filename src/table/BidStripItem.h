@@ -102,16 +102,9 @@ std::optional<unsigned int> bidAt(const Fields& fields, QPointF point);
 
 } // namespace bidstrip
 
-// The strip on the table.
-//
-// IT KNOWS NOTHING ABOUT PROVIDERS OR PROMPT IDS. It emits the bid that was chosen
-// and MainWindow does the rest - which is what keeps the generation gate (section
-// 4.2) in one place instead of two.
-//
-// TWO SOURCES, as the trick panel has: every snapshot from TableScene, and the
-// prompt from MainWindow, which hands it over when the engine asks for your bid and
-// takes it back once you have answered or the game has moved on. The strip is shown
-// exactly while it holds a prompt.
+// The strip on the table. It knows nothing about providers or prompt ids: it emits
+// the bid that was chosen and MainWindow does the rest. It has two sources, every
+// snapshot and MainWindow's prompt, and shows only while it holds a prompt.
 class BidStripItem : public QGraphicsObject
 {
     Q_OBJECT

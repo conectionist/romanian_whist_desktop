@@ -13,9 +13,8 @@
 
 class CardRenderer;
 
-// One card on the table, face up or face down. A QGraphicsObject, so that `pos` can
-// be animated. It owns no art: paint() blits what CardRenderer hands back for the
-// size and ratio it is drawn at.
+// One card on the table, face up or face down. It owns no art: paint() blits what
+// CardRenderer hands back for the size and ratio it is drawn at.
 class CardItem : public QGraphicsObject
 {
     Q_OBJECT

@@ -14,9 +14,8 @@
 namespace infostrip
 {
 
-// What the strip said, from one snapshot. The trump is handed over as a CARD
-// rather than as text: this struct is the seam between "which card" and "how it
-// is drawn".
+// The round's fields, from one snapshot. The trump is handed over as a card and not
+// as text: this struct is the seam between "which card" and "how it is drawn".
 struct Fields
 {
     QString round;      // "Round 7 of 24"
@@ -33,9 +32,9 @@ struct Fields
 
 Fields fieldsFor(const GameSnapshot& snapshot);
 
-// The round type as a PLAYER reads it. THE SECOND SPELLING, NOT THE THIRD:
-// snapshotlog has fixed ASCII for the reason above, and that duplication is
-// deliberate. The client has exactly two: one for machines and one for people.
+// The round type as a player reads it, translated. snapshotlog spells it again in
+// fixed ASCII, on purpose: tests assert on the log's words and saved logs are read
+// back, so they must not change with the language.
 QString roundTypeText(romanian_whist::RoundType type);
 
 // "6 cards", or "1 card". Shared with the round sheet, which names the same fact

@@ -187,9 +187,9 @@ void paintTable(QPainter& painter, const Theme& theme, qreal ratio)
     painter.fillPath(disc(tablespace::feltRadius), table.feltBase);
     fillWithTexture(painter, theme.feltTexture(), tablespace::feltRadius, ratio);
 
-    // The vignette is sized to the felt's box, not to the felt:
-    // radial-gradient(circle) reaches the corner of the 880 box, 622 out, so the
-    // felt's edge at 440 is at about 0.18 of the dark stop.
+    // The vignette is sized to the felt's box: radial-gradient(circle) reaches its
+    // corner, 622 out, so at the felt's edge, 440 out, the dark stop is at alpha
+    // 0.18. The clear stop needs no colour: stops blend premultiplied.
     const QGradientStops vignette = { { 0.0, table.feltVignetteLight },
                                       { vignetteClear, QColor(Qt::transparent) },
                                       { 1.0, table.feltVignetteDark } };
