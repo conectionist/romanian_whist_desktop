@@ -1,13 +1,8 @@
 #ifndef SNAPSHOT_H
 #define SNAPSHOT_H
 
-// Ported from romanian_whist_terminal, src/GameView.cpp - refreshFromEngine()
-// and its rebuildTable() helper, against GameSnapshot instead of GameView.
-//
-// See QT_CLIENT_PLAN_proposal1.md section 9 for whether the engine-derivable
-// half of this belongs in the engine as romanian_whist::snapshotFrom(). That
-// question is still open; until it is answered each client keeps its own copy,
-// and tests/SnapshotTests.cpp is what stops the two drifting.
+// The terminal client keeps its own copy of this (GameView.cpp's
+// refreshFromEngine()). tests/SnapshotTests.cpp is what stops the two drifting.
 
 #include "GameSnapshot.h"
 

@@ -22,32 +22,17 @@
 #include <optional>
 #include <vector>
 
-// This client's own pacing knobs. The terminal's Pacer (src/Pacer.h) is a class
-// with beat()/trickPause()/roundPause() and a skip flag, not an options struct -
-// the delays are the part worth copying, not the type.
-//
-// The spectator split is not a detail: phase A IS a spectator game, and 700ms a
-// card makes a full 26-round schedule a very long sit. Without it the spectator
-// number is declared and never reached.
+// The delays between events. A game with no human seat has its own, shorter
+// beat: at 700ms a card, a full schedule is a very long watch.
 struct Pacing
 {
     std::chrono::milliseconds beat{700};
     std::chrono::milliseconds spectatorBeat{250};
     std::chrono::milliseconds trickDwell{1200};
 
-    // Does the game HOLD at each round result, rather than dwelling on it?
-    // Section 16.1's sheet, for a player who asked to be waited for.
-    //
-    // A PACING KNOB AND NOT A WINDOW FLAG, and that placement is the whole fix
-    // for a race rather than a matter of taste. onRoundScored() emits its result
-    // and goes STRAIGHT into pace(); the emit is queued, so a window that set the
-    // hold on receiving it is setting it after the game thread has already read
-    // the flag and moved on. The 1.2s dwell hides that - at the top of the speed
-    // slider the dwell is ZERO and the hold never lands at all.
-    //
-    // Set here, the bridge holds itself on the game thread before it waits, and
-    // the window only ever RELEASES - which it can do late, because a released
-    // hold that was never taken is a no-op.
+    // Hold at each round result until the player continues, instead of dwelling.
+    // Part of the pacing and not set by the window when the result arrives: that
+    // signal is queued, so with a zero dwell the game thread would be past it.
     bool waitAfterEachRound = false;
 };
 
@@ -113,10 +98,8 @@ signals:
     void trickStarted(unsigned int trickNumber, unsigned int leader);
     void cardPlayed(unsigned int seat, romanian_whist::Card card);
     void trickWon(unsigned int seat, unsigned int trickNumber);
-    // CARRIES THE ROUND IT REPORTS since D2. Section 21.3: the engine stores no
-    // per-round score, and this is the only callback at which one can be read
-    // against the right round index - so a payload-less signal leaves the round
-    // sheet nothing to draw and phase E's history nothing to accumulate.
+    // Carries the round's result: the engine stores no per-round score, and
+    // onRoundScored() is the only callback where it can be read for this round.
     void roundScored(RoundResult result);
     void gameOver(std::vector<romanian_whist::Standing> standings,
                   std::vector<romanian_whist::Standing> winners);
@@ -172,33 +155,14 @@ public:
     // makes it safe to call on an object that lives on another thread.
     void cancelPacing();
 
-    // HOLDS THE GAME THREAD IN pace() FOR AS LONG AS IT IS SET. Called on the
-    // GUI thread, from GameController::setPaused(), and a plain method rather
-    // than a slot for the reason section 5 gives: the game thread is inside
-    // run() for the whole game, so its event loop never spins and no slot call
-    // could ever reach it. Same shape as cancelPacing() and the provider's
-    // submit() - a mutex, a flag and a notify.
-    //
-    // THIS IS THE FIRST INDEFINITE WAIT IN THE CLIENT, which section 15.3 flags
-    // as the one thing that adds a hazard to section 6: a pace() with a timeout
-    // ends on its own even if a close is dropped, and one waiting on a flag does
-    // not. requestStop() cannot reach it - the engine reads that at boundaries
-    // and the thread is not at one - so ONLY cancelPacing() can, and stop()
-    // calling it unconditionally is what makes a close land while paused. That
-    // call stops being tidy and becomes load-bearing here.
-    //
-    // Nothing clears this between games: prepare() builds a fresh bridge.
+    // Holds the game thread in pace() while set. Called on the GUI thread, and
+    // not a slot: the game thread never spins its event loop during run().
+    // It has no timeout: only cancelPacing() ends it, so stop() must call it.
     void setPaused(bool paused);
 
-    // NEW DELAYS FOR THE GAME IN PLAY: the menu bar's Settings, the redesign's
-    // phase 9, applying the bot speed and the round sheet's wait at once (the
-    // owner's call, 2026-10-21). Called on the GUI thread, from
-    // GameController::setPacing(), in the same shape as setPaused() above.
-    //
-    // A BEAT ALREADY UNDER WAY TAKES THE NEW LENGTH TOO: pace() works its
-    // deadline out again from the delay it is waiting on, so a dwell slowed to
-    // its longest and sped to nothing ends now rather than seconds later. The
-    // wait after each round is read when the next round is scored.
+    // New delays for the game in play. Called on the GUI thread. A beat already
+    // under way takes the new length too; the wait after each round is read when
+    // the next round is scored.
     void setPacing(Pacing pacing);
 
     // WHO SITS IN EACH SEAT (GameDeal::profiles), in seat order, stamped onto
@@ -219,27 +183,8 @@ private:
     // RoundResult.h.
     RoundResult buildRoundResult(const romanian_whist::GameEngine& engine) const;
 
-    // An INTERRUPTIBLE wait, and one that RETURNS on cancellation rather than
-    // throwing. That distinction is the whole of the shutdown story: returning
-    // puts the game thread back in run() within microseconds, where it reaches
-    // its next boundary, reads the stop flag and ends cleanly through
-    // onGameStopped().
-    //
-    // If this threw instead, the clean path would almost never run - a spectator
-    // game spends nearly all its wall-clock time in here.
-    //
-    // TWO WAITS SINCE D1, not one: the timed beat, and then an indefinite hold
-    // while `paused`. See setPaused() above for why the second one is the
-    // dangerous half.
-    //
-    // AND THE TIMED HALF IS SKIPPED ENTIRELY when the game is ALREADY held on
-    // arrival, because then the hold is the beat and waiting out a dwell first
-    // only delays the release. A pause that lands mid-delay still waits it out -
-    // the body says why the two cases differ.
-    //
-    // WHICH DELAY, NOT HOW LONG, since the redesign's phase 9: `pacing` can be
-    // changed from the GUI thread mid-game (setPacing()), so its lengths are read
-    // under pacingMutex, inside the wait, and nowhere else on this thread.
+    // Names the delay instead of giving its length: setPacing() can change the
+    // lengths mid-game, so pace() reads them under pacingMutex inside the wait.
     enum class Beat
     {
         // A bot's turn: Pacing::beat with a seat to wait for, spectatorBeat
@@ -250,6 +195,9 @@ private:
         TrickDwell
     };
 
+    // An interruptible wait that returns on cancellation instead of throwing:
+    // the game thread then reaches its next boundary and ends cleanly, through
+    // onGameStopped(). After the timed beat it holds while the game is paused.
     void pace(Beat beat);
 
     // The length of `beat`. CALLED WITH pacingMutex HELD.
@@ -271,9 +219,8 @@ private:
     // only there, by publish().
     std::vector<PlayerProfile> profiles;
 
-    // GUARDED BY pacingMutex since the redesign's phase 9, when Settings began
-    // writing it from the GUI thread mid-game. Read only through delayOf() and
-    // waitsAfterEachRound().
+    // Guarded by pacingMutex, as setPacing() writes it from the GUI thread.
+    // Read only through delayOf() and waitsAfterEachRound().
     Pacing pacing;
 
     // Game thread only: written in onRoundStarted, read by the provider.

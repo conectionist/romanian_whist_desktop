@@ -1,29 +1,9 @@
 #ifndef ROUND_RESULT_H
 #define ROUND_RESULT_H
 
-// What a round was worth, captured at the one callback where it can be read.
-//
-// A queued signal payload, so plain copyable data with nothing pointing back
-// into the engine - the same rules Prompts.h states for the two prompts, and the
-// same reason for its own header: GameBridge declares the signal, MainWindow
-// connects to it, and a widget that wants the type should not have to include
-// the bridge to get it.
-//
-// WHY THIS EXISTS AT ALL, given that the snapshot published immediately before
-// roundScored() already carries most of these numbers. Two things it cannot:
-//
-//   * nextRoundCountsForStreaks, below - a fact about the NEXT round, readable
-//     only from the engine and therefore only on the game thread (section 3);
-//   * a HISTORY. The engine stores no per-round score, and onRoundScored() is
-//     the only callback at which one can be read against the right round index
-//     (section 21.3). MainWindow keeps every one for the Round history sheet -
-//     see the note at the foot of this header.
-//
-// AND ONE REASON THAT DOES NOT HOLD, written down so it is not re-derived: that
-// a snapshot-driven sheet would be wiped by onRoundComplete()'s next publish. It
-// would not. The game thread is inside pace() for the whole time the sheet is up
-// - dwelling, or held for a player who asked to be waited for - so nothing else
-// is published until it is dismissed. This is NOT C3's HandItem hazard.
+// What a round was worth: a queued signal payload, so plain copyable data with
+// nothing pointing into the engine. A snapshot cannot carry it: the engine keeps
+// no per-round score, and onRoundScored() is the only place to read one.
 
 #include <romanian_whist/Card.h>
 #include <romanian_whist/RoundType.h>
@@ -46,14 +26,8 @@ struct RoundSeatResult
     unsigned int bet = 0;
     unsigned int tricksWon = 0;
 
-    // THE TWO HALVES OF SECTION 16.1's "34 -> 41", and they are not the same
-    // number at different times: IGameObserver.h says outright that inside
-    // onRoundScored() getRoundScore() is what THIS round was worth and
-    // getTotalScore() is the committed total it has NOT been folded into yet.
-    //
-    // So the arrow is totalScore -> totalScore + roundScore. A client showing
-    // one without the other reads differently either side of the commit; the
-    // arrow shows both and needs no explanation.
+    // Inside onRoundScored() the total does not include this round yet, so the
+    // sheet's "34 -> 41" is totalScore -> totalScore + roundScore.
     int roundScore = 0;
     int totalScore = 0;
 
@@ -89,22 +63,18 @@ struct RoundResult
     // False on the final round, where there is no next round to count.
     bool nextRoundCountsForStreaks = false;
 
-    // WHETHER THE BRIDGE HELD THE GAME FOR THIS RESULT, until the window's
-    // Continue: the round wait as the game thread read it, once, for this round.
-    // The window reads the hold from here rather than from a copy of its own,
-    // which Settings could change between the two (PR #35's review, finding #6).
+    // Whether the bridge held the game for this result, until the window's
+    // Continue. The window reads the hold from here and not from its own
+    // setting, which Settings could have changed since the game thread read it.
     bool held = false;
 
     // In seat order, which is the order the scoreboard and the sheet both draw.
     std::vector<RoundSeatResult> seats;
 };
 
-// MAINWINDOW ACCUMULATES THESE, since the table redesign's phase 11: one per
-// round, appended from the queued signal and read by the Round history sheet. Not
-// section 16.3's sketch of a history owned by GameBridge, which lives on the GAME
-// thread and would write it from there; a sheet reading that would be the GUI
-// thread reading engine-thread state, which is the one rule section 3 has. The
-// window's copy is the same data with no boundary crossed.
+// MainWindow keeps one of these per round, for the Round history sheet. The
+// bridge does not: it lives on the game thread, and the GUI thread must not
+// read state there.
 
 // Beside the struct rather than in GameBridge.h, for the reason Prompts.h gives
 // at length: a translation unit that includes only this header must see the same

@@ -40,12 +40,9 @@ struct HandLayout
     // not: an illegal card is still shown, just greyed.
     std::vector<HandEntry> entries;
 
-    // positions[i] is the index in the ENGINE's hand of the card at display
-    // slot i, so entries and positions are parallel.
-    //
-    // `choices` does not substitute and is gone with the typed number it
-    // existed for: it covered the legal subset only, and a display slot that
-    // cannot be played still has to know which card it is drawing.
+    // positions[i] is the index in the engine's hand of the card at display
+    // slot i, so entries and positions are parallel. An unplayable slot has one
+    // too: it still has to know which card it is drawing.
     std::vector<std::size_t> positions;
 };
 
