@@ -274,7 +274,7 @@
     <message>
         <location filename="../src/ui/PlayerNames.cpp" line="+136"/>
         <source>Bot %1</source>
-        <translation>Bot %1</translation>
+        <translation>Robot %1</translation>
     </message>
     <message>
         <location filename="../src/ui/NewGameDialog.cpp" line="+63"/>
@@ -726,7 +726,7 @@ Whist</source>
     <message>
         <location line="+62"/>
         <source>Bot speed</source>
-        <translation>Viteza boților</translation>
+        <translation>Viteza roboților</translation>
     </message>
     <message>
         <location line="+1"/>

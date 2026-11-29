@@ -1078,3 +1078,35 @@ TEST_CASE("A screenshot of the language dialog", "[.screenshot]")
 
     CHECK(picture.deviceIndependentSize().toSize() == dialog.size());
 }
+
+// new-game.png: the setup dialog at its own size, on shotConfig(4). The mock-up has
+// no namesake. The dialog draws the opponents' names at random as it opens, so the
+// config's are typed back in to keep the picture the same on every run.
+TEST_CASE("A screenshot of the new game dialog", "[.screenshot]")
+{
+    const ShotsTranslation translation;
+
+    const QString dir = shotsDirectory();
+    REQUIRE(QDir().mkpath(dir));
+
+    const newgame::Config config = shotConfig(4);
+    NewGameDialog dialog(config);
+
+    for(std::size_t seat = 0 ; seat < config.bots.size() ; seat++)
+    {
+        QLineEdit* name = dialog.findChild<QLineEdit*>(QStringLiteral("botName%1").arg(seat));
+        REQUIRE(name != nullptr);
+        name->setText(QString::fromStdString(config.bots.at(seat).name));
+    }
+
+    dialog.show();
+    pump(200);
+
+    const QPixmap picture = dialog.grab();
+    const QString path = QDir(dir).filePath(QStringLiteral("new-game.png"));
+    REQUIRE(picture.save(path));
+
+    std::cout << path.toStdString() << ": the new game dialog\n";
+
+    CHECK(picture.deviceIndependentSize().toSize() == dialog.size());
+}

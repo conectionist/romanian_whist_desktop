@@ -1,5 +1,6 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include "RomanianTranslation.h"
 #include "table/Motion.h"
 #include "ui/NewGameDialog.h"
 #include "ui/SettingsSheet.h"
@@ -7,6 +8,7 @@
 #include <QCheckBox>
 #include <QLabel>
 #include <QPushButton>
+#include <QScrollArea>
 #include <QSlider>
 #include <QStringList>
 #include <QCoreApplication>
@@ -174,4 +176,56 @@ TEST_CASE("The two sliders start and end together", "[settings]")
 
     // One above the other, the animations' second.
     REQUIRE(animations->mapTo(&sheet, QPoint(0, 0)).y() > speed->mapTo(&sheet, QPoint(0, 0)).y());
+}
+
+// The Romanian words are longer, and the longest sets the label column for both
+// sliders, so the sliders lose what the label gains.
+TEST_CASE("In Romanian the sliders line up and nothing is cut off", "[settings]")
+{
+    const RomanianTranslation romanian;
+
+    QWidget page;
+    page.resize(1000, 700);
+
+    SettingsSheet sheet(&page);
+    sheet.setValues(newgame::DefaultSpeed, false, motion::Pace::Normal);
+
+    page.show();
+    sheet.show();
+    QCoreApplication::processEvents();
+
+    QSlider* speed = sheet.findChild<QSlider*>(QStringLiteral("settingsSpeed"));
+    QSlider* animations = sheet.findChild<QSlider*>(QStringLiteral("settingsAnimations"));
+    REQUIRE(speed != nullptr);
+    REQUIRE(animations != nullptr);
+
+    REQUIRE(speed->mapTo(&sheet, QPoint(0, 0)).x() == animations->mapTo(&sheet, QPoint(0, 0)).x());
+    REQUIRE(speed->width() == animations->width());
+
+    bool found = false;
+
+    for(const QLabel* label : sheet.findChildren<QLabel*>())
+        found = found || label->text() == QStringLiteral("Viteza roboților");
+
+    REQUIRE(found);
+
+    // The body never scrolls sideways: a row too wide for it is cut off at the
+    // right edge, so every control has to end inside what is shown.
+    const QScrollArea* scroll = sheet.findChild<QScrollArea*>();
+    REQUIRE(scroll != nullptr);
+    REQUIRE(scroll->widget() != nullptr);
+
+    const QWidget* viewport = scroll->viewport();
+
+    for(const QWidget* widget : scroll->widget()->findChildren<QWidget*>())
+    {
+        if(!widget->isVisible())
+            continue;
+
+        const int right = widget->mapTo(viewport, QPoint(widget->width(), 0)).x();
+
+        INFO(widget->metaObject()->className() << " " << widget->objectName().toStdString() << " ends at " << right
+             << ", the body at " << viewport->width());
+        REQUIRE(right <= viewport->width());
+    }
 }

@@ -1,6 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "CardStringMaker.h"
+#include "RomanianTranslation.h"
 
 #include "paint/Avatars.h"
 #include "paint/CardRenderer.h"
@@ -9,7 +10,9 @@
 #include "paint/Theme.h"
 #include "table/SeatItem.h"
 #include "table/TableSpace.h"
+#include "ui/NewGameDialog.h"
 
+#include <QCoreApplication>
 #include <QFont>
 #include <QFontMetricsF>
 #include <QGraphicsScene>
@@ -213,6 +216,23 @@ TEST_CASE("A long name is elided to the column", "[seat]")
         const qreal marker = line.marker.isEmpty() ? 0.0 : metrics.horizontalAdvance(line.marker) + 6.0;
 
         REQUIRE(marker + metrics.horizontalAdvance(line.name) <= width);
+    }
+}
+
+TEST_CASE("Romanian's longest placeholder name is drawn whole", "[seat]")
+{
+    // The largest table gives placeholders up to its seat count, and the longest
+    // has to fit beside the marker without an ellipsis.
+    const RomanianTranslation romanian;
+    const QString name = QCoreApplication::translate("NewGameDialog", "Bot %1").arg(newgame::MaximumSeats);
+
+    const SeatView view = unseen(name);
+    const qreal width = seatitem::layoutFor(tablespace::panelSize).text.width();
+
+    for(const bool active : { false, true })
+    {
+        INFO("active " << active);
+        REQUIRE(seatitem::nameLineFor(view, active, width).name == name);
     }
 }
 
