@@ -24,12 +24,9 @@ namespace
 // is used. It is width over height, so a height multiplied by it is a width.
 constexpr qreal cardAspect = 167.0869141 / 242.6669922;
 
-// AN ILLEGAL CARD, DARKENED: page.html's .hcard.illegal .face, filter:
-// brightness(0.55) saturate(0.55). The table redesign's phase 7 replaced section
-// 18's 45% opacity with it, the owner's decision of 2026-10-20: the cards in a
-// hand overlap by half, and a card you can see through shows the corner of the
-// one beneath it. Opaque, the card still reads as itself, only duller - which is
-// what section 18 asked of its "slight" desaturation, against grey-on-white.
+// An illegal card, darkened: page.html's .hcard.illegal .face, filter:
+// brightness(0.55) saturate(0.55). Opaque, because the cards in a hand overlap
+// by half and a see-through card shows the corner of the one beneath it.
 constexpr qreal dimmedBrightness = 0.55;
 constexpr qreal dimmedSaturation = 0.55;
 
@@ -45,47 +42,21 @@ unsigned int indexOf(Card card)
     return static_cast<unsigned int>(card.rank) * 4u + static_cast<unsigned int>(card.suit);
 }
 
-// The back gets A BIT OF ITS OWN rather than a spare index in the face space.
-//
-// It used to be index 52, one past the last card, and that is a slot only while
-// the engine has exactly 13 ranks and 4 suits: indexOf() is rank * 4 + suit, so
-// a fourteenth Rank makes some real card's index 52 as well, and it is served
-// the back's art out of the cache. THE FAILURE IS SILENT AND IT IS WRONG PIXELS,
-// which is worse than the missing-file failure the switches below guard against.
-//
-// A static_assert cannot close it. C++ has no way to name "the last enumerator",
-// so an assert has to spell Rank::Ace - and Rank::Ace is still 12 after a Joker
-// is appended after it, which is exactly the edit that breaks this. Tried, and
-// it compiled clean with the collision present. The engine has no Count
-// sentinel either, and adding one would break the deliberate no-default switches
-// below, which are the guard that does work.
-//
-// So the collision is removed instead of detected: a separate bit cannot be
-// reached by any arithmetic over the enums, whatever the engine does to them.
-// The back still lives in the same QCache under the same budget and the same
-// eviction, which is what section 18.1's argument for back() was actually about.
+// The back has a bit of its own, not a spare index in the face space: indexOf()
+// is rank * 4 + suit, so a new Rank could give a real card that index and serve
+// it the back's art from the cache. No static_assert can detect that.
 constexpr int backBit = 60;
 
-// ALL FOUR COMPONENTS section 18.1 names: card, size, state and dpr. Dropping
-// any one of them is a real bug with a real symptom - dpr is the one the build
-// order's own table lists, as "cards soften on a HiDPI display".
-//
-// Size and dpr are both in the key rather than the physical size they multiply
-// out to, because they are not interchangeable: 100 logical at dpr 2 and 200
-// logical at dpr 1 rasterize to the same 200 physical pixels and are laid out at
-// different sizes on screen.
-//
-// dpr is quantized by devicepixels::ratioKey() rather than hashed as a float, to
-// ten-thousandths. Since the table redesign's phase 2 it is the screen's ratio
-// times the view's scale, which is continuous - see DevicePixels.h for why
-// hundredths were not fine enough. 20 bits of it reach a ratio of 104.
-//
-// Bit layout: back@60, state@59, card@52-58, dpr@32-51, height@16-31, width@0-15.
+// The key holds card, size, state and dpr. Size and dpr are separate: 100 logical
+// at dpr 2 and 200 at dpr 1 are the same pixels, laid out at different sizes.
+// dpr is quantized by devicepixels::ratioKey(), and 20 bits reach a ratio of 104.
 quint64 cacheKey(unsigned int cardIndex, bool isBack, CardRenderer::State state, QSize size,
                  qreal dpr)
 {
     const quint64 dprKey = static_cast<quint64>(devicepixels::ratioKey(dpr)) & 0xFFFFF;
 
+    // Bit layout: back@60, state@59, card@52-58, dpr@32-51, height@16-31,
+    // width@0-15.
     return (static_cast<quint64>(isBack ? 1 : 0) << backBit)
          | (static_cast<quint64>(state == CardRenderer::State::Dimmed ? 1 : 0) << 59)
          | (static_cast<quint64>(cardIndex & 0x7F) << 52)
@@ -332,11 +303,9 @@ QImage CardRenderer::paintBack(QSize physical) const
     painter.setRenderHint(QPainter::SmoothPixmapTransform);
     painter.scale(physical.width() / 100.0, physical.height() / 145.0);
 
-    // THE COLOUR LITERALS OUTSIDE Theme, and section 18.1 allows exactly these:
-    // the rule is that colours live in Theme OR CardRenderer. They belong here
-    // rather than there because section 18 is explicit that cards do not change
-    // colour with the scheme - a card is white in the dark too - so a back that
-    // took a Theme would be offering a choice that must not be made.
+    // Colour literals outside Theme: a card does not change colour with the
+    // scheme, so a back that took a Theme would offer a choice that must not be
+    // made.
     const QColor cream(0xF2, 0xE8, 0xD2);
     const QColor burgundy(0x7A, 0x1C, 0x1C);
     const QColor lattice(0xD2, 0xAC, 0x63, 140);   // opacity .55
@@ -350,13 +319,9 @@ QImage CardRenderer::paintBack(QSize physical) const
     painter.setBrush(burgundy);
     painter.drawRoundedRect(QRectF(4.5, 4.5, 91.0, 136.0), 4.5, 4.5);
 
-    // THE LATTICE IS A TEXTURE BRUSH, NOT A CLIP. backSvg()'s <pattern> is a 9-unit
-    // tile turned 45 degrees about the viewBox's origin; a fill with a brush keeps
-    // the rounded rect's edge anti-aliased, where Qt's raster engine would draw a
-    // clip path's edge aliased (the redesign's phase 3 found it on the table).
-    //
-    // The tile is drawn at twice the pixels it covers, so the brush samples it down
-    // rather than up and the hairlines stay soft rather than stepped.
+    // The lattice is a texture brush, not a clip: a brush fill keeps the rounded
+    // rect's edge anti-aliased, where Qt's raster engine draws a clip path's edge
+    // aliased. The tile is drawn at twice its pixels, so it is sampled down.
     const qreal unitsPerPixel = 100.0 / std::max(1, physical.width());
     const int tilePixels = std::max(9, static_cast<int>(std::ceil(2.0 * 9.0 / unitsPerPixel)));
 
