@@ -503,11 +503,9 @@ jobs:
     name: ASan/UBSan tests (Linux)
     runs-on: ubuntu-24.04
     # Set for the Build step too: catch_discover_tests runs the instrumented binary to list the tests.
-    # The suppressions path is absolute because a relative one is not found.
     env:
       ASAN_OPTIONS: detect_leaks=1:strict_string_checks=1
       UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
-      LSAN_OPTIONS: suppressions=${{ github.workspace }}/tools/lsan.supp
     steps:
       - uses: actions/checkout@v7
         with:

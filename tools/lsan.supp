@@ -1,2 +1,0 @@
-# LeakSanitizer suppressions for the test suite under the asan preset, as CI runs it.
-# Empty while the first CI run shows which libraries leak.
