@@ -287,8 +287,8 @@ protected:
     void reveal(QWidget* widget);
 
     // Keeps the reader's place as the body grows, for a sheet whose rows arrive
-    // while it is open: one at the foot is kept there, so the new rows come into
-    // view, and one scrolled up stays where it is.
+    // while it is open: at the foot it stays there, and scrolled up it stays put.
+    // Call it once: every call adds connections.
     void keepFootInView();
 
     // The dim, then the panel round the sheet.

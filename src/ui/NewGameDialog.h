@@ -54,16 +54,13 @@ enum class BotLevel
     FirstCard,
     LowRisk,
     Ducking,
-    // Between Ducking and the Reckoner presets, as on the terminal's menu.
-    // Inserting is safe while nothing saves a BotLevel as a number: the
-    // static_assert below keeps the enum and BotLevels in step.
+    // Between Ducking and the Reckoner presets, as on the terminal's menu. Never
+    // save a BotLevel as its number: a later insert would change every saved
+    // opponent. Save its name.
     Cyborg,
-    // The terminal's Reckoner levels, in its order too, one per engine preset.
-    //
-    // LETTERS, NOT DIFFICULTIES, since engine 5.0.0 renamed Easy, Medium, Hard
-    // and Brutal: in play Hard was often no stronger than Easy or Medium, and
-    // Brutal overbid and finished last. Each still searches more than the one
-    // before it, and none is promised to play better. Terminal 2.5.0 followed.
+    // The terminal's Reckoner levels, in its order, one per engine preset. Letters,
+    // not difficulties: each searches more than the one before it, and none is
+    // promised to play better.
     ReckonerAlpha,
     ReckonerBeta,
     ReckonerGamma,
@@ -82,14 +79,9 @@ inline constexpr BotLevel BotLevels[] = { BotLevel::Random,
                                           BotLevel::ReckonerGamma,
                                           BotLevel::ReckonerDelta };
 
-// THE COMBO'S INDEX *IS* THE ENUM'S VALUE, and until the Reckoner landed that was
-// held by a comment alone. rebuildOpponentRows() writes the row with
+// The combo's index is the enum's value: rebuildOpponentRows() writes the row with
 // setCurrentIndex(static_cast<int>(level)) and refresh() reads it back with
-// BotLevels[currentIndex()], so an enumerator inserted into the enum at one place
-// and into BotLevels at another silently offers every player below it a strategy
-// they did not pick - and there is no compiler diagnostic for it and no symptom
-// short of watching a bot play a game it should not be able to play. This is that
-// diagnostic, and it is what let the Cyborg be inserted rather than appended.
+// BotLevels[currentIndex()]. Out of step, a row would play another strategy.
 inline constexpr bool botLevelsAreIndexedByValue()
 {
     for(std::size_t i = 0 ; i < std::size(BotLevels) ; i++)
@@ -103,12 +95,8 @@ static_assert(botLevelsAreIndexedByValue(),
               "BotLevels is indexed by the enum's own value: "
               "add a level to both, at the same place");
 
-// Which of the levels think by sampling imagined deals. Named rather than
-// inlined because the tests ask it wherever they keep the suite fast: the case
-// that plays a whole game per level plays only the cheapest preset, and the
-// controller case that plays the default table turns its Reckoner into that
-// one. (The provider factory and the seeding rule were once named here as
-// callers too. Neither has ever asked.)
+// Which of the levels think by sampling imagined deals. Named because the tests ask
+// it to keep the suite fast: they play whole games only at the cheapest preset.
 bool isReckoner(BotLevel level);
 
 // Which of the levels build a strategy that is ALSO an IGameObserver - one the
@@ -207,29 +195,9 @@ inline constexpr int DefaultSpeed = 2;
 // The human is seat 0, or there is no human, as in the terminal client.
 std::optional<romanian_whist::Seat> humanSeatOf(const Config& config);
 
-// The human's seat first with a NULL moveProvider - which GameController::start()
-// fills, addressing it by the index humanSeatOf() returns. The two are written
-// beside each other because they must agree: start() indexes with .at(), so a
-// disagreement is a std::out_of_range on the GUI thread rather than a misdeal.
-//
-// A FIXED DEAL SEEDS THE BOTS THAT DRAW. GameSetup::shuffleSeed reaches the
-// shuffle and nothing else - the engine's own header says a fully reproducible
-// game additionally requires seeding every provider that draws - so a seeded
-// config passes seed + index to every strategy with a seeded constructor and an
-// unseeded one passes nothing. (The engine's STRATEGIES.md claims
-// RandomCardStrategy "seeds a fresh std::random_device on every call", which its
-// own source contradicts.)
-//
-// TWO STRATEGIES DRAW, NOT ONE, since the Reckoner landed - see providerFor() in
-// the .cpp for which and for what a seeded Reckoner is and is not. The Cyborg is
-// not a third: it draws nothing, takes no seed, and replays under a fixed deal
-// without one.
-//
-// AND IT RETURNS THE OBSERVERS WITH THEM. A Reckoner or Cyborg seat is not a
-// provider alone: the same object is an IGameObserver, and it is useless until
-// the engine has been given it. See GameDeal in engine/GameController.h for the
-// whole of that argument; the rule here is only that the two halves travel
-// together.
+// The seats, the human's first with a null moveProvider, which
+// GameController::start() fills by the index humanSeatOf() returns: the two must
+// agree. A fixed deal also seeds the strategies that draw.
 GameDeal buildDeal(const Config& config);
 
 // The combo's rows and their tooltips. The first four and the Cyborg are the
@@ -295,17 +263,16 @@ private:
     // levels already typed into the rows that survive.
     void rebuildOpponentRows();
 
-    // THE BOUNDS THE SPINNER TAKES, in one place because they are set twice: once
-    // when the dialog is built and again whenever the radio moves. Written out
-    // twice, they were set correctly on the second path only - see the body.
+    // The bounds the spinner takes, in one place because they are set twice: once
+    // when the dialog is built and again whenever the radio moves.
     void applyOpponentRange(bool humanPlays);
 
     // Reads every control into `current`, then re-runs the two things that
     // depend on all of it: the summary line and whether Deal is enabled.
     void refresh();
 
-    // A name for opponent `seat`, of this gender and level, drawn at random by the
-    // owner's rules (playernames::draw()) and none another row or you have.
+    // A name for opponent `seat`, of this gender and level, drawn at random
+    // (playernames::draw()), and none that another row or you have.
     QString drawName(Gender gender, newgame::BotLevel level, std::size_t seat);
 
     // A new name for opponent `seat` to match its gender and level, if it still

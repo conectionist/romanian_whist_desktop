@@ -61,36 +61,9 @@ Gender genderOf(const QComboBox* box)
     return box->currentIndex() == static_cast<int>(Gender::Female) ? Gender::Female : Gender::Male;
 }
 
-// The default level for the nth opponent: THE TERMINAL'S LINE-UPS, but for one
-// preset, so a player who knows one client sits down at nearly the same table in
-// the other.
-//
-// THE FIRST THREE ARE ITS QUICK GAME, "you and three bots", and they are what
-// defaults() seats: a Reckoner, then the Cyborg, then LowRisk. Its reason is the
-// one worth keeping: the table most players judge the bots on seats the two that
-// remember the round, and one simple bot for contrast.
-//
-// THE RECKONER IS AT BETA, AND THAT IS THE DEPARTURE. The terminal seats Gamma,
-// the preset its --reckoner-preset flag defaults to, since its quick game names
-// no preset of its own. Engine 5.0.0 withdrew the reason to: Gamma "is often no
-// stronger than Alpha or Beta". Beta is the preset the engine actually measures -
-// STRATEGIES.md has it beating LowRisk clearly and topping the Cyborg's
-// tournament table - and it does that on sixty imagined deals a card to Gamma's
-// two hundred.
-//
-// THE FOURTH IS ITS DEMO'S REMAINING SEAT, with the two presets swapped. The
-// terminal has no default for a fourth bot at a played table, because its quick
-// game stops at three - but its watched demo seats four, these three and a
-// Reckoner at Beta. Here that seat is Gamma, so a fourth row, added from the
-// spinner at a played table or a watched one, makes the demo's four bots rather
-// than a second copy of the first seat. Past four they cycle.
-//
-// THIS REPLACED THE FOUR RECKONER PRESETS, cheapest first, which was the most
-// expensive opening table this client could deal and was chosen for being so.
-// Beta samples sixty imagined deals a card where Delta samples four hundred, so
-// the opening game is now the cheaper one; and only its Reckoner draws - the
-// Cyborg and LowRisk are deterministic - so it is the one seat a fixed deal has
-// to seed.
+// The default level for the nth opponent, close to the terminal client's line-ups.
+// The first three are its quick game: a Reckoner at Beta, the Cyborg and LowRisk,
+// two bots that remember the round and a simple one. A fourth is Gamma.
 newgame::BotLevel defaultLevel(int index)
 {
     static constexpr newgame::BotLevel levels[] = { newgame::BotLevel::ReckonerBeta,
@@ -172,7 +145,7 @@ BuiltSeat makeCyborg(const std::string& name)
 
 // One seat, from a level. Two strategies draw: RandomCardStrategy and
 // ReckonerStrategy each seed an mt19937 once from the seed, or from
-// std::random_device with none. It replays only if every seat plays the same.
+// std::random_device with none. A seeded seat replays only with the same opponents.
 BuiltSeat providerFor(newgame::BotLevel level,
                       const std::string& name,
                       std::optional<std::uint32_t> seed)
@@ -264,13 +237,9 @@ newgame::Config newgame::defaults()
     // Not "You": the field holds a name to replace, not a label.
     config.human = PlayerProfile{ QCoreApplication::translate("newgame", "Player").toStdString(), Gender::Male };
 
-    // THREE, as in the terminal's quick game - see defaultLevel() for who they
-    // are and why. Three bots plus the human is four seats and 26 rounds, where the four
-    // Reckoner presets this replaced made five and 29.
-    //
-    // EACH A MAN OR A WOMAN AT RANDOM, named to match (playernames::draw()), as
-    // the dialog names a new row - which it does again for every row when it
-    // opens on this.
+    // Three, as in the terminal's quick game: with the human, four seats and 26
+    // rounds. Each a man or a woman at random, named to match
+    // (playernames::draw()). The dialog names every row again when it opens.
     std::mt19937 random(std::random_device{}());
     QStringList taken{ QString::fromStdString(config.human.name) };
 
@@ -442,9 +411,9 @@ std::optional<QString> newgame::firstError(const Config& config)
 
 Pacing newgame::pacingFor(int botSpeed)
 {
-    // MULTIPLES OF Pacing{}'s OWN DEFAULTS rather than five hand-written triples,
-    // so the pacing the client was tuned at in phases A to C stays the middle
-    // position and stays the single source of those three numbers.
+    // Multiples of Pacing{}'s own defaults, not five hand-written triples, so the
+    // middle position is those defaults and they stay the single source of the
+    // three numbers.
     static constexpr double factors[] = { 2.0, 1.5, 1.0, 0.5, 0.0 };
 
     const int clamped = std::clamp(botSpeed, SlowestSpeed, FastestSpeed);
@@ -632,9 +601,9 @@ QString newgame::nameOf(BotLevel level)
 
 QString newgame::tooltipFor(BotLevel level)
 {
-    // The engine's STRATEGIES.md lead table, one row each. The Reckoner's four are
-    // read off the knobs providerFor() builds the seat with: how many deals it
-    // imagines, how often it plays at random, how much it counts others' scores.
+    // The engine's STRATEGIES.md lead table, one row each, except the Reckoner's
+    // four: it says Alpha remembers one trick and Delta solves the last two, and
+    // the engine does neither. Theirs come from the knobs the seat is built with.
     switch(level)
     {
     case BotLevel::Random:
@@ -658,13 +627,9 @@ QString newgame::tooltipFor(BotLevel level)
                                            "odds on every card, and re-plans every trick which cards "
                                            "win and which go.");
 
-    // NO SABOTAGE CLAUSE, and none is owed: with no deals imagined there are no
-    // rollouts for the lambdas to weigh, so Alpha's are moot whatever they are.
-    //
-    // AND NO BID CLAUSE, though Alpha's bidNoise is 0.20. RolloutEngine::chooseBid()
-    // returns before its noise when K_bid is 0, which the first assert pins - so
-    // the knob never nudges a bid, and seeded games play the same with it at 0.20
-    // and at 0 (engine issue #36). Quoting it is how this tooltip first went wrong.
+    // No sabotage clause: with no deals imagined there are no rollouts for the
+    // lambdas to weigh. No bid clause either, though Alpha's bidNoise is 0.20:
+    // RolloutEngine::chooseBid() returns before its noise when K_bid is 0.
     case BotLevel::ReckonerAlpha:
     {
         constexpr reckoner::ReckonerKnobs knobs = reckoner::ReckonerKnobs::alpha();
@@ -874,7 +839,6 @@ NewGameDialog::NewGameDialog(const newgame::Config& _initial, QWidget* parent)
     stack->addWidget(new QLabel(tr("Pace"), this));
     stack->addWidget(paceRule);
 
-    // Bot speed only.
     const newgame::SliderRow speedRow = newgame::buildSpeedRow(this);
     speed = speedRow.slider;
     speed->setObjectName("speed");

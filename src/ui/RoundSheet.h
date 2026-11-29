@@ -77,9 +77,8 @@ private:
     // A row per seat, in table order, refilled per round.
     SheetTable* rows = nullptr;
 
-    // Hidden when nothing is on four, which is most rounds - and hidden rather
-    // than emptied, because this sheet is rebuilt per round and is not the
-    // fixed-height info strip whose B2b finding argues the other way.
+    // Hidden when nothing is on four, which is most rounds. Hidden and not emptied,
+    // because this sheet is rebuilt per round, so its height is free to change.
     QLabel* warning = nullptr;
 
     SheetButton* historyButton = nullptr;

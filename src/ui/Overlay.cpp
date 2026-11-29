@@ -749,10 +749,9 @@ void Overlay::setTheme(const Theme& theme)
 
     const Theme::TablePalette& table = palette.table;
 
-    // A DARK PALETTE FOR WHAT Qt's STYLE DRAWS ON THE SHEET - Settings' slider and
-    // box, a scroll bar - through the palette rather than a stylesheet: section
-    // 18.1's rule is that colours come from Theme, and a stylesheet string is a
-    // colour constructed somewhere else.
+    // A dark palette for what Qt's style draws on the sheet, Settings' slider and
+    // box and a scroll bar: through the palette and not a stylesheet, so that the
+    // colours still come from Theme.
     QPalette scheme = QWidget::palette();
 
     // WINDOW IS THE PANEL'S BORDER, not its fill: nothing here fills with it (the

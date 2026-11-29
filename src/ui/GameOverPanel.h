@@ -43,10 +43,9 @@ public:
     void showResult(const std::vector<romanian_whist::Standing>& standings,
                     const std::vector<romanian_whist::Standing>& winners);
 
-    // THE OTHER ENDING, and it is here so that the failure path is not the dead
-    // end this class was written to remove. The run slot caught something, so
-    // there are no standings to show and nothing to play again from - the error
-    // takes the announcement's place and Main menu, the green one now, goes last.
+    // The other ending: the run slot caught something, so there are no standings to
+    // show and nothing to play again from. The error takes the announcement's place
+    // and Main menu, the green one now, goes last.
     void showFailure(const QString& what);
 
     // The button the face on show leads with: Play again on the ordinary
