@@ -66,8 +66,11 @@ Warnings are on for `desktop_core`, `desktop_tests` and the executable only (`-W
 -Wpedantic`, `/W4` on MSVC); the engine submodule and Catch2 are built as they come. The build should
 be silent. If a change makes it noisy, that is the finding.
 
-CI configures with `-DWHIST_DESKTOP_WERROR=ON`, which makes those warnings errors. Add it to a
-configure line to see locally what CI will refuse.
+CI configures with `-DWHIST_DESKTOP_WERROR=ON`, which makes those warnings errors. Adding it
+locally shows only what your compiler reports at that build type. CI can still fail on a warning a
+local build never shows: MSVC's `/W4` also reports narrowing and names that hide others, which GCC
+and Clang don't at this warning level, and some GCC warnings appear only in optimised builds such
+as `release`.
 
 ## Sanitizers, for anything that touches a thread
 

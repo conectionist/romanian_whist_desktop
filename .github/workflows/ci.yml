@@ -92,8 +92,9 @@ jobs:
       # cannot see, and pointing CMAKE_PREFIX_PATH at ${QT_ROOT_DIR} is the usage
       # that action's own README prescribes. Do not "fix" it.
       #
-      # WHIST_DESKTOP_WERROR makes a warning in our code fail the build. A runner image that brings
-      # a newer compiler can turn this red with no code change: fix the warning, or pin the image.
+      # WHIST_DESKTOP_WERROR makes a warning in our code or the engine's headers fail the build.
+      # A runner image that brings a newer compiler can turn this red with no code change: fix the
+      # warning, or pin the image.
       - name: Configure
         env:
           CMAKE_PREFIX_PATH: ${{ env.QT_ROOT_DIR }}

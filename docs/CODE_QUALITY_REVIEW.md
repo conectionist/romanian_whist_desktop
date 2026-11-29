@@ -167,7 +167,7 @@ None of this is a bug, but it is not what a C++20 codebase used as an example wo
 - No `.clang-format`, so the consistent style depends on whoever (or whatever) writes the code.
 - No clang-tidy or other static analysis.
 - `-Werror` is off on purpose (`CMakeLists.txt`), but CI does not turn warnings into errors either,
-  so a new warning passes unnoticed.
+  so a new warning passes unnoticed. **Done:** CI configures with `WHIST_DESKTOP_WERROR=ON` (#75).
 - The ASan/UBSan preset exists but CI does not run it.
 
 ### 6. Planning documents live next to the code
@@ -284,8 +284,10 @@ cover this behaviour well, which makes the refactor safe.
   and run it on `desktop_core` in the Linux job.
 - Add an option such as `WHIST_DESKTOP_WERROR` that appends `-Werror` / `/WX` to
   `WHIST_DESKTOP_WARNINGS`. It stays off by default, as the comment in `CMakeLists.txt` wants, and
-  CI turns it on. That keeps the engine and Catch2 out of it, which
-  `CMAKE_COMPILE_WARNING_AS_ERROR` would not.
+  CI turns it on. That keeps the engine's and Catch2's own sources out of it, which
+  `CMAKE_COMPILE_WARNING_AS_ERROR` would not. **Done** (#75). Catch2's headers are marked as
+  system headers, so a warning inside them can't fail the build. The engine's own CI keeps its
+  headers clean.
 - Run the `asan` preset's tests in CI, on Linux, nightly or on PRs to `master`.
 
 ### 4. Use C++20 where it reads better

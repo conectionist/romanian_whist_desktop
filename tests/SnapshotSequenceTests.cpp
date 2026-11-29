@@ -402,7 +402,7 @@ TEST_CASE("Cards leave a hand exactly as they reach the table", "[sequence]")
 
     std::vector<unsigned int> playedBySeat(kSeats, 0);
     // A value and a flag, not an optional: GCC calls the optional's payload
-    // maybe-uninitialized at -O2, though every read is guarded.
+    // maybe-uninitialized in optimised builds, though every read is guarded.
     unsigned int dealt = 0;
     bool dealtKnown = false;
     std::set<std::pair<unsigned int, unsigned int>> countedThisRound;   // (trick, seat)

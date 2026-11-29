@@ -210,8 +210,9 @@ target_include_directories(desktop_core PUBLIC src)
 # ---------------------------------------------------------------------------
 # Warnings
 # ---------------------------------------------------------------------------
-# On our targets only. The engine and Catch2 are compiled as they come: warnings
-# we cannot fix are warnings we would learn to scroll past.
+# On our targets only. The engine and Catch2 compile their own sources without
+# these, and Catch2's headers are system headers. The engine's headers still get
+# them when we include them, and its own CI keeps them clean.
 #
 # Errors only when asked, which CI does: a compiler upgrade should not break a
 # local build over a warning nobody chose.
