@@ -155,9 +155,9 @@ public:
     // makes it safe to call on an object that lives on another thread.
     void cancelPacing();
 
-    // Holds the game thread in pace() while set. Called on the GUI thread, and
+    // Holds the game thread in pace() while set. Called from either thread, and
     // not a slot: the game thread never spins its event loop during run().
-    // It has no timeout: only cancelPacing() ends it, so stop() must call it.
+    // requestStop() cannot end the hold, so stop() must call cancelPacing().
     void setPaused(bool paused);
 
     // New delays for the game in play. Called on the GUI thread. A beat already

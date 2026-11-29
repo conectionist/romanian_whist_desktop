@@ -2,8 +2,8 @@
 #define ROUND_RESULT_H
 
 // What a round was worth: a queued signal payload, so plain copyable data with
-// nothing pointing into the engine. A snapshot cannot carry it: the engine keeps
-// no per-round score, and onRoundScored() is the only place to read one.
+// nothing pointing into the engine. It adds nextRoundCountsForStreaks to what a
+// snapshot has, and it is kept: the engine stores no past round.
 
 #include <romanian_whist/Card.h>
 #include <romanian_whist/RoundType.h>

@@ -89,8 +89,9 @@ unsigned int QtMoveProvider::makeBet(const BetContext& context)
 
         cv.wait(lock, [this, prompt]{ return answeredPrompt == prompt || abandoned; });
 
-        // The wait also returns on an abandon, with `answer` empty: never read
-        // it after one. No test fails if this line is removed, so keep it.
+        // The wait also returns on an abandon, with `answer` empty: never read it
+        // after one. No test fails without this line: the garbage read fails the
+        // range check below, and the next pass throws GameAbandoned anyway.
         if(abandoned)
             throw GameAbandoned{};
 
@@ -166,11 +167,8 @@ std::optional<std::size_t> QtMoveProvider::playCard(const PlayContext& context)
 
         cv.wait(lock, [this, prompt]{ return answeredPrompt == prompt || abandoned; });
 
-        // LOAD-BEARING, exactly as makeBet()'s twin says of itself and this one
-        // did not: the wait returns on an abandon with `answer` EMPTY, so
-        // falling through dereferences an empty optional. That is undefined
-        // behaviour, not a redundant check. See makeBet() for why no test can
-        // say so - the UB is the kind that produces the right answer.
+        // The wait also returns on an abandon, with `answer` empty, and reading
+        // it then is undefined behaviour. No test fails without this line.
         if(abandoned)
             throw GameAbandoned{};
 

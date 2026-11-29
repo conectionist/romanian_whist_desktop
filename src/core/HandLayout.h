@@ -1,30 +1,9 @@
 #ifndef HAND_LAYOUT_H
 #define HAND_LAYOUT_H
 
-// Ported from romanian_whist_terminal, src/HandLayout.{h,cpp}.
-//
 // How a hand is presented, and the way back from what the player picked to what
-// the engine holds.
-//
-// Three orderings meet here and no two of them coincide:
-//
-//   1. the hand as the engine holds it - deal order, and what playCard()'s
-//      index must refer to;
-//   2. display order - trump suit first, then a fixed alternating-colour order,
-//      high rank first within a suit;
-//   3. the legal subset, which is what the player may actually pick from.
-//
-// Carrying positions rather than cards is what keeps the display translatable
-// back to the hand. Getting it wrong means the player clicks one card and plays
-// another, which no rule in the engine would object to.
-//
-// WHAT CHANGED FROM THE TERMINAL'S VERSION: it returns `choices`, the hand
-// positions of the numbered legal subset, because a terminal player types a
-// number. A click lands on a display slot instead, so this client needs the
-// mapping over the WHOLE hand - which HandLayout.cpp already computes as a
-// local named `ordered`, sorts by, and then throws away. That local is kept
-// here as `positions`; `choices` and HandEntry::choice go with the typed
-// number.
+// the engine holds. Display order (trump first, high rank first) is not deal
+// order, so positions are carried: a wrong one plays a card that was not clicked.
 
 #include "GameSnapshot.h"
 

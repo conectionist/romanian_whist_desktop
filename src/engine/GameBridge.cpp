@@ -86,6 +86,8 @@ void GameBridge::onBetRequested(const GameEngine& engine, Seat seat)
     // QtMoveProvider, not from here.
     publish(engine);
     emit turnChanged(seat.index);
+
+    // No beat here, unlike onCardRequested(): a bid's beat is in onBetPlaced().
 }
 
 void GameBridge::onBetPlaced(const GameEngine& engine, Seat seat, unsigned int bet)
@@ -206,10 +208,8 @@ RoundResult GameBridge::buildRoundResult(const GameEngine& engine) const
 
         seat.tricksWon = engine.getTricksWon(at);
 
-        // NOT SUMMED HERE, and the sheet is what adds them. Inside this callback
-        // the round score is what the round was worth and the total is the one
-        // it has not been folded into yet - which is exactly the pair section
-        // 16.1 draws as "34 -> 41".
+        // Not summed here: inside this callback the round score is what the round
+        // was worth, and the total does not include it yet. The sheet shows both.
         seat.roundScore = engine.getRoundScore(at);
         seat.totalScore = engine.getTotalScore(at);
 

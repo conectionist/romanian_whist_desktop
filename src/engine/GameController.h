@@ -106,9 +106,9 @@ public:
     // hazard, opposite thread.
     ~GameController() override;
 
-    // Stops and joins any previous game, then builds the bridge and relays its
-    // signals, and builds a provider if there is a human seat. Separate from
-    // start(): the first stateChanged() is emitted before run() is entered.
+    // Stops and joins any previous game, then builds the bridge, relays its
+    // signals, and builds a provider for a human seat. A call before start(),
+    // because the relay must exist when the new thread emits its first signal.
     void prepare(std::optional<romanian_whist::Seat> humanSeat, Pacing pacing);
 
     // GameDeal is MOVE-ONLY - its setup owns the seats' unique_ptr<IMoveProvider>
@@ -175,13 +175,9 @@ public:
     // the next game takes its pacing from prepare().
     void setPacing(Pacing pacing);
 
-    // Built by prepare(), destroyed by the next one. NOT the GUI's seam: GUI code
-    // connects to this object's mirrored signals instead, which outlive a game -
-    // see the signals block for what connecting here across a "play again" costs.
-    //
-    // Public for the two callers that genuinely want the per-game object on the
-    // game thread: QtMoveProvider, which raises its prompts through it, and the
-    // tests, which connect DIRECT to run assertions on the game thread itself.
+    // Built by prepare(), destroyed by the next one. GUI code connects to this
+    // object's mirrored signals, not here: calls queued to a GUI receiver would
+    // outlive the bridge. Public for QtMoveProvider and the tests.
     GameBridge* bridge() const { return gameBridge.get(); }
 
     // NULL in a spectator game - see prepare(). Every caller checks.
