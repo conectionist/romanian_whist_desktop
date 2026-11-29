@@ -11,16 +11,9 @@
 class QPainter;
 class QWidget;
 
-// HOW MANY PIXELS A PIXMAP NEEDS, in one place.
-//
-// B1's crispness contract is that a pixmap is rasterized at exactly the pixels it
-// will cover, so it is blitted 1:1. Before the table redesign's phase 2 that was
-// the screen's device pixel ratio. Since then the view scales a fixed table space
-// to the window, so it is the screen's ratio TIMES that scale: a card 225 table
-// units tall at a view scale of 0.78 covers 175 pixels, and a pixmap made for 225
-// is resampled down on its way there. Every pixmap blitted in the scene has to ask
-// this question - cards now, the cached table, the avatar portraits and the rack
-// cards in later phases - so it is answered here rather than by each of them.
+// How many pixels a pixmap needs: it is rasterized at exactly the pixels it will
+// cover, so it is blitted 1:1. That is the screen's ratio times the view's scale,
+// since the view scales a fixed table space to the window.
 namespace devicepixels
 {
 

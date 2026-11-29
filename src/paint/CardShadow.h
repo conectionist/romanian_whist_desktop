@@ -14,24 +14,9 @@
 #include <cstddef>
 #include <vector>
 
-// WHAT A CARD CASTS: on the felt (the table redesign's section 2.7), page.html's
-// .tcard .inner box-shadows, and in your hand (section 2.8), .hcard .face's - each
-// drawn as one picture under the card.
-//
-// Every played card casts a soft shadow. The winning one casts a deeper one, and
-// glows inside a gold-bright ring - all three of them CSS box-shadows on the same
-// element, so all three are here, in CSS's order: the first listed on top. A card
-// in your hand casts a shadow of its own, down and to the left; raised under the
-// cursor, it glows inside the same ring.
-//
-// IN THE CARD'S OWN FRAME, centred on its middle as CardItem is. The shadow falls
-// toward the card's own bottom, wherever the card is turned - CSS draws a
-// box-shadow before it applies the element's rotation - so the top seat's falls
-// up the screen. The racks' do the same.
-//
-// A PICTURE AND NOT A PAINT, for the reason a rack is one: a blur is too dear for
-// every frame of a window being dragged. Each look and card size is one picture,
-// turned into place by every card that casts it.
+// What a card casts, as one cached picture under it: a blur is too dear to paint
+// each frame. From page.html's .tcard .inner and .hcard .face box-shadows. In the
+// card's own frame, so it falls toward the card's bottom wherever it is turned.
 namespace cardshadow
 {
 

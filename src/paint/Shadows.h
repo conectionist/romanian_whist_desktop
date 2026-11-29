@@ -8,17 +8,9 @@
 
 class QPainter;
 
-// CSS'S box-shadow, ported once: the table's shadow and its inset ones in the
-// redesign's phase 3, every panel's drop shadow and the gold glows after it.
-//
-// A BLUR RADIUS IS CSS'S, not a Gaussian's. CSS defines the blur of a shadow with
-// blur radius b as a Gaussian of standard deviation b / 2, so "0 0 70px" is a
-// sigma of 35. Every function here takes CSS's number, so a value copied from
-// page.html is copied as it is written.
-//
-// IN THE PAINTER'S UNITS, whatever its transform: table units when a picture of
-// the table is being painted. Anything rasterized is rasterized at the pixels it
-// lands on, by devicepixels::effectiveRatio().
+// CSS's box-shadow, ported once. A blur radius is CSS's: a Gaussian of standard
+// deviation b / 2, so a value from page.html is copied as written. In the
+// painter's units, and rasterized at the pixels it lands on (devicepixels::).
 namespace shadows
 {
 

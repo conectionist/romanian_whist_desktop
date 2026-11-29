@@ -6,14 +6,9 @@
 #include <QPointF>
 #include <QRectF>
 
-// CSS'S radial-gradient(), ported once.
-//
-// The mock-up draws its room, its felt's vignette and its logo plaque with
-// radial-gradient() and no size, and CSS's default size - farthest-corner - is
-// the part that is easy to get wrong: the declaration never spells it out, and a
-// gradient sized to the box's half-width puts its last stop well inside the box
-// rather than at its corners. The redesign's phase 2 derived it for the room and
-// phase 3 needed it twice more, so it lives here rather than in each painter.
+// CSS's radial-gradient(), ported once. With no size given CSS uses
+// farthest-corner, so the last stop is at the box's corners and not at its
+// half-width.
 namespace gradients
 {
 
