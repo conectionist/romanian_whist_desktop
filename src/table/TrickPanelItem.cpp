@@ -141,15 +141,9 @@ const Styles& measuring()
     return styles;
 }
 
-// A LINE WITH A NAME IN IT, ON ONE LINE (PR 34's review, finding #2). A name is up
-// to 20 characters from the setup dialog, and a line it pushed past the panel's
-// width would wrap, making the panel a line taller for as long as it showed - so
-// the name gives way instead, elided to what the rest of the line leaves.
-//
-// `build` makes the line around a name; the name is measured in `style`'s strong
-// font if it stands out and its plain one if not. Elided again by however much it
-// still runs over, should it: the runs are measured apart, so the line's width is
-// not quite the rest's plus the name's.
+// A line with a name in it, on one line: a name of up to 20 characters would wrap
+// the line and make the panel taller, so the name is elided to what the rest of the
+// line leaves. `build` makes the line around a name.
 template<typename Build>
 textruns::Line onOneLine(const QString& name, const textruns::Style& style,
                          textruns::Emphasis emphasis, Build&& build)
@@ -313,9 +307,9 @@ trickpanel::Fields trickpanel::fieldsFor(const GameSnapshot& snapshot, const Pla
         fields.rows.push_back(onOneLine(nameOf(*leader), styles.row, textruns::Emphasis::Strong, leaderLine));
     }
 
-    // WHO IS WINNING: the engine's ranking, never recomputed, from the first card
-    // on - as the mock-up writes it, though the felt rings the winner only from the
-    // second (section 2.7).
+    // Who is winning: the engine's ranking, never recomputed, from the first card
+    // on, as the mock-up writes it, though the felt rings the winner only from the
+    // second.
     const auto winning = std::find_if(snapshot.table.begin(), snapshot.table.end(),
                                       [](const PlayedCardView& played) { return played.isWinning; });
 

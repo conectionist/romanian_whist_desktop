@@ -14,12 +14,9 @@
 
 namespace
 {
-// THE FAN'S SHAPE (section 2.8), table.js renderHand()'s numbers, in table units.
-//
-// The cards step this far apart, and the fan is never wider than the second: a
-// hand of eight 155-wide cards would be 743 at the full step, so it closes up to
-// 80.7. Section 14 asked for an overlap of "about 40% of their width"; the mock-up's
-// is about half.
+// The fan's shape, table.js renderHand()'s numbers, in table units. The cards step
+// this far apart, and the fan is never wider than the second: a hand of eight
+// 155-wide cards closes up to a step of 80.7.
 constexpr qreal widestStep = 84.0;
 constexpr qreal widestFan = 720.0;
 
@@ -88,10 +85,9 @@ HandItem::HandItem(const CardRenderer* _renderer, cardshadow::Cache* _shadows, Q
 {
     setAcceptHoverEvents(true);
 
-    // THE LEFT BUTTON ONLY, as the bid strip and the corner buttons take. A press
-    // plays the card at once and cannot be taken back, so a right click looking
-    // for a menu, or a middle click, must not play one (PR #42's review, finding
-    // #3). The scene passes the other buttons to whatever is behind the fan.
+    // The left button only: a press plays the card at once and cannot be taken
+    // back, so a right or middle click must not play one. The scene passes the
+    // other buttons to whatever is behind the fan.
     setAcceptedMouseButtons(Qt::LeftButton);
 
     // The cards draw themselves; this only places them and takes the cursor. Without
@@ -102,19 +98,9 @@ HandItem::HandItem(const CardRenderer* _renderer, cardshadow::Cache* _shadows, Q
 
 void HandItem::setHand(const std::vector<HandEntry>& hand)
 {
-    // THE PROMPT OUTRANKS THE SNAPSHOT while it is live, and this line is the
-    // whole of what stops a relayout from hanging the game. TableScene::relayout()
-    // re-sources the fan from the snapshot, and it runs on every theme change -
-    // including while the engine is parked in playCard() waiting for this fan to
-    // be clicked. Until the table redesign's phase 2 it ran on every viewport
-    // resize as well, which is how this was found.
-    //
-    // In a Forehead or Hidden round the snapshot's hand is EMPTY by design, so
-    // taking it here would leave no card to click, no digit key in range, and
-    // nothing anywhere that could answer the prompt: the game stops for good. In
-    // an ordinary round it costs less and is still wrong - the legality lighting
-    // goes, illegal cards undim and lift under the cursor, and the click they now
-    // invite is swallowed by MainWindow::onCardPicked().
+    // The prompt outranks the snapshot while it is live. TableScene::relayout()
+    // sets the hand from the snapshot on every theme change, also while the engine
+    // waits in playCard(): in a blind round that hand is empty, and the game hangs.
     if(source == Source::Prompt)
         return;
 
@@ -294,10 +280,8 @@ void HandItem::rebuild()
 
         item->setCardHeight(cardHeight);
 
-        // A BACK IS ALWAYS PLAYABLE. Both blind rounds are one-trick rounds with
-        // one card and no decision, and the back is still a button - a widget
-        // that drew nothing clickable here stalls the last two rounds of every
-        // default game (section 17).
+        // A back is always playable: a blind round has one card and no decision,
+        // and nothing else here could answer the prompt.
         fan.push_back(Slot{ item, backs > 0 || entries[i].legal });
     }
 

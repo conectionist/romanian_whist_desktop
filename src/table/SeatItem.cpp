@@ -153,10 +153,9 @@ seatitem::NameLine seatitem::nameLineFor(const SeatView& seat, bool active, qrea
 SeatItem::SeatItem(panel::Cache* _panels, QGraphicsItem* parent)
     : QGraphicsObject(parent), panels(_panels ? _panels : &ownPanels)
 {
-    // YOUR PANEL COVERS THE BOTTOM OF YOUR HAND (section 2.8), and Qt sends hover
-    // only to the topmost item that asks for it. Without this the hand is that
-    // item, and lifts a card the panel is hiding. See mousePressEvent() for the
-    // other half.
+    // Your panel covers the bottom of your hand, and Qt sends hover only to the
+    // topmost item that asks for it. Without this the hand is that item, and lifts
+    // a card the panel is hiding. mousePressEvent() is the other half.
     setAcceptHoverEvents(true);
 }
 
@@ -354,8 +353,8 @@ void SeatItem::paintText(QPainter& painter, const QRectF& column) const
     // centres it.
     const qreal top = column.center().y() - (nameHeight + statsGap + pillHeight) / 2.0;
 
-    // THE NAME LINE: "▸ " in gold-bright when this seat is to move - a shape cue
-    // beside the ring, never colour alone (section 18) - and the name in cream.
+    // The name line: "▸ " in gold-bright when this seat is to move, a shape cue
+    // beside the ring so that colour is never the only one, and the name in cream.
     const seatitem::NameLine& line = shown.name;
     const qreal nameBaseline = fonts::baselineIn(nameMetrics, top, nameHeight);
 

@@ -34,8 +34,8 @@ tablespace::Placement trickitem::cardPlacement(unsigned int seatCount, const sea
 {
     const qreal height = tablespace::playedCardHeight(seatCount);
 
-    // TOUCHING THE LOGO (phase 13): the card's inner edge on the medallion's rim,
-    // so its middle is half a card further out. Yours straight down, unturned.
+    // Touching the logo: the card's inner edge on the medallion's rim, so its
+    // middle is half a card further out. Yours straight down, unturned.
     const qreal radius = tablespace::playedFromCentre + height / 2.0;
 
     if(place.human)
