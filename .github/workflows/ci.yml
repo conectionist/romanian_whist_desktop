@@ -497,6 +497,42 @@ jobs:
           path: ${{ steps.version.outputs.name }}.tar.gz
           archive: false   # see the note in build-linux
 
+  # The test suite under AddressSanitizer and UBSan, offscreen. Not in release's needs: a runner or
+  # Qt change can turn this red with no change of ours, and that should not hold up a release.
+  asan-linux:
+    name: ASan/UBSan tests (Linux)
+    runs-on: ubuntu-24.04
+    # Set for the Build step too: catch_discover_tests runs the instrumented binary to list the tests.
+    # The suppressions path is absolute because a relative one is not found.
+    env:
+      ASAN_OPTIONS: detect_leaks=1:strict_string_checks=1
+      UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+      LSAN_OPTIONS: suppressions=${{ github.workspace }}/tools/lsan.supp
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          cache: true
+
+      # See the note on this step in build-linux. The tests run offscreen, so nothing XCB is needed.
+      - name: Install libgl-dev
+        run: sudo apt-get update && sudo apt-get install -y libgl-dev
+
+      - name: Configure
+        env:
+          CMAKE_PREFIX_PATH: ${{ env.QT_ROOT_DIR }}
+        run: cmake --preset asan
+
+      - name: Build
+        run: cmake --build --preset asan --parallel 4
+
+      - name: Test
+        run: ctest --preset asan --output-on-failure --no-tests=error
+
   release:
     needs: [build-linux, smoke-test-linux, build-windows, build-macos]
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
