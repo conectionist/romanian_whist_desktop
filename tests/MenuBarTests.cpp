@@ -906,6 +906,87 @@ TEST_CASE("A menu at a screen's edge gives up its shadow there and stays under i
     REQUIRE(placedPanel(fixture.file).left() == buttonLeft(fixture.bar->button(MenuBar::Menu::File)));
 }
 
+TEST_CASE("A menu Qt moves up over the bar keeps the mouse on its rows", "[menu-bar]")
+{
+    Fixture fixture;
+
+    int triggered = 0;
+    QObject::connect(fixture.newGame, &QAction::triggered, [&triggered]{ triggered++; });
+
+    // The bar 30 above the screen's bottom edge: no menu fits below it.
+    const QRect area = fixture.window.screen()->availableGeometry();
+    fixture.window.setGeometry(area.left() + 40, area.bottom() - menubar::height - 30, 700, 500);
+    pump(50);
+
+    fixture.bar->showMenu(MenuBar::Menu::File);
+    pump(20);
+    REQUIRE(fixture.file->isVisible());
+
+    // New Game's row lies over the Game button.
+    MenuBarButton* game = fixture.button("menuGame");
+    const QRect button(game->mapToGlobal(QPoint(0, 0)), game->size());
+    const QRect row = fixture.file->rowRect(fixture.newGame).translated(fixture.file->pos());
+    const QRect both = row.intersected(button);
+    REQUIRE_FALSE(both.isEmpty());
+
+    const QPoint at = fixture.file->mapFromGlobal(both.center());
+
+    moveOver(fixture.file, both.center());
+    pump(20);
+    REQUIRE(fixture.bar->openMenu() == fixture.file);
+    REQUIRE(fixture.file->activeAction() == fixture.newGame);
+
+    press(fixture.file, at);
+    release(fixture.file, at);
+    pump(20);
+
+    REQUIRE(triggered == 1);
+    REQUIRE(fixture.bar->openMenu() == nullptr);
+}
+
+TEST_CASE("A button the cursor rests on is repainted as another's menu opens and closes", "[menu-bar]")
+{
+    Fixture fixture;
+
+    // Under the mouse as Qt has it, with no mouse to move: an open menu has the mouse, and the
+    // offscreen platform's own leave and enter round a popup would do the repainting.
+    MenuBarButton* view = fixture.button("menuView");
+    view->setAttribute(Qt::WA_UnderMouse, true);
+    REQUIRE(view->isLit());
+
+    // Not the keyboard's either: Qt tells the focus widget of a popup, and it repaints.
+    REQUIRE_FALSE(view->hasFocus());
+    pump(20);
+
+    struct Painted : QObject
+    {
+        int count = 0;
+
+        bool eventFilter(QObject*, QEvent* event) override
+        {
+            if(event->type() == QEvent::Paint)
+                count++;
+
+            return false;
+        }
+    } painted;
+
+    view->installEventFilter(&painted);
+
+    fixture.bar->showMenu(MenuBar::Menu::File);
+    pump(50);
+
+    REQUIRE_FALSE(view->isLit());
+    REQUIRE(painted.count > 0);
+
+    painted.count = 0;
+    key(fixture.file, Qt::Key_Escape);
+    pump(50);
+
+    REQUIRE(view->isLit());
+    REQUIRE(painted.count > 0);
+}
+
 TEST_CASE("A tap on another bar button while a menu is open switches to its menu", "[menu-bar]")
 {
     Fixture fixture;

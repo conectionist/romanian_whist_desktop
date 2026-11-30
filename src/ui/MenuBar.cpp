@@ -457,6 +457,14 @@ bool MenuBar::eventFilter(QObject* watched, QEvent* event)
 
     const std::size_t index = static_cast<std::size_t>(found - menus.begin());
 
+    // What lights a button changes as a menu opens and closes, and no event tells the
+    // button the cursor rests on.
+    if(event->type() == QEvent::Show || event->type() == QEvent::Hide)
+    {
+        for(MenuBarButton* button : items)
+            button->update();
+    }
+
     // Left and Right go to the menu beside, round from one end to the other.
     if(event->type() == QEvent::KeyPress)
     {
@@ -477,6 +485,11 @@ bool MenuBar::eventFilter(QObject* watched, QEvent* event)
         const QMouseEvent* mouse = static_cast<QMouseEvent*>(event);
         const bool press = event->type() == QEvent::MouseButtonPress;
         const QPoint global = mouse->globalPosition().toPoint();
+
+        // A menu with no room below the bar opens over it, and there its rows come before
+        // the buttons they cover.
+        if(menus.at(index)->panelRect().contains(mouse->position().toPoint()))
+            return QWidget::eventFilter(watched, event);
 
         for(std::size_t i = 0 ; i < items.size() ; i++)
         {
