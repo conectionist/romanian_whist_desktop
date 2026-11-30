@@ -53,14 +53,8 @@ void GameController::prepare(std::optional<Seat> humanSeat, Pacing pacing)
         engine = nullptr;
     }
 
-    // THE PREVIOUS GAME'S UNDELIVERED SIGNALS, dropped on the floor - and this
-    // one call is the whole reason the signals above are mirrored here. It is
-    // its own function since D1's review, because prepare() stopped being the
-    // only moment an old game's queue is worthless: abandoning one to the main
-    // menu is another, and that path was leaving the backlog to repaint the
-    // status bar over the menu page.
-    //
-    // AFTER stop(), which prepare() calls first, so that holds by construction.
+    // Drops the previous game's undelivered signals. stop() has joined the
+    // thread by now, so nothing can post behind the purge.
     discardQueuedSignals();
 
     // KEPT, because start() needs to know which seat the player drives - see
@@ -73,20 +67,9 @@ void GameController::prepare(std::optional<Seat> humanSeat, Pacing pacing)
     // the game thread by start().
     gameBridge = std::make_unique<GameBridge>(humanSeat, pacing);
 
-    // THE RELAY. Every signal the game thread raises crosses into this object,
-    // exactly once, and the GUI hears it from here - see the signals block for
-    // why the GUI must not connect to the bridge itself.
-    //
-    // NEVER DISCONNECTED, and deliberately so: the bridge is the SENDER of all
-    // twelve, so every one of them dies with the object the next prepare()
-    // destroys. That is the exact opposite of runConnection, whose sender is the
-    // long-lived `thread` and which therefore has to be replaced by hand - and
-    // getting the two confused in either direction is a bug: connections leaked
-    // onto a second game here, or a bridge relayed twice.
-    //
-    // MADE WHILE THE BRIDGE IS STILL GUI-AFFINE, which costs nothing.
-    // AutoConnection resolves per emission rather than at connect time, so these
-    // become queued the moment start() moves the bridge to the game thread.
+    // The relay: every signal the game thread raises crosses into this object,
+    // which outlives the game and so can purge what it left queued. Never
+    // disconnected: the bridge is the sender, and the next prepare() destroys it.
     connect(gameBridge.get(), &GameBridge::stateChanged,  this, &GameController::stateChanged);
     connect(gameBridge.get(), &GameBridge::turnChanged,   this, &GameController::turnChanged);
     connect(gameBridge.get(), &GameBridge::betPlaced,     this, &GameController::betPlaced);
@@ -100,9 +83,7 @@ void GameController::prepare(std::optional<Seat> humanSeat, Pacing pacing)
     connect(gameBridge.get(), &GameBridge::cardRequested, this, &GameController::cardRequested);
     connect(gameBridge.get(), &GameBridge::gameFailed,    this, &GameController::gameFailed);
 
-    // A spectator game gets no provider at all: there is no human seat for one
-    // to serve, and stop() is written knowing this pointer is null for the whole
-    // of phase A.
+    // A spectator game has no human seat, so it gets no provider.
     movePlayer = humanSeat ? std::make_unique<QtMoveProvider>(gameBridge.get())
                            : nullptr;
 }
@@ -291,23 +272,9 @@ void GameController::runGame(GameDeal deal)
 
 void GameController::discardQueuedSignals()
 {
-    // Qt purges a posted QMetaCallEvent when its RECEIVER is destroyed, never
-    // when its sender is. Destroying a game's bridge therefore purges nothing,
-    // and the backlog is not a rare case: stop() blocks the GUI thread in
-    // thread.wait() while the game thread publishes to the last card, so
-    // anything pressed over the standings arrives with a whole game queued.
-    // Measured: 618 of 618 snapshots plus the gameOver, all delivered after game
-    // two had started, repainting game one's final table over game two's deal.
-    //
-    // AFTER stop() AND ONLY AFTER IT - see the header. The join is what makes
-    // this sufficient rather than merely helpful: nothing can post behind the
-    // purge once the game thread is gone.
-    //
-    // MetaCall ONLY. DeferredDelete is a different event type and must survive;
-    // so must anything a future caller queues at this object for its own sake,
-    // which is why this names an event type rather than passing 0.
-    //
-    // ~GameController needs no equivalent: ~QObject already purges its own.
+    // Qt purges a posted call when its receiver is destroyed, never its sender,
+    // so this object purges for the bridge, and only after stop() has joined.
+    // MetaCall only: DeferredDelete is another event type and must survive.
     QCoreApplication::removePostedEvents(this, QEvent::MetaCall);
 }
 
@@ -335,9 +302,7 @@ void GameController::stop()
             engine->requestStop();   // ends cleanly at the next round, bid or trick boundary
     }
 
-    // NULL-CHECKED, and not defensively: a spectator game has no human seat and
-    // so no provider at all, and phase A is a spectator game - so the very first
-    // game this client ever plays reaches this line with nothing there.
+    // Null in a spectator game, which has no provider.
     if(movePlayer)
         movePlayer->abandon();       // unblocks a provider parked mid-prompt
 
