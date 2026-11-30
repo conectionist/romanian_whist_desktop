@@ -118,8 +118,7 @@ private slots:
     // held while the dialog is up, and runs on if it is cancelled.
     void showNewGameDialog();
 
-    // THE PAUSE, raised. Delegates to setPauseMenuVisible() below; it exists as
-    // its own slot because that is what the menu bar's Exit connects to.
+    // Raises the pause menu: a slot of its own because the menu bar's Pause connects to it.
     void showPauseMenu();
 
     // Abandons the running game and returns to the main menu. The second stop
@@ -158,9 +157,9 @@ private:
     // Moves the .ui's log into a dock, hidden by default.
     void buildLogDock();
 
-    // Builds the menu bar and installs it with setMenuWidget(). Must run after
-    // buildLogDock(), which owns an action this adds to View. Never call
-    // menuBar() after it: QMainWindow would make a QMenuBar and delete this bar.
+    // Builds the menu bar - File, Game and View - and installs it with setMenuWidget(), after
+    // buildLogDock(), whose Log goes in View. Never call menuBar() after it: it makes a
+    // QMenuBar, and installing that deletes this bar.
     void buildMenuBar();
 
     // Shows the card-art window, creating it the first time. Parented to this
@@ -178,9 +177,8 @@ private:
     // together and nowhere else, so no caller can put them out of step.
     void setPauseMenuVisible(bool visible);
 
-    // WHETHER THE PAUSE MENU MAY GO UP NOW: a game playing, and no round sheet
-    // holding it. What setPauseMenuVisible() refuses on, and what Exit is greyed
-    // by (updatePauseAction()).
+    // Whether the pause menu may go up now: a game playing, and no round sheet holding it.
+    // Pause is greyed while it may not.
     bool canPause() const;
     void updatePauseAction();
 
@@ -271,13 +269,12 @@ private:
     // setPauseMenuVisible().
     PauseOverlay* pauseOverlay = nullptr;
 
-    // The menu bar, installed as the window's menu widget, and its items. Exit
-    // raises the pause menu, whose Main menu is the way out.
+    // The menu bar, installed as the window's menu widget, and the actions in its menus.
     MenuBar* bar = nullptr;
     QAction* newGameAction = nullptr;
+    QAction* pauseAction = nullptr;
     QAction* settingsAction = nullptr;
     QAction* rulesAction = nullptr;
-    QAction* exitAction = nullptr;
 
     // The game-over panel, the same shape as the pause menu: drawn over the final
     // state, which is why the last snapshot is published before gameOver is

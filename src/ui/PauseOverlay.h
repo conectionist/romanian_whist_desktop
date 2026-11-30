@@ -3,14 +3,9 @@
 
 #include "ui/Overlay.h"
 
-// What the menu bar's Exit raises, and Esc. Resume, or abandon the game and go
-// back to the main menu. An Overlay, for the reasons recorded there - it began
-// as a modal QDialog, and this is the sheet that found out why it could not be.
-//
-// THE PAUSE ITSELF IS NOT THIS CLASS'S. MainWindow keeps this widget's
-// visibility and GameController::setPaused() in lockstep - see
-// setPauseMenuVisible() - so "the menu is up" and "the game is held" are one
-// fact rather than two a caller can set apart.
+// What the menu bar's Pause raises, and Esc: Resume, or abandon the game and go back to the
+// main menu. It does not hold the game: MainWindow does, as it shows and hides this, so that
+// the menu being up and the game being held cannot come apart.
 class PauseOverlay : public Overlay
 {
     Q_OBJECT
