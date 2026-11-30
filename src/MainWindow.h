@@ -214,9 +214,9 @@ private:
     // ending the game.
     void dropMenuSheets();
 
-    // Gives the keyboard to whatever is now on top, after something over it went:
-    // the sheet on top at its default button, the table while the bid strip asks,
-    // or else the page, if what went had the keyboard (holdsKeyboard()).
+    // Gives the keyboard to what is now on top: a sheet's default button, the table
+    // while the bid strip asks, or else the page if what went had the keyboard.
+    // Read that with holdsKeyboard() before the hide, which is when Qt moves it on.
     void restoreFocus(bool hadKeyboard);
 
     // The table lets go of the cursor when a sheet comes over it: the scene is
@@ -237,9 +237,9 @@ private:
     // the panel keeps its face between a hide and a show.
     void showGameOverPanel();
 
-    // Prepares the controller and starts a game. First it clears what belongs to
-    // the game that ended: the elapsed origin, the two cached prompts, the last
-    // snapshot, the bid strip and the fan.
+    // Prepares the controller and starts a game. The window is reused whole, so it
+    // first clears what belongs to the game that ended: the elapsed origin, the two
+    // cached prompts, the bid strip, the fan, and every sheet and hold.
     void startGame(GameDeal deal,
                    std::optional<romanian_whist::Seat> humanSeat,
                    Pacing pacing);
@@ -364,7 +364,7 @@ private:
     // a stop it caused from one it did not.
     bool closing = false;
 
-    // Its twin, set by showPauseMenu() before its stop and read in the same
+    // Its twin, set by abandonToMenu() before its stop and read in the same
     // place: without it, abandoning a game to the main menu closes the
     // application. Cleared by startGame(), so it is true for exactly one stop.
     bool returningToMenu = false;

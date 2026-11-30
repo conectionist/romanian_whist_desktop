@@ -184,9 +184,8 @@ void MainWindow::buildTable()
 
     connect(pauseOverlay, &PauseOverlay::mainMenuRequested, this, &MainWindow::abandonToMenu);
 
-    // The round sheet, the third overlay and the same arrangement as the two
-    // above it. Raised over the round it reports, which is the state the table is
-    // still showing when onRoundScored() fires.
+    // The round sheet. Raised over the round it reports, which is the state the
+    // table is still showing when onRoundScored() fires.
     roundSheet = new RoundSheet(pages);
     roundSheet->setTheme(theme);
     roundSheet->hide();
@@ -330,14 +329,9 @@ void MainWindow::showNewGameDialog()
 
 bool MainWindow::canPause() const
 {
-    // NOTHING TO PAUSE ON THE MENU PAGE, or on a game that has already ended.
-    // Esc is bound on the window, so it arrives at the pause whichever page is
-    // showing.
-    //
-    // PLAYING EXACTLY, not "anything but NoGame". A finished game now has a
-    // panel of its own with the two ways on, and a Resume raised over it would
-    // promise a game that has already ended - which is the same reason the flag
-    // this reads was cleared at gameOver before there was anywhere to go.
+    // Only a game being played: there is nothing to pause on the menu page, and a
+    // Resume over a finished game would promise one that has ended. Esc is bound
+    // on the window, so it arrives here whichever page is showing.
     if(tableState != TableState::Playing)
         return false;
 
@@ -359,8 +353,8 @@ void MainWindow::updatePauseAction()
 void MainWindow::setPauseMenuVisible(bool visible)
 {
     // One fact, not two: "the menu is up" and "the game is held" are set here
-    // together and nowhere else. Nothing to pause, or nothing to raise it over:
-    // see canPause(). Esc comes here whatever Exit shows.
+    // together and nowhere else. Refused when there is nothing to pause, because
+    // Esc comes here whatever Exit shows.
     if(visible && !canPause())
         return;
 
@@ -913,8 +907,8 @@ void MainWindow::startGame(GameDeal deal, std::optional<Seat> humanSeat, Pacing 
     roundHistory.clear();
     lastTrick.clear();
 
-    // Cleared here rather than in showPauseMenu(), so that the flag is false for
-    // exactly one stop and cannot survive into a game it was not raised for.
+    // Cleared when the next game starts, so that it is true for exactly one stop
+    // and cannot survive into a game it was not raised for.
     returningToMenu = false;
     tableState = TableState::Playing;
     updatePauseAction();
@@ -1318,10 +1312,9 @@ void MainWindow::showFailure(QString what)
 
     appendLine(tr("-- the game thread failed: %1 --").arg(what));
 
-    // THE PANEL'S OTHER FACE, and the reason it has one: this ending is as much
-    // a dead end as the ordinary one was, and it is the ending a player is least
-    // able to guess their way out of. No standings, because there are none, and
-    // no Play again - see GameOverPanel::showFailure().
+    // The panel's failure face, so that this ending has a way on too: it is the
+    // one a player is least able to guess their way out of. No standings and no
+    // Play again, because there is nothing to show or to play again from.
     gameOverPanel->showFailure(what);
     showGameOverPanel();
 }
