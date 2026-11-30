@@ -24,9 +24,8 @@ namespace panel
 // The border box's corner radius.
 inline constexpr qreal radius = 9.0;
 
-// HOW THE PANEL IS DRESSED. One of three rather than two flags, because the mock-up
-// has no panel that is both: a seat is never a button, and a button is never on
-// turn.
+// How the panel is dressed. One of three, not two flags: a seat is never a button,
+// and a button is never on turn.
 enum class State
 {
     Plain,
@@ -39,10 +38,9 @@ enum class State
     Hovered
 };
 
-// HOW FAR PAST ITS RECT A PANEL PAINTS: its drop shadow, 12 units down and blurred
-// 26, and an active panel's glow, blurred 26 all round. The same whatever its
-// state, so an item's bounding rect does not change as the turn moves round the
-// table or the cursor crosses a button.
+// How far past its rect a panel paints: the drop shadow and an active panel's glow.
+// The same in every state, so an item's bounding rect does not change as the turn
+// moves round the table or the cursor crosses a button.
 QMarginsF reach();
 
 // The panel's shape, which is also what should take the mouse.
@@ -53,41 +51,24 @@ QPainterPath shape(const QRectF& rect);
 // lines, and the border on top.
 void paint(QPainter& painter, const QRectF& rect, const Theme::TablePalette& palette, State state);
 
-// A PANEL AS A PICTURE, for an item that draws one every frame. The two blurred
-// shadows cost about a millisecond a panel, which a window being dragged cannot
-// afford six times a frame - so an item renders this once per size, state and
-// ratio and blits it.
-//
-// `offset` is where the picture's top-left goes relative to the panel's: minus the
-// reach, grown to a whole number of pixels at `ratio`, so that the panel's edges
-// fall on the picture's pixel grid and its hairlines stay crisp.
+// A panel as a picture: the two blurred shadows cost about a millisecond a panel,
+// so an item renders one per size, state and ratio and blits it. `offset` is where
+// its top-left goes relative to the panel's, a whole number of pixels at `ratio`.
 using Picture = devicepixels::Canvas;
 
 Picture render(QSizeF size, const Theme::TablePalette& palette, State state, qreal ratio);
 
-// render()'S PICTURES, SHARED by every panel drawn at the same size, state, ratio and
-// palette. Five of six seats are the same 280 x 118 at the same ratio, so a cache
-// per item blurred the same two shadows over and over on every settle.
-//
-// ONE RATIO AND ONE PALETTE AT A TIME, as Theme's avatars are one box at a time:
-// a new ratio means the window was resized or moved to another screen, and the
-// old pictures are never asked for again. Within one, a picture per size and
-// state - the seats' panels, plain and active, and the two buttons' in each of
-// their states.
-//
-// SO ITEMS DRAWN AT DIFFERENT SCALES NEED A CACHE EACH. The scoreboard and the
-// trick panel are drawn at tablespace::hudScale, so they ask at 1.2 times the
-// seats' ratio, and sharing one cache had each clear the other's on every turn.
-//
-// Owned by whatever owns the items (TableScene), which outlives them.
+// render()'s pictures, shared by every panel of the same size, state, ratio and
+// palette. One ratio and one palette at a time, so items drawn at different scales
+// need a cache each. Owned by whatever owns the items (TableScene).
 class Cache
 {
 public:
-    // BY VALUE, which costs a reference count: a reference into the cache would
-    // dangle the moment another panel's request cleared it.
+    // By value: a reference into the cache would dangle when another panel's
+    // request cleared it.
     Picture picture(QSizeF size, const Theme::TablePalette& palette, State state, qreal ratio);
 
-    // How many pictures this has rendered: READ-ONLY and for tests.
+    // How many pictures this has rendered. For tests.
     std::size_t renders() const { return pictures.renders(); }
 
 private:
@@ -99,10 +80,8 @@ private:
         bool operator==(const Key&) const = default;
     };
 
-    // A handful of sizes is every panel there is: two for the seats (one size,
-    // plain and active) and four for the buttons in one cache; two for the corner
-    // panels in the other - whose heights follow what they say, so an old height
-    // or two lingers.
+    // Every panel there is: two for the seats and four for the buttons in one cache,
+    // and the two corner panels in the other, whose heights follow what they say.
     PictureCache<Key, Theme::TablePalette, 16> pictures;
 };
 

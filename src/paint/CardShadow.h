@@ -20,9 +20,8 @@
 namespace cardshadow
 {
 
-// WHICH OF FOUR LOOKS a card casts: on the felt, plain or the trick's winner
-// (.tcard .inner, .tcard.winning .inner); in your hand, at rest or raised under the
-// cursor (.hcard .face, .hcard.playable:hover .face).
+// Which of four looks a card casts: on the felt, plain or the trick's winner; in
+// your hand, at rest or raised under the cursor.
 enum class Look
 {
     Played,
@@ -42,9 +41,8 @@ constexpr qreal lift(Look look)
     return look == Look::Winning ? winningLift : look == Look::Raised ? raisedLift : 0.0;
 }
 
-// THE CARD ITSELF, of `size`, centred on its origin: where CardItem draws it, where
-// HandItem hits it, and what every shadow is cast around - before the lift. The one
-// definition, so none of those can drift from the others.
+// The card itself, of `size`, centred on its origin, before the lift: where
+// CardItem draws it, where HandItem hits it and what every shadow is cast around.
 QRectF cardRect(QSizeF size);
 
 // How far the picture reaches past the card, in its frame, before the lift - so
@@ -56,9 +54,8 @@ QMarginsF reach(Look look);
 // pixel.
 using Picture = devicepixels::Canvas;
 
-// THE COLOURS A CARD CASTS, out of the table's hundred. What a card keeps and what
-// the cache compares on every request, so neither carries nor compares the rest of
-// the palette.
+// The colours a card casts. What a card keeps and what the cache compares on every
+// request, so neither carries the rest of the palette.
 struct Colours
 {
     QColor shadow;
@@ -78,18 +75,15 @@ Colours colours(const Theme::TablePalette& palette);
 // Null for an empty card or ratio.
 Picture render(QSizeF size, Look look, const Colours& colours, qreal ratio);
 
-// render()'S PICTURES, SHARED by every card on the table and in your hand. One ratio
-// and one palette at a time, as panel::Cache and rackitem::Cache hold theirs: a new
-// ratio means the window was resized or moved, and the old pictures are never asked
-// for again.
-//
-// Owned by whatever owns the cards (TableScene), which outlives them.
+// render()'s pictures, shared by every card on the table and in your hand. One
+// ratio and one palette at a time: after a resize the old pictures are never asked
+// for again. Owned by whatever owns the cards (TableScene).
 class Cache
 {
 public:
     Picture picture(QSizeF size, Look look, const Colours& colours, qreal ratio);
 
-    // How many pictures this has rendered: READ-ONLY and for tests.
+    // How many pictures this has rendered. For tests.
     std::size_t renders() const { return pictures.renders(); }
 
 private:
