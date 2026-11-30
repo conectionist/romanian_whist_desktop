@@ -49,7 +49,7 @@ void panel::paint(QPainter& painter, const QRectF& rect, const Theme::TablePalet
     painter.save();
     painter.setRenderHint(QPainter::Antialiasing);
 
-    // The outer shadows, the LAST LISTED LOWEST: page.html lists the ring, the
+    // The outer shadows, the last listed lowest: page.html lists the ring, the
     // glow, then the drop shadow, so they are painted the other way round.
     shadows::drawShapeShadow(painter, outline, shadowOffset, shadowBlur, palette.panelShadow);
 
@@ -62,7 +62,7 @@ void panel::paint(QPainter& painter, const QRectF& rect, const Theme::TablePalet
     {
         shadows::drawShapeShadow(painter, outline, QPointF(), glowBlur, palette.activeGlow);
 
-        // A SPREAD SHADOW, 0 0 0 3px: the border box grown by 3, its corners
+        // A spread shadow, 0 0 0 3px: the border box grown by 3, its corners
         // grown with it, and outside the box only - so a band.
         painter.fillPath(paths::roundedBand(rect.adjusted(-ringWidth, -ringWidth,
                                                           ringWidth, ringWidth),
@@ -105,7 +105,7 @@ panel::Picture panel::render(QSizeF size, const Theme::TablePalette& palette, St
     if(size.isEmpty() || ratio <= 0.0)
         return {};
 
-    // The reach in WHOLE PIXELS at this ratio, so the panel starts on a pixel of
+    // The reach in whole pixels at this ratio, so the panel starts on a pixel of
     // the picture rather than between two.
     const QMarginsF margins = reach();
     const auto whole = [ratio](qreal units) { return std::ceil(units * ratio) / ratio; };

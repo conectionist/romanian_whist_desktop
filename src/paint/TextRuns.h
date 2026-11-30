@@ -38,9 +38,9 @@ using Line = std::vector<Run>;
 // cannot see the emphasis.
 QString text(const Line& line);
 
-// A SENTENCE WITH ONE PART STANDING OUT: `sentence` holds %1 where `strong` goes,
-// and nothing else to fill in - "Leader: %1" and "Bogdan". The sentence is the
-// translator's, so %1 may be anywhere in it, or at either end.
+// A sentence with one part standing out: `sentence` holds %1 where `strong` goes,
+// as in "Leader: %1" and "Bogdan". The sentence is the translator's, so %1 may be
+// anywhere in it.
 Line emphasised(const QString& sentence, const QString& strong);
 
 // How a panel sets its runs.
@@ -56,8 +56,8 @@ struct Style
     QColor redSuit;
     QColor blackSuit;
 
-    // HOW MANY TIMES THE SIZE THEY ARE DRAWN AT the two fonts are set: 1, unless
-    // the size is fractional - see fonts::sized(), whose `scale` this is.
+    // The two fonts are set at this many times the size they are drawn at: 1, unless
+    // the size is fractional (fonts::sized()'s `scale`).
     qreal scale = 1.0;
 };
 
