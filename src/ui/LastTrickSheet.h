@@ -69,7 +69,7 @@ public:
     // Close, so Enter closes.
     void focusDefault() override;
 
-    // WHAT THE SHEET SHOWS, for tests: the trick, and the rect its row of cards
+    // What the sheet shows, for tests: the trick, and the rect its row of cards
     // takes in the sheet's body.
     const std::optional<lasttrick::Trick>& shownTrick() const { return shown; }
     QRect cardsArea() const;

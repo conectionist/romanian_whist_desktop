@@ -78,7 +78,7 @@ void HistorySheet::showHistory(const std::vector<RoundResult>& rounds, const std
             heads.push_back(QString::fromStdString(seat.name));
     }
 
-    // THE MOCK-UP'S COLUMNS: the round, the cards dealt in it, and a player each,
+    // The mock-up's columns: the round, the cards dealt in it, and a player each,
     // whose names give way to fit six of them (fitHeadingsTo() below). Rebuilt
     // every time, since a game with fewer seats can follow one with more.
     std::vector<SheetTable::Column> columns = {
@@ -147,7 +147,7 @@ void HistorySheet::fitColumns()
     if(!rows)
         return;
 
-    // NEVER WIDER THAN THE SHEET: its body scrolls down, never across, so a
+    // Never wider than the sheet: its body scrolls down, never across, so a
     // six-seat table of long names shortens the names - to the room beside the
     // scroll bar, when a long game's history scrolls.
     rows->fitHeadingsTo(contentWidth());

@@ -35,12 +35,9 @@ constexpr qreal margin = 24.0;
 constexpr qreal gap = 18.0;
 constexpr qreal captionHeight = 20.0;
 
-// How wide the row below is, in card heights: the three sizes (half, three
-// quarters and a whole card), the back and the dimmed card at a whole card each -
-// so 4.25 cards at an aspect of about 0.69 - and the portrait, 86 wide against a
-// hand card 225 tall. Approximate on purpose, since the exact aspect is
-// CardRenderer's business. All it decides is how large the samples are allowed
-// to get.
+// How wide the row below is, in card heights: three sizes, the back and the dimmed
+// card, 4.25 cards at an aspect of about 0.69, and the portrait. Approximate: all
+// it decides is how large the samples may get.
 constexpr qreal rowInCardHeights = 3.4;
 
 // The gaps between the six samples, and the one extra before the back.
@@ -122,10 +119,8 @@ void CardArtCanvas::paintEvent(QPaintEvent*)
                      Qt::AlignLeft | Qt::AlignVCenter, tr("Dimmed"));
     x += full.width() + gap;
 
-    // Beside the cards rather than on its own, because what matters about the
-    // portrait is whether it reads at the size a seat's panel gives it: the
-    // panel's 86 x 98, at the scale that makes a whole card here the table's hand
-    // card.
+    // Beside the cards, at the size a seat's panel gives it: what matters about the
+    // portrait is whether it reads there.
     const QSize box = (seatitem::portraitPicture() * (unit / tablespace::handCardHeight)).toSize();
 
     // The catalogue's first avatar, or the bare box if there is none.

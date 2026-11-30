@@ -18,10 +18,9 @@ QT_END_NAMESPACE
 namespace gameover
 {
 
-// Translated through QCoreApplication::translate() with an explicit context, for
-// the reason table/ScoreboardItem.h gives at length: this is chrome a player
-// reads, Q_DECLARE_TR_FUNCTIONS is class-only, and a tr() wrapper of our own
-// would hide every string in here from lupdate.
+// Translated through QCoreApplication::translate() with an explicit context:
+// Q_DECLARE_TR_FUNCTIONS is class-only, and a tr() wrapper of our own would hide
+// every string from lupdate.
 
 // The terminal client's wording: "Ana wins with 47 points.", "Ana and Bogdan tie
 // for first with 47 points.", the last name joined with "and". Takes the winners,
@@ -62,13 +61,9 @@ signals:
     void historyRequested();
 
 private:
-    // One standing, spelled and laid out: place, name, score, and the star every
-    // winner takes.
-    //
-    // THE PLACE COMES FROM Standing::place AND NEVER FROM A ROW COUNTER. Seats
-    // level on points share a place and the places they consume are skipped, so
-    // 47, 47, 31, 28 reads 1, 1, 3, 4 - a counter would number that table
-    // 1, 2, 3, 4 and quietly rank players the engine had ranked equal.
+    // One standing: place, name, score, and the star every winner takes. The place
+    // is Standing::place, never a row counter: seats level on points share a place,
+    // so 47, 47, 31, 28 reads 1, 1, 3, 4.
     void addRow(const romanian_whist::Standing& standing, bool isWinner);
 
     // Main menu before Round history, or - on the failure face, where it is the

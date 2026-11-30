@@ -38,10 +38,8 @@ struct Name
 bool suits(const Name& name, Gender gender, language::Language language);
 
 // A list's entries from its JSON, as catalogue() reads player_names.json. An entry
-// with no name, a name past newgame::MaximumNameLength, a gender other than "male",
-// "female" or "any", a language other than "ro", "en" or "any", a strategy that is
-// not text, or the same name in the same language twice is skipped with a warning;
-// PlayerNamesTests fails on any such entry in the real list.
+// with no name, one too long, an unknown gender or language, a strategy that is not
+// text, or a name twice in one language is skipped with a warning that fails a test.
 std::vector<Name> parse(const QByteArray& json);
 
 // The list, read once.

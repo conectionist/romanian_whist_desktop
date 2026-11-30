@@ -14,7 +14,7 @@ PauseOverlay::PauseOverlay(QWidget* parent) : Overlay(parent)
 
     inside->addWidget(title);
 
-    // A WAY BACK INTO THE GAME AND A WAY OUT OF IT, at the bottom right where the
+    // A way back into the game and a way out of it, at the bottom right where the
     // mock-up's sheets keep their actions - the way back the green one, on the
     // right, where the eye ends.
     mainMenu = new SheetButton(tr("Main menu"), SheetButton::Kind::Quiet, panel);
@@ -24,7 +24,7 @@ PauseOverlay::PauseOverlay(QWidget* parent) : Overlay(parent)
     resume = new SheetButton(tr("Resume"), SheetButton::Kind::Primary, panel);
     resume->setObjectName("resume");
 
-    // DEFAULT, so Enter resumes - and together with Esc, every quick way out of
+    // Default, so Enter resumes - and together with Esc, every quick way out of
     // this panel puts the player back in the game rather than ending it.
     resume->setDefault(true);
 

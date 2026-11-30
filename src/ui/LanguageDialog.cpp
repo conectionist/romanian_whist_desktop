@@ -131,10 +131,9 @@ void language::paintFlag(QPainter& painter, const QRectF& box, Language language
     }
     else
     {
-        // THE UNION FLAG, drawn on its usual 60 x 30 grid stretched to the box: the
-        // blue field; the white saltire, 6 wide; the red saltire, counterchanged -
-        // a stroke 4 wide cut to one side of each white arm, the side turning with
-        // the arms - then the white cross, 10 wide, and the red cross, 6.
+        // The Union Flag on its usual 60 x 30 grid, stretched to the box: the blue
+        // field; the white saltire, 6 wide; the red saltire, a stroke 4 wide to one
+        // side of each white arm; the white cross, 10 wide, and the red cross, 6.
         const QColor blue(0x01, 0x21, 0x69);
         const QColor red(0xC8, 0x10, 0x2E);
         const QColor white(Qt::white);
@@ -154,7 +153,7 @@ void language::paintFlag(QPainter& painter, const QRectF& box, Language language
         saltire.moveTo(60.0, 0.0);
         saltire.lineTo(0.0, 30.0);
 
-        // FILLS, NOT CLIPS: the raster engine draws clip paths aliased. Each stroke is
+        // Fills, not clips: the raster engine draws clip paths aliased. Each stroke is
         // made a shape and cut to the field (and the red to its sides) before it is
         // filled.
         const auto stroke = [&](qreal width)
@@ -226,7 +225,7 @@ void FlagButton::paintEvent(QPaintEvent*)
 
 LanguageDialog::LanguageDialog(QWidget* parent) : QDialog(parent)
 {
-    // THE GAME'S NAME, which needs no translating either.
+    // The game's name, which needs no translating either.
     setWindowTitle(QStringLiteral("Whist"));
     setFixedSize(dialogSize);
 
@@ -249,7 +248,7 @@ LanguageDialog::LanguageDialog(QWidget* parent) : QDialog(parent)
 
         buttons.push_back(button);
 
-        // ROMANIAN HAS THE KEYBOARD, and looks it once the dialog is the active
+        // Romanian has the keyboard, and looks it once the dialog is the active
         // window (event()).
         if(language == chosen)
         {

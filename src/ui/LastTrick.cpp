@@ -4,7 +4,7 @@
 
 void lasttrick::Tracker::observe(const GameSnapshot& snapshot)
 {
-    // ONLY A FINISHED TRICK: a card from every seat. Partly played tables, the
+    // Only a finished trick: a card from every seat. Partly played tables, the
     // next trick's included, leave the kept one as it is.
     if(snapshot.seats.empty() || snapshot.table.size() != snapshot.seats.size())
         return;

@@ -35,10 +35,9 @@ std::optional<Language> fromCode(const QString& code);
 // "en" or "ro": what --language takes.
 QString codeOf(Language language);
 
-// THE LANGUAGE THE APP RUNS IN, as main() chose it - set once, before the window is
-// built. What reads it is what the translation cannot carry: the players' names
-// New Game draws, Romanian for a Romanian game (playernames::). English until set,
-// which is every test that does not set it.
+// The language the app runs in, set once by main() before the window is built. Read
+// for what the translation cannot carry: the names New Game draws (playernames::).
+// English until set, as in every test that does not set it.
 Language current();
 void setCurrent(Language language);
 
@@ -50,13 +49,9 @@ QString nativeName(Language language);
 // :/i18n/; none for English, which is the source language.
 QString translationResource(Language language);
 
-// THE FLAG THE DIALOG SHOWS FOR `language`, filling `box`: Romania's tricolour for
-// Romanian, and the Union Flag for English. Both at the box's shape - the dialog
-// gives them one, 3:2 - so the two buttons match.
-//
-// THE COLOUR LITERALS OUTSIDE Theme, as the card back's are (CardRenderer::
-// paintBack()): a flag is the same in every scheme, so a Theme colour would offer a
-// choice that must not be made.
+// The flag the dialog shows for `language`, filling `box`: Romania's tricolour or
+// the Union Flag, both at the box's 3:2 shape. Colour literals outside Theme: a
+// flag is the same in every scheme.
 void paintFlag(QPainter& painter, const QRectF& box, Language language);
 
 } // namespace language
@@ -83,12 +78,9 @@ private:
     language::Language shown;
 };
 
-// The room, the logo's one word - "Whist" is the game's name in both languages -
-// and a flag per language, each named under its button, in the main-menu page's
-// look. No words to translate: the flags and the names are the question.
-//
-// A QDialog run with exec() by main() before the main window exists: accepted with
-// a choice, or rejected (closed, or Esc), and then the app quits.
+// The room, the logo's one word and a flag per language, each named under its
+// button: no words to translate. Run with exec() by main() before the main window
+// exists: accepted with a choice, or rejected, and then the app quits.
 class LanguageDialog : public QDialog
 {
     Q_OBJECT
@@ -100,7 +92,7 @@ public:
     // What was chosen: Romanian until a button is pressed.
     language::Language choice() const { return chosen; }
 
-    // Where each language's name is drawn, under its button: READ by the tests.
+    // Where each language's name is drawn, under its button: read by the tests.
     QRectF nameRect(const FlagButton* button) const;
 
 protected:
@@ -110,11 +102,9 @@ protected:
     // What lights a button lights the panel painted behind it, and its name.
     bool eventFilter(QObject* watched, QEvent* event) override;
 
-    // THE BUTTON WITH THE KEYBOARD LOOKS IT whenever the dialog is the active window,
-    // so Enter's answer is in plain sight. A button lights for the keyboard only when
-    // Tab brought it there (LitButton::isLit()), and a window becoming active hands
-    // the keyboard over for another reason - so it is handed over again, as Tab would,
-    // once Qt's own handover is done.
+    // The button with the keyboard looks it whenever the dialog is the active window,
+    // so Enter's answer is in plain sight. Focus lights a button only when Tab brought
+    // it, so the keyboard is handed over again, as Tab would, after Qt's own handover.
     bool event(QEvent* event) override;
 
 private:

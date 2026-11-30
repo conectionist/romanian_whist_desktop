@@ -99,12 +99,9 @@ static_assert(botLevelsAreIndexedByValue(),
 // it to keep the suite fast: they play whole games only at the cheapest preset.
 bool isReckoner(BotLevel level);
 
-// Which of the levels build a strategy that is ALSO an IGameObserver - one the
-// engine has to be given before it starts, or it has nothing to play from: the
-// four Reckoner presets and the Cyborg. buildDeal() does not ask this - it keeps
-// whatever observer a seat comes with - so this is the statement the tests hold
-// it to. Built on isReckoner(), whose switch is where a new level is forced to a
-// decision; a watching level this then misses fails that same test.
+// Whether the level builds a strategy that is also an IGameObserver, which the engine
+// must be given before it starts: the four Reckoner presets and the Cyborg. For the
+// tests: buildDeal() keeps whatever observer a seat comes with, and does not ask.
 bool isObserver(BotLevel level);
 
 // The engine builds its deck from the player count and rejects anything outside
@@ -113,11 +110,8 @@ bool isObserver(BotLevel level);
 inline constexpr unsigned int MinimumSeats = 2;
 inline constexpr unsigned int MaximumSeats = 6;
 
-// Long enough for any name a player would choose, and the reason there is a cap
-// at all: the scoreboard and the seat panels are fixed widths that elide a name
-// past them, and an unbounded one would be read as its first few letters and an
-// ellipsis. The terminal's own limit is 10, set by a fixed-width seat table this
-// client does not have.
+// Long enough for any name a player would choose. Capped because the scoreboard and
+// the seat panels are fixed widths that elide a name past them.
 inline constexpr int MaximumNameLength = 20;
 
 struct Config
@@ -145,7 +139,7 @@ struct Config
     std::optional<std::uint32_t> shuffleSeed;
 
     // A slider position, not a duration. pacingFor() below is what turns it into
-    // the three delays, so the Config stays a record of what was ASKED and the
+    // the three delays, so the Config stays a record of what was asked and the
     // mapping lives in one testable place.
     int botSpeed = 2;
 
@@ -200,12 +194,9 @@ std::optional<romanian_whist::Seat> humanSeatOf(const Config& config);
 // agree. A fixed deal also seeds the strategies that draw.
 GameDeal buildDeal(const Config& config);
 
-// The combo's rows and their tooltips. The first four and the Cyborg are the
-// engine's STRATEGIES.md lead table; the Reckoner's four are read off the
-// ReckonerKnobs each preset's seat is built with, because the engine's prose
-// about the presets claims two behaviours the engine does not have - see
-// tooltipFor(). Free functions rather than a table in the widget so the test can
-// read them without a window.
+// The combo's rows and their tooltips. The Reckoner's four are read off the
+// ReckonerKnobs each preset's seat is built with, not the engine's prose. Free
+// functions, so a test can read them without a window.
 QString nameOf(BotLevel level);
 
 // How the avatar catalogue names a level, in an entry's "strategy" (avatars.json):
@@ -213,7 +204,7 @@ QString nameOf(BotLevel level);
 // "reckoner-delta", one per preset. Stable text, not the enum's number.
 const char* avatarStrategyOf(BotLevel level);
 
-// WHO SITS IN EACH SEAT, as the avatar rule sees them (avatars::assign()): seat
+// Who sits in each seat, as the avatar rule sees them (avatars::assign()): seat
 // order, as buildDeal() deals them - you first, with no strategy, unless watching;
 // then each bot with its level's.
 std::vector<avatars::Wearer> wearersOf(const Config& config);
@@ -239,11 +230,8 @@ QCheckBox* buildWaitCheckBox(QWidget* parent);
 
 } // namespace newgame
 
-// The widget. Built in code rather than in a .ui, for two reasons. Every control
-// needs a connection or a read-back here either way, and a designer file reached
-// only from here would split the dialog across two files for nothing. And the
-// opponent rows APPEAR AND DISAPPEAR WITH THE COUNT, so half of it does not
-// exist until it is asked for.
+// The widget. Built in code, not in a .ui: every control needs a connection or a
+// read-back here anyway, and the opponent rows appear and disappear with the count.
 class NewGameDialog : public QDialog
 {
     Q_OBJECT
@@ -303,10 +291,9 @@ private:
     // keystroke. rebuildOpponentRows() reads it for the last game's opponents.
     newgame::Config initial;
 
-    // TWO GROUPS, DECLARED RATHER THAN INFERRED. QRadioButton auto-groups with
-    // every sibling sharing its PARENT, and all four radios below are children
-    // of the dialog - so left to Qt, choosing a game shape unchecks "I'm
-    // playing". Nothing about that looks wrong on screen; see the constructor.
+    // Two groups, declared: QRadioButton auto-groups every sibling sharing its
+    // parent, and all four radios are children of the dialog, so left to Qt choosing
+    // a game shape would uncheck "I'm playing".
     QButtonGroup* whoGroup = nullptr;
     QButtonGroup* structureGroup = nullptr;
 

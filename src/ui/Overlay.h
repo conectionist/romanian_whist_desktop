@@ -63,7 +63,7 @@ enum class Role
 QFont fontFor(Role role);
 QColor colourFor(Role role, const Theme::TablePalette& palette);
 
-// THE TEXT AS RICH TEXT, every ♥ and ♦ in the red suit's colour: what a label that
+// The text as rich text, every ♥ and ♦ in the red suit's colour: what a label that
 // can show a suit glyph is given, as textruns colours one on the table. Escaped on
 // the way, so nothing else in it is read as markup.
 QString withSuits(const QString& text, const Theme::TablePalette& palette);
@@ -75,14 +75,9 @@ QString number(int value);
 
 } // namespace sheet
 
-// .sheet .actions button: Marcellus 19 on the buttons' green, rounded 8, its
-// border the buttons' gold - or, QUIET, with no fill at all. Lit, under the cursor
-// or reached by the keyboard (:focus-visible), its border and label are
-// gold-bright.
-//
-// A QPushButton, painted, so a sheet's buttons keep everything a button does - the
-// click, Enter and Space, the default - and every test that finds one by name. When
-// it is lit is LitButton's rule.
+// .sheet .actions button: Marcellus 19 on the buttons' green, rounded 8, or, quiet,
+// with no fill. Lit, its border and label are gold-bright. A painted QPushButton,
+// so it keeps the click, Enter and Space, the default, and its name for the tests.
 class SheetButton : public LitButton
 {
     Q_OBJECT
@@ -115,10 +110,8 @@ private:
 };
 
 // .sheet table: headings in small spaced capitals over a faint gold rule, rows of
-// 18-pixel figures that line up, each over a fainter rule.
-//
-// LABELS IN A GRID, so a test reads a cell's text as a player does and the column
-// widths are Qt's to work out; the rules are painted under them.
+// 18-pixel figures, each over a fainter rule. Labels in a grid, so a test reads a
+// cell's text as a player does; the rules are painted under them.
 class SheetTable : public QWidget
 {
     Q_OBJECT
@@ -145,10 +138,9 @@ public:
         Muted
     };
 
-    // Given its first few parts - { text, tone, strong } - a cell takes the
-    // defaults for the rest. Every part after the text has an initializer of its
-    // own, `note` included, which is what keeps -Wmissing-field-initializers quiet
-    // at every table.
+    // Given its first few parts, { text, tone, strong }, a cell takes the defaults
+    // for the rest. Every part after the text has an initializer, which keeps
+    // -Wmissing-field-initializers quiet.
     struct Cell
     {
         QString text;
@@ -157,7 +149,7 @@ public:
         // Bold: your own row, or a winner's.
         bool strong = false;
 
-        // A SECOND, SMALLER PART AFTER THE TEXT, in .note's muted 15 on the text's
+        // A second, smaller part after the text, in .note's muted 15 on the text's
         // baseline: the history's "+6 1/1", where the tone colours the score and
         // the note stays muted whatever it is. Plain text, as the cell's own.
         QString note{};
@@ -170,7 +162,7 @@ public:
 
     void addRow(const std::vector<Cell>& cells);
 
-    // ONE LINE ACROSS EVERY COLUMN, muted, in .note's 15: the mock-up's
+    // One line across every column, muted, in .note's 15: the mock-up's
     // `colspan` row that says a table has nothing in it yet. Counted as a row,
     // whose one cell is in column 0.
     void addNote(const QString& text);
@@ -178,22 +170,17 @@ public:
     // Every row but the headings.
     void clearRows();
 
-    // SHORTENS THE HEADINGS THAT MAY BE, so the table is no wider than `width`:
-    // what the other columns need is set aside, and the rest shared out evenly
-    // between the elided ones - but a column whose cells are wider than its share
-    // keeps its cells' width, and the others share what that leaves. Measured by
-    // each heading's own size, as the layout measures it. A shortened heading ends
-    // in an ellipsis and keeps its whole text as its tooltip. Run after the rows
-    // are in; filling the table again (setColumns(), clearRows()) restores the
-    // headings whole. Cells too wide to fit at all still overflow.
+    // Shortens the headings that may be, so the table fits `width` if its cells do:
+    // an elided column takes an even share of what the others leave, or its cells'
+    // width if wider. The whole text stays as a tooltip. Run after the rows are in.
     void fitHeadingsTo(int width);
 
     // The rows added since the last clear, not counting the headings; and one
-    // row's cell, 0 being the first row under them. READ by the sheets' tests.
+    // row's cell, 0 being the first row under them. Read by the sheets' tests.
     int rowCount() const { return static_cast<int>(rows.size()); }
     QLabel* cell(int row, int column) const;
 
-    // A cell's note, empty for none; and a column's heading. READ by tests.
+    // A cell's note, empty for none; and a column's heading. Read by tests.
     QString note(int row, int column) const;
     QLabel* heading(int column) const;
 
@@ -230,15 +217,13 @@ public:
     void setTheme(const Theme& theme);
 
     // Puts the keyboard on the button this sheet leads with, so Enter takes it.
-    // Called by the window after it shows the sheet, rather than from
-    // showEvent(): focus taken during a show is easy to lose to whatever is
-    // shown next.
+    // Called by the window after it shows the sheet, not from showEvent(): focus
+    // taken during a show is easy to lose to whatever is shown next.
     virtual void focusDefault() = 0;
 
-    // Moves the keyboard to the next (or previous) control inside this sheet,
-    // in the window's Tab order, wrapping round at either end, and scrolls it into
-    // view. From outside the sheet it lands on the first (or last). False when the
-    // sheet has nothing to stop on, which leaves the keyboard where it was.
+    // Moves the keyboard to the next (or previous) control inside this sheet, wrapping
+    // round at either end, and scrolls it into view. From outside the sheet it lands
+    // on the first (or last). False when the sheet has nothing to stop on.
     bool focusNextInside(bool next);
 
     // The sheet's own rect - its panel, border included - in this widget.
@@ -252,10 +237,9 @@ protected:
 
     const Theme& theme() const { return palette; }
 
-    // Sets `label` as a line of `role`: its font and colour, and wrapping. Kept,
-    // so a new theme sets it again. Plain text, unless the label has already been
-    // set to rich text: a sheet's lines carry player names, which must read as
-    // typed.
+    // Sets `label` as a line of `role`: its font, colour and wrapping. Kept, so a new
+    // theme sets it again. Plain text, unless the label is already rich text: player
+    // names must read as typed.
     void dress(QLabel* label, sheet::Role role);
 
     // The sheet's buttons, at the bottom right, 12 apart and 20 below what is
@@ -297,10 +281,9 @@ protected:
     void resizeEvent(QResizeEvent* event) override;
     void showEvent(QShowEvent* event) override;
 
-    // SWALLOWED, and not left to the default. QWidget::mousePressEvent() ignores
-    // the event, which propagates to the PARENT rather than to the widgets
-    // underneath - so the table would not be clicked either way. Accepting it
-    // says so on purpose, and stops a press on the dim from reaching the window.
+    // Accepted, so a press on the dim does not reach the window. It would not reach
+    // the table either way: an ignored press goes to the parent, not to the widgets
+    // underneath.
     void mousePressEvent(QMouseEvent* event) override;
 
     // The parent's resizes, which this follows, and the sheet's content changing

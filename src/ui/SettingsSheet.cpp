@@ -45,7 +45,7 @@ SettingsSheet::SettingsSheet(QWidget* parent) : Overlay(parent)
     inside->addWidget(meta);
     inside->addSpacing(18);
 
-    // THE SETUP DIALOG'S SLIDER, built by the same function, so a player who has
+    // The setup dialog's slider, built by the same function, so a player who has
     // set it in one place recognises it in the other - its words set here as the
     // sheet's: "Bot speed" as the mock-up's .label, its two ends as notes.
     const newgame::SliderRow speedRow = newgame::buildSpeedRow(panel, 12);
@@ -74,7 +74,7 @@ SettingsSheet::SettingsSheet(QWidget* parent) : Overlay(parent)
         }
     }
 
-    // THE TWO SLIDERS START AND END TOGETHER: each column of words as wide as the
+    // The two sliders start and end together: each column of words as wide as the
     // wider of its two, since "Bot speed" and "Card animations" (and "Off" and
     // "Instant") are not the same length. Measured after the words are dressed.
     const std::vector<QLabel*> speedWords = labelsOf(speedRow.row);
