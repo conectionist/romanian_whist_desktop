@@ -56,7 +56,7 @@ struct Style
     QColor redSuit;
     QColor blackSuit;
 
-    // How many times the size they are drawn at the two fonts are set: 1, unless
+    // The two fonts are set at this many times the size they are drawn at: 1, unless
     // the size is fractional (fonts::sized()'s `scale`).
     qreal scale = 1.0;
 };

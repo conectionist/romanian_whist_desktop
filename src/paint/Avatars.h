@@ -37,9 +37,9 @@ struct Avatar
 // Whether somebody of this gender can wear it.
 bool suits(const Avatar& avatar, Gender gender);
 
-// The catalogue, in the manifest's order, read once. An entry with a missing or
-// repeated id, an unknown gender, a strategy that is not text or no file is skipped
-// with a warning; AvatarTests fails on any such entry.
+// The catalogue, in the manifest's order, read once. An entry is skipped with a
+// warning if its id is missing or repeated, its gender unknown, its strategy not text
+// or its file missing; AvatarTests fails on any such entry.
 const std::vector<Avatar>& catalogue();
 
 // The avatar with this id, or null.

@@ -63,7 +63,8 @@ void applyPortraitFilter(QImage& image)
     {
         QRgb* line = reinterpret_cast<QRgb*>(image.scanLine(y));
 
-        // The picture is opaque, so the premultiplied pixel is the straight one.
+        // The picture is opaque, its background filling the box, so the premultiplied
+        // pixel is the straight one.
         for(int x = 0 ; x < image.width() ; x++)
             line[x] = portraitFiltered(line[x]);
     }
@@ -191,7 +192,7 @@ Theme::TablePalette tablePalette()
 
     // .ledge: linear-gradient(180deg, rgba(255, 220, 170, 0.35), transparent 30%,
     // rgba(0, 0, 0, 0.45)) over #6b3d1f; box-shadow: 0 2px 3px rgba(0, 0, 0, 0.6),
-    // inset 0 0 0 1px rgba(30, 14, 4, 0.6). The wood texture is transparent over the rail.
+    // inset 0 0 0 1px rgba(30, 14, 4, 0.6). Its wood layer is left out: it shows nothing.
     table.railBase = QColor(0x6B, 0x3D, 0x1F);
     table.railLight = rgba(255, 220, 170, 0.35);
     table.railDark = rgba(0, 0, 0, 0.45);
@@ -223,7 +224,7 @@ Theme::TablePalette tablePalette()
     table.bubbleShadow = rgba(0, 0, 0, 0.5);
 
     // .panel.btn:hover: inset 0 0 0 4px rgba(242, 211, 140, 0.6) and 0 0 18px
-    // rgba(242, 211, 140, 0.25). The rules in .score and .trickinfo: 1px
+    // rgba(242, 211, 140, 0.25). The dividing lines in .score and .trickinfo: 1px
     // rgba(201, 164, 92, 0.25). .score .trump img: 0 4px 12px rgba(0, 0, 0, 0.55).
     table.panelInnerLineHover = rgba(242, 211, 140, 0.6);
     table.buttonGlow = rgba(242, 211, 140, 0.25);

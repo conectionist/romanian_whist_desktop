@@ -77,7 +77,7 @@ Picture render(QSizeF size, Look look, const Colours& colours, qreal ratio);
 
 // render()'s pictures, shared by every card on the table and in your hand. One
 // ratio and one palette at a time: after a resize the old pictures are never asked
-// for again. Owned by whatever owns the cards (TableScene).
+// for again. Owned by TableScene, which outlives the cards that point at it.
 class Cache
 {
 public:

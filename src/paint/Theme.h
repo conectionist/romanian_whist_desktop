@@ -234,8 +234,8 @@ struct Theme : ThemeColours
     QBrush roomBrush(const QRectF& view) const;
 
     // The portrait with this id (avatars::catalogue()), scaled to fill `box` and
-    // cropped, over portraitEdge, with the mock-up's sepia. The box is the seat
-    // panel's, so the art never reflows it. An unknown id draws the bare box.
+    // cropped, over portraitEdge, with the mock-up's sepia. `box` is the seat panel's,
+    // in logical pixels, so the art never reflows it. An unknown id draws the bare box.
     QPixmap avatar(const std::string& id, QSize box, qreal dpr) const;
 
     // The table's two textures (tools/generate_table_textures.py), as source art:

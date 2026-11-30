@@ -60,7 +60,7 @@ Picture render(QSizeF size, const Theme::TablePalette& palette, State state, qre
 
 // render()'s pictures, shared by every panel of the same size, state, ratio and
 // palette. One ratio and one palette at a time, so items drawn at different scales
-// need a cache each. Owned by whatever owns the items (TableScene).
+// need a cache each. Owned by TableScene, which outlives the items that point at it.
 class Cache
 {
 public:
@@ -80,8 +80,9 @@ private:
         bool operator==(const Key&) const = default;
     };
 
-    // Every panel there is: two for the seats and four for the buttons in one cache,
-    // and the two corner panels in the other, whose heights follow what they say.
+    // Room to spare. One cache holds the seats' panels, the two buttons' in each state
+    // and the bid strip's; the other the two corner panels', whose heights follow what
+    // they say, so an old height or two lingers.
     PictureCache<Key, Theme::TablePalette, 16> pictures;
 };
 

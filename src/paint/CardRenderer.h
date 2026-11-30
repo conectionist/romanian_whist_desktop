@@ -46,8 +46,8 @@ public:
     // aspect is the art's: a sheet with no renderer yet can still lay out cards.
     static QSize sizeForHeight(qreal height);
 
-    // How many pictures this has painted, faces and backs, and not found in its
-    // cache. For tests, which show that a window being resized leaves the cards
+    // How many pictures, faces and backs, this has painted because its cache did not
+    // hold them. For tests, which show that a window being resized leaves the cards
     // alone until it settles.
     std::size_t rasterizations() const { return misses; }
 

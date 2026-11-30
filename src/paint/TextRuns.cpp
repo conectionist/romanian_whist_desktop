@@ -31,8 +31,8 @@ const QFont& fontOf(const textruns::Run& run, const textruns::Style& style)
 }
 
 // Each run in pieces, cut either side of every suit glyph, so a glyph can take its
-// own colour. width() and paint() both walk the line through here, so the width
-// measured is the width drawn: kerning across a cut would make them differ.
+// own colour. width() and paint() both walk the line through here and sum the pieces'
+// advances: the whole string's would differ, where it kerns across a cut.
 template<typename Visit>
 void walk(const textruns::Run& run, const textruns::Style& style, Visit&& visit)
 {

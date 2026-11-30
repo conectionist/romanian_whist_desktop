@@ -64,7 +64,7 @@ quint64 cacheKey(unsigned int cardIndex, bool isBack, CardRenderer::State state,
 
 // Spelled out, because the files are jack_of_hearts.svg and 10_of_clubs.svg, and
 // Card::toString() gives "J" and one-letter suits. No default label in either
-// switch, so a new rank or suit is a -Wswitch warning and not a card that fails to load.
+// switch, so a new rank or suit is a -Wswitch warning, not a card that fails to load.
 QString rankName(Rank rank)
 {
     switch(rank)
@@ -337,7 +337,7 @@ QImage CardRenderer::paintBack(QSize physical) const
     painter.drawPolygon(QPolygonF({ centre + QPointF(0.0, -10.0), centre + QPointF(6.0, 0.0),
                                     centre + QPointF(0.0, 10.0), centre + QPointF(-6.0, 0.0) }));
 
-    // A dark hairline round the edge, which the mock-up's back has not: without one
+    // A dark hairline round the edge, which table.js backSvg() has not: without one
     // the cream border fades into a light background. Its corners follow the body's,
     // which is scaled per axis, so they are elliptical at any shape but 100:145.
     const qreal pixelsAcross = physical.width() / 100.0;

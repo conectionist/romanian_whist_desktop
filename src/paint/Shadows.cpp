@@ -190,9 +190,9 @@ void shadows::drawShapeShadow(QPainter& painter, const QPainterPath& shape, QPoi
     const QRectF reached =
         shape.boundingRect().translated(offset).adjusted(-reach, -reach, reach, reach);
 
-    // Its corner on a whole device pixel, so the picture is blitted 1:1. Laid at a
+    // Its corner on a whole device pixel, so the picture is blitted 1:1: laid at a
     // fraction, the blit rounds it and the shadow slides up to half a pixel off its
-    // shape: a gap on one side, the shadow under the edge on the other.
+    // shape. The corner may move in by half a pixel, but nothing is drawn at the reach.
     const QRectF bounds(devicepixels::snapped(painter, reached.topLeft()), reached.bottomRight());
 
     const QSize pixels(std::max(1, qCeil(bounds.width() * ratio)),

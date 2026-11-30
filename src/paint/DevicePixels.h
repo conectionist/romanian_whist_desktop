@@ -32,9 +32,9 @@ void setFreeze(QWidget& widget, std::optional<qreal> factor);
 // was made to line up with. Exact for a scale, a translation and a quarter turn.
 QPointF snapped(const QPainter& painter, QPointF point);
 
-// A picture to paint into, covering `area` at `ratio`: transparent, and stamped
-// with the ratio. A painter on it translates by -offset. Its corner is a whole
-// number of pixels from `anchor`, so two anchored alike land on the same pixels.
+// A transparent picture covering `area` at `ratio`, stamped with it. `offset` is where
+// its top-left goes: a painter on it translates by -offset. The corner is whole pixels
+// from `anchor`, so it meets a shape snapped there. Null for an empty area or ratio.
 struct Canvas
 {
     QPixmap pixmap;
