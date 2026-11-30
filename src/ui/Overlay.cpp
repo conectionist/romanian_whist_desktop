@@ -396,17 +396,9 @@ void SheetTable::setColumns(std::vector<Column> given)
 
 void SheetTable::clearRows()
 {
-    // EVERYTHING, HEADINGS AND ALL, and then the headings again: keeping row 0 and
-    // removing the rows under it needs the grid walked by position, and the first
-    // version of that, in the round sheet, read a widget it had just deleted to
-    // find its index.
-    //
-    // delete, NOT deleteLater(). The round sheet rebuilds its rows up to thirty-two
-    // times a game, and a label taken out of the grid but not yet destroyed is
-    // still a child here at its last geometry - so it goes on PAINTING until the
-    // event loop gets round to the deferred delete, and round two is drawn over
-    // round one. Safe, because these are labels that emit nothing, and nothing
-    // that runs this is a slot of one of them.
+    // Everything, headings and all, and then the headings again. delete, not
+    // deleteLater(): a label taken out of the grid is still a child at its last
+    // geometry, and would go on painting over the new rows until the event loop ran.
     while(QLayoutItem* item = grid->takeAt(0))
     {
         delete item->widget();
@@ -425,8 +417,8 @@ void SheetTable::clearRows()
 
 void SheetTable::addRow(const std::vector<Cell>& cells)
 {
-    // COUNTED HERE RATHER THAN ASKED OF THE GRID. QGridLayout::rowCount() reports
-    // the rows it has ever ALLOCATED and never shrinks, so a table filled a second
+    // Counted here rather than asked of the grid. QGridLayout::rowCount() reports
+    // the rows it has ever allocated and never shrinks, so a table filled a second
     // time would start writing below an empty one.
     const int row = static_cast<int>(rows.size()) + 1;
 
@@ -484,7 +476,7 @@ void SheetTable::addNote(const QString& text)
 
 void SheetTable::fitHeadingsTo(int width)
 {
-    // WHAT EACH COLUMN'S CELLS NEED, which do not shorten. A note row spans every
+    // What each column's cells need, which do not shorten. A note row spans every
     // column and asks for nothing of any one.
     std::vector<int> cells(columns.size(), 0);
 
@@ -497,7 +489,7 @@ void SheetTable::fitHeadingsTo(int width)
         }
     }
 
-    // THE COLUMNS THAT MAY NOT GIVE WAY TAKE WHAT THEY NEED FIRST, heading and
+    // The columns that may not give way take what they need first, heading and
     // cells alike; the ones that may share the rest.
     int available = width;
     int sharing = 0;
@@ -513,7 +505,7 @@ void SheetTable::fitHeadingsTo(int width)
     if(sharing == 0)
         return;
 
-    // EACH SHARING COLUMN'S WIDTH: an even share - or, where its cells are wider
+    // Each sharing column's width: an even share - or, where its cells are wider
     // than that, its cells' width, and the others share what that leaves.
     std::vector<int> target(columns.size(), -1);
     bool settled = false;
@@ -685,7 +677,7 @@ void SheetTable::paintEvent(QPaintEvent*)
 
     QPainter painter(this);
 
-    // A RULE ALONG THE FOOT OF EVERY ROW, across the whole table: brighter under the
+    // A rule along the foot of every row, across the whole table: brighter under the
     // headings than under the rows.
     const int last = static_cast<int>(rows.size());
 
@@ -705,10 +697,9 @@ void SheetTable::paintEvent(QPaintEvent*)
 
 Overlay::Overlay(QWidget* parent) : QWidget(parent)
 {
-    // THE SHEET'S BODY SCROLLS when the page is too short for it, as the mock-up's
-    // .sheet does past its max-height. Transparent, frameless and never a Tab stop
-    // itself: the panel round it is this widget's to paint, and the keyboard moves
-    // between the sheet's controls, not onto their container.
+    // The sheet's body scrolls when the page is too short for it, as the mock-up's
+    // .sheet does past its max-height. Transparent, frameless and never a Tab stop:
+    // the panel round it is this widget's to paint.
     scroll = new QScrollArea(this);
     scroll->setFrameShape(QFrame::NoFrame);
     scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
@@ -754,7 +745,7 @@ void Overlay::setTheme(const Theme& theme)
     // colours still come from Theme.
     QPalette scheme = QWidget::palette();
 
-    // WINDOW IS THE PANEL'S BORDER, not its fill: nothing here fills with it (the
+    // Window is the panel's border, not its fill: nothing here fills with it (the
     // plaque is transparent), and Fusion draws a control's outline in it, darkened
     // - from the panel's own near-black, the checkbox's box vanished into the panel.
     for(const QPalette::ColorGroup group : { QPalette::Active, QPalette::Inactive })
@@ -847,7 +838,7 @@ int Overlay::contentWidth() const
 {
     constexpr int padding = 2 * (sheet::border + sheet::paddingX);
 
-    // AS Qt HAS LAID THE BODY OUT, once it shows: how wide the scroll bar is, is the
+    // As Qt has laid the body out, once it shows: how wide the scroll bar is, is the
     // style's to say, and on macOS it floats over the body and takes nothing.
     if(scroll->isVisible())
         return std::max(0, scroll->viewport()->width() - padding);
@@ -876,7 +867,7 @@ void Overlay::placeSheet()
     const int room = std::max(0, height() - 2 * sheet::pageMargin);
     const int down = std::min(wanted, room);
 
-    // WHETHER THE BODY SCROLLS IS DECIDED HERE, not left to the scroll area, so the
+    // Whether the body scrolls is decided here, not left to the scroll area, so the
     // bar Qt shows and contentWidth() always agree.
     bodyScrolls = wanted > room;
 
@@ -900,7 +891,7 @@ void Overlay::placeSheet()
 
 void Overlay::reveal(QWidget* widget)
 {
-    // LAID OUT FIRST. A sheet just shown has posted its layout, not run it, so its
+    // Laid out first. A sheet just shown has posted its layout, not run it, so its
     // widgets are still where they were last placed - nowhere, the first time -
     // and there would be nothing to scroll to.
     column->activate();
@@ -954,10 +945,9 @@ bool Overlay::focusNextInside(bool next)
     if(at >= 0)
         to = (at + (next ? 1 : count - 1)) % count;
 
-    // A TAB THAT LANDS WHERE THE KEYBOARD ALREADY IS - a sheet with one button,
-    // whose default it is - still shows it there: Qt sends no focus event to the
-    // widget that has it, so it is let go and taken again, and the button lights
-    // as a Tab lights it (LitButton::isLit()).
+    // A Tab that lands where the keyboard already is, on a sheet with one button,
+    // still shows it: Qt sends no focus event to the widget that has it, so focus is
+    // let go and taken again.
     if(stops[to]->hasFocus())
         stops[to]->clearFocus();
 
@@ -995,11 +985,9 @@ void Overlay::showEvent(QShowEvent* event)
 {
     QWidget::showEvent(event);
 
-    // MEASURED AGAIN NOW THAT IT SHOWS. A sheet the window has kept hidden since it
-    // was built has never shown its widgets, and a layout counts a widget that has
-    // never been shown as nothing: filled while hidden, the history measured 194
-    // tall for thirty rows. Its layout put that right a moment later, but a sheet
-    // opened at its foot (reveal()) had already scrolled by the wrong size.
+    // Measured again now that it shows: a layout counts a widget that has never been
+    // shown as nothing, so a sheet filled while hidden measures too short, and one
+    // opened at its foot would scroll by the wrong size.
     placeSheet();
 }
 

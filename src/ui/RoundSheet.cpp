@@ -31,7 +31,7 @@ QString roundsheet::titleFor(const RoundResult& result)
 QString roundsheet::metaFor(const RoundResult& result)
 {
     // hasTrump is false in an eight-card round, where `trump` is Card's default -
-    // a REAL two of clubs. Read unguarded, the sheet would name a trump the round
+    // a real two of clubs. Read unguarded, the sheet would name a trump the round
     // never had.
     const QString trump =
         result.hasTrump
@@ -45,10 +45,8 @@ QString roundsheet::metaFor(const RoundResult& result)
 
 QString roundsheet::arrowFor(const RoundSeatResult& seat)
 {
-    // NOT A SUM DONE UPSTREAM. The bridge carries the two numbers apart because
-    // that is how the engine reports them inside onRoundScored(), and adding
-    // them here is what makes the arrow show a before and an after rather than
-    // one number twice.
+    // Added here, not upstream: the engine reports the two numbers apart inside
+    // onRoundScored(), and the arrow shows a before and an after.
     return QCoreApplication::translate("roundsheet", "%1 \xE2\x86\x92 %2")
         .arg(sheet::number(seat.totalScore),
              sheet::number(seat.totalScore + seat.roundScore));
@@ -71,20 +69,16 @@ QString roundsheet::roundScoreFor(const RoundSeatResult& seat)
 
 QStringList roundsheet::streakWarnings(const RoundResult& result)
 {
-    // SILENT WHEN THE NEXT ROUND CANNOT COUNT, and this is the first thing
-    // checked rather than the last, because it makes every warning below true or
-    // none of them. A one-card round neither advances a streak nor breaks it, so
-    // there is no fifth to reach and nothing to warn about.
-    //
-    // Also false on the final round, where there is no next round at all.
+    // Silent when the next round cannot count, checked first: a one-card round
+    // neither advances a streak nor breaks it, so there is no fifth to reach. Also
+    // false on the final round.
     if(!result.nextRoundCountsForStreaks)
         return {};
 
     QStringList lines;
 
-    // EVERY SEAT ON FOUR, and the loop runs to the end rather than returning
-    // from inside it - see the header for what returning early cost. Table
-    // order, which is the order the rows above are drawn in.
+    // Every seat on four: the loop runs to the end, so a second seat on four is not
+    // left out. Table order, which is the order the rows above are drawn in.
     for(const RoundSeatResult& seat : result.seats)
     {
         // Exactly four, in either direction: five pays and starts the run over, and
@@ -148,7 +142,7 @@ RoundSheet::RoundSheet(QWidget* parent) : Overlay(parent)
     inside->addSpacing(12);
     inside->addWidget(warning);
 
-    // THE MOCK-UP'S QUIET [Round history] BEFORE ITS DEAL BUTTON: the whole game so
+    // The mock-up's quiet [Round history] before its deal button: the whole game so
     // far, opened over this sheet. Never the default - Enter is Continue's.
     historyButton = new SheetButton(QCoreApplication::translate("roundsheet", "Round history"),
                                     SheetButton::Kind::Quiet, panel);
@@ -171,7 +165,7 @@ void RoundSheet::showResult(const RoundResult& result)
     title->setText(roundsheet::titleFor(result));
     meta->setText(sheet::withSuits(roundsheet::metaFor(result), theme().table));
 
-    // REFILLED, NOT APPENDED: the table outlives every round of every game, and a
+    // Refilled, not appended: the table outlives every round of every game, and a
     // game with fewer seats can follow one with more.
     rows->clearRows();
 
@@ -195,7 +189,7 @@ void RoundSheet::showResult(const RoundResult& result)
                        { roundsheet::arrowFor(seat) } });
     }
 
-    // ONE LABEL, NOT ONE PER LINE. The label already wraps and the sheet is sized
+    // One label, not one per line. The label already wraps and the sheet is sized
     // to what it holds, so joining costs no layout - and at most six seats can be
     // on four at once, which in practice is one and occasionally two.
     const QStringList lines = roundsheet::streakWarnings(result);

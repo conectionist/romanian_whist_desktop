@@ -129,7 +129,7 @@ QString playernames::draw(const avatars::Wearer& bot, language::Language languag
         return candidates.at(pick(random));
     }
 
-    // 3. RUN OUT: a placeholder, which the dialog's own fallback has always been.
+    // 3. Run out: a placeholder, which the dialog's own fallback has always been.
     // From the seat's number up, so it is never one already at the table.
     for(int number = std::max(1, seatNumber) ; ; number++)
     {

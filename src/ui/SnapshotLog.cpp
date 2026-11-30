@@ -32,7 +32,7 @@ int activeWidth(const GameSnapshot& snapshot)
 
     for(const SeatView& seat : snapshot.seats)
     {
-        // MEASURED AS A QString, not as the std::string it came from: a name
+        // Measured as a QString, not as the std::string it came from: a name
         // with a diacritic - and this is a Romanian card game - is more bytes
         // than it is columns.
         widest = std::max(widest, static_cast<int>(QString::fromStdString(seat.name).size()));
@@ -57,10 +57,8 @@ QString describe(const Card& card)
     return QString::fromStdString(card.toString());
 }
 
-// FIXED ASCII, not user-facing text: these three words are asserted on by the
-// log tests and read out of saved logs, so they must not move when a translation
-// is loaded. The names a player reads go through translate() - see
-// infostrip::roundTypeText().
+// Fixed ASCII, not translated: the log tests assert on these three words and saved
+// logs are read for them. The names a player reads are infostrip::roundTypeText()'s.
 QString describe(RoundType type)
 {
     switch(type)
@@ -89,10 +87,8 @@ QString describeEntries(const std::vector<HandEntry>& entries)
     return cards.join(QStringLiteral(" "));
 }
 
-// Display slot -> the engine's own hand position, which is the mapping a click
-// handler translates through and the one place "the card played is not the card
-// clicked" comes from. Logged because it is otherwise invisible: it is carried
-// even in a blind round, where nothing else about the hand is.
+// Display slot to the engine's hand position: the mapping a click goes through.
+// Logged because it is otherwise invisible, and carried even in a blind round.
 QString describeIndex(const std::vector<std::size_t>& handIndex)
 {
     QStringList positions;
@@ -103,10 +99,8 @@ QString describeIndex(const std::vector<std::size_t>& handIndex)
     return positions.join(QStringLiteral(" "));
 }
 
-// WHERE A TIME WOULD BE, and exactly as wide, so the fields right of it line up
-// with the snapshot lines either side. A prompt is raised between snapshots and
-// has no elapsed time of its own; a column of blanks would let the eye slide
-// past the one line on the page that says what the player was asked.
+// Where a time would be, and as wide, so the fields right of it line up with the
+// snapshot lines. A prompt is raised between snapshots and has no elapsed time.
 QString askPrefix()
 {
     return QStringLiteral("[   ask  ]");
@@ -126,14 +120,9 @@ QString format(const GameSnapshot& snapshot, std::chrono::milliseconds elapsed)
     // formatter can do once.
     parts << QStringLiteral("[%1]").arg(elapsed.count() / 1000.0, 8, 'f', 3);
 
-    // Both 1-based, as the snapshot already holds them - roundNumber is
-    // getCurrentRoundIndex() + 1, and trickNumber is 0 only between the deal
-    // and the first trick, which is a real state rather than an off-by-one.
-    //
-    // PADDED, like every field below that can change width. R1/26 is five
-    // characters and R10/26 is six, so without this every field to the right of
-    // it steps sideways at round ten and stays there - in a log whose whole
-    // point is comparing a column down the page.
+    // Both 1-based, as the snapshot holds them; trickNumber is 0 between the deal and
+    // the first trick. Padded, like every field that can change width: the log is
+    // read by comparing a column down the page.
     parts << QStringLiteral("R%1/%2").arg(snapshot.roundNumber)
                                      .arg(snapshot.roundCount).leftJustified(6);
     parts << QStringLiteral("T%1/%2").arg(snapshot.trickNumber)
@@ -147,7 +136,7 @@ QString format(const GameSnapshot& snapshot, std::chrono::milliseconds elapsed)
     parts << QStringLiteral("trump=%1").arg(snapshot.hasTrump ? describe(snapshot.trump)
                                                               : QStringLiteral("-")).leftJustified(11);
 
-    // The NAME is padded, not the whole field: "active=" is fixed width already,
+    // The name is padded, not the whole field: "active=" is fixed width already,
     // and padding inside makes the width above the only number in play.
     parts << QStringLiteral("active=%1").arg(seatName(snapshot, snapshot.activeSeat)
                                                  .leftJustified(activeWidth(snapshot)));
@@ -189,12 +178,9 @@ QString format(const GameSnapshot& snapshot, std::chrono::milliseconds elapsed)
     {
         QStringList wins;
 
-        // EVERY seat, including one that has won nothing yet - the same rule
-        // the scores[] block below states, for the same reason. Listing only
-        // the winners makes seats appear and disappear as the round runs
-        // (won[Cristina:1], then won[Cristina:1 Dan:1]), so the column a reader
-        // is following down the page moves under them and a seat stuck on zero
-        // is indistinguishable from a seat the log forgot.
+        // Every seat, including one that has won nothing yet: listing only the
+        // winners would move the column under the reader, and a seat on zero would
+        // look like one the log forgot.
         for(const SeatView& seat : snapshot.seats)
         {
             wins << QStringLiteral("%1:%2").arg(QString::fromStdString(seat.name),
@@ -226,10 +212,8 @@ QString format(const GameSnapshot& snapshot, std::chrono::milliseconds elapsed)
         {
             const QString name = QString::fromStdString(seat.name);
 
-            // EVERY seat spelled the same way once any of them has a round
-            // score, including one that scored +0 - the columns are being
-            // compared down the log, and a seat that silently drops out of the
-            // list is a seat a reader has to go looking for.
+            // Every seat once any of them has a round score, including one that
+            // scored +0, so no seat drops out of the column.
             if(anyRoundScore)
             {
                 scores << QStringLiteral("%1:%2=%3").arg(name,
@@ -255,15 +239,13 @@ QString format(const BetPrompt& prompt)
     parts << askPrefix();
     parts << QStringLiteral("bet?").leftJustified(6);
 
-    // The generation, which is what a submission has to name to be accepted at
-    // all. Printed because a prompt raised twice for one decision - the shape a
-    // rejected answer takes, since makeBet() re-prompts rather than passing an
-    // illegal bet on - is two lines here with different numbers on them, and is
-    // otherwise a repeat that reads like a redraw.
+    // The generation a submission has to name. Printed because a prompt raised twice
+    // for one decision, as after a rejected answer, is then two lines with different
+    // numbers and not a repeat that reads like a redraw.
     parts << QStringLiteral("#%1").arg(prompt.promptId).leftJustified(5);
 
     // The legal range, which is 0 through the hand size: BetContext carries no
-    // trick count of its own, and the hand's size IS that number.
+    // trick count of its own, and the hand's size is that number.
     parts << QStringLiteral("0..%1").arg(prompt.handSize).leftJustified(6);
 
     // One value or none, never a range. The engine fills it from
@@ -276,11 +258,9 @@ QString format(const BetPrompt& prompt)
     parts << describe(prompt.roundType).leftJustified(8);
     parts << (prompt.isFirstPlayer ? QStringLiteral("first") : QStringLiteral("-")).leftJustified(5);
 
-    // EMPTY IN A FOREHEAD OR HIDDEN ROUND, and the empty list is the point
-    // rather than a gap in the log: the bidder is not entitled to their own
-    // hand, so the prompt never carried it. A line showing cards in a blind
-    // round is the leak the prompt shape exists to prevent, and it would show
-    // up right here.
+    // Empty in a forehead or hidden round: the bidder may not see their own hand, so
+    // the prompt never carried it. Cards on this line in a blind round would be a
+    // leak.
     parts << QStringLiteral("hand=[%1]").arg(describeEntries(prompt.hand));
 
     return parts.join(QStringLiteral("  "));

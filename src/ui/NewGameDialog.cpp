@@ -74,47 +74,25 @@ newgame::BotLevel defaultLevel(int index)
     return levels[static_cast<std::size_t>(index) % std::size(levels)];
 }
 
-// A seat's provider, and - for the levels that also WATCH the game - the observer
-// that has to reach the engine before it starts. Two fields rather than a return
-// value because a Reckoner or Cyborg seat is genuinely two things; see GameDeal
-// in engine/GameController.h.
+// A seat's provider and, for the levels that also watch the game, the observer that
+// has to reach the engine before it starts.
 struct BuiltSeat
 {
     std::unique_ptr<IMoveProvider> provider;
     IGameObserver* observer = nullptr;
 };
 
-// A STRATEGY THAT ALSO WATCHES, AS A SEAT: the engine's own makeReckonerSeat()
-// and makeCyborgSeat() minus their one addObserver() line, and the one place the
-// two rules below are written down, so the next strategy that watches cannot
-// take one of them and not the other.
-//
-// THE REGISTRATION IS THE LINE LEFT OUT, because it cannot be made here. Both
-// engine helpers take a GameEngine& and call addObserver() on it themselves,
-// which is right for a caller that owns its engine as a member (the terminal
-// client does) and impossible for this one: buildDeal() runs on the GUI thread,
-// where the game's engine does not exist yet and will not until
-// GameController's run slot constructs it. Kept line-for-line with them
-// otherwise, so a fix landing there is findable here.
-//
-// setPlayerName() AND NOT setSeat(), which is the engine helpers' choice and
-// worth keeping for a second reason of our own: the strategy resolves its seat
-// from its name inside onGameStarted(), so a seat that is right here would be
-// right even for a strategy that was never registered - and the test proving the
-// registration happened would be asserting nothing. The name cannot mis-resolve,
-// because firstError() rejects duplicates more strictly than the engine does
-// (case-insensitively).
+// A strategy that also watches, as a seat: the engine's makeReckonerSeat() and
+// makeCyborgSeat() less their addObserver(), which GameController's run slot makes.
+// The name is set and not the seat, so a strategy never registered shows in a test.
 template<typename Strategy>
 BuiltSeat makeWatchingSeat(std::unique_ptr<Strategy> strategy, const std::string& name)
 {
     strategy->setPlayerName(name);
 
-    // TAKEN FROM Strategy*, and taken BEFORE the move, in a named local. Both
-    // strategies derive from IStrategy and IGameObserver, so the two base
-    // subobjects sit at different addresses within each - upcasting from the
-    // wrong one compiles and hands the engine a pointer to the wrong vtable. A
-    // dynamic_cast in the test is what pins this down. The template closes the
-    // one gap left: handed a unique_ptr<IStrategy>, this line does not compile.
+    // Taken from Strategy*, before the move. The two bases sit at different addresses,
+    // so an upcast from the wrong one hands the engine the wrong vtable; handed a
+    // unique_ptr<IStrategy>, this line does not compile.
     IGameObserver* observer = strategy.get();
 
     return BuiltSeat{ std::make_unique<AiMoveProvider>(std::move(strategy)), observer };
@@ -128,16 +106,9 @@ BuiltSeat makeReckoner(const std::string& name,
     return makeWatchingSeat(std::make_unique<ReckonerStrategy>(knobs, seed), name);
 }
 
-// THE CYBORG'S NAME CARRIES ONE MORE CHECK. A Cyborg whose name matches no seat
-// does not play as seat 0 the way a Reckoner does - it throws from
-// onGameStarted(), the last thing GameEngine::start() does. buildDeal() cannot
-// trip that, because the one `name` it builds per seat is the one both this and
-// the SeatSetup are given.
-//
-// NO KNOBS AND NO SEED, which is not makeReckoner()'s shape and is deliberate
-// both times. The knobs are "development tuning, not a difficulty dial"
-// (CyborgKnobs.h) - the Cyborg ships as one strength, and the engine's defaults
-// are that strength - and it draws nothing, so there is nothing to seed.
+// A Cyborg whose name matches no seat throws from onGameStarted(); buildDeal() gives
+// it and the SeatSetup the same `name`. No knobs and no seed: the Cyborg ships at
+// the engine's defaults, and it draws nothing.
 BuiltSeat makeCyborg(const std::string& name)
 {
     return makeWatchingSeat(std::make_unique<CyborgStrategy>(), name);
@@ -173,7 +144,7 @@ BuiltSeat providerFor(newgame::BotLevel level,
     case newgame::BotLevel::Cyborg:
         return makeCyborg(name);
 
-    // THE KNOBS OVERLOAD, not the ReckonerPreset one, so the mapping from a row
+    // The knobs overload, not the ReckonerPreset one, so the mapping from a row
     // of this client's menu to a table of the engine's numbers is visible at the
     // call site rather than one enum deep.
     case newgame::BotLevel::ReckonerAlpha:
@@ -276,7 +247,7 @@ unsigned int newgame::roundCount(const Config& config)
 namespace
 {
 
-// EVERY TRICK THE GAME DEALS, from roundCount()'s schedule: N rounds of one card,
+// Every trick the game deals, from roundCount()'s schedule: N rounds of one card,
 // 2..7, N of eight, 7..2 and N of one - 10N + 54 tricks whichever end it starts
 // from - and the appended Forehead and Hidden rounds, one each.
 unsigned int trickCount(const newgame::Config& config)
@@ -284,15 +255,9 @@ unsigned int trickCount(const newgame::Config& config)
     return 10u * newgame::seatCount(config) + 54u + (config.endWithForeheadAndHidden ? 2u : 0u);
 }
 
-// WHAT THE GAME SPENDS WAITING ON THE BOTS in a game you play, at `pacing`: every
-// timed pace() GameBridge takes with you at the table. A beat after each bot's
-// bid, and one as the bidding ends; a beat before each bot's card; and the dwell
-// after each trick and after each round. Your own turns are not in it - they are
-// yours to take.
-//
-// NOR IS THE ROUND'S DWELL WHEN THE GAME WAITS AFTER EACH ROUND: the result is
-// then held until you go on, and pace() takes no timed wait on a held frame
-// (GameBridge::onRoundScored()). That time is yours too.
+// What the game spends waiting on the bots in a game you play, at `pacing`: a beat
+// after each bot's bid and one as the bidding ends, a beat before each bot's card,
+// and the dwell after each trick and round. Not the round's dwell when the game holds.
 std::chrono::milliseconds botWaiting(const newgame::Config& config, const Pacing& pacing)
 {
     const long long bots = static_cast<long long>(config.bots.size());
@@ -322,7 +287,7 @@ int newgame::estimatedMinutes(const Config& config)
                                                 + botWaiting(config, pacingFor(config.botSpeed))
                                                 - botWaiting(config, pacingFor(DefaultSpeed));
 
-        // To the NEAREST minute: the measure is in whole minutes, and truncating
+        // To the nearest minute: the measure is in whole minutes, and truncating
         // would take one off it for a few seconds the bots save.
         return static_cast<int>(std::lround(static_cast<double>(total.count()) / 60000.0));
     }
@@ -347,17 +312,9 @@ QString newgame::summaryText(const Config& config)
     const unsigned int rounds = roundCount(config);
     const int minutes = estimatedMinutes(config);
 
-    // "%n rounds" AND NOT "%n round(s)", which is the idiom and is wrong here.
-    // The parenthesised plural only resolves through a translator; with none
-    // loaded QCoreApplication::translate() substitutes %n and returns the source
-    // verbatim, so the dialog read "26 round(s)" - found by rendering it. The
-    // plural marker is still %n, so lupdate still collects every form Romanian
-    // needs; the source form just has to be the one English actually uses, and
-    // the count here is never 1 (the smallest table gives 18).
-    //
-    // TWO SENTENCES, NOT ONE INTERPOLATED, when the estimate rounds to nothing.
-    // An "about 0 minutes" is worse than saying nothing, and for a watched game at
-    // the instant end of the slider that is the honest answer.
+    // "%n rounds", not "%n round(s)": with no translator loaded translate() returns
+    // the source as written, and the count is never 1. A sentence of its own when the
+    // estimate rounds to nothing: "about 0 minutes" is worse than saying nothing.
     if(minutes < 1)
         return QCoreApplication::translate("newgame", "%n rounds", "", static_cast<int>(rounds));
 
@@ -384,7 +341,7 @@ std::optional<QString> newgame::firstError(const Config& config)
 
     for(const QString& name : names)
     {
-        // TRIMMED FOR THE TEST, not for the value. A name of spaces is empty to
+        // Trimmed for the test, not for the value. A name of spaces is empty to
         // a reader and not to the engine, which would accept it and then print a
         // blank plaque.
         if(name.trimmed().isEmpty())
@@ -396,9 +353,8 @@ std::optional<QString> newgame::firstError(const Config& config)
                 .arg(QString::number(MaximumNameLength));
     }
 
-    // CASE-INSENSITIVE, which is stricter than the engine - see the header.
-    // Quadratic over at most six names, which is the shape that reports the
-    // first offender rather than the fact that there is one.
+    // Case-insensitive, which is stricter than the engine. Quadratic over at most
+    // six names, and it reports the first offender.
     for(int i = 0 ; i < names.size() ; i++)
         for(int j = i + 1 ; j < names.size() ; j++)
             if(names.at(i).compare(names.at(j), Qt::CaseInsensitive) == 0)
@@ -465,11 +421,8 @@ bool newgame::isReckoner(BotLevel level)
     return false;
 }
 
-// FROM isReckoner() RATHER THAN A SWITCH OF ITS OWN, so a new level is decided
-// once - in isReckoner(), whose switch warns until it is - and not twice in two
-// switches that could each be satisfied and still disagree. A level that watches
-// and is left out of this line is not silent either: the observer-count case in
-// NewGameTests compares it against the observers buildDeal() actually built.
+// From isReckoner(), not a switch of its own, so a new level is decided once, in
+// isReckoner()'s switch, which warns until it is.
 bool newgame::isObserver(BotLevel level)
 {
     return isReckoner(level) || level == BotLevel::Cyborg;
@@ -480,13 +433,8 @@ GameDeal newgame::buildDeal(const Config& config)
     GameDeal deal;
     GameSetup& setup = deal.setup;
 
-    // FIRST, and with a null provider on purpose - GameController::start() fills
-    // exactly this seat, addressed by humanSeatOf() above. Any OTHER null seat
-    // stays null and GameEngine::start() rejects it BY NAME, which is the
-    // behaviour worth preserving.
-    //
-    // THE PROFILES IN THE SAME ORDER, pushed beside each seat, so seat i is
-    // profile i. Nothing matches them up by name afterwards.
+    // First, and with a null provider: GameController::start() fills exactly this
+    // seat. The profiles are pushed beside each seat, so seat i is profile i.
     if(!config.spectator)
     {
         setup.seats.push_back(SeatSetup{ config.human.name, nullptr });
@@ -495,10 +443,8 @@ GameDeal newgame::buildDeal(const Config& config)
 
     for(std::size_t i = 0 ; i < config.bots.size() ; i++)
     {
-        // The seed varies per seat, so two bots that draw at one table do not play
-        // the same stream as each other. It is indexed by the SEAT and not by the
-        // bot, so a watched game and a played one do not seed the same bot alike -
-        // which is correct, because they are not the same table.
+        // The seed varies per seat, so two bots at one table do not draw the same
+        // stream. Indexed by the seat, not the bot.
         const std::optional<std::uint32_t> seed =
             config.shuffleSeed
                 ? std::optional<std::uint32_t>(*config.shuffleSeed
@@ -509,10 +455,8 @@ GameDeal newgame::buildDeal(const Config& config)
 
         BuiltSeat built = providerFor(config.botLevels.at(i), name, seed);
 
-        // COLLECTED BEFORE THE PROVIDER IS MOVED AWAY, and only when there is one
-        // - an observer per seat that watches, nothing for the seats that do not.
-        // runGame() asserts the list holds no nulls, which is this check's other
-        // half.
+        // Collected before the provider is moved away, and only for a seat that
+        // watches: runGame() asserts the list holds no nulls.
         if(built.observer != nullptr)
             deal.observers.push_back(built.observer);
 
@@ -644,7 +588,7 @@ QString newgame::tooltipFor(BotLevel level)
             .arg(percent(knobs.epsilon));
     }
 
-    // NO LEADER CLAUSE, because Beta weighs the score leader like everyone else.
+    // No leader clause, because Beta weighs the score leader like everyone else.
     case BotLevel::ReckonerBeta:
     {
         constexpr reckoner::ReckonerKnobs knobs = reckoner::ReckonerKnobs::beta();
@@ -657,7 +601,7 @@ QString newgame::tooltipFor(BotLevel level)
         static_assert(knobs.K_bid > 0,
                       "the tooltip says it nudges its bid, which chooseBid() does only after sampling");
 
-        // "BY UP TO ONE", not "one off": bid noise, when it fires, adds -1, 0 or +1.
+        // "by up to one", not "one off": bid noise, when it fires, adds -1, 0 or +1.
         return QCoreApplication::translate("newgame",
                                            "Weighs %1 imagined deals before each card and counts %2% "
                                            "of every point an opponent scores against its own, but "
@@ -747,16 +691,7 @@ NewGameDialog::NewGameDialog(const newgame::Config& _initial, QWidget* parent)
     playing = new QRadioButton(tr("I'm playing"), this);
     playing->setObjectName("playing");
 
-    // TWO GROUPS, DECLARED, and not left to Qt's auto-exclusion. QRadioButton
-    // groups itself with every sibling under the same PARENT, and all four
-    // radios here are children of the dialog - so without this, checking
-    // "1-8-1" unchecks "I'm playing" and the dialog quietly forgets whether
-    // anyone is sitting down.
-    //
-    // Found by a test, and it is worth knowing which one: the case that flips to
-    // watching and reads the opponent spinner's floor back. Nothing about the
-    // dialog LOOKS wrong while this is broken - all four buttons draw, and three
-    // of the four states are reachable.
+    // Declared, not left to Qt's auto-exclusion: all four radios share a parent.
     whoGroup = new QButtonGroup(this);
     whoGroup->addButton(playing);
     whoGroup->addButton(watching);
@@ -771,11 +706,9 @@ NewGameDialog::NewGameDialog(const newgame::Config& _initial, QWidget* parent)
     humanName = new QLineEdit(this);
     humanName->setMaxLength(newgame::MaximumNameLength);
 
-    // NAMED, and every control a test reaches for below is. findChildren<QLineEdit*>
-    // does not return the line edits this dialog created - it returns those AND
-    // the one inside every QSpinBox, which is a real editable QLineEdit child.
-    // A test indexing that list types a bot name into the seed box and asserts
-    // nothing. Names cost a line each and make the lookup say what it means.
+    // Named, as every control a test reaches for is: findChildren<QLineEdit*> also
+    // returns the line edit inside every QSpinBox, so a test indexing that list
+    // would type a bot name into the seed box.
     humanName->setObjectName("humanName");
     humanNameLabel = new QLabel(tr("Your name"), this);
 
@@ -856,7 +789,7 @@ NewGameDialog::NewGameDialog(const newgame::Config& _initial, QWidget* parent)
     seed = new QSpinBox(this);
     seed->setObjectName("seed");
 
-    // A PLAIN int RANGE over a uint32 field. shuffleSeed is 32-bit and a
+    // A plain int range over a uint32 field. shuffleSeed is 32-bit and a
     // QSpinBox is not, and a player typing a seed wants a number they can read
     // back off a bug report rather than the whole space.
     seed->setRange(0, 999999);
@@ -889,10 +822,8 @@ NewGameDialog::NewGameDialog(const newgame::Config& _initial, QWidget* parent)
     connect(buttons, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
 
-    // ---- the initial state, then the wiring ----
-    //
-    // IN THAT ORDER, so setting the controls up does not run refresh() against
-    // a half-built dialog. Every setter below fires its signal.
+    // The initial state, then the wiring, so setting the controls up does not run
+    // refresh() against a half-built dialog: every setter below fires its signal.
     playing->setChecked(!current.spectator);
     watching->setChecked(current.spectator);
     humanName->setText(QString::fromStdString(current.human.name));
@@ -1004,21 +935,18 @@ void NewGameDialog::rebuildOpponentRows()
                                    newgame::tooltipFor(level), Qt::ToolTipRole);
         }
 
-        // AND THE LEVEL WITH THE NAME, from the same seat of the same config -
-        // the two are one setting per opponent, and a row that kept the name and
-        // reset the level would be the same defect wearing half a fix.
-        //
-        // The index is the enum's own value, which is what BotLevels is ordered
-        // by and what defaultLevel() returns.
+        // And the level with the name, from the same seat of the same config: the
+        // two are one setting per opponent. The index is the enum's own value, which
+        // BotLevels is ordered by.
         row.level->setCurrentIndex(seat < initial.botLevels.size()
                                        ? static_cast<int>(initial.botLevels.at(seat))
                                        : static_cast<int>(defaultLevel(index)));
 
-        // THE NAME LAST, once the gender and the level it is drawn for are known.
+        // The name last, once the gender and the level it is drawn for are known.
         row.drawn = drawName(profile.gender, newgame::BotLevels[row.level->currentIndex()], seat);
         row.name->setText(row.drawn);
 
-        // A NEW GENDER OR LEVEL DRAWS A NEW NAME to match, unless the row's name is
+        // A new gender or level draws a new name to match, unless the row's name is
         // no longer the one drawn for it: a name typed in is the player's to keep.
         connect(row.name, &QLineEdit::textChanged, this, [this]{ refresh(); });
         connect(row.gender, &QComboBox::currentIndexChanged, this, [this, seat]{ redrawUntouched(seat); refresh(); });
@@ -1037,7 +965,7 @@ void NewGameDialog::rebuildOpponentRows()
 
 QString NewGameDialog::drawName(Gender gender, newgame::BotLevel level, std::size_t seat)
 {
-    // EVERY NAME AT THE TABLE BUT THIS ROW'S: yours while you play, and the other
+    // Every name at the table but this row's: yours while you play, and the other
     // rows as they now read.
     QStringList taken;
 
