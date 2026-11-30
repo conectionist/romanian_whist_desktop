@@ -548,6 +548,17 @@ jobs:
       - name: Check src/ for phases, plan sections, PR numbers and review findings
         run: python3 tools/check_comment_history.py src
 
+  # Capitals for emphasis make every comment shout, so the warnings do not stand out. Not in
+  # release's needs, as above.
+  comment-capitals:
+    name: No capitals for emphasis in comments
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check src/ for words in capitals that are not acronyms
+        run: python3 tools/check_comment_caps.py src
+
   release:
     needs: [build-linux, smoke-test-linux, build-windows, build-macos]
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
