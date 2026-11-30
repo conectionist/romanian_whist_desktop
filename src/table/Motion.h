@@ -40,7 +40,7 @@ Pace paceAt(int stop);
 inline constexpr int flightMs = 360;
 inline constexpr int sweepMs = 480;
 
-// THE BID BUBBLE'S 1.6 S (page.html's `animation: bubble 1.6s`) does not scale with
+// The bid bubble's 1.6 S (page.html's `animation: bubble 1.6s`) does not scale with
 // the pace: it is reading time, not motion. Off shows it still for 1.5 s, which is
 // the mock-up's own reduced-motion rule (`animation-delay: 1.5s`).
 inline constexpr int bubbleMs = 1600;

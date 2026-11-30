@@ -78,7 +78,7 @@ PillView pillFor(const SeatView& seat, bool active, bool biddingOpen);
 
 // The name line, in two parts painted in two colours: the active seat's "▸ " and
 // the name, elided against what the marker leaves of `width`. No score, " (you)" or
-// "AI" tag: the scoreboard has the scores, and the bottom panel is yours.
+// "ai" tag: the scoreboard has the scores, and the bottom panel is yours.
 struct NameLine
 {
     QString marker;
@@ -89,11 +89,9 @@ struct NameLine
 
 NameLine nameLineFor(const SeatView& seat, bool active, qreal width);
 
-// EVERYTHING THE PANEL'S PICTURE SHOWS of a seat, worked out once per snapshot.
-// The picture is painted from this and composed again only when it changes, so
-// a thing drawn on the panel cannot be left out of that comparison: to be drawn
-// it has to be in here. The chrome's palette, size and ratio are not about the
-// seat, and SeatItem compares them itself.
+// Everything the panel's picture shows of a seat, worked out once per snapshot. The
+// picture is composed again only when this changes, so whatever is drawn on the
+// panel has to be in here. SeatItem compares the palette, size and ratio itself.
 struct Shown
 {
     NameLine name;
@@ -117,12 +115,11 @@ public:
     explicit SeatItem(panel::Cache* panels, QGraphicsItem* parent = nullptr);
 
     // Everything this draws, from one snapshot's SeatView plus the facts that are
-    // not on it. Taken as a whole rather than as a dozen setters because it is
-    // repainted from a whole snapshot ~1300 times a game and a half-updated panel
-    // is a state nothing should be able to reach.
+    // not on it. Taken whole, not as a dozen setters, so that a half-updated panel
+    // is a state nothing can reach.
     void setSeat(const SeatView& seat, bool active, bool biddingOpen, const Theme& theme);
 
-    // The panel's size in TABLE units: tablespace::panelSize, which the bottom
+    // The panel's size in table units: tablespace::panelSize, which the bottom
     // panel is too.
     void setPanelSize(QSizeF size);
 
@@ -137,10 +134,10 @@ public:
 
     void paint(QPainter* painter, const QStyleOptionGraphicsItem* option, QWidget* widget) override;
 
-    // WHAT THIS PANEL DECIDED, exposed because it is a pure query.
+    // What this panel decided, exposed because it is a pure query.
     seatitem::Layout layoutFor() const;
 
-    // How many times this panel has been composed: READ-ONLY and for tests, which
+    // How many times this panel has been composed: read-only and for tests, which
     // show with it that a resize settling, or a snapshot that changes nothing
     // here, leaves the cached panel alone - TableTopItem::renders()'s twin.
     std::size_t compositions() const { return memo.compositions(); }
@@ -155,12 +152,9 @@ private:
     void paintPortrait(QPainter& painter, const QRectF& box) const;
     void paintText(QPainter& painter, const QRectF& column) const;
 
-    // THE WHOLE PANEL AS ONE PICTURE - the chrome, the portrait and the two lines
-    // over it - composed again only when what it shows or the ratio changes. The
-    // text and the portrait cost about half a millisecond each a frame over six
-    // panels, which a drag, painting every panel every step, cannot spare; a
-    // snapshot changes one or two panels' text, and only those are composed again.
-    // `layout` is layoutFor()'s, which paint() has already asked for.
+    // The whole panel as one picture, composed again only when what it shows or the
+    // ratio changes: a drag paints every panel every step, and a snapshot changes
+    // one or two panels' text. `layout` is layoutFor()'s, which paint() already has.
     const panel::Picture& picture(const seatitem::Layout& layout, qreal ratio) const;
 
     // The panel's chrome, shared with every other seat: its two shadows are blurs,

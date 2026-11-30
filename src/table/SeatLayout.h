@@ -13,10 +13,9 @@
 namespace seatlayout
 {
 
-// WHETHER SOMEBODY IS SITTING AT THE TABLE: `humanSeat` is the snapshot's, an index
-// or -1 for a spectator game, and an index past the table is read as -1 rather
-// than trusted. The one place that rule lives - the bottom seat, the hand, and
-// whether the bottom card goes above it all follow it.
+// Whether somebody is sitting at the table: `humanSeat` is the snapshot's, an index
+// or -1 for a spectator game, and an index past the table is read as -1. The bottom
+// seat and the hand follow this one rule.
 bool humanSeated(unsigned int seatCount, int humanSeat);
 
 // How many seats clockwise `seat` is from the one at the bottom: yours, or seat 0's
@@ -42,7 +41,7 @@ QPointF onCircle(qreal angle, qreal radius);
 // at `angle`.
 QPointF rackOrigin(qreal angle);
 
-// WHERE A SEAT IS, worked out once: its panel, whether it is the human's - drawn at
+// Where a seat is, worked out once: its panel, whether it is the human's - drawn at
 // the bottom above their hand rather than on the rim - and otherwise its rack's
 // angle, which its rack, its played card and the lead rhombus all line up with.
 struct Place

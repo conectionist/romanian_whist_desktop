@@ -21,20 +21,9 @@
 
 class CardRenderer;
 
-// WHAT GOES WHERE IN A RACK, which is the part of it with a right answer - so free
-// functions, the split seatitem and seatlayout follow, checked with no scene and no
-// painter.
-//
-// THE RACK'S OWN FRAME, as table.js lays out a .fan: the origin on the rim, +x
-// along the rim, and +y OUTWARD, toward the rack's owner. RackItem is rotated into
-// place by frameRotation(), so nothing here knows which seat it is.
-//
-// A CARD STANDS IN THE RACK TILTED, and that is the only 3D on the table. The
-// mock-up stands each card 50 degrees up out of the table about its top edge and
-// looks at it through a perspective of 300 (page.html's .fan and .fan .back).
-// The port keeps the geometry and not the mechanism: each card is a flat picture
-// drawn through the quad it projects to, which QTransform::quadToQuad() can map
-// exactly. No OpenGL.
+// What goes where in a rack, as free functions checked with no scene and no painter.
+// In the rack's own frame: the origin on the rim, +x along it and +y outward, toward
+// the owner. Each tilted card is a flat picture drawn through the quad it projects to.
 namespace rackitem
 {
 
@@ -47,31 +36,18 @@ inline constexpr std::size_t mostCards = 8;
 // test holds them together.
 QSizeF cardSize();
 
-// THE FOUR CORNERS CARD `index` OF `count` PROJECTS TO, in the rack's frame, in
-// the order top-left, top-right, bottom-right, bottom-left of the flat card - so
-// its top edge is the one at the rail and its bottom edge the far one, which is
-// wider: it has risen toward the viewer.
-//
-// IN CSS'S ORDER. Each .back is translateX(t) rotate(theta) rotateX(50deg) about
-// its own top-centre, and the .fan's perspective projects the result; so the
-// corners are tilted, then turned, then moved along the row, and only then
-// projected - which spreads the outer cards' far ends wider than projecting each
-// card first would.
+// The four corners card `index` of `count` projects to, in the rack's frame: the
+// flat card's top-left, top-right, bottom-right and bottom-left. In CSS's order:
+// tilted, turned, moved along the row and only then projected.
 QPolygonF cardQuad(std::size_t count, std::size_t index);
 
 // The flat card, QRectF(QPointF(), cardSize()), onto cardQuad(). What a card in
 // the rack is painted through.
 QTransform cardTransform(std::size_t count, std::size_t index);
 
-// HOW A CARD'S ART IS LAID ON THE FLAT CARD, from the art's own size: scaled to
-// fill it - and, for a face, turned half round.
-//
-// A FACE READS FROM ITS TOP AT THE RAISED END. The flat card hangs from the rail by
-// its top edge and its far end rises toward the owner, so a card worn on the
-// forehead, facing the table, has its top up at that far end. Laid the other way,
-// the top opponent's Forehead card was upside down to you, and the side seats'
-// were turned the wrong way. A back is the same either way round, and is left as
-// it was.
+// How a card's art is laid on the flat card, from the art's own size: scaled to fill
+// it and, for a face, turned half round. The card hangs from the rail by its top
+// edge, so a Forehead card facing the table has its top at the raised far end.
 QTransform artTransform(QSizeF art, bool face);
 
 // How much a card's far edge is magnified by the perspective, so its picture can
@@ -86,13 +62,12 @@ QRectF railRect(std::size_t count);
 // Everything a rack of `count` draws, shadows aside: the cards and the rail.
 QRectF extent(std::size_t count);
 
-// The item's rotation, in DEGREES as QGraphicsItem::setRotation() takes it, for a
-// rack at `angle` (radians, y down, as seatlayout::rackAngle() gives it): the
-// frame turned so its +y points from the table's centre out through the rack.
-// In (-180, 180], and a quarter turn exactly when it is one.
+// The item's rotation, in degrees as QGraphicsItem::setRotation() takes it, for a
+// rack at `angle` (radians, y down): the frame turned so its +y points from the
+// table's centre out through the rack. A quarter turn exactly when it is one.
 qreal frameRotation(qreal angle);
 
-// WHAT A RACK SHOWS, worked out once per snapshot. The picture is composed from
+// What a rack shows, worked out once per snapshot. The picture is composed from
 // this and composed again only when it changes, so anything drawn in the rack has
 // to be in here.
 struct Shown
@@ -107,13 +82,12 @@ struct Shown
     bool operator==(const Shown&) const = default;
 };
 
-// A seat's rack. NOT "is this a Forehead round": the snapshot fills a seat's hand
-// only where canSeeHand(viewer, holder) allows, so a non-empty hand IS the
-// permission - and a spectated game fills none, so it shows backs throughout.
+// A seat's rack. A non-empty hand is the permission to show it: the snapshot fills
+// a seat's hand only where canSeeHand() allows, and a spectated game fills none.
 // Otherwise one back per card left.
 Shown shownFor(const SeatView& seat);
 
-// A RACK AS A PICTURE, in its own frame: the shadow, the cards and the rail, made
+// A rack as a picture, in its own frame: the shadow, the cards and the rail, made
 // at `ratio`. `offset` is where its top-left goes in the rack's frame, on a whole
 // pixel at that ratio. Null for a rack with no cards.
 using Picture = devicepixels::Canvas;
@@ -127,12 +101,12 @@ Picture render(const Shown& shown, const Theme::TablePalette& palette, qreal rat
 class Cache
 {
 public:
-    // BY VALUE, which costs a reference count: a reference into the cache would
+    // By value, which costs a reference count: a reference into the cache would
     // dangle the moment another rack's request cleared it.
     Picture picture(const Shown& shown, const Theme::TablePalette& palette, qreal ratio,
                     const CardRenderer& renderer);
 
-    // How many pictures this has rendered: READ-ONLY and for tests.
+    // How many pictures this has rendered: read-only and for tests.
     std::size_t renders() const { return pictures.renders(); }
 
 private:
@@ -161,7 +135,7 @@ public:
     // rail and the light on them.
     void setRack(const SeatView& seat, const Theme& theme);
 
-    // What it shows. READ-ONLY and for tests.
+    // What it shows. Read-only and for tests.
     const rackitem::Shown& shown() const { return showing; }
 
     // A full rack plus its shadow, whatever it holds now - see rackitem::mostCards.
@@ -173,11 +147,9 @@ public:
     // Public because it is the contract a test can check, as TableTopItem's is.
     QPixmap picture(qreal ratio) const;
 
-    // How many new pictures this rack has taken, composed or found in the cache:
-    // READ-ONLY and for tests, which show with it that a resize settling leaves it
-    // alone - SeatItem's twin. rackitem::Cache::renders() counts those that were
-    // composed. A request that came back null - as it always does for a rack with
-    // no cards - is not counted.
+    // How many new pictures this rack has taken, composed or found in the cache. For
+    // tests, which show that a resize settling leaves it alone. A request that came
+    // back null, as for a rack with no cards, is not counted.
     std::size_t compositions() const { return memo.compositions(); }
 
 private:
@@ -189,7 +161,7 @@ private:
     rackitem::Shown showing;
     Theme::TablePalette palette;
 
-    // boundingRect(), KEPT rather than worked out: the scene asks for it on every
+    // boundingRect(), kept rather than worked out: the scene asks for it on every
     // paint and every hit test, and it is eight projected cards to work out.
     QRectF bounds;
 

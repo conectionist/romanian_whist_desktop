@@ -24,12 +24,8 @@ namespace tabletop
 QRectF bounds();
 
 // The picture, rasterized at `ratio` physical pixels per table unit and carrying
-// that ratio - so it is laid out at bounds() and blitted 1:1 wherever the view's
-// scale times the screen's ratio is `ratio`.
-//
-// PAINTED, AND SLOW BY THE STANDARDS OF A FRAME: textures scaled with a box filter,
-// gradients over the whole picture, a blurred shadow. TableTopItem below holds the
-// result and paints it again only when the ratio or the colours change.
+// that ratio. Slow by the standards of a frame, so TableTopItem holds the result
+// and paints it again only when the ratio or the colours change.
 QPixmap render(const Theme& theme, qreal ratio);
 
 // The logo's words, a line of lettering for each line of one translated phrase:
@@ -63,13 +59,12 @@ LogoShape plaque();
 // A circle `diameter` table units across, its border included.
 LogoShape medallion(qreal diameter);
 
-// THE LOGO ON THE TABLE: the medallion, at tablespace::logoDiameter.
+// The logo on the table: the medallion, at tablespace::logoDiameter.
 LogoShape tableLogo();
 
-// HOW MUCH THE ORNAMENTS AND LETTERING ARE SCALED to sit in `shape`: 1 on the plaque.
-// In a medallion, as large as fits inside its fine gold line with room to spare,
-// and never larger than on the plaque - so a short word, Romanian's "Whist", keeps
-// the plaque's size where the English two lines shrink.
+// How much the ornaments and lettering are scaled to sit in `shape`: 1 on the
+// plaque. In a medallion, as large as fits inside its fine gold line, and never
+// larger than on the plaque.
 qreal letteringScale(const LogoShape& shape, const QStringList& lines);
 
 // The logo alone (.panel.logo), centred on `centre` in the painter's units: part of
@@ -78,10 +73,9 @@ qreal letteringScale(const LogoShape& shape, const QStringList& lines);
 void paintLogo(QPainter& painter, const Theme& theme, QPointF centre, const QStringList& lines = logoLines(),
                const LogoShape& shape = plaque());
 
-// WHERE THE LETTERING GOES for `lineCount` lines, in the logo's own frame and
-// before letteringScale(): as tall as its lines, its two ornaments above and below
-// it, and the three centred in the logo together - so a one-line logo sits in the
-// middle.
+// Where the lettering goes for `lineCount` lines, in the logo's own frame and
+// before letteringScale(): its two ornaments above and below it, and the three
+// centred in the logo together.
 QRectF letteringRect(int lineCount, const LogoShape& shape = plaque());
 
 // What paintLogo() covers about the centre it is given, its shadow included.
@@ -106,19 +100,19 @@ public:
 
     void paint(QPainter* painter, const QStyleOptionGraphicsItem* option, QWidget* widget) override;
 
-    // THE PICTURE AT `ratio`, from the cache when it holds that ratio and the
+    // The picture at `ratio`, from the cache when it holds that ratio and the
     // table's colours. What paint() blits; public because it is the contract a test can
     // check without a view.
     QPixmap picture(qreal ratio) const;
 
-    // How many times the picture has been painted. READ-ONLY and for tests, which
+    // How many times the picture has been painted. Read-only and for tests, which
     // are how a resize is shown to leave the cache alone (TableViewTests).
     std::size_t renders() const { return memo.compositions(); }
 
 private:
     Theme theme = Theme::light();
 
-    // ONE PICTURE AT A TIME, as every item on the table keeps its own. A new ratio
+    // One picture at a time, as every item on the table keeps its own. A new ratio
     // means the window was resized, and the old one is never asked for again.
     mutable PictureMemo memo;
 };

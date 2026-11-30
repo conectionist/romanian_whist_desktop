@@ -22,10 +22,8 @@ struct Fields
     QString cards;      // "6 cards"
     QString roundType;  // "Normal", through tr()
 
-    // hasTrump is false in the eight-card round, which has no trump at all -
-    // and `trump` is then Card's default, which is a REAL two of clubs.
-    // SnapshotLog.cpp carries the same trap; drawing it unguarded is how the
-    // scoreboard would claim a trump that does not exist.
+    // False in the eight-card round, which has no trump: `trump` is then Card's
+    // default, a real two of clubs, so it is never drawn unguarded.
     bool hasTrump = false;
     romanian_whist::Card trump{};
 };
@@ -37,10 +35,8 @@ Fields fieldsFor(const GameSnapshot& snapshot);
 // back, so they must not change with the language.
 QString roundTypeText(romanian_whist::RoundType type);
 
-// "6 cards", or "1 card". Shared with the round sheet, which names the same fact
-// about the same round in its title - two spellings of it would be two entries in
-// the catalogue and two chances for them to drift. See the body for why this is
-// two strings rather than Qt's "%n card(s)".
+// "6 cards", or "1 card". Shared with the round sheet's title, so the catalogue has
+// one entry for it. Two strings, not Qt's "%n card(s)".
 QString cardsText(unsigned int trickCount);
 
 // Whether this round type is called out in an accent colour: Forehead and Hidden.
