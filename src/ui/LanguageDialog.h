@@ -29,7 +29,7 @@ enum class Language
 };
 
 // A code as the command line gives it: "en" or "ro", in any case, with or without
-// a country ("ro_RO", "en-gb"). Anything else is none.
+// a country ("ro_RO", "en-GB"). Anything else is none.
 std::optional<Language> fromCode(const QString& code);
 
 // "en" or "ro": what --language takes.

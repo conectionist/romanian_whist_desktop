@@ -63,7 +63,7 @@ std::optional<Language> language::fromCode(const QString& code)
     if(trimmed.isEmpty())
         return std::nullopt;
 
-    // QLocale reads "ro", "ro_RO" and "ro-ro" alike, and gives a code it cannot read
+    // QLocale reads "ro", "ro_RO" and "ro-RO" alike, and gives a code it cannot read
     // the C locale's "any language".
     switch(QLocale(trimmed).language())
     {
