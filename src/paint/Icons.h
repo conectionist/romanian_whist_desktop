@@ -8,10 +8,7 @@ class QPainter;
 
 // The mock-up's line icons, page.html's inline SVGs, for the corner buttons and the menu
 // bar's menus: a 24-unit grid, strokes 1.8 wide and no fill, in the colour of the text
-// beside them.
-//
-// AS VECTORS, through QSvgRenderer, into whatever painter is handed over - so an
-// icon is as sharp as the picture it is drawn into, at any scale.
+// beside them. As vectors, through QSvgRenderer, so an icon is sharp at any scale.
 namespace icons
 {
 

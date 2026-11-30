@@ -352,13 +352,9 @@ void MainWindow::updatePauseAction()
 
 void MainWindow::setPauseMenuVisible(bool visible)
 {
-    // ONE FACT, NOT TWO. "The menu is up" and "the game is held" are set here
-    // together and nowhere else, so no caller can put them out of step - which
-    // is the hardening phase E's box asks for on the fan's two sources, applied
-    // to the pause before it has a chance to go wrong.
-    //
-    // Nothing to pause, or a round sheet holding the game. Esc reaches this even while
-    // Pause is greyed.
+    // One fact, not two: "the menu is up" and "the game is held" are set here together
+    // and nowhere else. Nothing to pause, or a round sheet holding the game: Esc reaches
+    // this even while Pause is greyed.
     if(visible && !canPause())
         return;
 
@@ -603,12 +599,9 @@ void MainWindow::restoreFocus(bool hadKeyboard)
         return;
     }
 
-    // And otherwise the page, when what went had the keyboard. Hiding the button that had it
-    // hands it to the next widget in the window's Tab order, the menu bar's File, made last.
-    //
-    // NOT OTHERWISE: then the keyboard is where the player put it. The first
-    // version of #3's fix fell back every time, and an unwaited round sheet,
-    // which never has the keyboard, took it from the log once a round.
+    // And otherwise the page, when what went had the keyboard: hiding the button that had
+    // it hands it to the next widget in the Tab order, the menu bar's File. Not
+    // otherwise: then the keyboard is where the player put it.
     if(!hadKeyboard)
         return;
 
