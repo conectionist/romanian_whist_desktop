@@ -2858,6 +2858,11 @@ TEST_CASE("The Alt shortcuts open the sheets and the menus", "[main-window]")
         pressKey(menu, Qt::Key_Escape);
         pump(50);
         REQUIRE(bar->openMenu() == nullptr);
+
+        // The offscreen platform gives an open menu the focus and does not hand it back. On
+        // macOS the window stops being the active one with it, and a window shortcut needs one.
+        window.activateWindow();
+        pump(50);
     }
 
     // Alt+N opens the setup dialog, and Alt+X pauses the game it deals.
