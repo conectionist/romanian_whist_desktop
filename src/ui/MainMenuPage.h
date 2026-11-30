@@ -67,7 +67,7 @@ public:
     // a sheet over this page closes.
     void focusNewGame();
 
-    // Where the logo plaque is drawn - the plaque itself, without its shadow: READ
+    // Where the logo plaque is drawn - the plaque itself, without its shadow: read
     // by the tests.
     QRect logoRect() const;
 
