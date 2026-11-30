@@ -14,7 +14,6 @@
 
 void registerMetaTypes()
 {
-    // The snapshot, which is what twelve of the thirteen callbacks publish.
     qRegisterMetaType<std::shared_ptr<const GameSnapshot>>();
 
     // No test fails without the two prompts' lines: Qt 6 registers them by
@@ -26,7 +25,5 @@ void registerMetaTypes()
 
     qRegisterMetaType<romanian_whist::Card>();
 
-    // Easy to miss, because it is the only payload that is not one of this
-    // client's own types: gameOver() carries TWO of these across the boundary.
     qRegisterMetaType<std::vector<romanian_whist::Standing>>();
 }

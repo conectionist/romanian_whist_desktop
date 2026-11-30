@@ -19,65 +19,35 @@ QtMoveProvider::QtMoveProvider(GameBridge* _bridge) : bridge(_bridge)
 
 unsigned int QtMoveProvider::makeBet(const BetContext& context)
 {
-    // roundType matters here beyond presentation. In Forehead and Hidden the
-    // bidder is not entitled to their own hand's contents - the engine still
-    // passes the real hand, having no other to give - so the prompt must not
-    // show it back to them.
-    //
-    // Unlike playCard(), THIS context carries the round type, so nothing has to
-    // be cached to know it.
+    // In a Forehead or Hidden round the bidder may not see their own hand. The
+    // engine passes the real one all the same, so the prompt leaves it out.
     const bool blind = context.roundType != RoundType::Normal;
 
-    // Laid out rather than copied raw, and laid out with no legal set - which is
-    // what says "nothing is being chosen here", so every card reads legal and
-    // the bidding screen greys nothing. Same display order the play prompt will
-    // use, so cards do not rearrange themselves between bidding and playing.
-    //
-    // Copied out of the context here, before the wait: BetContext::hand is a
-    // const reference and the context does not outlive this call.
+    // Laid out with no legal set: nothing is chosen while bidding, so nothing is
+    // greyed out. The same display order as the play prompt's.
     std::vector<HandEntry> shown;
     if(!blind)
         shown = layOutHand(context.hand, {}, context.trump).entries;
 
     std::unique_lock lock(mutex);
 
-    // Asks again rather than trusting the answer. The prompt carries everything
-    // needed to build a widget that cannot produce an illegal bet, so a bad one
-    // arriving here is a UI bug - but the ENGINE's response to a bad one is to
-    // throw out of run(), which reaches the player as "the game thread failed"
-    // with the game unresumable. Re-prompting costs nothing when the UI is right
-    // and is the whole fix when it is not.
+    // Asks again on an illegal bet: the engine would throw out of run(), and the
+    // game could not be resumed.
     while(true)
     {
-        // BEFORE the prompt goes out, not only after the wait. abandon() only
-        // latches a flag, so it may already be set the first time through -
-        // raising first tells a GUI that is tearing down to ask for a bid, on
-        // the way to throwing out from under it.
+        // Before the prompt too: abandon() may have latched already, and a window
+        // that is closing must not be asked for a bid.
         if(abandoned)
             throw GameAbandoned{};
 
         const unsigned int prompt = ++generation;
 
-        // UNLOCKED ACROSS THE EMIT, and locked again before the wait.
-        //
-        // In this client the signal crosses threads and is queued, so the
-        // handler runs later on the GUI thread and the lock would not matter.
-        // A DIRECT connection runs it right here instead, on this thread - and
-        // a handler that answers inline calls submit(), which takes this same
-        // NON-RECURSIVE mutex. Emitting while holding it is then a self-deadlock
-        // that parks the game thread for good: abandon() cannot get through
-        // either, so closing the window hangs on the join with nothing to show
-        // for it. Not a hypothetical connection - QObject::connect's 3-argument
-        // functor overload is direct by definition, and the tests use it.
-        //
-        // Nothing is lost by the gap. `generation` is already bumped, so a
-        // submit() landing inside it is accepted rather than dropped as stale,
-        // and it sets answeredPrompt before notifying; wait() evaluates its
-        // predicate on entry, so an answer - or an abandon - that arrives while
-        // the lock is down is seen rather than missed.
+        // Unlocked across the emit. With a direct connection the handler runs here
+        // and may call submit(), which takes this mutex: a deadlock that abandon()
+        // cannot break. An answer or an abandon in the gap is seen by the wait.
         lock.unlock();
 
-        // COPIED, not moved: the loop may raise this prompt again.
+        // Copied, not moved: the loop may raise this prompt again.
         bridge->raiseBetRequested(BetPrompt{ prompt,
                                              context.hand.size(),
                                              context.forbiddenBet,
@@ -95,25 +65,13 @@ unsigned int QtMoveProvider::makeBet(const BetContext& context)
         if(abandoned)
             throw GameAbandoned{};
 
-        // A bet, not a hand index - one channel carries both, and the
-        // generation is what keeps them apart.
-        //
-        // std::exchange clears it. Leaving it set means the next prompt returns
-        // this same value without ever waiting.
-        //
-        // Kept as a size_t until it has been checked. Narrowing first makes a
-        // submitted 2^32+1 wrap to a legal bet of 1 and reach the engine, where
-        // re-prompting was the whole point; playCard() checks the untruncated
-        // value, and both take the same untrusted number from the same submit().
+        // Cleared by the exchange, or the next prompt would return this value
+        // without waiting. A size_t until it is checked: narrowed first, 2^32+1
+        // would pass as a bet of 1.
         const std::size_t submitted = *std::exchange(answer, std::nullopt);
 
-        // GameEngine::isBetLegal() is these two rules and nothing else - no more
-        // tricks than there are cards, and never the bet that would make the
-        // totals add up. Restated rather than called: this holds no engine
-        // reference, and the engine is deliberately not reachable from here.
-        //
-        // Past them the value is at most the hand size, so the narrowing is
-        // provably lossless.
+        // GameEngine::isBetLegal()'s two rules, restated because this holds no
+        // engine reference. Past them the value fits an unsigned int.
         if(submitted <= context.hand.size() &&
            (!context.forbiddenBet || submitted != *context.forbiddenBet))
             return static_cast<unsigned int>(submitted);
@@ -125,36 +83,32 @@ std::optional<std::size_t> QtMoveProvider::playCard(const PlayContext& context)
     const std::vector<Card> legal =
         validator.getLegalCards(context.hand, context.trump, context.leadSuit);
 
-    // No legal play. Matches what the engine's own strategies do; prompting
-    // would be impossible since no choice could ever be valid.
+    // No legal play, so nothing to prompt for. The engine's own strategies return
+    // the same.
     if(legal.empty())
         return std::nullopt;
 
-    // Display order, real legality, and the way back to the engine's indices,
-    // built HERE on the game thread out of the hand the engine has just handed
-    // over. This is the only point in the program where all three exist at
-    // once, which is why the prompt carries them and a snapshot cannot stand in.
+    // Display order, legality and the way back to the engine's indices exist
+    // together only here, which is why the prompt carries all three.
     const HandLayout layout = layOutHand(context.hand, legal, context.trump);
 
-    // PlayContext carries NO roundType - BetContext does, this does not - so the
-    // bridge cached it in onRoundStarted and it is read back here. It cannot be
-    // inferred from the hand size either: a Normal 1-trick round looks
-    // identical to a Forehead one.
+    // From the bridge, because the hand's size cannot tell: a Normal one-trick
+    // round looks like a Forehead one.
     const bool blind = bridge->currentRoundType() != RoundType::Normal;
 
     std::unique_lock lock(mutex);
 
-    // Loops for the reason makeBet() does, and here the legal set to check
-    // against is already sitting in a local.
+    // Asks again on an illegal card: the engine would throw out of run().
     while(true)
     {
-        // Before the prompt goes out, for the reason makeBet() gives.
+        // A window that is closing must not be asked for a card.
         if(abandoned)
             throw GameAbandoned{};
 
         const unsigned int prompt = ++generation;
 
-        // Unlocked across the emit, for the reason makeBet() gives at length.
+        // Unlocked across the emit: a handler on a direct connection may call
+        // submit(), which takes this mutex.
         lock.unlock();
 
         bridge->raiseCardRequested(PlayPrompt{ prompt,
@@ -167,24 +121,17 @@ std::optional<std::size_t> QtMoveProvider::playCard(const PlayContext& context)
 
         cv.wait(lock, [this, prompt]{ return answeredPrompt == prompt || abandoned; });
 
-        // The wait also returns on an abandon, with `answer` empty, and reading
-        // it then is undefined behaviour. No test fails without this line.
+        // The wait also returns on an abandon, with `answer` empty: reading it then
+        // is undefined behaviour. No test fails without this line.
         if(abandoned)
             throw GameAbandoned{};
 
-        // Already an index into context.hand, because the click handler
-        // translated through PlayPrompt::handIndex before submitting.
-        // IMoveProvider is explicit that this is an index into the hand AS
-        // GIVEN, not into any sorted or filtered view of it.
+        // An index into the hand as the engine gave it: the click handler went
+        // through PlayPrompt::handIndex.
         const std::size_t chosen = *std::exchange(answer, std::nullopt);
 
-        // The prompt marked each slot legal or not and the widget is meant to
-        // refuse the rest; this is what runs when it does not. The bounds check
-        // is not paranoia either - handIndex is the only sanctioned way to
-        // produce this number, and a widget indexing it with a stale display
-        // slot produces one that is out of range.
-        //
-        // By value, because a deck holds no duplicates.
+        // The widget is meant to refuse an illegal card, and this runs when it does
+        // not. A stale display slot can also give an index past the end.
         if(chosen < context.hand.size() &&
            std::find(legal.begin(), legal.end(), context.hand[chosen]) != legal.end())
             return chosen;

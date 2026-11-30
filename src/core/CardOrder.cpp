@@ -9,8 +9,7 @@ using romanian_whist::Suit;
 namespace
 {
 
-// Display order when there is no trump. Alternating red and black keeps
-// neighbouring groups from blurring together.
+// The order with no trump. The trump suit goes in front of it.
 constexpr Suit SuitOrder[] = { Suit::Spades, Suit::Hearts, Suit::Clubs, Suit::Diamonds };
 
 } // namespace
