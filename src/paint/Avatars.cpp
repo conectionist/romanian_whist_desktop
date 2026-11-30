@@ -133,9 +133,8 @@ std::vector<std::string> avatars::assign(const std::vector<Wearer>& wearers, con
         }
 
         // 2. Those worn least, in catalogue order: those nobody wears yet, while
-        //    there are any.
-        // 3. RUN OUT: when every one is worn, the least worn are all of them, and
-        //    the pick starts over among them.
+        //    there are any. When every one is worn, the least worn are all of them,
+        //    and the pick starts over.
         unsigned int least = wornCount(theirs.front());
 
         for(const std::string& id : theirs)

@@ -24,17 +24,14 @@ namespace
 // is used. It is width over height, so a height multiplied by it is a width.
 constexpr qreal cardAspect = 167.0869141 / 242.6669922;
 
-// An illegal card, darkened: page.html's .hcard.illegal .face, filter:
-// brightness(0.55) saturate(0.55). Opaque, because the cards in a hand overlap
-// by half and a see-through card shows the corner of the one beneath it.
+// An illegal card: page.html's .hcard.illegal .face, filter: brightness(0.55)
+// saturate(0.55).
 constexpr qreal dimmedBrightness = 0.55;
 constexpr qreal dimmedSaturation = 0.55;
 
-// 32 MB of rasterized cards, in the kilobyte units the costs below are given in.
-// A table draws at most the trick, one hand and a stack of backs at any moment,
-// so this is several times the working set; what it is really sized against is
-// a window being resized, where every frame asks for a size the cache has never
-// seen and the oldest entries are the ones that will never be asked for again.
+// 32 MB of rasterized cards, in kilobytes. Several times what a table draws at one
+// moment: it is sized for a window being resized, where every frame asks for a
+// size the cache has never seen.
 constexpr int cacheBudgetKb = 32 * 1024;
 
 unsigned int indexOf(Card card)
@@ -65,14 +62,9 @@ quint64 cacheKey(unsigned int cardIndex, bool isBack, CardRenderer::State state,
          | (static_cast<quint64>(size.width() & 0xFFFF));
 }
 
-// SPELLED OUT, because Card::toString() is not the filename. It gives "J", "Q",
-// "K", "A" and one-letter suits - the compact form a terminal wants - and the
-// files spell both ends: jack_of_hearts.svg, 10_of_clubs.svg.
-//
-// No default label in either switch, so adding a rank or a suit to the engine is
-// a -Wswitch warning here rather than a card that silently fails to load. The
-// fallback return sits after the switch instead, which is what Card::toString()
-// itself does.
+// Spelled out, because the files are jack_of_hearts.svg and 10_of_clubs.svg, and
+// Card::toString() gives "J" and one-letter suits. No default label in either
+// switch, so a new rank or suit is a -Wswitch warning and not a card that fails to load.
 QString rankName(Rank rank)
 {
     switch(rank)
@@ -109,7 +101,7 @@ QString suitName(Suit suit)
 }
 
 // The qrc aliases every file flat under the /cards prefix, so the png/ and svg/
-// directories the sources live in are NOT part of the runtime path. Only the
+// directories the sources live in are not part of the runtime path. Only the
 // extension tells the two sets apart.
 QString filePath(Card card)
 {
@@ -132,10 +124,8 @@ int saturated(qreal own, qreal luminance, qreal amount)
 
 QImage dimmed(const QImage& source)
 {
-    // PREMULTIPLIED IS FINE HERE, and it is what the art comes in: both filters are
-    // linear with no constant term, so filtering a premultiplied pixel gives the
-    // premultiplied filtered pixel. The alpha is left as it is - the card stays
-    // opaque, which is the point of the change.
+    // Premultiplied is fine, and what the art comes in: both filters are linear with
+    // no constant term. The alpha is left alone, so the card stays opaque.
     QImage image = source.convertToFormat(QImage::Format_ARGB32_Premultiplied);
 
     for(int y = 0 ; y < image.height() ; y++)
@@ -196,9 +186,7 @@ QPixmap CardRenderer::face(Card card, QSize size, qreal dpr, State state) const
 
     const quint64 key = cacheKey(indexOf(card), false, state, size, dpr);
 
-    // A copy rather than the pointer: the next insert may evict what this points
-    // at, and a caller holding a dangling QPixmap* would find out about it a
-    // frame later and somewhere else.
+    // A copy, not the pointer: the next insert may evict what it points at.
     if(const QPixmap* cached = cache.object(key))
         return *cached;
 
@@ -235,20 +223,15 @@ QPixmap CardRenderer::finish(const QImage& image, quint64 key, qreal dpr) const
 {
     QPixmap pixmap = QPixmap::fromImage(image);
 
-    // THE OTHER HALF OF THE HiDPI STORY. Rasterizing at size * dpr without this
-    // produces a pixmap that is correct and then drawn at dpr times the size it
-    // should be; setting this without rasterizing larger produces one that is
-    // the right size and soft. Both halves live on this one path so neither can
-    // be done alone.
+    // The other half of HiDPI: without the ratio, a pixmap rasterized at size * dpr
+    // is drawn dpr times too large. Both halves are on this one path.
     pixmap.setDevicePixelRatio(dpr);
 
     const int costKb = std::max<int>(1, static_cast<int>(
         (static_cast<qint64>(image.width()) * image.height() * 4) / 1024));
 
-    // insert() takes ownership and DELETES the object if it will not fit, so
-    // there is nothing to clean up on the false branch - and nothing to report
-    // either. A card too large for the whole budget is still a card the caller
-    // asked for; it just gets rendered again next time.
+    // insert() deletes the object if it does not fit the budget, so there is nothing
+    // to clean up: such a card is rendered again next time.
     cache.insert(key, new QPixmap(pixmap), costKb);
 
     return pixmap;
@@ -354,15 +337,9 @@ QImage CardRenderer::paintBack(QSize physical) const
     painter.drawPolygon(QPolygonF({ centre + QPointF(0.0, -10.0), centre + QPointF(6.0, 0.0),
                                     centre + QPointF(0.0, 10.0), centre + QPointF(-6.0, 0.0) }));
 
-    // A DARK HAIRLINE ROUND THE EDGE, which backSvg() has not: the face art draws
-    // its own, and without one the cream border fades into a light background (the
-    // card art window in the light theme). In the racks, the mock-up's only backs,
-    // rackCardEdge is drawn over it, as it is over a Forehead face's. In pixels,
-    // as the faces' line is, and inside the image.
-    //
-    // ITS CORNERS ARE THE BODY'S, ON EACH AXIS: the body was drawn in units scaled
-    // separately across and down, so its corner is 7 units of each, an ellipse at
-    // any shape but 100:145 - and the line has to follow it there too.
+    // A dark hairline round the edge, which the mock-up's back has not: without one
+    // the cream border fades into a light background. Its corners follow the body's,
+    // which is scaled per axis, so they are elliptical at any shape but 100:145.
     const qreal pixelsAcross = physical.width() / 100.0;
     const qreal pixelsDown = physical.height() / 145.0;
     const qreal hairline = std::max(1.0, physical.width() * 0.006);

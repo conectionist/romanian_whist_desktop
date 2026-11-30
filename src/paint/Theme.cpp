@@ -23,10 +23,9 @@
 namespace
 {
 
-// page.html's .portrait filter: sepia(0.18) contrast(1.05), in that order, as the
-// Filter Effects spec defines both - sepia a colour matrix interpolated from the
-// identity by its amount, contrast a slope about mid-grey. On straight colour, in
-// sRGB, as browsers apply the shorthand filters.
+// page.html's .portrait filter, sepia(0.18) contrast(1.05), in that order and as
+// the Filter Effects spec defines them. On straight colour, in sRGB, as browsers
+// apply the shorthand filters.
 constexpr qreal portraitSepia = 0.18;
 constexpr qreal portraitContrast = 1.05;
 
@@ -64,16 +63,14 @@ void applyPortraitFilter(QImage& image)
     {
         QRgb* line = reinterpret_cast<QRgb*>(image.scanLine(y));
 
-        // The picture is opaque - its background fills the box - so the
-        // premultiplied pixel IS the straight one.
+        // The picture is opaque, so the premultiplied pixel is the straight one.
         for(int x = 0 ; x < image.width() ; x++)
             line[x] = portraitFiltered(line[x]);
     }
 }
 
-// A duplicate of CardRenderer's, floor included, and deliberately not shared
-// with it: Theme must not acquire a dependency on the card art to be able to
-// scale a rectangle. Three lines is the cheaper of the two.
+// The same as CardRenderer's, and not shared: Theme must not depend on the card
+// art to scale a rectangle.
 QSize physicalSize(QSize size, qreal dpr)
 {
     return QSize(std::max(1, qRound(size.width() * dpr)),
@@ -120,8 +117,7 @@ Theme::TablePalette tablePalette()
     table.warn = QColor(0xE6, 0xB9, 0x5C);
     table.bad = QColor(0xE5, 0x80, 0x6D);
 
-    // Assigned rather than repeated: the black suits ARE the text colour, and a
-    // second copy of it is a second thing to keep in step.
+    // Assigned, not repeated: the black suits are the text colour.
     table.redSuit = QColor(0xE0, 0x52, 0x4A);
     table.blackSuit = table.cream;
 
@@ -129,8 +125,7 @@ Theme::TablePalette tablePalette()
     table.buttonBottom = QColor(0x17, 0x40, 0x2A);
     table.buttonBorder = QColor(0xA3, 0x82, 0x4A);
 
-    // From page.html's .wood, .felt, .felt-line and .logo.
-    //
+    // From page.html's .wood, .felt, .felt-line and .logo:
     // inset 0 0 0 2px #2a160a, inset 0 0 0 4px rgba(255, 210, 150, 0.12) - and the
     // felt's outermost bead ring, 0 0 0 13px #2a160a, is the same brown.
     table.woodDark = QColor(0x2A, 0x16, 0x0A);
@@ -154,7 +149,7 @@ Theme::TablePalette tablePalette()
     table.feltInnerShadowNear = rgba(0, 0, 0, 0.45);
 
     // radial-gradient(ellipse at 50% 40%, #2a6142 0%, #17402a 70%, #0f2c1d 100%):
-    // the first two ARE the buttons' green, assigned for the reason blackSuit is.
+    // the first two are the buttons' green.
     table.logoCentre = table.buttonTop;
     table.logoMiddle = table.buttonBottom;
     table.logoEdge = QColor(0x0F, 0x2C, 0x1D);
@@ -171,24 +166,20 @@ Theme::TablePalette tablePalette()
     table.logoTextShadow = rgba(0, 0, 0, 0.55);
     table.logoOrnament = QColor(0xD9, 0xB4, 0x6A);
 
-    // From page.html's .plaque and .pill and table.js portrait().
-    //
+    // From page.html's .plaque and .pill and table.js portrait():
     // .plaque.active: 0 0 26px rgba(242, 211, 140, 0.5); .pill: border 1px solid
     // rgba(201, 164, 92, 0.4) - the gold of every other line, fainter.
     table.activeGlow = rgba(242, 211, 140, 0.5);
     table.pillBorder = rgba(201, 164, 92, 0.4);
 
-    // .portrait: border 1px solid #a3824a, the buttons' gold, assigned for the
-    // reason blackSuit is - and through the portrait's filter, which CSS applies to
-    // the whole element, border included.
+    // .portrait: border 1px solid #a3824a, the buttons' gold, through the portrait's
+    // filter: CSS filters the whole element, border included.
     table.portraitBorder = QColor::fromRgba(portraitFiltered(table.buttonBorder.rgba()));
 
     // The mock-up's portrait background's outer stop (table.js portrait()), which
     // fills the box under every avatar's art.
     table.portraitEdge = QColor(0x17, 0x10, 0x0A);
 
-    // From page.html's .fan, .fan .back and .fan .ledge.
-    //
     // .fan: filter: drop-shadow(0 5px 5px rgba(0, 0, 0, 0.55)).
     table.rackShadow = rgba(0, 0, 0, 0.55);
 
@@ -199,31 +190,24 @@ Theme::TablePalette tablePalette()
     table.rackCardEdge = rgba(0, 0, 0, 0.25);
 
     // .ledge: linear-gradient(180deg, rgba(255, 220, 170, 0.35), transparent 30%,
-    // rgba(0, 0, 0, 0.45)) over the wood texture over #6b3d1f; box-shadow: 0 2px 3px
-    // rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(30, 14, 4, 0.6).
-    //
-    // NO TEXTURE. The mock-up centres the wood texture on the rail at 900 x 900, and
-    // the texture is the rim - a ring, transparent in the middle - so what shows
-    // there is the base colour alone. This is what the mock-up draws.
+    // rgba(0, 0, 0, 0.45)) over #6b3d1f; box-shadow: 0 2px 3px rgba(0, 0, 0, 0.6),
+    // inset 0 0 0 1px rgba(30, 14, 4, 0.6). The wood texture is transparent over the rail.
     table.railBase = QColor(0x6B, 0x3D, 0x1F);
     table.railLight = rgba(255, 220, 170, 0.35);
     table.railDark = rgba(0, 0, 0, 0.45);
     table.railEdge = rgba(30, 14, 4, 0.6);
     table.railShadow = rgba(0, 0, 0, 0.6);
 
-    // From page.html's .tcard and .leadpip.
-    //
     // .tcard .inner: box-shadow 0 6px 14px rgba(0, 0, 0, 0.45). The winning one's:
     // 0 0 0 2px gold-bright, 0 0 26px rgba(242, 211, 140, 0.55), 0 16px 24px
-    // rgba(0, 0, 0, 0.5) - its ring is goldBright above.
+    // rgba(0, 0, 0, 0.5).
     table.playedShadow = rgba(0, 0, 0, 0.45);
     table.winningShadow = rgba(0, 0, 0, 0.5);
     table.winningGlow = rgba(242, 211, 140, 0.55);
 
-    // From page.html's .hcard. .hcard .face: box-shadow -3px 4px 10px
-    // rgba(0, 0, 0, 0.45). Raised under the cursor, .hcard.playable:hover .face:
-    // 0 0 0 2px gold-bright, 0 0 22px rgba(242, 211, 140, 0.7), 0 14px 22px
-    // rgba(0, 0, 0, 0.5).
+    // .hcard .face: box-shadow -3px 4px 10px rgba(0, 0, 0, 0.45). Raised under the
+    // cursor, .hcard.playable:hover .face: 0 0 0 2px gold-bright, 0 0 22px
+    // rgba(242, 211, 140, 0.7), 0 14px 22px rgba(0, 0, 0, 0.5).
     table.heldShadow = rgba(0, 0, 0, 0.45);
     table.raisedShadow = rgba(0, 0, 0, 0.5);
     table.raisedGlow = rgba(242, 211, 140, 0.7);
@@ -238,30 +222,26 @@ Theme::TablePalette tablePalette()
     table.bubbleText = QColor(0x2A, 0x1A, 0x0A);
     table.bubbleShadow = rgba(0, 0, 0, 0.5);
 
-    // From page.html. .panel.btn:hover: inset 0 0 0 4px
-    // rgba(242, 211, 140, 0.6) and 0 0 18px rgba(242, 211, 140, 0.25). The rules:
-    // .score th's border-bottom, .score .divider and .trickinfo .prompt's border-top,
-    // all 1px rgba(201, 164, 92, 0.25). .score .trump img: 0 4px 12px
-    // rgba(0, 0, 0, 0.55).
+    // .panel.btn:hover: inset 0 0 0 4px rgba(242, 211, 140, 0.6) and 0 0 18px
+    // rgba(242, 211, 140, 0.25). The rules in .score and .trickinfo: 1px
+    // rgba(201, 164, 92, 0.25). .score .trump img: 0 4px 12px rgba(0, 0, 0, 0.55).
     table.panelInnerLineHover = rgba(242, 211, 140, 0.6);
     table.buttonGlow = rgba(242, 211, 140, 0.25);
     table.hudRule = rgba(201, 164, 92, 0.25);
     table.trumpShadow = rgba(0, 0, 0, 0.55);
 
-    // From page.html's .menubar: background linear-gradient(180deg,
-    // #2e1c10, #1a1009); border-bottom 1px #806137, which is panelBorder; box-shadow
-    // 0 1px 0 rgba(201, 164, 92, 0.22), 0 6px 16px rgba(0, 0, 0, 0.45). An item
-    // under the cursor, .menubar .btn:hover: background rgba(201, 164, 92, 0.13).
+    // .menubar: linear-gradient(180deg, #2e1c10, #1a1009); border-bottom 1px #806137,
+    // which is panelBorder; box-shadow 0 1px 0 rgba(201, 164, 92, 0.22), 0 6px 16px
+    // rgba(0, 0, 0, 0.45). .menubar .btn:hover: background rgba(201, 164, 92, 0.13).
     table.menuTop = QColor(0x2E, 0x1C, 0x10);
     table.menuBottom = QColor(0x1A, 0x10, 0x09);
     table.menuHover = rgba(201, 164, 92, 0.13);
     table.menuGlint = rgba(201, 164, 92, 0.22);
     table.menuShadow = rgba(0, 0, 0, 0.45);
 
-    // From page.html's .bidstrip .opt: box-shadow 0 4px 10px
-    // rgba(0, 0, 0, 0.45); under the cursor 0 0 0 2px gold-bright, 0 0 16px
-    // rgba(242, 211, 140, 0.5); and :disabled background #2a211a, color #6d604d,
-    // border-color #4d3d28.
+    // .bidstrip .opt: box-shadow 0 4px 10px rgba(0, 0, 0, 0.45); under the cursor
+    // 0 0 0 2px gold-bright, 0 0 16px rgba(242, 211, 140, 0.5); :disabled background
+    // #2a211a, color #6d604d, border-color #4d3d28.
     table.bidShadow = rgba(0, 0, 0, 0.45);
     table.bidGlow = rgba(242, 211, 140, 0.5);
     table.bidDisabledFill = QColor(0x2A, 0x21, 0x1A);
@@ -281,19 +261,9 @@ Theme::TablePalette tablePalette()
     return table;
 }
 
-// The one place a texture is read, so the warning on a missing resource cannot
-// be left off one of the two.
-//
-// THROUGH QImageReader, NOT QPixmap(path). The QPixmap constructor also files
-// every load in the process-wide QPixmapCache, whose default budget is 10 MB and
-// is shared with QStyle and QIcon. The two textures decode to about 7 MB of it,
-// so they would evict the style's own pixmaps, and all to hold a second
-// reference to pixels the Cache below already holds.
-//
-// A failed load is NOT remembered, so a missing resource warns on every call
-// rather than once. Nothing about a missing resource gets better with time, so
-// the repetition costs nothing - and a cache that stored the null would make
-// the warning easy to scroll past and never see again.
+// The one place a texture is read. Through QImageReader: QPixmap(path) would also
+// file the 7 MB of textures in the process-wide QPixmapCache, whose 10 MB is shared
+// with QStyle and QIcon. A failed load is not remembered, so it warns on every call.
 QPixmap loadTexture(const QString& path)
 {
     QImageReader reader(path);
@@ -328,7 +298,7 @@ QPixmap cachedTexture(QPixmap* slot, const QString& path)
 // and costs about 0.7 MB a face.
 constexpr int maximumArtHeight = 456;
 
-// ONE AVATAR'S ART AS LOADED: a parsed SVG, or a decoded PNG no taller than
+// One avatar's art as loaded: a parsed SVG, or a decoded PNG no taller than
 // maximumArtHeight. Neither when the file is missing or unreadable, which draws
 // the bare box and says so on stderr.
 struct AvatarArt
@@ -350,13 +320,13 @@ AvatarArt loadAvatarArt(const QString& path)
     }
     else
     {
-        // THROUGH QImageReader, as the textures are (loadTexture() says why): a
-        // QPixmap load would file the art in the process-wide QPixmapCache.
+        // Through QImageReader, which keeps the art out of the process-wide
+        // QPixmapCache.
         QImageReader reader(path);
         art.image = reader.read();
 
-        // ONCE, here, rather than at every draw: drawCovering() scales it again
-        // to the box, from this smaller picture.
+        // Once, here, and not at every draw: drawCovering() scales it again to the
+        // box, from this smaller picture.
         if(art.image.height() > maximumArtHeight)
             art.image = art.image.scaledToHeight(maximumArtHeight, Qt::SmoothTransformation);
     }
@@ -424,7 +394,7 @@ struct CachedPicture
     QPixmap pixmap;
 };
 
-// THE LOOKUP background() AND room() SHARE. `draw` paints and rasterizes on a
+// The lookup background() and room() share. `draw` paints and rasterizes on a
 // miss; it is the caller's because the painters are Theme's private members. A
 // null slot is a Theme with no Cache, which paints every time.
 template<typename Draw>
@@ -448,41 +418,32 @@ struct ColoursAndCache : ThemeColours
 
 }
 
-// A MEMBER DECLARED IN Theme RATHER THAN IN ThemeColours FAILS HERE. The caches
-// compare ThemeColours and nothing else, so a colour added to Theme itself
-// would be one a recolour could change while every cached picture stayed put.
+// Fails when a member is declared in Theme and not in ThemeColours. The caches
+// compare ThemeColours only, so a colour added to Theme itself could change while
+// every cached picture stayed as it was.
 static_assert(sizeof(Theme) == sizeof(ColoursAndCache),
               "Theme holds nothing but its cache: put a colour in ThemeColours (Theme.h)");
 
-// Keyed on the COLOURS it was painted from as well as the size, because the
-// colour members are public and a caller is free to assign one. Without them in
-// the key, a recoloured Theme would keep serving the old pixmap and look like
-// the assignment had not taken. PictureKey above says why it is all of them.
+// Keyed on the colours as well as the size: the colour members are public, and a
+// recoloured Theme would otherwise keep serving the old pixmap.
 struct Theme::Cache
 {
     CachedPicture background;
 
-    // The room, held exactly as the background above is.
     CachedPicture room;
 
-    // ONE BOX SIZE AT A TIME, rather than a growing map keyed on the size. Every
-    // seat's plaque reserves the same box at any given moment, so a second size
-    // means the window was resized and the first is never asked for again -
-    // exactly the case that would otherwise grow without bound for as long as a
-    // drag lasted. CardRenderer solves the same problem with a QCache because
-    // its sizes genuinely differ from each other within one frame; here they do
-    // not, and discarding the old set is both simpler and more complete.
+    // One box size at a time, not a map keyed on the size: every seat reserves the
+    // same box, so a second size means the window was resized and the first is
+    // never asked for again.
     PictureKey avatarKey;
     std::unordered_map<std::string, QPixmap> avatars;
 
-    // EACH AVATAR'S FILE, read once and kept: the source art, not a box's size, as
-    // the textures below are, though a PNG is kept no taller than maximumArtHeight.
-    // A PNG decoded again for every seat at every settled resize would cost
-    // milliseconds a seat.
+    // Each avatar's file, read once: the source art, though a PNG is kept no taller
+    // than maximumArtHeight. Decoding one again for every seat at every settled
+    // resize would cost milliseconds a seat.
     std::unordered_map<std::string, AvatarArt> avatarArt;
 
-    // Keyed on nothing. A texture is source art, not a colour and not a size,
-    // so the first load is the only one this cache ever needs to make.
+    // Keyed on nothing: a texture is source art, so the first load is the only one.
     QPixmap wood;
     QPixmap felt;
 };
@@ -520,11 +481,8 @@ Theme Theme::forScheme(Qt::ColorScheme scheme)
     return light();
 }
 
-// BOTH HALVES OF THE HiDPI STORY ON ONE PATH, which is the discipline
-// CardRenderer::finish() spells out: rasterizing at size * dpr without setting
-// the ratio produces a pixmap drawn at dpr times the size it should be, and
-// setting the ratio without rasterizing larger produces one that is the right
-// size and soft. Neither can be done alone from here.
+// The other half of HiDPI, in one place: a pixmap rasterized at size * dpr and not
+// given the ratio is drawn dpr times too large.
 QPixmap Theme::rasterize(QPixmap pixmap, qreal dpr)
 {
     pixmap.setDevicePixelRatio(dpr);
@@ -557,9 +515,8 @@ QPixmap Theme::avatar(const std::string& id, QSize box, qreal dpr) const
     if(!cache)
         return rasterize(paintAvatar(id, physicalSize(box, dpr)), dpr);
 
-    // A changed ratio discards the set exactly as a changed box does, and for
-    // the same reason: the window moved to another screen, so every avatar in
-    // the old set is one nothing will ask for again.
+    // A changed ratio discards the set as a changed box does: nothing will ask for
+    // the old avatars again.
     const PictureKey key = keyFor(box, dpr, *this);
 
     if(cache->avatarKey != key)
@@ -612,14 +569,8 @@ QPixmap Theme::paintBackground(QSize physical) const
 }
 
 // page.html's #viewport: radial-gradient(ellipse at 50% 42%, #3b2414 0%,
-// #1c110a 58%, #0b0704 100%).
-//
-// THE ELLIPSE IS CSS'S DEFAULT SIZE, farthest-corner, which the declaration does
-// not spell out - gradients::cssRadial() says what that means. A circle, or radii
-// of half the box, would put the darkest band well inside the window rather than
-// at its corners.
-//
-// PHYSICAL PIXELS, as paintBackground() above and for the same reason.
+// #1c110a 58%, #0b0704 100%). The ellipse is CSS's default size, farthest-corner,
+// which puts the darkest band at the window's corners. In physical pixels.
 QPixmap Theme::paintRoom(QSize physical) const
 {
     QPixmap pixmap(physical);
@@ -640,13 +591,9 @@ QBrush Theme::roomBrush(const QRectF& view) const
     return gradients::cssRadial(view, QPointF(0.5, 0.42), gradients::Shape::Ellipse, stops);
 }
 
-// THE AVATAR'S FILE, drawn to fill the box as CSS's object-fit: cover does -
-// scaled until both sides are covered and cropped, centred - over the dark the
-// mock-up's vignette fades to, then given page.html's sepia(0.18) contrast(1.05).
-// The table mock-up's six are 100 x 114, the box's own shape, so for them the
-// crop is a fraction of a pixel.
-//
-// PHYSICAL PIXELS, as paintBackground() above and for the same reason.
+// The avatar's file, drawn to cover the box as CSS's object-fit: cover does, over
+// the dark the mock-up's vignette fades to, then through the portrait filter. In
+// physical pixels.
 QPixmap Theme::paintAvatar(const std::string& id, QSize physical) const
 {
     // An image rather than a pixmap, for the filter's pixel pass at the end.
