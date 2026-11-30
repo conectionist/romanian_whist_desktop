@@ -1001,9 +1001,9 @@ void MainWindow::onCardRequested(PlayPrompt prompt)
 
 void MainWindow::onCardPicked(std::size_t slot)
 {
-    // The window refuses an illegal slot too, as HandItem does: the digit keys reach
-    // here by another road. `entries` is empty in a blind round, where every slot is
-    // playable.
+    // The window refuses an illegal slot too, though HandItem already does, so a new
+    // road to this slot cannot skip the rule. `entries` is empty in a blind round,
+    // where every slot is playable.
     if(!activePrompt.entries.empty() &&
        (slot >= activePrompt.entries.size() || !activePrompt.entries[slot].legal))
     {
