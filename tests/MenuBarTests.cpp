@@ -910,15 +910,16 @@ TEST_CASE("A tap on another bar button while a menu is open switches to its menu
 {
     Fixture fixture;
 
-    QPointingDevice* touchscreen = QTest::createTouchDevice();
+    // Owned here: Qt registers the device and leaves deleting it to the test.
+    const std::unique_ptr<QPointingDevice> touchscreen(QTest::createTouchDevice());
     QWindow* window = fixture.window.windowHandle();
 
     // Through the window, as a finger arrives: Qt makes a mouse move and a press of it.
     const auto tap = [&](QWidget* widget)
     {
         const QPoint at = window->mapFromGlobal(middleOf(widget));
-        QTest::touchEvent(window, touchscreen).press(0, at, window);
-        QTest::touchEvent(window, touchscreen).release(0, at, window);
+        QTest::touchEvent(window, touchscreen.get()).press(0, at, window);
+        QTest::touchEvent(window, touchscreen.get()).release(0, at, window);
         pump(50);
     };
 
