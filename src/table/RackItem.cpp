@@ -296,7 +296,7 @@ rackitem::Picture rackitem::render(const Shown& shown, const Theme::TablePalette
     shadows::drawShapeShadow(painter, silhouette, rowShadowOffset, rowShadowBlur, palette.rackShadow,
                              shadows::Side::Beneath);
 
-    // Each card, later ones over earlier, as the mock-up's dom order stacks them.
+    // Each card, later ones over earlier, as the mock-up's DOM order stacks them.
 
     // .back's gradient: light at the far end, which is the flat card's bottom,
     // clear by 45% of the way, and dark at the rail.

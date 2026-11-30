@@ -149,7 +149,8 @@ private:
     // to it: members die in reverse declaration order, so this outlives them.
     CardRenderer cards;
 
-    // The seats' and the corner buttons' panel chrome. Declared before the items too.
+    // The seats' and the corner buttons' panel chrome. This and the caches below are
+    // declared before the items too.
     panel::Cache panels;
 
     // The scoreboard's and the trick panel's, apart from the seats': drawn at

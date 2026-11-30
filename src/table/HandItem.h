@@ -25,8 +25,8 @@ namespace handitem
 {
 
 // Slot `slot` of a fan of `count` cards of `card` size, in table units: where the
-// card's centre goes and how far it is turned. `slot` counts from the left and must
-// be below `count`. Before the arc and the turn every card's top is tablespace::handTop.
+// card's centre goes and how far it is turned. `slot` counts from the left and must be
+// below `count`. Before the arc and the turn every card's top is tablespace::handTop.
 tablespace::Placement cardPlacement(std::size_t count, std::size_t slot, QSizeF card);
 
 } // namespace handitem
@@ -79,7 +79,7 @@ public:
     bool isPlayable(std::size_t slot) const;
 
     // Where `card` stands in the fan at rest, for the trick to fly it from. A fan of
-    // backs does not know the card, and has only the middle slot. None for a hand not
+    // backs does not know the card, so it answers with its middle slot. None for a hand not
     // shown, a card not in it or a fan with no size. The rise is not included.
     std::optional<tablespace::Placement> restingPlacement(const romanian_whist::Card& card) const;
 
@@ -175,7 +175,7 @@ private:
 
     // Where the cursor last was over the fan, in this item's coordinates, and empty
     // once it has left. The hand changes under a cursor that has not moved, and the
-    // scene sends no hover for that, so layOut() and setPlayable() raise the card.
+    // scene sends no hover for that, so layOut() and setPlayable() raise the one there.
     std::optional<QPointF> cursor;
 };
 

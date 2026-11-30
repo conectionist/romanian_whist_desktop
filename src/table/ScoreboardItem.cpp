@@ -302,7 +302,7 @@ qreal layOut(const scoreboard::Shown& shown, const scoreboard::Columns& columns,
         y += rowHeight;
     }
 
-    // The divider, then the trump stacked and centred: "trump", then the card - or,
+    // The divider, then the trump stacked and centred: "TRUMP", then the card - or,
     // in a round with no trump, "None this round" in its place.
     y += dividerGap;
 

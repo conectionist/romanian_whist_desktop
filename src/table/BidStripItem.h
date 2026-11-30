@@ -82,8 +82,8 @@ struct KeyAnswer
 };
 
 // Unmodified digits only: a bid cannot be taken back, so Ctrl+2 must not place one.
-// The keypad's own modifier is masked back in. Zero-based, where the hand's digits
-// count from 1: a bid of zero is a real bid.
+// The keypad's own modifier is let through: keypad 2 is the same 2. Zero-based,
+// where the hand's digits count from 1: a bid of zero is a real bid.
 KeyAnswer answerKey(int key, Qt::KeyboardModifiers modifiers, const Fields& fields);
 
 // The strip's size in table units, its top-left at its origin: the mock-up's width,

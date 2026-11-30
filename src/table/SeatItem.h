@@ -78,7 +78,7 @@ PillView pillFor(const SeatView& seat, bool active, bool biddingOpen);
 
 // The name line, in two parts painted in two colours: the active seat's "▸ " and
 // the name, elided against what the marker leaves of `width`. No score, " (you)" or
-// "ai" tag: the scoreboard has the scores, and the bottom panel is yours.
+// "AI" tag: the scoreboard has the scores, and the bottom panel is yours.
 struct NameLine
 {
     QString marker;

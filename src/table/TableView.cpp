@@ -47,7 +47,7 @@ TableView::TableView(TableScene* scene, QWidget* parent)
 
     // Placed by the transform, not the alignment or a scroll: fitTable() makes the
     // scene rect exactly the viewport. QGraphicsView's own centring rounds to whole
-    // pixels and ignores the margins, which put the table up to a pixel off.
+    // pixels and ignores the margins, which would put the table a pixel off.
     setAlignment(Qt::AlignLeft | Qt::AlignTop);
     setTransformationAnchor(QGraphicsView::NoAnchor);
     setResizeAnchor(QGraphicsView::NoAnchor);

@@ -411,7 +411,7 @@ void TrickPanelItem::clearPrompt()
 void TrickPanelItem::refresh()
 {
     // A prompt can arrive before the first snapshot; until one does, the panel
-    // reads an empty table, as it did when it held one by value.
+    // reads an empty table.
     static const GameSnapshot none;
 
     trickpanel::Fields now = trickpanel::fieldsFor(snapshot ? *snapshot : none, prompt ? &*prompt : nullptr);

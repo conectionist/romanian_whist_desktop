@@ -112,8 +112,8 @@ void HandItem::setPrompt(const PlayPrompt& prompt)
 
     if(prompt.blind)
     {
-        // Nothing but a count, which is all a blind round sends: the player may not
-        // see the card, and handIndex names none.
+        // Nothing but a count, which is all a blind round sends: no entries, as the
+        // player may not see the card, and a handIndex, which is positions only.
         entries.clear();
         backs = prompt.handIndex.size();
     }

@@ -9,7 +9,7 @@
 namespace
 {
 
-// The mock-up's table (table.js layouts): the top-left corner of each panel, by
+// The mock-up's table (table.js `LAYOUTS`): the top-left corner of each panel, by
 // player count, from the first seat clockwise of the bottom one. Hand-tuned there,
 // so copied. Two players is not in the mock-up: the opponent takes the top spot.
 using Corners = std::array<QPointF, 5>;

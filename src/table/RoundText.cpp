@@ -56,7 +56,8 @@ infostrip::Fields infostrip::fieldsFor(const GameSnapshot& snapshot)
 
     fields.hasTrump = snapshot.hasTrump;
 
-    // Copied only under hasTrump.
+    // Copied only under hasTrump: without one it stays Card's default, a real two of
+    // clubs.
     if(snapshot.hasTrump)
         fields.trump = snapshot.trump;
 

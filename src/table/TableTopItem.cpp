@@ -420,7 +420,7 @@ void tabletop::paintLogo(QPainter& painter, const Theme& theme, QPointF centre, 
 
     // The lettering, mixed case as page.html writes it: Cinzel Decorative draws a
     // lowercase letter as a small capital, so "Romanian" is a tall R and smaller
-    // capitals, where "romanian" would be eight tall ones.
+    // capitals, where "ROMANIAN" would be eight tall ones.
     const QFont font = letteringFont();
     const QFontMetricsF metrics(font);
 

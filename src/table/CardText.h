@@ -7,7 +7,7 @@
 
 // A card as a player reads it in a sentence: the trick panel's "Winning: Costel,
 // K♥" and the round sheet's "Trump K♥". Translated, unlike the log's fixed ASCII.
-// The glyphs are not translated: textruns paints a ♥ red wherever it lands.
+// The glyphs are not, and need no colour here: textruns paints a ♥ red anywhere.
 namespace cardtext
 {
 

@@ -51,8 +51,8 @@ private:
     TableScene* tableScene() const;
 
     // The resize settling. `fittedScale` is the last fit's scale. The timer runs from
-    // a resize until the size has been still for 150 ms. `paintedInBurst` is a scale
-    // painted unfrozen since then; `frozenScale` is the one the pixmaps are frozen at.
+    // a resize until the size is still for 150 ms: a burst. `paintedInBurst` is a scale
+    // painted unfrozen during it; `frozenScale` is the one the pixmaps are frozen at.
     qreal fittedScale = 0.0;
     QTimer settleTimer;
     std::optional<qreal> paintedInBurst;
