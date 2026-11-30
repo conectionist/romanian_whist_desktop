@@ -65,8 +65,8 @@ protected:
     // key is read, and forwarded to the item's own rule for what is playable.
     void keyPressEvent(QKeyEvent* event) override;
 
-    // Closing the window is what ends the game. Sets `closing` first, then
-    // stops - see the flag below for why the order matters.
+    // Closing the window ends the game. Sets `closing` first, then stops, so that
+    // onGameStopped() can tell its own stop.
     void closeEvent(QCloseEvent* event) override;
 
     // Tab stays inside the sheet on top. Every widget's Tab comes up to here
@@ -162,9 +162,8 @@ private:
     // QMenuBar, and installing that deletes this bar.
     void buildMenuBar();
 
-    // Shows the card-art window, creating it the first time. Parented to this
-    // window with Qt::Window, so it is a top-level window that still dies with
-    // its owner rather than outliving the client.
+    // Shows the card-art window, creating it the first time. Parented to this window
+    // with Qt::Window, so it is a top-level window that dies with its owner.
     void showCardArt();
 
     // The window's two pages. The menu is what the client opens on and what
@@ -182,10 +181,8 @@ private:
     bool canPause() const;
     void updatePauseAction();
 
-    // THE ONLY CALLER OF GameController::setPaused(). Two things can want a game
-    // held now - the pause menu and the round sheet - and two callers writing
-    // one flag is the defect setPauseMenuVisible() was shaped to prevent. See
-    // the body.
+    // Holds the game while any reason to stands. The only caller of
+    // GameController::setPaused().
     void applyHold();
 
     void showRoundSheet(const RoundResult& result);
@@ -195,19 +192,17 @@ private:
     // opening it: showHistory() opens it, and a round scored under it refills it.
     void fillHistory();
 
-    // THE MENU BAR'S SHEET THAT IS UP, one of menuSheets, or null. They open
-    // over everything else and close back to it, as the mock-up's do, so
-    // whatever raises itself while one is up puts it back on top
-    // (keepMenuSheetOnTop()).
+    // The menu bar's sheet that is up, one of menuSheets, or null. They open over
+    // everything else, so whatever raises itself while one is up puts it back on top.
     Overlay* openMenuSheet() const;
     void keepMenuSheetOnTop();
 
     // Shows one of menuSheets over everything else, in place of any other, and
     // holds a game in play while it is up. Opening one over another, or over
-    // itself, never lets the game go in between - see the body.
+    // itself, never lets the game go in between.
     void showMenuSheet(Overlay* sheet);
 
-    // Hides every menu sheet and drops their hold, WITHOUT releasing the game:
+    // Hides every menu sheet and drops their hold, without releasing the game:
     // the caller decides that - hideMenuSheets() by applyHold(), a stop by
     // ending the game.
     void dropMenuSheets();
@@ -225,7 +220,7 @@ private:
     // Whether the keyboard is on `widget` or inside it. Null holds nothing.
     bool holdsKeyboard(const QWidget* widget) const;
 
-    // THE SHEET THE KEYBOARD BELONGS TO, top first: Rules or Settings, the
+    // The sheet the keyboard belongs to, top first: Rules or Settings, the
     // pause menu, the game-over panel, or a round sheet that is holding the
     // game. Null when none is up - an unwaited round sheet asks for nothing.
     Overlay* activeOverlay() const;
@@ -248,24 +243,20 @@ private:
     // system scheme for itself.
     Theme theme = Theme::light();
 
-    // The table. Qt owns it through the widget tree, so these are handles rather
-    // than ownership. The scoreboard and the trick panel are items in the scene.
+    // The table. Qt owns it through the widget tree, so these are handles. The
+    // scoreboard and the trick panel are items in the scene.
     TableScene* scene = nullptr;
     TableView* table = nullptr;
 
-    // The bid strip, on the felt and owned by the scene: a handle, as `hand` is,
-    // for its second source, the prompt for your bid. Shown only while the engine
-    // waits for one.
+    // The bid strip, owned by the scene: a handle for its second source, the prompt
+    // for your bid. Shown only while the engine waits for one.
     BidStripItem* bidStrip = nullptr;
 
-    // The trick panel in the table's top-left corner, where the game talks to
-    // you. Owned by the scene; a handle, as `hand` is, for the same second
-    // source.
+    // The trick panel, owned by the scene: a handle for the same second source.
     TrickPanelItem* trickPanel = nullptr;
 
-    // The pause menu, a child of the stack rather than a page in it or a dialog
-    // of its own - it covers whichever page is showing and dims it. Its
-    // visibility and GameController's pause are one fact; see
+    // The pause menu, a child of the stack: it covers whichever page is showing and
+    // dims it. Its visibility and GameController's pause are set together, by
     // setPauseMenuVisible().
     PauseOverlay* pauseOverlay = nullptr;
 
@@ -276,48 +267,43 @@ private:
     QAction* settingsAction = nullptr;
     QAction* rulesAction = nullptr;
 
-    // The game-over panel, the same shape as the pause menu: drawn over the final
-    // state, which is why the last snapshot is published before gameOver is
-    // emitted.
+    // The game-over panel, drawn over the final state: the last snapshot is published
+    // before gameOver is emitted.
     GameOverPanel* gameOverPanel = nullptr;
 
     // The round sheet, raised over the round it reports.
     RoundSheet* roundSheet = nullptr;
 
-    // The menu bar's Rules and Settings, the same arrangement again.
+    // The menu bar's Rules and Settings.
     RulesSheet* rulesSheet = nullptr;
     SettingsSheet* settingsSheet = nullptr;
 
-    // The table's Round history and Last trick, the same arrangement again:
-    // opened from its corner buttons, and the history from the round sheet and
-    // the standings too.
+    // The table's Round history and Last trick, opened from its corner buttons, and
+    // the history from the round sheet and the standings too.
     HistorySheet* historySheet = nullptr;
     LastTrickSheet* lastTrickSheet = nullptr;
 
-    // EVERY SHEET THE MENU BAR AND THE CORNER BUTTONS OPEN, in one list, so that
+    // Every sheet the menu bar and the corner buttons open, in one list, so that
     // one more is added here and nowhere else: showMenuSheet(), dropMenuSheets()
     // and openMenuSheet() all go through it.
     std::vector<Overlay*> menuSheets;
 
-    // AND EVERY SHEET AT ALL, those and the pause menu, the round sheet and the
+    // And every sheet at all, those and the pause menu, the round sheet and the
     // standings: the seven whose showing covers the table (eventFilter()).
     std::vector<Overlay*> sheets;
 
-    // THE GAME'S ROUNDS SO FAR, one RoundResult each, as onRoundScored() delivers
-    // them: the only record of what a round was worth, since the engine keeps
-    // none (RoundResult.h). Here rather than on the bridge, which would be writing
-    // it on the game thread for this one to read. Emptied by startGame().
+    // The game's rounds so far, as onRoundScored() delivers them: the only record of
+    // what a round was worth, since the engine keeps none. Kept here, on the GUI
+    // thread that reads it. Emptied by startGame().
     std::vector<RoundResult> roundHistory;
 
-    // THE LAST TRICK FINISHED IN THE GAME, in whichever round, read off the frames
+    // The last trick finished in the game, in whichever round, read off the frames
     // render() draws. Emptied by startGame(), and by nothing else: a new game's
     // round 1 has the old one's number.
     lasttrick::Tracker lastTrick;
 
-    // THE FAN, owned by the scene rather than by this window - it is a
-    // QGraphicsObject in the table, not a widget. Held as a handle because this
-    // is what drives its second source: the snapshot reaches it through
-    // TableScene, and the PROMPT reaches it from here.
+    // The fan, owned by the scene. A handle for its second source: the snapshot
+    // reaches it through TableScene, and the prompt from here.
     HandItem* hand = nullptr;
 
     // The prompt the strip is currently showing, held by value. The answer comes
@@ -347,9 +333,8 @@ private:
     // Holds the .ui's log widget from buildLogDock() onward.
     QDockWidget* logDock = nullptr;
 
-    // Null until View > Card art is first chosen. Qt owns it through the parent,
-    // so this is a handle for raising the existing window rather than opening a
-    // second one - not an ownership claim.
+    // Null until View > Card art is first chosen. Qt owns it through the parent; this
+    // is a handle for raising the existing window.
     CardArtWindow* cardArt = nullptr;
 
     // Zero until the first snapshot arrives, which is what the log's elapsed
@@ -366,7 +351,7 @@ private:
     // application. Cleared by startGame(), so it is true for exactly one stop.
     bool returningToMenu = false;
 
-    // THE REASONS A GAME CAN BE HELD, kept apart so that releasing one does not
+    // The reasons a game can be held, kept apart so that releasing one does not
     // release the other. applyHold() is what turns them into the single flag
     // GameBridge owns.
     bool pauseMenuHolding = false;
@@ -390,11 +375,9 @@ private:
 
     TableState tableState = TableState::NoGame;
 
-    // DECLARED LAST, so it is destroyed FIRST: ~GameController joins the game
-    // thread, and that has to happen before the widgets its slots write to are
-    // gone. ~MainWindow stops it explicitly as well, because the destructor
-    // BODY runs before any member is destroyed - deleting `ui` there would
-    // otherwise outrun the join.
+    // Declared last, so it is destroyed first: ~GameController joins the game thread
+    // before the widgets its slots write to are gone. ~MainWindow stops it too,
+    // because deleting `ui` in its body would otherwise outrun the join.
     GameController controller;
 };
 #endif // MAIN_WINDOW_H
