@@ -6,27 +6,9 @@
 
 #include <QString>
 
-// SENTENCES THAT AGREE WITH THE PERSON THEY ARE ABOUT.
-//
-// English says "Leader: Ana" and "Leader: Bogdan" alike, but Romanian's adjective
-// agrees with its subject - "Ana e prima", "Bogdan e primul" - and changes person
-// for your own seat: "Tu ești primul". So one English source is filed several
-// times for the translator, told apart by its disambiguation, and the seat's
-// gender (SeatView::gender) and whether it is yours pick which one is shown.
-//
-// WRITTEN WITH QT_TRANSLATE_NOOP3 at the call site, never built here from a
-// source passed in: lupdate files a string only where it sees it spelt out, with
-// its context and its disambiguation, so each variant has to be a literal.
-//
-//     constexpr persontext::Sentence leader{
-//         "trickpanel",
-//         { QT_TRANSLATE_NOOP3("trickpanel", "Leader: %1", "about a man"),
-//           QT_TRANSLATE_NOOP3("trickpanel", "Leader: %1", "about a woman") },
-//         { QT_TRANSLATE_NOOP3("trickpanel", "Leader: %1", "about you, a man"),
-//           QT_TRANSLATE_NOOP3("trickpanel", "Leader: %1", "about you, a woman") } };
-//
-// Untranslated, every variant shows its English source, so English reads as it
-// always has.
+// Sentences that agree with the person they are about. Romanian's adjective agrees
+// with its subject ("Ana e prima", "Bogdan e primul") and changes person for your
+// own seat, so one English source is filed several times for the translator.
 namespace persontext
 {
 // What QT_TRANSLATE_NOOP3 spells: { source, disambiguation }.
@@ -43,7 +25,9 @@ struct Gendered
     Variant female;
 };
 
-// One sentence about any seat: said of somebody else, or of you.
+// One sentence about any seat: said of somebody else, or of you. Each variant is a
+// QT_TRANSLATE_NOOP3 literal at the call site: lupdate files a string only where it
+// sees it spelt out.
 struct Sentence
 {
     const char* context = nullptr;

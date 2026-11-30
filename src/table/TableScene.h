@@ -53,10 +53,8 @@ public:
     // MainWindow redraws it from the prompt through here.
     HandItem* handItem() const { return hand; }
 
-    // The frame the table is drawn from, or null before the first one. READ-ONLY
-    // and for tests: tests/ScreenshotTool.cpp asserts which moment of the game
-    // each picture shows, and this is the one place that knows it without
-    // parsing a label the redesign is free to remove.
+    // The frame the table is drawn from, or null before the first one. For tests:
+    // tests/ScreenshotTool.cpp asserts which moment of the game each picture shows.
     std::shared_ptr<const GameSnapshot> lastSnapshot() const { return snapshot; }
 
     void setTheme(const Theme& theme);
@@ -76,29 +74,27 @@ public:
     // here.
     BidStripItem* bidStripItem() const { return bidStrip; }
 
-    // WHERE THE CURSOR LAST WAS over a view of this scene, in table space, and
+    // Where the cursor last was over a view of this scene, in table space, and
     // nothing once it has left. The scene lights nothing under a cursor that has
     // not moved, so an item shown under one asks here (BidStripItem::setPrompt()).
     std::optional<QPointF> cursorPosition() const { return cursor; }
 
-    // The table itself, and the renderer every card on it is drawn by. READ-ONLY
-    // and for tests, which count what each of them paints to show that a resize
-    // leaves their caches alone (TableViewTests).
+    // The table itself, and the renderer every card on it is drawn by. For tests,
+    // which count what each paints to show that a resize leaves their caches alone.
     const TableTopItem* tableTop() const { return top; }
     const CardRenderer& cardRenderer() const { return cards; }
 
-    // The cards' shadow pictures - on the felt and in your hand - READ-ONLY and for
-    // tests in the same way.
+    // The cards' shadow pictures. For tests.
     const cardshadow::Cache& cardShadows() const { return shadowPictures; }
 
-    // The name panels' and the corner buttons' chrome - not the scoreboard's or
-    // the trick panel's - READ-ONLY and for tests in the same way.
+    // The name panels' and the corner buttons' chrome, not the corner panels'. For
+    // tests.
     const panel::Cache& seatPanels() const { return panels; }
 
-    // The lead rhombus, READ-ONLY and for tests in the same way.
+    // The lead rhombus. For tests.
     const LeadMarkItem* leadMarkItem() const { return leadMark; }
 
-    // The trick, and with it the cards in flight: for tests in the same way.
+    // The trick, and with it the cards in flight. For tests.
     const TrickItem* trickItem() const { return trick; }
 
     // Seat `seat`'s bid bubble, shown for a moment as its bid is made. Read-only,
@@ -126,12 +122,9 @@ protected:
     bool event(QEvent* event) override;
 
 private:
-    // Puts every item where the snapshot says, in table space. Run on a new
-    // snapshot and a new theme and on nothing else: a resize is the view's
-    // business, and changes no position here.
-    //
-    // Returns every seat's place, found once here, for announceBids(); none
-    // before the first snapshot.
+    // Puts every item where the snapshot says, in table space. Run on a new snapshot
+    // and a new theme only: a resize changes no position here. Returns every seat's
+    // place for announceBids(); none before the first snapshot.
     seatlayout::Places relayout();
 
     // A bid just made, between the last frame and `next`: each seat whose bid is in
@@ -140,40 +133,35 @@ private:
     void announceBids(const GameSnapshot* last, const GameSnapshot& next, const seatlayout::Places& places);
 
     // Grown when a game has more seats than the last one did, panels and racks
-    // together. Six at most, and reused across games rather than rebuilt, for the
-    // reason in the class comment.
+    // together. Six at most, and reused across games.
     void ensureSeats(std::size_t count);
 
     // Puts the corner panels where the last pinHud() said, or hides them while
-    // there is no pin or no game. See pinHud().
+    // there is no pin or no game.
     void placeHud();
 
     Theme theme = Theme::light();
 
-    // See setMotion().
     motion::Pace animationPace = motion::Pace::Off;
 
-    // BY VALUE, so its cache lives as long as the scene and a repaint costs
+    // By value, so its cache lives as long as the scene and a repaint costs
     // nothing after the first. Declared before the items, which hold a pointer
     // to it: members die in reverse declaration order, so this outlives them.
     CardRenderer cards;
 
-    // The seats' panel chrome, shared by all of them and the corner buttons, for
-    // the renderer's reasons and held the same way.
+    // The seats' and the corner buttons' panel chrome. This and the caches below are
+    // declared before the items too.
     panel::Cache panels;
 
-    // THE SCOREBOARD'S AND THE TRICK PANEL'S, apart from the seats': drawn at
-    // tablespace::hudScale, they ask for their chrome at 1.2 times the ratio the
-    // seats do, and a cache holds one ratio at a time. Shared, each turn's seats
-    // and corner panels cleared each other's pictures and drew their shadows again.
+    // The scoreboard's and the trick panel's, apart from the seats': drawn at
+    // tablespace::hudScale, they ask at 1.2 times the seats' ratio, and a cache
+    // holds one ratio at a time.
     panel::Cache hudPanels;
 
-    // The racks' pictures, shared by every rack showing the same cards, and held
-    // the same way.
+    // The racks' pictures, shared by every rack showing the same cards.
     rackitem::Cache rackPictures;
 
-    // The cards' shadows, shared by every card on the felt and in your hand, and
-    // held the same way.
+    // The cards' shadows, shared by every card on the felt and in your hand.
     cardshadow::Cache shadowPictures;
 
     std::shared_ptr<const GameSnapshot> snapshot;
@@ -207,7 +195,6 @@ private:
     // The bid strip (tablespace::z::bidStrip), hidden until you are asked to bid.
     BidStripItem* bidStrip = nullptr;
 
-    // See cursorPosition().
     std::optional<QPointF> cursor;
 
     // Where pinHud() last said the viewport is: none before a view has fitted the

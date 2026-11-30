@@ -123,7 +123,7 @@ void TableButtonItem::hoverLeaveEvent(QGraphicsSceneHoverEvent*)
     setHovered(false);
 }
 
-// TAKEN, so the release comes here - and, as SeatItem's, so a press on the button
+// Taken, so the release comes here - and, as SeatItem's, so a press on the button
 // never reaches whatever lies beneath it.
 void TableButtonItem::mousePressEvent(QGraphicsSceneMouseEvent* event)
 {
@@ -141,21 +141,15 @@ QVariant TableButtonItem::itemChange(GraphicsItemChange change, const QVariant& 
 {
     if(change == ItemEnabledHasChanged)
     {
-        // A disabled button neither lights up nor clicks, and shows it: a control
-        // that looks live and does nothing is a defect of its own.
-        //
-        // BUT IT STILL TAKES THE CURSOR AND THE PRESS, which Qt then discards: it is
-        // drawn over the table, and a press or a hover that went through it would
-        // land on whatever is beneath - a seat, or a card in your hand - as it
-        // would through no panel on the table. So its hover and its button are left
-        // as the constructor set them.
+        // A disabled button neither lights up nor clicks. It still takes the cursor and
+        // the press, which Qt then discards: one that went through it would land on
+        // the seat or the card beneath.
         if(!value.toBool())
             hovered = false;
 
         // The pointing hand only while a click would do something, and the arrow at
-        // once otherwise, through the one helper that never unsets a cursor (see
-        // itemcursor::show()): a button greyed under a resting mouse is the topmost
-        // item there, which is the case that crashed.
+        // once otherwise. Through itemcursor::show(), never unsetCursor(), which
+        // crashes for a button greyed under a resting mouse.
         itemcursor::show(*this, value.toBool() ? std::optional<Qt::CursorShape>(Qt::PointingHandCursor)
                                                : std::nullopt);
 

@@ -76,7 +76,7 @@ public:
 
     void paint(QPainter* painter, const QStyleOptionGraphicsItem* option, QWidget* widget) override;
 
-    // How many times the button has been composed: READ-ONLY and for tests, as
+    // How many times the button has been composed: read-only and for tests, as
     // SeatItem::compositions() is.
     std::size_t compositions() const { return memo.compositions(); }
 

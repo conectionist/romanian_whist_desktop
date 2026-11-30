@@ -20,7 +20,7 @@ using romanian_whist::GamePhase;
 namespace
 {
 
-// THE TWO LINES THAT NAME A SEAT AND AGREE WITH IT in Romanian: "Ana e prima",
+// The two lines that name a seat and agree with it in Romanian: "Ana e prima",
 // "Bogdan e primul", "Tu ești primul" (persontext::). One English sentence each,
 // filed four times for the translator.
 constexpr persontext::Sentence leaderSentence{
@@ -173,7 +173,7 @@ textruns::Line onOneLine(const QString& name, const textruns::Style& style,
 
 QString trickpanel::yourTurn(const PlayPrompt& prompt, const GameSnapshot& snapshot)
 {
-    // A BLIND ROUND HAS NOTHING TO EXPLAIN. There is one card, it is face down,
+    // A blind round has nothing to explain. There is one card, it is face down,
     // and it is forced - so "you must follow" would describe a choice the player
     // does not have.
     if(prompt.blind)
@@ -183,7 +183,7 @@ QString trickpanel::yourTurn(const PlayPrompt& prompt, const GameSnapshot& snaps
     if(!snapshot.hasLeadSuit)
         return QCoreApplication::translate("trickpanel", "Your turn. You lead.");
 
-    // RESTRICTED MEANS AN ILLEGAL CARD IN THE HAND, asked of the entries rather
+    // Restricted means an illegal card in the hand, asked of the entries rather
     // than inferred from the lead suit. A player void in the lead suit with no
     // trump may play anything, so there is a lead suit and nothing to follow.
     const bool restricted = std::any_of(prompt.entries.begin(), prompt.entries.end(),
@@ -281,14 +281,14 @@ trickpanel::Fields trickpanel::fieldsFor(const GameSnapshot& snapshot, const Pla
         return fields;
     }
 
-    // THE PLAY. Trick 0 is "dealt and bid, nothing played yet", which the engine
+    // The play. Trick 0 is "dealt and bid, nothing played yet", which the engine
     // reports between the last bid and the first trick: that trick is the first.
     const unsigned int trick = std::clamp(snapshot.trickNumber, 1u, std::max(snapshot.trickCount, 1u));
 
     fields.title = QCoreApplication::translate("trickpanel", "Trick %1 of %2").arg(QString::number(trick),
                                                     QString::number(snapshot.trickCount));
 
-    // WHO LEADS, by the rhombus's own rule (trickitem::leadSeat()): the first card's
+    // Who leads, by the rhombus's own rule (trickitem::leadSeat()): the first card's
     // owner once it is down, the engine's leader before.
     if(const std::optional<unsigned int> leader = trickitem::leadSeat(snapshot))
     {
@@ -411,12 +411,12 @@ void TrickPanelItem::clearPrompt()
 void TrickPanelItem::refresh()
 {
     // A prompt can arrive before the first snapshot; until one does, the panel
-    // reads an empty table, as it did when it held one by value.
+    // reads an empty table.
     static const GameSnapshot none;
 
     trickpanel::Fields now = trickpanel::fieldsFor(snapshot ? *snapshot : none, prompt ? &*prompt : nullptr);
 
-    // REDRAWN ONLY WHEN WHAT IT SAYS CHANGES: this runs on every snapshot, and an
+    // Redrawn only when what it says changes: this runs on every snapshot, and an
     // update() repaints the panel and what lies beneath it.
     if(now == showing && !panelSize.isEmpty())
         return;

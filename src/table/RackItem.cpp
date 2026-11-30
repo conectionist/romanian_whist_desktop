@@ -21,7 +21,6 @@ namespace
 {
 
 // page.html's .fan and .fan .back, and table.js renderFans(), in table units.
-//
 // The row: each card 26 along from the last, and turned 2 degrees the other way
 // about its own top-centre, so the row fans open toward its owner.
 constexpr qreal cardSpacing = 26.0;
@@ -56,10 +55,9 @@ constexpr qreal rowShadowBlur = 5.0;
 constexpr QPointF railShadowOffset(0.0, 2.0);
 constexpr qreal railShadowBlur = 3.0;
 
-// HOW FAR PAST extent() THE PICTURE REACHES: the row's shadow, which is the larger
-// of the two, where its offset carries it - so further on the owner's side than on
-// the table's - and a unit more for the anti-aliased edge. No further: every
-// picture's transparent margin is blended on every frame of a drag, turned.
+// How far past extent() the picture reaches: the row's shadow where its offset
+// carries it, and a unit more for the anti-aliased edge. No further: every picture's
+// transparent margin is blended on every frame of a drag.
 constexpr QMarginsF shadowMargins(shadows::reach(rowShadowBlur) + 1.0,
                                   shadows::reach(rowShadowBlur) - rowShadowOffset.y() + 1.0,
                                   shadows::reach(rowShadowBlur) + 1.0,
@@ -187,7 +185,7 @@ qreal rackitem::frameRotation(qreal angle)
     // quarter turn short of the rack's angle.
     qreal turn = std::remainder(qRadiansToDegrees(angle) - 90.0, 360.0);
 
-    // A QUARTER TURN EXACTLY, not the 89.99999999999999 a right angle can come back
+    // A quarter turn exactly, not the 89.99999999999999 a right angle can come back
     // from radians as, so the four-player racks take QTransform's exact path - and
     // so sit square on the pixel grid paint() snaps them to.
     const qreal quarters = std::round(turn / 90.0) * 90.0;
@@ -195,7 +193,7 @@ qreal rackitem::frameRotation(qreal angle)
     if(std::abs(turn - quarters) < 1e-9)
         turn = quarters;
 
-    // THEN (-180, 180]: QTransform::rotate() turns 180 exactly and -180 not. After
+    // Then (-180, 180]: QTransform::rotate() turns 180 exactly and -180 not. After
     // the snap, so a turn a hair above -180 - which snaps to -180 - comes out 180.
     if(turn <= -180.0)
         turn += 360.0;
@@ -225,7 +223,7 @@ rackitem::Picture rackitem::render(const Shown& shown, const Theme::TablePalette
 {
     const std::size_t count = shown.count;
 
-    // NO CARDS, NOTHING: no rail either, as table.js draws none for an empty hand.
+    // No cards, nothing: no rail either, as table.js draws none for an empty hand.
     if(count == 0 || ratio <= 0.0)
         return {};
 
@@ -250,21 +248,9 @@ rackitem::Picture rackitem::render(const Shown& shown, const Theme::TablePalette
     const QRectF rail = railRect(count);
     const QPainterPath railBody = paths::rounded(rail, railRadius * railScale);
 
-    // EACH CARD'S ART, FIRST, so the shadow is cast by the cards that are drawn.
-    //
-    // Made at the pixels its FAR end covers, which the perspective magnifies, so
-    // the art is sampled down along the card rather than up at its far edge.
-    //
-    // AT A RATIO OF 1, IN THOSE PIXELS: the renderer makes round(size x ratio) of
-    // them either way, so this is the same picture, but one a texture brush can be
-    // turned half round. A brush draws a pixmap of another ratio at its
-    // device-independent size, but not under a transform that turns it - and
-    // setting a shared pixmap's ratio to 1 copies its pixels out of the
-    // renderer's cache.
-    //
-    // A face that will not load stands in the rack as a back: the card is there,
-    // and a gap would say it was not. With no art at all the card is left out of
-    // the shadow as well, rather than cut out of it as a hole.
+    // Each card's art first, so the shadow is cast by the cards that are drawn. Made
+    // at the pixels its magnified far end covers, and at a ratio of 1 so a brush can
+    // turn it half round. A face that will not load stands in the rack as a back.
     const qreal artRatio = ratio * farMagnification();
     const QSize artSize(std::max(1, qRound(size.width() * artRatio)),
                         std::max(1, qRound(size.height() * artRatio)));
@@ -291,7 +277,7 @@ rackitem::Picture rackitem::render(const Shown& shown, const Theme::TablePalette
         arts.push_back(art);
     }
 
-    // THE ROW'S SHADOW, under everything: the .fan's drop-shadow is of the whole row,
+    // The row's shadow, under everything: the .fan's drop-shadow is of the whole row,
     // the cards and the rail as one silhouette.
     QPainterPath silhouette;
 
@@ -310,7 +296,7 @@ rackitem::Picture rackitem::render(const Shown& shown, const Theme::TablePalette
     shadows::drawShapeShadow(painter, silhouette, rowShadowOffset, rowShadowBlur, palette.rackShadow,
                              shadows::Side::Beneath);
 
-    // EACH CARD, later ones over earlier, as the mock-up's DOM order stacks them.
+    // Each card, later ones over earlier, as the mock-up's DOM order stacks them.
 
     // .back's gradient: light at the far end, which is the flat card's bottom,
     // clear by 45% of the way, and dark at the rail.
@@ -330,7 +316,7 @@ rackitem::Picture rackitem::render(const Shown& shown, const Theme::TablePalette
         if(art.isNull())
             continue;
 
-        // A BRUSH OVER THE CARD'S ROUNDED RECT, not a blit: a fill keeps the edge
+        // A brush over the card's rounded rect, not a blit: a fill keeps the edge
         // anti-aliased under the projective transform, and a clip would not.
         QBrush brush(art);
         brush.setTransform(artTransform(QSizeF(art.size()), arts[i].face));
@@ -343,7 +329,7 @@ rackitem::Picture rackitem::render(const Shown& shown, const Theme::TablePalette
         painter.restore();
     }
 
-    // THE RAIL, OVER THE CARDS' NEAR EDGES: raised 8 toward the viewer, so it is in
+    // The rail, over the cards' near edges: raised 8 toward the viewer, so it is in
     // front of them, and its own shadow falls on them.
     shadows::drawShapeShadow(painter, railBody, railShadowOffset * railScale, railShadowBlur * railScale,
                              palette.railShadow);
@@ -380,7 +366,7 @@ RackItem::RackItem(const CardRenderer* _renderer, rackitem::Cache* _racks, QGrap
     : QGraphicsObject(parent), renderer(_renderer), racks(_racks ? _racks : &ownRacks),
       bounds(rackBounds(0))
 {
-    // NOTHING HERE TAKES THE MOUSE. A rack stands on the rim, where nothing beneath
+    // Nothing here takes the mouse. A rack stands on the rim, where nothing beneath
     // it can be clicked either.
     setAcceptedMouseButtons(Qt::NoButton);
 }
@@ -419,11 +405,9 @@ void RackItem::paint(QPainter* painter, const QStyleOptionGraphicsItem*, QWidget
     if(rack.pixmap.isNull())
         return;
 
-    // ON A WHOLE DEVICE PIXEL. The picture's corner is whole only in the rack's own
-    // frame, and the rack's origin on the rim is not, so it is snapped where it
-    // lands: a quarter-turned rack - four players' every one - then lies pixel on
-    // pixel, and the filter samples each at its centre. Turned any other way it is
-    // filtered after all, as every played card is.
+    // On a whole device pixel, snapped where it lands: the rack's origin on the rim
+    // is not on one. A quarter-turned rack then lies pixel on pixel; turned any other
+    // way it is filtered, as every played card is.
     painter->setRenderHint(QPainter::SmoothPixmapTransform);
     painter->drawPixmap(devicepixels::snapped(*painter, rack.offset), rack.pixmap);
 }

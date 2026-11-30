@@ -23,10 +23,9 @@
 namespace bidstrip
 {
 
-// TRANSLATED, through QCoreApplication::translate() with an explicit context at
-// every call site, NOT a tr() of our own: Q_DECLARE_TR_FUNCTIONS is class-only
-// whatever its name suggests, and a hand-rolled wrapper hides every string from
-// lupdate.
+// Translated through QCoreApplication::translate() with an explicit context at
+// every call site: Q_DECLARE_TR_FUNCTIONS is class-only, and a hand-rolled wrapper
+// hides every string from lupdate.
 
 // What the strip says, from the prompt and the frame it arrived on. No painter
 // here, which is what makes it the part worth a test - the split SnapshotLog.h
@@ -35,14 +34,14 @@ struct Fields
 {
     QString question;
 
-    // Bids are 0..highest INCLUSIVE, so an 8-card round has nine of them.
-    // BetContext carries no trick count of its own; the hand's size IS the number
+    // Bids are 0..highest inclusive, so an 8-card round has nine of them.
+    // BetContext carries no trick count of its own; the hand's size is the number
     // of tricks and so the highest legal bid.
     unsigned int highest = 0;
 
     // Exactly one value or none. The engine fills it from getForbiddenBet() for the
     // final bidder only, and leaves it empty once the bids so far already exceed
-    // the trick count. THE CLIENT ASKS; IT DOES NOT REIMPLEMENT THE ARITHMETIC.
+    // the trick count. The client asks; it does not reimplement the arithmetic.
     std::optional<unsigned int> forbidden;
 
     // The line under the bids, never empty: why the struck-out bid is out, or -
@@ -53,7 +52,7 @@ struct Fields
     bool operator==(const Fields&) const = default;
 };
 
-// THE TWO SOURCES: the prompt says what may be bid, and the snapshot published
+// The two sources: the prompt says what may be bid, and the snapshot published
 // just before it (GameBridge::onBetRequested()) says how the others have bid.
 Fields fieldsFor(const BetPrompt& prompt, const GameSnapshot& snapshot);
 
@@ -82,10 +81,9 @@ struct KeyAnswer
     bool operator==(const KeyAnswer&) const = default;
 };
 
-// UNMODIFIED DIGITS ONLY. A bid is irrevocable, so Ctrl+2 must not place one: that
-// chord belongs to whatever the window binds it to. The keypad's own modifier is
-// masked back in, because keypad 2 is the same 2 to the person pressing it. ZERO-
-// BASED, where the hand's digits count from 1: a bid of zero is a real bid.
+// Unmodified digits only: a bid cannot be taken back, so Ctrl+2 must not place one.
+// The keypad's own modifier is let through: keypad 2 is the same 2. Zero-based,
+// where the hand's digits count from 1: a bid of zero is a real bid.
 KeyAnswer answerKey(int key, Qt::KeyboardModifiers modifiers, const Fields& fields);
 
 // The strip's size in table units, its top-left at its origin: the mock-up's width,
@@ -116,20 +114,15 @@ public:
 
     void setSnapshot(std::shared_ptr<const GameSnapshot> snapshot, const Theme& theme);
 
-    // REBUILT PER PROMPT rather than built once: handSize changes every round - the
-    // schedule runs 1 card up to 8 and back down - so the strip has as many bids as
-    // this round offers and no more.
-    //
-    // A BID UNDER A CURSOR THAT HAS NOT MOVED LIGHTS AT ONCE, as the mock-up's
-    // browser lights it: the scene sends no hover until the mouse moves, and the
-    // strip appears under wherever the cursor was left (TableScene::cursorPosition()).
+    // Rebuilt per prompt: handSize changes every round, so the strip has as many bids
+    // as this round offers. A bid under a cursor that has not moved lights at once:
+    // the scene sends no hover until the mouse moves (TableScene::cursorPosition()).
     void setPrompt(const BetPrompt& prompt);
     void clearPrompt();
 
-    // WHERE THE CURSOR WENT, in table space, or nothing once it has left the view:
-    // from TableScene::event(), on every move. Puts out a bid lit under a resting
-    // cursor (setPrompt()) once the cursor is off the strip - the scene sends no
-    // hover leave to an item it never sent a hover to.
+    // Where the cursor went, in table space, or nothing once it has left the view.
+    // Puts out a bid lit under a resting cursor once the cursor is off the strip: the
+    // scene sends no hover leave to an item it never sent a hover to.
     void followCursor(std::optional<QPointF> scenePos);
 
     // Bids `bet` if the strip offers it, as a click on its button would: the
@@ -137,7 +130,7 @@ public:
     bool activate(unsigned int bet);
 
     // What the strip says, the bid lit under the cursor, and where a bid's button
-    // is in the strip's frame: READ-ONLY and for tests.
+    // is in the strip's frame: read-only and for tests.
     const bidstrip::Fields& fields() const { return showing; }
     std::optional<unsigned int> hoveredBid() const { return hovered; }
     QRectF buttonRect(unsigned int bet) const { return bidstrip::buttonRect(showing, bet); }
@@ -153,16 +146,14 @@ public:
 
     void paint(QPainter* painter, const QStyleOptionGraphicsItem* option, QWidget* widget) override;
 
-    // How many times the strip has been composed: READ-ONLY and for tests, as
+    // How many times the strip has been composed: read-only and for tests, as
     // SeatItem::compositions() is.
     std::size_t compositions() const { return memo.compositions(); }
 
 signals:
-    // THE BID, not the button's position. They are equal today because the buttons
-    // run 0..highest with none missing, and writing the index would still be wrong:
-    // it is the same class of mistake as submitting a display slot where the engine
-    // wants a hand position, and the play side has a whole type
-    // (PlayPrompt::handIndex) built to prevent it.
+    // The bid, not the button's position. They are equal while the buttons run
+    // 0..highest with none missing, but an index is not a bid, as a display slot is
+    // not a hand position.
     void bidChosen(unsigned int bet);
 
 protected:

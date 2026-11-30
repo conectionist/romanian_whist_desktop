@@ -106,10 +106,9 @@ void TableScene::announceBids(const GameSnapshot* last, const GameSnapshot& next
 {
     const std::size_t seatCount = next.seats.size();
 
-    // NO FRAME TO COMPARE WITH, OR ANOTHER TABLE: what the last one was saying is
-    // over, and its seats are not these. Another game is newGame()'s to clear: the
-    // round number cannot say so, since a game abandoned in round 1 is followed by
-    // another game's round 1.
+    // No frame to compare with, or another table: what the last one said is over.
+    // Another game is newGame()'s to clear: the round number cannot say so, since a
+    // game abandoned in round 1 is followed by another game's round 1.
     if(!last || last->seats.size() != seatCount)
     {
         for(BidBubbleItem* bubble : bubbles)
@@ -219,14 +218,13 @@ void TableScene::placeHud()
     // scoreboard on its own. Both clear every seat (HudTests).
     trickPanel->setPos(pin->visible.left() + inset, pin->visible.top() + inset);
 
-    // TOP-RIGHT, growing left and down: placed by its right edge, at its drawn
-    // width - its own size at its own scale, so the 1.2 is set in one place, where
-    // the item is made. That width follows the names, and this runs again on every
-    // snapshot (relayout()), so the panel stays pinned as it grows or shrinks.
+    // Top-right, growing left and down: placed by its right edge at its drawn width,
+    // which follows the names. This runs again on every snapshot, so the panel stays
+    // pinned as it grows or shrinks.
     scoreboard->setPos(pin->visible.right() - inset - scoreboard->size().width() * scoreboard->scale(),
                        pin->visible.top() + inset);
 
-    // BOTTOM-LEFT, side by side (table.js fit()).
+    // Bottom-left, side by side (table.js fit()).
     const QPointF corner(pin->visible.left() + inset, pin->visible.bottom() - inset);
 
     history->setPos(corner.x(), corner.y() - history->size().height());
@@ -279,7 +277,7 @@ seatlayout::Places TableScene::relayout()
 
     ensureSeats(seatCount);
 
-    // EVERY SEAT'S PLACE, ONCE: its panel, and its rack's angle, which the rack, its
+    // Every seat's place, once: its panel, and its rack's angle, which the rack, its
     // played card and the rhombus all line up with.
     const seatlayout::Places places = seatlayout::places(static_cast<unsigned int>(seatCount),
                                                          snapshot->humanSeat);
@@ -307,7 +305,7 @@ seatlayout::Places TableScene::relayout()
         item->setPanelSize(place->panel.size());
         item->setPos(place->panel.center());
 
-        // YOURS UNDER THE OTHERS, AND OVER YOUR HAND (tablespace::z). Set here
+        // Yours under the others, and over your hand (tablespace::z). Set here
         // rather than when the panel is made, because which panel is yours is a
         // fact about this game: the items are reused from the last one.
         item->setZValue(static_cast<int>(i) == snapshot->humanSeat ? tablespace::z::humanPanel

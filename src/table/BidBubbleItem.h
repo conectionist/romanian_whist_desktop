@@ -26,11 +26,11 @@ QString textFor(bool yours, unsigned int bet);
 // The pill's size for `text`: the heading face at 19 inside 4 above and below, 14 either side.
 QSizeF sizeFor(const QString& text);
 
-// WHERE IT GOES over a panel whose rect is `panel`, in table space: centred on it,
+// Where it goes over a panel whose rect is `panel`, in table space: centred on it,
 // its top 18 above the panel's padding box (`top: -18px` inside a 1-unit border).
 QRectF rectOver(const QRectF& panel, const QString& text);
 
-// HOW IT LOOKS `progress` of the way through its 1.6 s (page.html's @keyframes
+// How it looks `progress` of the way through its 1.6 s (page.html's @keyframes
 // bubble): rising 6 and fading in over the first 12%, held to 80%, then fading out.
 // Each stretch eases out, as CSS applies `ease-out` to each.
 struct Frame
@@ -58,7 +58,7 @@ public:
     // Gone now: a new game, or a table with fewer seats.
     void dismiss();
 
-    // What it says, and the animation that will take it away: READ-ONLY and for tests,
+    // What it says, and the animation that will take it away: read-only and for tests,
     // which drive the clock by hand.
     QString text() const { return words; }
     QVariantAnimation* clock() const { return timeline; }

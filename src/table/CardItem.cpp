@@ -37,7 +37,7 @@ void CardItem::setCardHeight(qreal height)
     if(qFuzzyCompare(cardHeight, height))
         return;
 
-    // AROUND the change, not after it. The scene indexes items by their bounding
+    // Around the change, not after it. The scene indexes items by their bounding
     // rect, and a rect that changes without this is a stale entry: the old area
     // is never repainted and the new one may never be visited.
     prepareGeometryChange();
@@ -124,20 +124,15 @@ void CardItem::paint(QPainter* painter, const QStyleOptionGraphicsItem*, QWidget
 
     const QRectF body = cardRect();
 
-    // THE WINNER RISES toward its own top, which on every seat's card points at
-    // the table's centre, and so does a raised card in your hand, along its tilt -
-    // the shadow, glow and ring with them, as they are CSS box-shadows on the
-    // element that moves.
+    // The winner rises toward its own top, which on every seat's card points at the
+    // table's centre, and so does a raised card in your hand, along its tilt. The
+    // shadow, glow and ring rise with them.
     if(cast)
         painter->translate(0.0, -cardshadow::lift(*cast));
 
-    // ONE SNAPPED CORNER FOR THE ART AND ITS SHADOW. Each is a picture of its own,
-    // and a blit rounds its own origin; laid separately at a fraction of a pixel
-    // the two could round apart, and the ring and the shadow's cut-out land a pixel
-    // off the art. The shadow is a whole number of pixels from the card's corner
-    // (cardshadow::render()), so both go down from the one point. A card turned by
-    // other than a quarter turn is resampled anyway, and this moves it under half
-    // a pixel.
+    // One snapped corner for the art and its shadow. Each is a picture of its own, and
+    // laid separately at a fraction of a pixel the two could round apart. The shadow
+    // is a whole number of pixels from the card's corner, so both go down from it.
     const QPointF at = devicepixels::snapped(*painter, body.topLeft());
 
     // Under the card: one cached picture, turned with the card by the item's

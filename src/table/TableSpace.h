@@ -25,11 +25,9 @@ inline constexpr QPointF centre(768.0, 512.0);
 // Symmetric about the centre, so fitting the box centres the table.
 inline constexpr QRectF fitBox(-172.0, -150.0, 1880.0, 1324.0);
 
-// THE GAP LEFT ROUND THE FIT BOX, in device-independent pixels rather than table
-// units: the mock-up's #viewport padding, which fit() fits inside. 16 at each side,
-// 10 under the menu bar (its padding-top of 56 less the 46-pixel bar) and 8 at the
-// bottom. They are also what keeps the scaled box strictly smaller than the
-// viewport, so a QGraphicsView never sees a scroll range to round.
+// The gap left round the fit box, in device-independent pixels: the mock-up's
+// #viewport padding. 16 at each side, 10 under the menu bar and 8 at the bottom.
+// It also keeps the scaled box smaller than the viewport, so nothing scrolls.
 inline constexpr qreal marginX = 16.0;
 inline constexpr qreal marginTop = 10.0;
 inline constexpr qreal marginBottom = 8.0;
@@ -46,7 +44,7 @@ constexpr QRectF squareAround(qreal radius)
 {
     return QRectF(centre.x() - radius, centre.y() - radius, 2.0 * radius, 2.0 * radius);
 }
-//
+
 // The wooden rim, a true circle seen from straight above. Its shadow falls evenly
 // round it: the light is directly overhead, so there is no offset.
 inline constexpr qreal woodRadius = 510.0;
@@ -153,10 +151,9 @@ QSize minimumViewport();
 // where six cards have to share the felt.
 qreal playedCardHeight(std::size_t seatCount);
 
-// A CARD'S OR A MARK'S PLACE in table space: its centre, and its turn in DEGREES as
-// QGraphicsItem::setRotation() takes it. The played cards, the lead rhombus and
-// the cards in your hand are each placed by one (trickitem::cardPlacement(),
-// trickitem::leadMarkPlacement(), handitem::cardPlacement()).
+// A card's or a mark's place in table space: its centre, and its turn in degrees as
+// QGraphicsItem::setRotation() takes it. The played cards, the lead rhombus and the
+// cards in your hand are each placed by one.
 struct Placement
 {
     QPointF centre;
