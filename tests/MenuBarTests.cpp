@@ -172,14 +172,40 @@ int pixelsNear(const QImage& image, const QRect& area, QColor colour, int tolera
     return count;
 }
 
-// The leftmost column in `area` with a pixel near `colour`, or -1.
-int firstColumnNear(const QImage& image, const QRect& area, QColor colour, int tolerance)
+// The brightest pixel in the area. On the dark panel that is one a glyph covers whole, so it has
+// the text's colour. A count of such pixels would depend on the antialiasing: subpixel rendering
+// tints every edge and leaves few.
+QColor brightestIn(const QImage& image, const QRect& area)
 {
+    QColor brightest(Qt::black);
+
+    for(int y = area.top() ; y <= area.bottom() ; y++)
+    {
+        for(int x = area.left() ; x <= area.right() ; x++)
+        {
+            const QColor pixel = image.pixelColor(x, y);
+
+            if(pixel.red() + pixel.green() + pixel.blue() >
+               brightest.red() + brightest.green() + brightest.blue())
+                brightest = pixel;
+        }
+    }
+
+    return brightest;
+}
+
+// The first column of the area with ink in it: a pixel a clear step from the one at `background`
+// in its line. Grayscale and subpixel antialiasing agree on that column, and not on where the
+// first pixel of the text's own colour is.
+int firstInkColumn(const QImage& image, const QRect& area, int background)
+{
+    constexpr int clearStep = 80;
+
     for(int x = area.left() ; x <= area.right() ; x++)
     {
         for(int y = area.top() ; y <= area.bottom() ; y++)
         {
-            if(near(image.pixelColor(x, y), colour, tolerance))
+            if(!near(image.pixelColor(x, y), image.pixelColor(background, y), clearStep))
                 return x;
         }
     }
@@ -674,6 +700,10 @@ TEST_CASE("A menu paints the theme's colours and not the system's", "[menu-bar]"
     const QImage image = pictureOf(fixture.game);
     const QRect panel = fixture.game->panelRect();
 
+    // A row's icon column, and its label without the shortcut.
+    const auto iconOf = [](const QRect& row) { return row.adjusted(12, 0, -(row.width() - 30), 0); };
+    const auto labelOf = [](const QRect& row) { return row.adjusted(38, 0, -80, 0); };
+
     // Nothing magenta anywhere.
     REQUIRE(pixelsNear(image, image.rect(), QColor(0xFF, 0x00, 0xFF), 60) == 0);
 
@@ -701,13 +731,14 @@ TEST_CASE("A menu paints the theme's colours and not the system's", "[menu-bar]"
     const QRect rules = fixture.game->rowRect(fixture.rules);
     const QColor behind = image.pixelColor(rules.right() - 3, rules.top() + 2);
     REQUIRE(near(behind, over(palette.menuHover, palette.menuBottom), 10));
-    REQUIRE(pixelsNear(image, rules, palette.goldBright, 12) > 20);
+    REQUIRE(pixelsNear(image, iconOf(rules), palette.goldBright, 12) > 10);
+    REQUIRE(near(brightestIn(image, labelOf(rules)), palette.goldBright, 16));
 
     // A row at rest: a gold icon and a cream label.
     const QRect settings = fixture.game->rowRect(fixture.settings);
-    REQUIRE(pixelsNear(image, settings.adjusted(12, 0, -(settings.width() - 30), 0), palette.gold, 12) > 10);
-    REQUIRE(pixelsNear(image, settings.adjusted(38, 0, -80, 0), palette.cream, 12) > 20);
-    REQUIRE(pixelsNear(image, settings, palette.goldBright, 6) == 0);
+    REQUIRE(pixelsNear(image, iconOf(settings), palette.gold, 12) > 10);
+    REQUIRE(pixelsNear(image, iconOf(settings), palette.goldBright, 6) == 0);
+    REQUIRE(near(brightestIn(image, labelOf(settings)), palette.cream, 16));
 
     // The greyed row muted throughout: no gold and no cream.
     const QRect pause = fixture.game->rowRect(fixture.pause);
@@ -744,8 +775,6 @@ TEST_CASE("Rows with and without an icon start their labels in one column", "[me
 {
     Fixture fixture;
 
-    const Theme::TablePalette& palette = Theme::dark().table;
-
     // Quit has an icon; a row added beside it has none.
     QAction* plain = new QAction(QStringLiteral("Mode"), &fixture.window);
     fixture.file->addItem(plain);
@@ -764,7 +793,7 @@ TEST_CASE("Rows with and without an icon start their labels in one column", "[me
         const QRect label(row.left() + column - 4, row.top(), 40, row.height());
 
         CAPTURE(action->text().toStdString());
-        const int first = firstColumnNear(image, label, palette.cream, 30);
+        const int first = firstInkColumn(image, label, row.right() - 3);
         REQUIRE(first >= row.left() + column - 1);
         REQUIRE(first <= row.left() + column + 2);
     }
