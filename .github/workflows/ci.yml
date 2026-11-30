@@ -537,6 +537,17 @@ jobs:
       - name: Test
         run: ctest --preset asan --output-on-failure --no-tests=error --timeout 120
 
+  # A comment says why the code is as it is; its history belongs in the commit message. Not in
+  # release's needs: it checks comments, and the build jobs already check the code.
+  comment-history:
+    name: No project history in comments
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check src/ for phases, plan sections, PR numbers and review findings
+        run: python3 tools/check_comment_history.py src
+
   release:
     needs: [build-linux, smoke-test-linux, build-windows, build-macos]
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
