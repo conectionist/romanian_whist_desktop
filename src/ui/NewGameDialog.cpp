@@ -61,9 +61,9 @@ Gender genderOf(const QComboBox* box)
     return box->currentIndex() == static_cast<int>(Gender::Female) ? Gender::Female : Gender::Male;
 }
 
-// The default level for the nth opponent, close to the terminal client's line-ups.
-// The first three are its quick game: a Reckoner at Beta, the Cyborg and LowRisk,
-// two bots that remember the round and a simple one. A fourth is Gamma.
+// The first three are the terminal client's quick game, two bots that remember the
+// round and a simple one, but with the Reckoner at Beta: its Gamma is often no
+// stronger and samples over three times the deals. A fourth is Gamma.
 newgame::BotLevel defaultLevel(int index)
 {
     static constexpr newgame::BotLevel levels[] = { newgame::BotLevel::ReckonerBeta,
@@ -376,7 +376,7 @@ std::optional<QString> newgame::firstError(const Config& config)
     const QStringList names = allNames(config);
 
     // The spinner clamps the count, so reaching this means it was bypassed, which
-    // the tests do: buildSetup() is callable without a dialog.
+    // the tests do: buildDeal() is callable without a dialog.
     if(seatCount(config) < MinimumSeats || seatCount(config) > MaximumSeats)
         return QCoreApplication::translate("newgame",
                                            "A game needs between %1 and %2 players.")
@@ -735,8 +735,8 @@ NewGameDialog::NewGameDialog(const newgame::Config& _initial, QWidget* parent)
 {
     setWindowTitle(tr("New Game"));
 
-    // Modal, and safe to be: it is up while no game is running, so the game thread
-    // is never waiting in a prompt behind it.
+    // Modal, and safe to be: over a running game the window holds the game, and
+    // Cancel hands it back where it stood.
     setModal(true);
 
     QVBoxLayout* stack = new QVBoxLayout(this);
