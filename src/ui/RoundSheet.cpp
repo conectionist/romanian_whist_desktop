@@ -70,8 +70,8 @@ QString roundsheet::roundScoreFor(const RoundSeatResult& seat)
 QStringList roundsheet::streakWarnings(const RoundResult& result)
 {
     // Silent when the next round cannot count, checked first: a one-card round
-    // neither advances a streak nor breaks it, so there is no fifth to reach. Also
-    // false on the final round.
+    // neither advances a streak nor breaks it, so there is no fifth to reach. The flag
+    // is also false on the final round.
     if(!result.nextRoundCountsForStreaks)
         return {};
 

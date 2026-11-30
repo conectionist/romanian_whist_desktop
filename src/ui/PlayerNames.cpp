@@ -129,8 +129,8 @@ QString playernames::draw(const avatars::Wearer& bot, language::Language languag
         return candidates.at(pick(random));
     }
 
-    // 3. Run out: a placeholder, which the dialog's own fallback has always been.
-    // From the seat's number up, so it is never one already at the table.
+    // 3. Run out: a placeholder, from the seat's number up, so it is never one
+    // already at the table.
     for(int number = std::max(1, seatNumber) ; ; number++)
     {
         const QString placeholder = QCoreApplication::translate("NewGameDialog", "Bot %1").arg(number);

@@ -212,8 +212,8 @@ QString format(const GameSnapshot& snapshot, std::chrono::milliseconds elapsed)
         {
             const QString name = QString::fromStdString(seat.name);
 
-            // Every seat once any of them has a round score, including one that
-            // scored +0, so no seat drops out of the column.
+            // Every seat as name:round=total once any of them has a round score, a +0
+            // included, so the columns compare down the log.
             if(anyRoundScore)
             {
                 scores << QStringLiteral("%1:%2=%3").arg(name,

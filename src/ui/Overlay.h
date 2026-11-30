@@ -170,9 +170,9 @@ public:
     // Every row but the headings.
     void clearRows();
 
-    // Shortens the headings that may be, so the table is no wider than `width`: the
-    // elided columns share what the others leave, and each keeps its cells' width. A
-    // shortened heading keeps its text as a tooltip. Run after the rows are in.
+    // Shortens the headings that may be, so the table fits `width` if its cells do:
+    // an elided column takes an even share of what the others leave, or its cells'
+    // width if wider. The whole text stays as a tooltip. Run after the rows are in.
     void fitHeadingsTo(int width);
 
     // The rows added since the last clear, not counting the headings; and one

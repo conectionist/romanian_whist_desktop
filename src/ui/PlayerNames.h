@@ -39,7 +39,7 @@ bool suits(const Name& name, Gender gender, language::Language language);
 
 // A list's entries from its JSON, as catalogue() reads player_names.json. An entry
 // with no name, one too long, an unknown gender or language, a strategy that is not
-// text, or a repeated name is skipped with a warning; PlayerNamesTests fails on any.
+// text, or a name twice in one language is skipped with a warning that fails a test.
 std::vector<Name> parse(const QByteArray& json);
 
 // The list, read once.

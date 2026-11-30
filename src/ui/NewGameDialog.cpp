@@ -84,7 +84,7 @@ struct BuiltSeat
 
 // A strategy that also watches, as a seat: the engine's makeReckonerSeat() and
 // makeCyborgSeat() less their addObserver(), which GameController's run slot makes.
-// The name is set and not the seat, so a strategy never registered shows in a test.
+// setPlayerName(), not setSeat(): a seat set here would hide a missed registration.
 template<typename Strategy>
 BuiltSeat makeWatchingSeat(std::unique_ptr<Strategy> strategy, const std::string& name)
 {
@@ -257,7 +257,7 @@ unsigned int trickCount(const newgame::Config& config)
 
 // What the game spends waiting on the bots in a game you play, at `pacing`: a beat
 // after each bot's bid and one as the bidding ends, a beat before each bot's card,
-// and the dwell after each trick and round. Not the round's dwell when the game holds.
+// and the dwell after each trick, and after each round unless the game waits there.
 std::chrono::milliseconds botWaiting(const newgame::Config& config, const Pacing& pacing)
 {
     const long long bots = static_cast<long long>(config.bots.size());
@@ -444,7 +444,7 @@ GameDeal newgame::buildDeal(const Config& config)
     for(std::size_t i = 0 ; i < config.bots.size() ; i++)
     {
         // The seed varies per seat, so two bots at one table do not draw the same
-        // stream. Indexed by the seat, not the bot.
+        // stream. By seat, not by bot: a watched table is not the played one.
         const std::optional<std::uint32_t> seed =
             config.shuffleSeed
                 ? std::optional<std::uint32_t>(*config.shuffleSeed
@@ -746,7 +746,7 @@ NewGameDialog::NewGameDialog(const newgame::Config& _initial, QWidget* parent)
     structure818 = new QRadioButton(tr("8-1-8 - the other way round"), this);
     structure818->setObjectName("structure818");
 
-    // The second group - see whoGroup above for what sharing one costs.
+    // The second group, declared for the same reason.
     structureGroup = new QButtonGroup(this);
     structureGroup->addButton(structure181);
     structureGroup->addButton(structure818);
@@ -935,9 +935,8 @@ void NewGameDialog::rebuildOpponentRows()
                                    newgame::tooltipFor(level), Qt::ToolTipRole);
         }
 
-        // And the level with the name, from the same seat of the same config: the
-        // two are one setting per opponent. The index is the enum's own value, which
-        // BotLevels is ordered by.
+        // The level from the same seat of the same config as the gender. The index is
+        // the enum's own value, which BotLevels is ordered by.
         row.level->setCurrentIndex(seat < initial.botLevels.size()
                                        ? static_cast<int>(initial.botLevels.at(seat))
                                        : static_cast<int>(defaultLevel(index)));

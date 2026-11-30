@@ -103,8 +103,8 @@ protected:
     bool eventFilter(QObject* watched, QEvent* event) override;
 
     // The button with the keyboard looks it whenever the dialog is the active window,
-    // so Enter's answer is in plain sight. A button lights only when Tab brought the
-    // keyboard there, so it is handed over again once Qt's own handover is done.
+    // so Enter's answer is in plain sight. Focus lights a button only when Tab brought
+    // it, so the keyboard is handed over again, as Tab would, after Qt's own handover.
     bool event(QEvent* event) override;
 
 private:

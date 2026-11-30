@@ -396,9 +396,9 @@ void SheetTable::setColumns(std::vector<Column> given)
 
 void SheetTable::clearRows()
 {
-    // Everything, headings and all, and then the headings again. delete, not
-    // deleteLater(): a label taken out of the grid is still a child at its last
-    // geometry, and would go on painting over the new rows until the event loop ran.
+    // Headings and all, then the headings again. delete, not deleteLater(): a label
+    // out of the grid still paints at its last geometry until the event loop runs.
+    // Safe only while nothing that runs this is a slot of one of these labels.
     while(QLayoutItem* item = grid->takeAt(0))
     {
         delete item->widget();
@@ -698,8 +698,8 @@ void SheetTable::paintEvent(QPaintEvent*)
 Overlay::Overlay(QWidget* parent) : QWidget(parent)
 {
     // The sheet's body scrolls when the page is too short for it, as the mock-up's
-    // .sheet does past its max-height. Transparent, frameless and never a Tab stop:
-    // the panel round it is this widget's to paint.
+    // .sheet does past its max-height. Transparent and frameless: the panel round it
+    // is this widget's to paint. Never a Tab stop: Tab moves between its controls.
     scroll = new QScrollArea(this);
     scroll->setFrameShape(QFrame::NoFrame);
     scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
@@ -745,9 +745,9 @@ void Overlay::setTheme(const Theme& theme)
     // colours still come from Theme.
     QPalette scheme = QWidget::palette();
 
-    // Window is the panel's border, not its fill: nothing here fills with it (the
-    // plaque is transparent), and Fusion draws a control's outline in it, darkened
-    // - from the panel's own near-black, the checkbox's box vanished into the panel.
+    // QPalette::Window is the panel's border, not its fill: nothing here fills with it
+    // (the plaque is transparent), and Fusion draws a control's outline in it, darkened.
+    // From the panel's own near-black, the checkbox's box would vanish into the panel.
     for(const QPalette::ColorGroup group : { QPalette::Active, QPalette::Inactive })
     {
         scheme.setColor(group, QPalette::Window, table.panelBorder);
