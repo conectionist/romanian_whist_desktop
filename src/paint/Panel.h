@@ -15,17 +15,9 @@
 
 class QPainter;
 
-// THE REDESIGN'S PANEL, page.html's .panel, painted in one place: the seats' name
-// panels from phase 4, the scoreboard, trick panel and buttons in phase 8, and the
-// sheets in phase 10. Section 2.2: a vertical gradient, a gold hairline border, a
-// dark inset line with a faint gold one inside it, and a drop shadow.
-//
-// AND THE ACTIVE SEAT'S DRESS (.plaque.active): a 3-unit gold-bright ring round
-// the border and a soft gold glow round that. A panel that is never active simply
-// never asks for it. And a button's under the cursor (.panel.btn:hover): a
-// brighter inset line and a fainter glow of its own.
-//
-// IN TABLE UNITS, the painter's, like everything else on the table.
+// The mock-up's panel (page.html's .panel): a vertical gradient, a gold hairline
+// border, a dark inset line with a faint gold one inside it, and a drop shadow.
+// Also the active seat's ring and glow, and a hovered button's. In table units.
 namespace panel
 {
 

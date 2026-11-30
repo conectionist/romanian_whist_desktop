@@ -102,11 +102,9 @@ std::vector<std::string> avatars::assign(const std::vector<Wearer>& wearers, con
         return ids;
     };
 
-    // HOW MANY AT THE TABLE WEAR EACH, across every group: a gender-neutral avatar
-    // belongs to both genders' groups, and must not be handed to a second player
-    // while either group still has another. A count, never cleared, so one group
-    // starting over cannot free a face the other group's player wears (PR #40's
-    // review, finding #1: a set erased the whole group when it ran out).
+    // How many at the table wear each, across every group: a gender-neutral avatar
+    // is in both genders' groups. A count, never cleared, so one group starting
+    // over cannot free a face the other group's player wears.
     std::map<std::string, unsigned int> worn;
 
     const auto wornCount = [&worn](const std::string& id)

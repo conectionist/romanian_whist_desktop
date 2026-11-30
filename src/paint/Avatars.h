@@ -12,13 +12,9 @@
 #include <string_view>
 #include <vector>
 
-// THE PORTRAITS A SEAT CAN WEAR, as files: resources/avatars.qrc, listed by
-// :/avatars/avatars.json. Theme::avatar() draws one by its id.
-//
-// FILES, NOT DRAWING CODE, since the owner's call of 2026-10-23: new avatars come
-// as SVG or PNG art, and adding one is a file, a line in the .qrc and an entry in
-// the catalogue. The first six are the table mock-up's busts, which the client
-// drew in code until then (tools/export_portraits.py writes them).
+// The portraits a seat can wear, as files: resources/avatars.qrc, listed by
+// :/avatars/avatars.json. Adding one is a file, a line in the .qrc and an entry
+// in the catalogue. Theme::avatar() draws one by its id.
 namespace avatars
 {
 struct Avatar
@@ -62,23 +58,9 @@ struct Wearer
     std::string strategy;
 };
 
-// ONE AVATAR PER PLAYER, by the owner's rules (2026-10-23). For each player in
-// order:
-//
-// 1. WHICH AVATARS ARE THEIRS: those dedicated to the player's strategy that
-//    suit their gender, if the catalogue has any; otherwise those dedicated to
-//    no strategy that suit their gender. A strategy's avatars are only ever its
-//    own, so a female Cyborg with only a male cyborg face gets an ordinary woman's.
-// 2. One of them at random, from those nobody at the table wears yet.
-// 3. IF EVERY ONE IS WORN, the pick starts over among those worn least: two
-//    Cyborgs and one cyborg face, and both wear it.
-//
-// A gender-neutral avatar is one of either gender's, and taken by whoever gets it
-// first. It counts as worn for both genders, so one gender starting over never
-// frees it for the other. A player with no avatars at all gets an empty id: the
-// bare box.
-//
-// The catalogue is a parameter so a test can hand it one of its own.
+// One avatar id per player, in order: at random among those dedicated to the
+// player's strategy that suit their gender, or else the undedicated ones that
+// do, taking faces nobody wears yet and then those worn least. Empty if none.
 std::vector<std::string> assign(const std::vector<Wearer>& wearers, const std::vector<Avatar>& catalogue,
                                 std::mt19937& random);
 }

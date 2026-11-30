@@ -4,21 +4,9 @@
 #include <QFont>
 #include <QFontMetricsF>
 
-// The table redesign's three typefaces (docs/ui-redesign/ section 2.3), bundled
-// rather than hoped for: Cinzel Decorative for the logo, Belleza for names,
-// titles and buttons, Alegreya Sans for everything else. None of them is a
-// system font anywhere, so a client that only named them would draw every one
-// of them in a fallback on every machine it ships to.
-//
-// BELLEZA, NOT THE MOCK-UP'S MARCELLUS, since phase 12's follow-up (the owner's
-// call, 2026-10-22): Marcellus has no ș or ț, which the Romanian translation
-// needs, and its 0 and 1 read as O and I on the bid buttons. Comments that quote
-// page.html's CSS ("Marcellus 25") still say Marcellus, as page.html does; the
-// client draws those sizes in Belleza.
-//
-// Separate from Theme because a typeface is not a colour or a metric, and
-// because registering one needs a function the two binaries can both call -
-// the same reason, and the same shape, as engine/MetaTypes.h.
+// The three bundled typefaces, none of them a system font: Cinzel Decorative for the
+// logo, Belleza for names, titles and buttons, Alegreya Sans for the rest. Comments
+// that quote page.html's "Marcellus" mean Belleza: Marcellus has no ș or ț.
 namespace fonts
 {
 
@@ -35,17 +23,9 @@ namespace fonts
 // otherwise is text that looks slightly wrong and no clue why.
 void registerBundled();
 
-// The fallback chains, so a missing face degrades to the nearest thing rather
-// than to the platform default. Each one leads with its bundled family; the
-// rest are section 2.3's, copied from the mock-up's CSS.
-//
-// A QFont RATHER THAN A LIST OF NAMES, because CSS's last step - "serif",
-// "sans-serif" - is not a family name to Qt. Fontconfig happens to alias those
-// two on Linux; Windows and macOS have no family called either, so as the end
-// of a setFamilies() list they matched nothing. Qt's spelling of a generic
-// family is the style hint, which only a QFont can carry.
-//
-// No size and no weight: copy the font and set both on the copy.
+// The fallback chains, each led by its bundled family. A QFont and not a list of
+// names: fontconfig aliases CSS's "serif" and "sans-serif" on Linux only, so in
+// setFamilies() they match nothing on Windows or macOS.
 QFont logo();
 QFont heading();
 QFont body();

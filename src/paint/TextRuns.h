@@ -10,15 +10,9 @@
 
 class QPainter;
 
-// A LINE OF TEXT IN MORE THAN ONE VOICE, as the mock-up's panels write them: the
-// scoreboard's "Bids so far: 3 of 6 tricks" with the 3 in bold cream, the trick
-// panel's "Leader: Bogdan · Led ♥" with the name in cream, and every suit glyph in
-// its own colour (page.html's .red and .blk) whatever run it is in.
-//
-// THE WORDS AND THE LOOK ARE KEPT APART. What a line says, and which part of it
-// stands out, is decided by the panel's free functions and tested without a font
-// or a palette; how each part looks is a Style the panel hands to paint(). The
-// table redesign's sheets (phase 10) set their text the same way.
+// A line of text in more than one voice, such as "Bids so far: 3 of 6 tricks"
+// with the 3 in bold cream, and every suit glyph in its own colour. What a line
+// says is the caller's and tested without a font; how it looks is a Style.
 namespace textruns
 {
 

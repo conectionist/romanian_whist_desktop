@@ -89,10 +89,9 @@ QColor rgba(int red, int green, int blue, qreal alpha)
     return colour;
 }
 
-// The redesign's palette, in ONE function that light() and dark() both call -
-// which is what makes "the table page is dark in both schemes" true by
-// construction rather than by two copies agreeing. Section 2.2 of
-// docs/ui-redesign/IMPLEMENTATION_PLAN.md, in its order.
+// The table page's palette, in one function that light() and dark() both call,
+// so the table page is dark in both schemes by construction. From the mock-up's
+// page.html.
 Theme::TablePalette tablePalette()
 {
     Theme::TablePalette table;
@@ -130,7 +129,7 @@ Theme::TablePalette tablePalette()
     table.buttonBottom = QColor(0x17, 0x40, 0x2A);
     table.buttonBorder = QColor(0xA3, 0x82, 0x4A);
 
-    // Section 2.4, from page.html's .wood, .felt, .felt-line and .logo.
+    // From page.html's .wood, .felt, .felt-line and .logo.
     //
     // inset 0 0 0 2px #2a160a, inset 0 0 0 4px rgba(255, 210, 150, 0.12) - and the
     // felt's outermost bead ring, 0 0 0 13px #2a160a, is the same brown.
@@ -172,7 +171,7 @@ Theme::TablePalette tablePalette()
     table.logoTextShadow = rgba(0, 0, 0, 0.55);
     table.logoOrnament = QColor(0xD9, 0xB4, 0x6A);
 
-    // Section 2.5, from page.html's .plaque and .pill and table.js portrait().
+    // From page.html's .plaque and .pill and table.js portrait().
     //
     // .plaque.active: 0 0 26px rgba(242, 211, 140, 0.5); .pill: border 1px solid
     // rgba(201, 164, 92, 0.4) - the gold of every other line, fainter.
@@ -188,7 +187,7 @@ Theme::TablePalette tablePalette()
     // fills the box under every avatar's art.
     table.portraitEdge = QColor(0x17, 0x10, 0x0A);
 
-    // Section 2.6, from page.html's .fan, .fan .back and .fan .ledge.
+    // From page.html's .fan, .fan .back and .fan .ledge.
     //
     // .fan: filter: drop-shadow(0 5px 5px rgba(0, 0, 0, 0.55)).
     table.rackShadow = rgba(0, 0, 0, 0.55);
@@ -212,7 +211,7 @@ Theme::TablePalette tablePalette()
     table.railEdge = rgba(30, 14, 4, 0.6);
     table.railShadow = rgba(0, 0, 0, 0.6);
 
-    // Section 2.7, from page.html's .tcard and .leadpip.
+    // From page.html's .tcard and .leadpip.
     //
     // .tcard .inner: box-shadow 0 6px 14px rgba(0, 0, 0, 0.45). The winning one's:
     // 0 0 0 2px gold-bright, 0 0 26px rgba(242, 211, 140, 0.55), 0 16px 24px
@@ -221,7 +220,7 @@ Theme::TablePalette tablePalette()
     table.winningShadow = rgba(0, 0, 0, 0.5);
     table.winningGlow = rgba(242, 211, 140, 0.55);
 
-    // Section 2.8, from page.html's .hcard. .hcard .face: box-shadow -3px 4px 10px
+    // From page.html's .hcard. .hcard .face: box-shadow -3px 4px 10px
     // rgba(0, 0, 0, 0.45). Raised under the cursor, .hcard.playable:hover .face:
     // 0 0 0 2px gold-bright, 0 0 22px rgba(242, 211, 140, 0.7), 0 14px 22px
     // rgba(0, 0, 0, 0.5).
@@ -239,7 +238,7 @@ Theme::TablePalette tablePalette()
     table.bubbleText = QColor(0x2A, 0x1A, 0x0A);
     table.bubbleShadow = rgba(0, 0, 0, 0.5);
 
-    // Sections 2.9 to 2.11, from page.html. .panel.btn:hover: inset 0 0 0 4px
+    // From page.html. .panel.btn:hover: inset 0 0 0 4px
     // rgba(242, 211, 140, 0.6) and 0 0 18px rgba(242, 211, 140, 0.25). The rules:
     // .score th's border-bottom, .score .divider and .trickinfo .prompt's border-top,
     // all 1px rgba(201, 164, 92, 0.25). .score .trump img: 0 4px 12px
@@ -249,7 +248,7 @@ Theme::TablePalette tablePalette()
     table.hudRule = rgba(201, 164, 92, 0.25);
     table.trumpShadow = rgba(0, 0, 0, 0.55);
 
-    // Section 2.12, from page.html's .menubar: background linear-gradient(180deg,
+    // From page.html's .menubar: background linear-gradient(180deg,
     // #2e1c10, #1a1009); border-bottom 1px #806137, which is panelBorder; box-shadow
     // 0 1px 0 rgba(201, 164, 92, 0.22), 0 6px 16px rgba(0, 0, 0, 0.45). An item
     // under the cursor, .menubar .btn:hover: background rgba(201, 164, 92, 0.13).
@@ -259,7 +258,7 @@ Theme::TablePalette tablePalette()
     table.menuGlint = rgba(201, 164, 92, 0.22);
     table.menuShadow = rgba(0, 0, 0, 0.45);
 
-    // Section 2.13, from page.html's .bidstrip .opt: box-shadow 0 4px 10px
+    // From page.html's .bidstrip .opt: box-shadow 0 4px 10px
     // rgba(0, 0, 0, 0.45); under the cursor 0 0 0 2px gold-bright, 0 0 16px
     // rgba(242, 211, 140, 0.5); and :disabled background #2a211a, color #6d604d,
     // border-color #4d3d28.
@@ -269,13 +268,13 @@ Theme::TablePalette tablePalette()
     table.bidDisabledText = QColor(0x6D, 0x60, 0x4D);
     table.bidDisabledBorder = QColor(0x4D, 0x3D, 0x28);
 
-    // Section 2.13, from page.html's .scrim (background rgba(8, 5, 3, 0.62)) and
+    // From page.html's .scrim (background rgba(8, 5, 3, 0.62)) and
     // .sheet th / td (border-bottom 1px rgba(201, 164, 92, 0.3) and 0.1).
     table.scrim = rgba(8, 5, 3, 0.62);
     table.sheetHeadRule = rgba(201, 164, 92, 0.3);
     table.sheetRowRule = rgba(201, 164, 92, 0.1);
 
-    // Phase 11, from page.html's .sheet .mini figure.win img: box-shadow 0 0 0 2px
+    // From page.html's .sheet .mini figure.win img: box-shadow 0 0 0 2px
     // gold-bright, 0 0 16px rgba(242, 211, 140, 0.5).
     table.sheetWinGlow = rgba(242, 211, 140, 0.5);
 
@@ -324,10 +323,9 @@ QPixmap cachedTexture(QPixmap* slot, const QString& path)
     return *slot;
 }
 
-// THE TALLEST A PNG AVATAR IS KEPT. The art comes 800 x 912, about 2.9 MB decoded,
-// and the box it fills is 100 x 114 at the mock-up's scale: about 228 tall on a 4K
-// screen, so 456 leaves twice that. Kept at full size, every face worn stayed 2.9 MB
-// for the cache's life (PR #40's review, finding #3); at this size it is about 0.7 MB.
+// The tallest a PNG avatar is kept. The art comes 800 x 912, about 2.9 MB decoded,
+// and the box it fills is about 228 tall on a 4K screen, so 456 leaves twice that
+// and costs about 0.7 MB a face.
 constexpr int maximumArtHeight = 456;
 
 // ONE AVATAR'S ART AS LOADED: a parsed SVG, or a decoded PNG no taller than
@@ -400,24 +398,13 @@ void drawCovering(QPainter& painter, const AvatarArt& art, const QRectF& box)
     painter.restore();
 }
 
-// WHAT A CACHED PICTURE WAS PAINTED FOR: a size, a ratio and the colours. One
-// struct, compared whole by its own operator==, so the day the key gains a field
-// it gains it for every cache below at once - which is the drift the note on
-// Theme::Cache records happening twice when each cache spelled its key out.
-//
-// ALL OF ThemeColours, not the colours the painter beneath it reads today. Which
-// members a painter depends on is not visible from the cache lookup, and the
-// answer changes: a per-colour key was how the avatar cache came to miss the
-// accent, which paintAvatar() read then and the plaque colour alone did not
-// cover. A copy of the colours rather than a hash of them, so the comparison can
-// neither collide nor miss a member.
-//
-// The ratio through devicepixels::ratioKey() rather than compared as a float, so
-// two bit patterns of the same ratio are one key and the quantization is the one
-// CardRenderer's cache uses.
+// What a cached picture was painted for: a size, a ratio and the colours. One struct
+// compared whole, so a new field reaches every cache at once. All of ThemeColours,
+// as a copy: a painter may read any member.
 struct PictureKey
 {
     QSize size;
+    // From devicepixels::ratioKey(): two bit patterns of one ratio are one key.
     int dpr = 0;
     ThemeColours colours;
 
@@ -475,7 +462,7 @@ struct Theme::Cache
 {
     CachedPicture background;
 
-    // The redesign's room, held exactly as the background above is.
+    // The room, held exactly as the background above is.
     CachedPicture room;
 
     // ONE BOX SIZE AT A TIME, rather than a growing map keyed on the size. Every
@@ -506,15 +493,15 @@ Theme Theme::light()
     theme.tableSurface = QColor(0x3D, 0x6B, 0x54);
     theme.textPrimary = QColor(0x1C, 0x1F, 0x1D);
 
-    // The dark table in the light theme too - see Theme.h.
+    // Dark in the light theme too: the mock-up is a dark room with no light variant.
     theme.table = tablePalette();
 
     theme.cache = std::make_shared<Cache>();
     return theme;
 }
 
-// The surface changes tone and the caption with it. Nothing here is a recolouring
-// of a card, which section 18 is explicit about: a card is white in the dark too.
+// The surface changes tone and the caption with it. No card is recoloured: a
+// card is white in the dark too.
 Theme Theme::dark()
 {
     Theme theme;
@@ -598,13 +585,8 @@ QPixmap Theme::feltTexture() const
     return cachedTexture(cache ? &cache->felt : nullptr, QStringLiteral(":/table/table_felt.png"));
 }
 
-// A single desaturated green, subtly darker at the edges (section 18). No
-// texture bitmap, and no photograph - but the caller cannot tell, which is the
-// property that matters.
-//
-// PHYSICAL PIXELS. Every coordinate below is a fraction of the box, so this is
-// the same picture at whatever resolution it is handed and needs to know
-// nothing about a device pixel ratio.
+// A single desaturated green, subtly darker at the edges. In physical pixels:
+// every coordinate is a fraction of the box, so it needs no device pixel ratio.
 QPixmap Theme::paintBackground(QSize physical) const
 {
     QPixmap pixmap(physical);

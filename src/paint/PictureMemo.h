@@ -8,16 +8,9 @@
 #include <cstddef>
 #include <utility>
 
-// ONE ITEM'S PICTURE, KEPT between paints: the name panels', the racks', the
-// played cards' shadows and the lead rhombus's. Each item paints a picture it
-// composes, or asks a PictureCache for, and keeps it until what it shows changes
-// (invalidate()) or it is painted at another ratio, which changes without any
-// setter - a window resized, or moved to another screen.
-//
-// ONE COPY OF WHAT FOUR ITEMS EACH KEPT FOR THEMSELVES (PHASE5_REVIEW_FINDINGS.md
-// #12), which had already drifted apart: SeatItem's alone refused to keep a null
-// picture as current, and the rack's and the card shadow's did keep one (#3) - a
-// rack with cards could go on drawing nothing until its next change.
+// One item's picture, kept between paints. Each item paints a picture it composes,
+// or asks a PictureCache for, and keeps it until what it shows changes
+// (invalidate()) or it is painted at another ratio.
 class PictureMemo
 {
 public:
@@ -25,14 +18,8 @@ public:
     void invalidate() { stale = true; }
 
     // The picture at `ratio`: the one kept, unless it is out of date or was made at
-    // another ratio, and then `compose()`'s.
-    //
-    // A NULL PICTURE IS NEVER KEPT AS CURRENT. It is returned, and the memo stays
-    // out of date, so the next paint composes rather than drawing nothing for good.
-    //
-    // NOR DOES IT REPLACE THE ONE KEPT. A paint at a degenerate ratio composes
-    // nothing, and the picture already made at the ratio before it is still the
-    // right one to go back to (PHASE5_REVIEW_FINDINGS.md #14).
+    // another ratio, and then `compose()`'s. A null picture is returned but never
+    // kept, and never replaces the one kept.
     template<typename Compose>
     const devicepixels::Canvas& picture(qreal ratio, Compose&& compose)
     {
