@@ -66,7 +66,7 @@ protected:
     void keyPressEvent(QKeyEvent* event) override;
 
     // Closing the window ends the game. Sets `closing` first, then stops, so that
-    // onGameStopped() can tell its own stop.
+    // onGameStopped() does not close the window a second time.
     void closeEvent(QCloseEvent* event) override;
 
     // Tab stays inside the sheet on top. Every widget's Tab comes up to here
@@ -252,11 +252,12 @@ private:
     // for your bid. Shown only while the engine waits for one.
     BidStripItem* bidStrip = nullptr;
 
-    // The trick panel, owned by the scene: a handle for the same second source.
+    // The trick panel, owned by the scene: a handle for its second source, the prompt
+    // for your card.
     TrickPanelItem* trickPanel = nullptr;
 
     // The pause menu, a child of the stack: it covers whichever page is showing and
-    // dims it. Its visibility and GameController's pause are set together, by
+    // dims it. Its visibility and its hold on the game are set together, by
     // setPauseMenuVisible().
     PauseOverlay* pauseOverlay = nullptr;
 

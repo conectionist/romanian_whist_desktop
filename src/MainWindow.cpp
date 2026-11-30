@@ -48,8 +48,9 @@ using namespace romanian_whist;
 namespace
 {
 
-// The delays a config asks for, the slider's and the round wait together: the
-// bridge is what holds the game. pacingFor() stays a pure mapping of the slider.
+// The delays a config asks for. The round wait is on the Pacing, with the slider's,
+// because the bridge is what holds the game. pacingFor() stays a pure mapping of the
+// slider.
 Pacing pacingOf(const newgame::Config& config)
 {
     Pacing pacing = newgame::pacingFor(config.botSpeed);
@@ -65,7 +66,7 @@ MainWindow::MainWindow(QWidget *parent)
     ui->setupUi(this);
 
     // To the controller, never to the bridge, which is per-game: prepare() destroys
-    // it. And before prepare(): the first snapshot is published from inside
+    // it. Once, before any game: the first snapshot is published from inside
     // GameEngine::start(), before run() is entered.
     connect(&controller, &GameController::stateChanged, this, &MainWindow::render);
     connect(&controller, &GameController::gameStopped,  this, &MainWindow::onGameStopped);
@@ -158,9 +159,9 @@ void MainWindow::buildTable()
     {
         hideRoundSheet();
 
-        // Nothing more for the final round: the game thread was held inside
-        // onRoundScored(), so releasing it runs the game out, and onGameOver()
-        // raises the panel.
+        // Nothing more for the final round: the game thread was held in the bridge's
+        // onRoundScored(), so releasing it runs the game out, and onGameOver() raises
+        // the panel.
     });
 
     gameOverPanel = new GameOverPanel(pages);
@@ -256,7 +257,7 @@ void MainWindow::showNewGameDialog()
 
     if(!accepted)
     {
-        // And back up if the player cancelled it: a dismissed dialog leaves a
+        // The standings go back up if the player cancelled: a dismissed dialog leaves a
         // finished game on the table, with nothing else to press. The state is read,
         // not the answer: startGame() is what moves it on.
         if(tableState == TableState::Finished)
@@ -603,8 +604,9 @@ Overlay* MainWindow::activeOverlay() const
     if(Overlay* sheet = openMenuSheet())
         return sheet;
 
-    // Then the rest, top first. At most one of these is ever up, so the order only
-    // says which wins if a later change lets two stand at once.
+    // Then the rest, top first. The pause menu hides a round sheet on its way up and
+    // a finished game has none holding, so the order only says which wins if a later
+    // change lets two stand at once.
     if(pauseOverlay && pauseOverlay->isVisible())
         return pauseOverlay;
 
@@ -765,7 +767,7 @@ void MainWindow::buildMenuBar()
     DropdownMenu* view = new DropdownMenu(tr("View"), this);
     view->setObjectName(QStringLiteral("viewMenu"));
 
-    // Qt's own action for the dock, which stays in sync with it.
+    // Qt's own action for the dock, not one of ours.
     QAction* logAction = logDock->toggleViewAction();
     logAction->setText(tr("&Log"));
     view->addItem(logAction);
@@ -901,9 +903,9 @@ MainWindow::~MainWindow()
 
 void MainWindow::appendLine(const QString& line)
 {
-    // append(), not setPlainText(): the document grows to a few thousand lines.
-    // appendPlainText() already follows the tail, and only for a reader who was at
-    // the bottom, so nothing here scrolls.
+    // Appended, not set whole: the document grows to a few thousand lines.
+    // appendPlainText() follows the tail itself while the log is showing, and only
+    // for a reader who was at the bottom, so nothing here scrolls.
     ui->log->appendPlainText(line);
 }
 
@@ -1134,8 +1136,8 @@ void MainWindow::onGameStopped()
     if(returningToMenu)
         return;
 
-    // A stop from somewhere else. This client makes none: kept so that the first
-    // caller that does is not left looking like a hang.
+    // A stop from somewhere else. None reaches here today, prepare()'s being purged:
+    // kept so that the first that does is not left looking like a hang.
     close();
 }
 
