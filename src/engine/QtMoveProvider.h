@@ -13,37 +13,21 @@
 
 class GameBridge;
 
-// The blocking seam: the engine asks this for a move on the GAME thread, and it
-// parks there until a click on the GUI thread answers.
-//
-// DELIBERATELY NOT A QObject. The GUI thread calls submit() on it directly -
-// that touches only a mutex, so it needs no signal, and skipping Qt's event
-// queue means the game thread wakes immediately rather than at the next event
-// loop turn.
-//
-// A prompt handler may therefore answer inline, from inside the betRequested or
-// cardRequested emission itself, direct connection and all: makeBet() and
-// playCard() drop their lock across the emit precisely so that submit() can take
-// it on the emitting thread.
+// The engine asks this for a move on the game thread, and it parks there until a
+// click on the GUI thread answers. Not a QObject: submit() touches only a mutex,
+// so the GUI calls it directly and the game thread wakes at once.
 class QtMoveProvider : public romanian_whist::IMoveProvider
 {
 public:
     explicit QtMoveProvider(GameBridge* _bridge);
 
-    // ---- called on the GAME thread. Block until the GUI answers. ----
+    // Called on the game thread. Each blocks until the GUI answers.
     unsigned int makeBet(const romanian_whist::BetContext& context) override;
     std::optional<std::size_t> playCard(const romanian_whist::PlayContext& context) override;
 
-    // ---- called on the GUI thread, straight from a click handler ----
-    //
-    // `forPrompt` is the generation the widget was drawn for, carried out on the
-    // prompt and handed back. A submission for any other generation is dropped.
-    //
-    // Without that gate a click landing when nothing is parked - a stray click
-    // during a bot's turn, a double click, a dialog accepted twice - sets the
-    // answer, and the NEXT prompt returns immediately with a choice made for a
-    // different hand. Disabling the widget between turns narrows that window
-    // without closing it.
+    // Called on the GUI thread, from a click handler. `forPrompt` is the generation
+    // the prompt carried, and an answer for any other is dropped. Without that, a
+    // stray or double click would answer the next prompt, for a different hand.
     void submit(unsigned int forPrompt, std::size_t choice);
 
     // Wakes a parked provider so it throws GameAbandoned. Safe to call before it
@@ -53,41 +37,26 @@ public:
 private:
     GameBridge* bridge;                       // non-owning; outlives this
 
-    // getLegalCards() is a non-static const member, so the validator has to be
-    // an object rather than a call on the class.
+    // An object, because getLegalCards() is a non-static member.
     romanian_whist::CardValidator validator;
 
     std::mutex mutex;
     std::condition_variable cv;
 
-    // One channel for two kinds of answer: a bet, and an index into a hand.
-    // They never overlap - the engine asks for one at a time - and the
-    // generation is what keeps an answer to one from being read as an answer to
-    // the other.
+    // One channel for both kinds of answer, a bet and an index into a hand. The
+    // engine asks for one at a time, and the generation keeps them apart.
     unsigned int generation = 0;              // bumped per prompt raised
     unsigned int answeredPrompt = 0;          // the generation `answer` answers
     std::optional<std::size_t> answer;
     bool abandoned = false;
 };
 
-// What the ENGINE holds. Ten lines, and every one of them exists so that the
-// real provider can outlive the engine: GameSetup::seats[i].moveProvider is a
-// unique_ptr, so whatever goes in there is destroyed with the engine, on the
-// game thread. A click landing while the game-over dialog is up would then find
-// an object destroyed on another thread half a second earlier.
-//
-// So the engine gets this, which owns nothing, and GameController keeps the
-// QtMoveProvider itself.
-//
-// Not a QObject either, and for a sharper reason than the above: this one IS
-// destroyed on the game thread, inside ~GameEngine. Destroying a QObject with
-// GUI-thread affinity from another thread is a problem you do not want to
-// debug.
+// What the engine holds. It owns nothing: the engine destroys its seats' providers
+// on the game thread, and a click may still reach the QtMoveProvider after that.
+// Not a QObject, as it is destroyed on the game thread.
 class SeatProvider : public romanian_whist::IMoveProvider
 {
 public:
-    // Non-owning by construction - there is no unique_ptr overload to reach for
-    // by accident, which is the whole point of the type.
     explicit SeatProvider(QtMoveProvider* _target) : target(_target) {}
 
     unsigned int makeBet(const romanian_whist::BetContext& context) override

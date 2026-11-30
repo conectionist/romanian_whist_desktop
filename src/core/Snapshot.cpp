@@ -21,10 +21,7 @@ void rebuildTable(GameSnapshot& snapshot, const GameEngine& game)
     for(const romanian_whist::PlayedCard& entry : played)
         snapshot.table.push_back({ entry.seat.index, entry.card, false });
 
-    // Who is winning, asked of the engine rather than reimplemented here, so
-    // the highlight can never disagree with the winner it eventually declares.
-    // It copes with a partly played trick, which is the whole point: this is
-    // asked once per card, not once per trick.
+    // Asked once per card: the engine copes with a partly played trick.
     if(const std::optional<romanian_whist::Seat> leading = game.getCurrentTrickLeader())
     {
         for(PlayedCardView& entry : snapshot.table)
@@ -36,11 +33,9 @@ void rebuildTable(GameSnapshot& snapshot, const GameEngine& game)
     if(snapshot.hasLeadSuit)
         snapshot.leadSuit = trick.getLeadSuit();
 
-    // The seat the table is walked from. It MUST be whoever led this trick, and
-    // getTrickLeaderSeat() is not that from the moment the trick is won - it has
-    // already moved on to the winner, which is precisely when the trick-end
-    // frame is drawn. The trick's own first entry is the honest answer, and
-    // falls back to the leader only while nothing has been played.
+    // Whoever led this trick: its first entry. getTrickLeaderSeat() has moved on to
+    // the winner by the time the trick-end frame is drawn, so it serves only while
+    // nothing has been played.
     snapshot.leadSeat = played.empty() ? game.getTrickLeaderSeat().index
                                        : played.front().seat.index;
 }
@@ -77,14 +72,10 @@ void refreshFromEngine(GameSnapshot& snapshot, const GameEngine& game)
         seat.seatIndex = i;
         seat.isHuman = snapshot.isHumanSeat(i);
 
-        // Bidding runs from whoever opened the round, wrapping round the table.
-        // The engine works that out - reimplementing the modular arithmetic here
-        // is exactly the sort of turn-order rule that has no business living in
-        // a client.
+        // The engine works out the bidding order: turn-order rules do not belong
+        // in a client.
         seat.bidOrder = game.getBiddingOrder(romanian_whist::Seat{i});
 
-        // Disengaged until this seat has bid, which is what tells a genuine bid
-        // of zero from no bid at all.
         const std::optional<unsigned int> bet = game.getBet(romanian_whist::Seat{i});
 
         seat.hasBet = bet.has_value();
@@ -103,12 +94,8 @@ void refreshFromEngine(GameSnapshot& snapshot, const GameEngine& game)
         seat.winStreak = player.getConsecutiveWins();
         seat.lossStreak = player.getConsecutiveLosses();
 
-        // Rebuilt every frame, same as the human's own hand below: cleared
-        // first, then populated only for another seat whose hand the human can
-        // currently see (GameEngine::canSeeHand - Forehead rounds, today). Not
-        // a spectator's business either way - "a spectator sees everything"
-        // stays a client policy nothing here implements, so this only runs once
-        // a human is actually seated.
+        // Rebuilt every frame: cleared, then filled only for another seat whose
+        // hand the human can see. Never in a spectator game.
         seat.hand.clear();
 
         if(snapshot.humanSeat >= 0 && i != static_cast<unsigned int>(snapshot.humanSeat))
@@ -122,13 +109,8 @@ void refreshFromEngine(GameSnapshot& snapshot, const GameEngine& game)
 
     rebuildTable(snapshot, game);
 
-    // Rebuilt every frame rather than leaving whatever was last drawn on
-    // screen: cards leave the hand as they are played, and a hand held over
-    // from the previous round is worse than none at all.
-    //
-    // Laid out with no legal set, which is what says "nothing is being chosen
-    // here". The move provider lays it out again, with real legality, when it
-    // is actually this seat's turn to choose a card.
+    // Rebuilt every frame: a hand held over from the previous round is worse than
+    // none.
     snapshot.hand.clear();
 
     if(snapshot.humanSeat < 0)
@@ -136,8 +118,7 @@ void refreshFromEngine(GameSnapshot& snapshot, const GameEngine& game)
 
     const romanian_whist::Seat humanSeat{static_cast<unsigned int>(snapshot.humanSeat)};
 
-    // Forehead: the human cannot see their own hand while it is being bid on.
-    // Hidden: nobody can. Both leave this cleared, same as spectator games.
+    // In a Forehead or Hidden round the human cannot see their own hand.
     if(!game.canSeeHand(humanSeat, humanSeat))
         return;
 
