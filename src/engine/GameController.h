@@ -106,35 +106,9 @@ public:
     // hazard, opposite thread.
     ~GameController() override;
 
-    // TWO calls, not one, and the split is load-bearing. prepare() builds the
-    // bridge - and a provider, if there is a human seat - on the GUI thread and
-    // relays its signals to this object's mirrors; only then does start() spawn
-    // the thread.
-    //
-    // Doing it in one call cannot work: onGameStarted() fires from inside
-    // GameEngine::start(), so the first stateChanged() is emitted before run()
-    // is entered. The relay has to be in place by then, and a relay made after
-    // the emit does not receive it.
-    //
-    // THE GUI DOES NOT CONNECT HERE. It connects to this object's signals once,
-    // before the first prepare(), and never again - see the signals block.
-    //
-    // A SPECTATOR GAME GETS NO PROVIDER: there is no human seat for one to
-    // serve. That is not an edge case to bolt on later - phase A is a spectator
-    // game, so a null provider is the first state this class is ever in, and
-    // stop() null-checks it for exactly that reason.
-    //
-    // THE JOIN POINT FOR REUSE, and it performs that join rather than assuming
-    // one has happened: prepare() calls stop() first. A "play again" pressed
-    // over the standings arrives while the run slot is still inside
-    // onGameOver(), so without it this call frees the bridge that thread is
-    // publishing through, and the start() that follows returns silently on a
-    // QThread that is still running - a second game that never runs at all.
-    //
-    // That is also what makes the rest of this safe. Clears stopRequested, under
-    // engineMutex, after the stop and before it builds anything: the previous
-    // game's stop set it, leaving it set stops the next one before it starts,
-    // and by then there is no run slot left to race.
+    // Stops and joins any previous game, then builds the bridge, relays its
+    // signals, and builds a provider for a human seat. A call before start(),
+    // because the relay must exist when the new thread emits its first signal.
     void prepare(std::optional<romanian_whist::Seat> humanSeat, Pacing pacing);
 
     // GameDeal is MOVE-ONLY - its setup owns the seats' unique_ptr<IMoveProvider>
@@ -201,13 +175,9 @@ public:
     // the next game takes its pacing from prepare().
     void setPacing(Pacing pacing);
 
-    // Built by prepare(), destroyed by the next one. NOT the GUI's seam: GUI code
-    // connects to this object's mirrored signals instead, which outlive a game -
-    // see the signals block for what connecting here across a "play again" costs.
-    //
-    // Public for the two callers that genuinely want the per-game object on the
-    // game thread: QtMoveProvider, which raises its prompts through it, and the
-    // tests, which connect DIRECT to run assertions on the game thread itself.
+    // Built by prepare(), destroyed by the next one. GUI code connects to this
+    // object's mirrored signals, not here: calls queued to a GUI receiver would
+    // outlive the bridge. Public for QtMoveProvider and the tests.
     GameBridge* bridge() const { return gameBridge.get(); }
 
     // NULL in a spectator game - see prepare(). Every caller checks.
@@ -237,33 +207,9 @@ public:
     bool isStopRequested() const;
 
 signals:
-    // WHAT THE GUI CONNECTS TO. Every one of these is a mirror of the identically
-    // named GameBridge signal, relayed by prepare().
-    //
-    // The bridge does not survive a game and this object does, and that
-    // difference is the whole reason these exist. Qt purges a posted
-    // QMetaCallEvent when its RECEIVER is destroyed, never when its sender is -
-    // so destroying game one's bridge in prepare() leaves whatever the GUI
-    // connected to it holding game one's entire undelivered backlog. prepare()
-    // makes that backlog certain rather than unlikely, because it blocks the GUI
-    // thread in thread.wait() while the game thread runs on. Measured on a real
-    // game: 618 of 618 stateChanged events plus the gameOver arrived AFTER game
-    // two had started - a "play again" that repaints game one's final table over
-    // game two's deal and re-pops the standings over it.
-    //
-    // Relaying through this object fixes it because this object is the receiver.
-    // prepare() purges its own queue, and one statement there closes the whole
-    // class of bug.
-    //
-    // So: CONNECT TO THESE ONCE, EVER - in the window's constructor, before any
-    // prepare(). There is no per-game reconnection step, which is the second
-    // half of the point: a step that must be repeated after every prepare() is a
-    // step A5 can forget, and forgetting it silently shows a dead first frame.
-    //
-    // Parameter types are spelled exactly as GameBridge spells them, because moc
-    // normalises the names and a queued relay looks up the metatype by that
-    // name. Spell one differently and the hop fails at runtime with a line on
-    // stderr and no crash.
+    // Mirrors of the bridge's signals. The GUI connects to these once, before the
+    // first prepare(): this object outlives a game and purges its queued calls.
+    // Types are spelled as in GameBridge: a queued relay finds metatypes by name.
     void stateChanged(std::shared_ptr<const GameSnapshot> snapshot);
     void turnChanged(unsigned int seat);
     void betPlaced(unsigned int seat, unsigned int bet);
@@ -298,11 +244,8 @@ private:
 
     QThread thread;
 
-    // The QThread::started connection, kept so start() can replace it rather
-    // than add to it. A controller is reused for a second game (phase D), and
-    // connect() appends: a second start() would otherwise leave TWO run slots
-    // attached, both firing on the next thread.start(), both constructing an
-    // engine, both driving the same bridge.
+    // The QThread::started connection, kept so start() can replace it. connect()
+    // appends, so a second game would otherwise run two slots on one bridge.
     QMetaObject::Connection runConnection;
 
     std::unique_ptr<GameBridge> gameBridge;       // built on the GUI thread, then moveToThread()
@@ -314,35 +257,15 @@ private:
     // the seat a snapshot marks as theirs cannot drift apart.
     std::optional<romanian_whist::Seat> humanPlayerSeat;
 
-    // The engine is constructed, used and destroyed on the game thread, so the
-    // GUI thread may not read this pointer unguarded - stop() would otherwise
-    // race the run slot's construction (and find it null if the window is closed
-    // in the gap between thread.start() and the slot running) and its
-    // destruction. Published under the mutex once built, withdrawn under it
-    // before destruction, and stop() calls requestStop() while holding it.
-    // Cheap: the game thread takes this lock exactly twice per game.
-    //
-    // Note there is no GameEngine MEMBER, so section 21.2's "declare the engine
-    // last" has nothing to apply to here: the engine is a local in runGame(),
-    // born and destroyed inside the slot, and this is only a borrowed pointer to
-    // it that is withdrawn before it dies.
-    // MUTABLE so isStopRequested() can be const. Locking a mutex to read state
-    // is not a modification of the object as callers see it.
+    // The engine lives and dies on the game thread, inside runGame(). The pointer
+    // is published and withdrawn under this mutex, and stop() calls requestStop()
+    // while holding it. Mutable so that isStopRequested() can be const.
     mutable std::mutex engineMutex;
     romanian_whist::GameEngine* engine = nullptr;
 
-    // The stop that arrived before there was an engine to tell. Guarding the
-    // pointer stops the crash and loses the REQUEST: the engine's own stop flag
-    // is a member of an object that does not exist yet, so there is nothing for
-    // stop() to set and nothing to re-read later. Latched here instead, under
-    // the same mutex, and honoured by the run slot the moment it publishes the
-    // pointer.
-    //
-    // CLEARED BY prepare(), and that is not housekeeping. A controller is reused
-    // for a second game (phase D), and the stop that ended the first one set
-    // this - so a flag left latched is read back by game two's run slot, which
-    // requests a stop before the first card is dealt and ends it at the first
-    // boundary: a game that appears to deal itself and stop.
+    // A stop that arrived before the engine existed, honoured by the run slot
+    // when it publishes the pointer. prepare() clears it: left set, it would stop
+    // the next game before the first card is dealt.
     bool stopRequested = false;
 };
 

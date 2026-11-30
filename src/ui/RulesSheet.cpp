@@ -80,11 +80,9 @@ QStringList rulessheet::linesFor(const newgame::Config& config)
                      .arg(QString::number(seats));
     }
 
-    // RULES.md rule 9, said only for a game that deals them.
-    //
-    // WITH THE APPENDED PAIR, NOT QUITE EVERY ONE: the Hidden round at the end
-    // is a 1-card round and keeps its own type (Scoreboard::initialize()). The
-    // plain sentence claimed it was Forehead (PR #35's review, finding #5).
+    // RULES.md rule 9, said only for a game that deals them. With the appended
+    // pair, not quite every one: the Hidden round at the end is a 1-card round and
+    // keeps its own type (Scoreboard::initialize()).
     if(config.all1GamesAreForehead)
     {
         lines << (appended

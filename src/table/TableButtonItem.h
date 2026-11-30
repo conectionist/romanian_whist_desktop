@@ -14,19 +14,9 @@
 
 #include <cstddef>
 
-// THE TWO BUTTONS IN THE WINDOW'S BOTTOM-LEFT CORNER (the table redesign's
-// section 2.11): Round history and Last trick. page.html's .panel.btn - the
-// panel's chrome, a gold line icon and a label - at the table's own scale, pinned
-// by TableScene::pinHud().
-//
-// IN THE SCENE, NOT WIDGETS OVER IT, as every corner panel is: the owner's call
-// of 2026-10-20 (phase 8). Drawn through the scene they scale with the table, as
-// the mock-up's do, and are one cached picture each - the panel's two blurred
-// shadows are too dear to paint on every frame of a drag.
-//
-// WHAT THEY OPEN IS MainWindow's: the Round history and Last trick sheets (phase
-// 11), on clicked(). Disabled, a button is drawn in its place, muted, taking neither
-// the cursor nor a click - as phase 8 built them until there were sheets to open.
+// The two buttons in the window's bottom-left corner, Round history and Last trick:
+// page.html's .panel.btn at the table's scale, pinned by TableScene::pinHud(). Each
+// is one cached picture. Disabled, a button is muted and takes no click.
 namespace tablebutton
 {
 
@@ -49,10 +39,8 @@ struct Colours
 
 Colours coloursFor(const Theme::TablePalette& palette, bool enabled, bool lit);
 
-// THE BUTTON'S FACE: its icon and its label, side by side and centred together in
-// `box` - which for a button as wide as sizeFor() says is 22 in from its left, as
-// .panel.btn's padding puts them. In the painter's units. The main-menu page's
-// buttons, which share a width, wear the same face (redesign phase 10).
+// The button's face: its icon and its label, side by side and centred together in
+// `box`. In the painter's units. The main-menu page's buttons wear the same face.
 void paintFace(QPainter& painter, const QRectF& box, icons::Icon icon, const QString& label,
                const Colours& colours);
 

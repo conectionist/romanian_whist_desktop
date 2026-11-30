@@ -17,21 +17,9 @@
 #include <optional>
 #include <vector>
 
-// SECTION 2.10's CURRENT-TRICK PANEL, pinned to the window's top-left corner
-// (top-right in the mock-up; the owner's call of 2026-10-24): which trick this is,
-// who led it and with what, who is winning it - and, under a rule, where the game
-// talks to you: "Your turn. You must follow ♥.", "Ana is thinking…", "You win the
-// trick.".
-//
-// IT REPLACES THE PROMPT BAR, section 12's "one line, always in the same place,
-// so you learn where to look" - which this still is, in a corner of the table
-// rather than along the window's bottom edge.
-//
-// WHAT IT SAYS IS DECIDED HERE, in free functions that need no scene and no
-// painter, and the item below only draws it - the split SnapshotLog.h argues for.
-//
-// Translated through QCoreApplication::translate() with an explicit context, for
-// the reason table/ScoreboardItem.h gives at length.
+// The current-trick panel, pinned to the window's top-left corner: which trick this
+// is, who led it and with what, who is winning it, and under a rule, where the game
+// talks to you ("Your turn. You must follow ♥.").
 namespace trickpanel
 {
 
@@ -39,18 +27,9 @@ namespace trickpanel
 // tablespace::hudScale times the table's.
 inline constexpr qreal width = 264.0;
 
-// THE LINE FOR YOUR OWN TURN TO PLAY, which is the question a dimmed hand raises.
-// Legality lighting says WHICH cards you may play; this says WHY the others are
-// out. It was the prompt bar's, promptbar::fieldsFor(), from phase C3 on.
-//
-// The prompt is what says it is your turn at all, and the snapshot is what says
-// which suit is being followed. Both are needed: legality lives only on the
-// prompt, and the lead suit only on the snapshot.
-//
-// A RESTRICTED HAND IS ONE WITH AN ILLEGAL CARD IN IT, asked of the entries
-// rather than inferred from the lead suit. They usually agree and they come apart
-// in the case that matters: a player void in the lead suit may play anything -
-// unless they hold a trump, which they must then play (RULES.md section 2).
+// The line for your own turn to play: why the dimmed cards are out. The prompt
+// holds legality and the snapshot the lead suit. A restricted hand is one with an
+// illegal card: a player void in the lead suit must play a trump if they hold one.
 QString yourTurn(const PlayPrompt& prompt, const GameSnapshot& snapshot);
 
 // Everything the panel says.
@@ -74,8 +53,8 @@ struct Fields
 // prompt it is waiting on. "You" stands for your own seat in every sentence.
 Fields fieldsFor(const GameSnapshot& snapshot, const PlayPrompt* yourPrompt);
 
-// The panel's size in its own units for what it says: section 2.10's width, and
-// the height its lines stack to.
+// The panel's size in its own units for what it says: the mock-up's width, and the
+// height its lines stack to.
 QSizeF sizeFor(const Fields& fields);
 
 } // namespace trickpanel
@@ -89,9 +68,9 @@ public:
     // the item one of its own.
     explicit TrickPanelItem(panel::Cache* panels, QGraphicsItem* parent = nullptr);
 
-    // The panel's first source: every snapshot, from TableScene. HELD, NOT COPIED:
-    // it runs on all ~1300 frames of a game, and is read again only when the
-    // second source changes (PR 34's review, finding #7).
+    // The panel's first source: every snapshot, from TableScene. Held, not copied:
+    // it runs on every frame of a game, and is read again only when the second
+    // source changes.
     void setSnapshot(std::shared_ptr<const GameSnapshot> snapshot, const Theme& theme);
 
     // ITS SECOND SOURCE, and the same split as the hand's: MainWindow hands over

@@ -17,21 +17,15 @@ QT_END_NAMESPACE
 
 class CardRenderer;
 
-// THE LAST TRICK (the table redesign's phase 11): the trick most recently won in
-// the game, its cards in the order they were played, each over its player's name
-// and the winner's ringed in gold. The mock-up's showLastTrick(), but not only this
-// round's (see Tracker, in LastTrick.h).
-//
-// Translated through QCoreApplication::translate() under the context "lasttrick",
-// for the reason table/ScoreboardItem.h gives.
+// The last trick: the trick most recently won in the game, its cards in the order
+// they were played, each over its player's name and the winner's ringed in gold.
+// The mock-up's showLastTrick(), but not only this round's.
 namespace lasttrick
 {
 
-// THE LINE UNDER THE TITLE: who won it - "You won it", or "Ana won it" - and,
-// for a trick from a round before `currentRound`, which one: "Ana won it · round
-// 4". With no trick finished in the game yet, "No trick has finished yet.". Your
-// own seat is "You", as in every sentence on the table (section 2.10); a game you
-// watch has no "You". Whole sentences, so a translator can agree the verb.
+// The line under the title: "You won it" or "Ana won it", and for a trick from a
+// round before `currentRound`, which one: "Ana won it · round 4". With none yet,
+// "No trick has finished yet.". Whole sentences, for the translator.
 QString metaFor(const std::optional<Trick>& trick, unsigned int currentRound);
 
 // .sheet .mini: each card 88 wide at the art's own shape, 12 apart, and its
@@ -53,13 +47,9 @@ QRectF cardRect(std::size_t i, QSizeF card);
 
 } // namespace lasttrick
 
-// The widget, an Overlay like every sheet the table's corner buttons and the menu
-// bar open: over everything, and holding a game in play while it is up.
-//
-// CENTRED AND NO WIDER THAN IT NEEDS (the owner's call, 2026-10-23), where the
-// mock-up's is section 2.13's 720 with everything on its left and Close on its
-// right: the title, the line under it, the cards and Close down the middle of a
-// sheet as wide as the widest of them.
+// The widget, an Overlay like every sheet. Centred and no wider than it needs,
+// unlike the mock-up's 720: the title, the line under it, the cards and Close down
+// the middle of a sheet as wide as the widest of them.
 class LastTrickSheet : public Overlay
 {
     Q_OBJECT
@@ -89,7 +79,7 @@ signals:
 
 protected:
     // As wide as the widest of the row of cards, the title, the line under it and
-    // Close, inside the sheet's padding - and never past section 2.13's 720.
+    // Close, inside the sheet's padding, and never past 720.
     int preferredWidth() const override;
 
     // The row of cards is painted on the sheet's body, under the place a widget

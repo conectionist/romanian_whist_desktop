@@ -24,8 +24,8 @@
 TableScene::TableScene(QObject* parent)
     : QGraphicsScene(parent)
 {
-    // FIXED, and the whole of what a resize used to recompute. TableView fits
-    // this box to the window; nothing in the scene is told the window's size.
+    // Fixed: TableView fits this box to the window, and nothing in the scene is
+    // told the window's size.
     setSceneRect(tablespace::fitBox);
 
     // Every item's place in the stack comes from tablespace::z, so no two files
@@ -45,23 +45,22 @@ TableScene::TableScene(QObject* parent)
     hand->setZValue(tablespace::z::hand);
     addItem(hand);
 
-    // THE SCOREBOARD (section 2.9), drawn larger than the table as the mock-up's
-    // is, and hidden until placeHud() has a corner and a game for it.
+    // The scoreboard, drawn larger than the table as the mock-up's is, and hidden
+    // until placeHud() has a corner and a game for it.
     scoreboard = new ScoreboardItem(&cards, &hudPanels);
     scoreboard->setZValue(tablespace::z::hud);
     scoreboard->setScale(tablespace::hudScale);
     scoreboard->hide();
     addItem(scoreboard);
 
-    // THE TRICK PANEL (section 2.10), the same.
+    // The trick panel, the same.
     trickPanel = new TrickPanelItem(&hudPanels);
     trickPanel->setZValue(tablespace::z::hud);
     trickPanel->setScale(tablespace::hudScale);
     trickPanel->hide();
     addItem(trickPanel);
 
-    // THE CORNER BUTTONS (section 2.11). MainWindow opens their sheets on a click
-    // (phase 11; phase 8 drew them disabled until there were sheets to open).
+    // The corner buttons. MainWindow opens their sheets on a click.
     history = new TableButtonItem(icons::Icon::RoundHistory, tr("Round history"), &panels);
     lastTrick = new TableButtonItem(icons::Icon::LastTrick, tr("Last trick"), &panels);
 
@@ -73,8 +72,8 @@ TableScene::TableScene(QObject* parent)
         addItem(button);
     }
 
-    // THE BID STRIP (section 2.13), at the seats' scale and so on their chrome
-    // cache. It places itself, and shows only while it holds a prompt.
+    // The bid strip, at the seats' scale and so on their chrome cache. It places
+    // itself, and shows only while it holds a prompt.
     bidStrip = new BidStripItem(&panels);
     addItem(bidStrip);
 }
@@ -180,8 +179,7 @@ void TableScene::ensureSeats(std::size_t count)
         bubbles.push_back(bubble);
     }
 
-    // Hidden rather than deleted: a second game may seat more players again,
-    // and phase D starts one in the same process.
+    // Hidden rather than deleted: a second game may seat more players again.
     for(std::size_t i = count ; i < seats.size() ; i++)
     {
         seats[i]->hide();
@@ -216,12 +214,9 @@ void TableScene::placeHud()
     // smaller the table is drawn.
     const qreal inset = tablespace::hudInset / pin->scale;
 
-    // THE TRICK PANEL TOP-LEFT AND THE SCOREBOARD TOP-RIGHT, the mock-up's corners
-    // swapped (the owner's call, 2026-10-24): the short panel with "Your turn" where
-    // reading starts, above the two buttons, and the tall scoreboard on its own. No
-    // seat moved; both still clear every seat (HudTests).
-    //
-    // TOP-LEFT, growing right and down.
+    // The trick panel top-left and the scoreboard top-right, the mock-up's corners
+    // swapped: the short panel with "Your turn" where reading starts, and the tall
+    // scoreboard on its own. Both clear every seat (HudTests).
     trickPanel->setPos(pin->visible.left() + inset, pin->visible.top() + inset);
 
     // TOP-RIGHT, growing left and down: placed by its right edge, at its drawn
@@ -300,8 +295,8 @@ seatlayout::Places TableScene::relayout()
 
         RackItem* rack = racks[i];
 
-        // A player count section 2.5 has no row for: the seat is not drawn rather
-        // than drawn somewhere invented.
+        // A player count with no row of panels: the seat is not drawn rather than
+        // drawn somewhere invented.
         if(!place)
         {
             item->hide();
@@ -327,9 +322,9 @@ seatlayout::Places TableScene::relayout()
         item->setSeat(snapshot->seats[i], active, biddingOpen, theme);
         item->show();
 
-        // EVERY RACK BUT YOURS (section 2.6): your hand is the fan at the bottom. A
-        // spectated game has nobody there, so seat 0's rack stands on the rim at the
-        // bottom, in line with its panel.
+        // Every rack but yours: your hand is the fan at the bottom. A spectated
+        // game has nobody there, so seat 0's rack stands on the rim at the bottom,
+        // in line with its panel.
         if(place->human)
         {
             rack->hide();
@@ -342,12 +337,9 @@ seatlayout::Places TableScene::relayout()
         rack->show();
     }
 
-    // THE TRICK AND WHO LEADS IT (section 2.7): each card in front of its owner's
-    // rack, and the rhombus on the felt in line with the leader's.
-    //
-    // A CARD OF YOURS THAT IS NEW ON THE FELT FLIES FROM WHERE IT STOOD IN THE FAN,
-    // which is why the trick is placed before the fan is drawn again below: until
-    // hand->setHand() the fan still holds it.
+    // The trick and who leads it. A card of yours that is new on the felt flies
+    // from where it stood in the fan, so the trick is placed before the fan is
+    // drawn again below: until hand->setHand() the fan still holds it.
     trick->setTrick(*snapshot, places, theme,
                     [this](const romanian_whist::Card& card) { return hand->restingPlacement(card); });
 
@@ -359,25 +351,13 @@ seatlayout::Places TableScene::relayout()
 
     leadMark->setMark(mark, theme.table);
 
-    // THE FAN FOLLOWS THE SNAPSHOT HERE AND NOWHERE ELSE. Between turns that is
-    // the whole of it - drawn, never playable, since a snapshot carries no
-    // legality and is empty in a blind round (section 4.0). MainWindow redraws it
-    // from the prompt when it is your turn, which is the second source and the
-    // only one that can be clicked.
-    //
-    // AND THE CALL IS REFUSED while a prompt is live: HandItem::setHand() holds
-    // that line, not this file. This runs on every theme change as well as every
-    // snapshot, and the colour scheme can flip while the engine is parked waiting
-    // for a card - in a blind round the snapshot hand it would take is empty,
-    // which would leave nothing to click and no way to answer.
-    //
-    // THE FAN LAYS ITSELF OUT in table space (handitem::cardPlacement(), section
-    // 2.8), so the item stays at the scene's origin, as the trick does.
+    // The fan follows the snapshot here, drawn and never playable.
+    // HandItem::setHand() refuses the call while a prompt is live, since this also
+    // runs on a theme change. The fan lays itself out in table space.
     hand->setCardHeight(tablespace::handCardHeight);
     hand->setHand(snapshot->hand);
 
-    // NOBODY SEATED, NO HAND. Section 14: a spectated table "has no human... and the
-    // bottom hand area is not drawn at all".
+    // Nobody seated, no hand: a spectated table does not draw the bottom hand area.
     hand->setVisible(seatlayout::humanSeated(static_cast<unsigned int>(seatCount), snapshot->humanSeat));
 
     // The corner panels, shown from the first snapshot on.

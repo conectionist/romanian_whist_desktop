@@ -117,29 +117,9 @@ void CardItem::paint(QPainter* painter, const QStyleOptionGraphicsItem*, QWidget
     if(!renderer || size.isEmpty())
         return;
 
-    // AT THE PIXELS IT WILL COVER, which is devicepixels::effectiveRatio(): the
-    // device's ratio, so a window dragged to a screen with a different one
-    // rasterizes again rather than scaling what it had, times the scale the view
-    // draws the table at. A card 225 table units tall can land 175 pixels tall,
-    // and a pixmap rasterized at 225 would be resampled down to that on its way to
-    // the screen - the softness CardRenderer exists to prevent. The ratio stamped
-    // on the pixmap is then below 1 on a small window, which Qt draws the same way
-    // as any other.
-    //
-    // THE DEVICE'S RATIO, not the widget's: a scene rendered into an image has no
-    // widget, and the image's own ratio is what the card has to match there.
-    //
-    // AND WHILE A RESIZE SETTLES, the scale it began from, which effectiveRatio()
-    // answers with on its own (TableView): the pixmap the renderer already holds is
-    // asked for again and drawn scaled, rather than every card being rasterized
-    // afresh on every step of the drag.
-    //
-    // WITHOUT THE ITEM'S OWN SCALE (phase 12): a card in flight is scaled up or down
-    // from the size it will rest at, and the ratio above includes that scale. Asked
-    // for at each frame's own size it would miss the renderer's cache every frame -
-    // a court card takes 8 to 11 ms to rasterize - so it is asked for at the size
-    // it lands at, once, and Qt scales that picture, with the view's smooth
-    // transform, as the card moves.
+    // At the pixels it will cover, devicepixels::effectiveRatio(): the device's
+    // ratio times the view's scale, so the pixmap is not resampled. Without the
+    // item's own scale: a card in flight would miss the cache on every frame.
     const qreal dpr = devicepixels::effectiveRatio(*painter) / std::max(scale(), 1e-3);
 
     const QRectF body = cardRect();

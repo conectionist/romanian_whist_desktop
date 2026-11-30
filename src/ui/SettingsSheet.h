@@ -9,22 +9,9 @@ class QCheckBox;
 class QSlider;
 QT_END_NAMESPACE
 
-// The menu bar's Settings (the redesign's phase 9, open question Q4): the bot speed
-// and whether the round sheet waits for you, the two pacing knobs the setup
-// dialog also asks about - and, since phase 12, how much the cards move.
-//
-// THE ANIMATIONS' SLIDER IS NOT THE SETUP DIALOG'S: it is not a property of a
-// game, so New Game does not ask it. Four stops, Off to Slow (motion::Pace), and
-// Off is also the "reduce motion" of section 18.2.
-//
-// LIVE, by the owner's call of 2026-10-21. Each change is announced at once and
-// the window applies it to the game in play (GameController::setPacing()) and to
-// the settings the next New Game opens on. The mock-up's sheet does the same with
-// its pace; there is nothing to apply and nothing to cancel, so its one button is
-// Done.
-//
-// An Overlay, in section 2.13's look since the redesign's phase 10. Its slider and
-// box are Qt's own, drawn by the style from the sheet's dark palette.
+// The menu bar's Settings: the bot speed, whether the round sheet waits for you,
+// and how much the cards move (motion::Pace, where Off is also "reduce motion").
+// Live: each change is applied at once to the game in play.
 class SettingsSheet : public Overlay
 {
     Q_OBJECT

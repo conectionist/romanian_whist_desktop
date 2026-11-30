@@ -211,12 +211,9 @@ void shadows::drawShapeShadow(QPainter& painter, const QPainterPath& shape, QPoi
     for(const int width : boxWidths(sigma * ratio))
         boxBlur(shadow, pixels.height(), pixels.width(), 1, pixels.width(), width);
 
-    // OUTSIDE THE SHAPE ONLY, as CSS clips an outer shadow: the blurred shadow
-    // times what the unmoved shape leaves uncovered. Its own anti-aliased coverage
-    // rather than a clip path, which the raster engine draws aliased - and under a
-    // panel that is not quite opaque, the edge would show. Beneath, nothing is cut,
-    // and there is no hole to make: an empty one is read as uncovered everywhere
-    // (PHASE5_REVIEW_FINDINGS.md #19).
+    // Outside the shape only, as CSS clips an outer shadow: the blurred shadow times
+    // what the unmoved shape leaves uncovered. Its own anti-aliased coverage, not a
+    // clip path, which the raster engine draws aliased. Beneath, nothing is cut.
     const std::vector<float> hole = side == Side::Beneath
                                         ? std::vector<float>()
                                         : coverage(shape, QPointF(), bounds, pixels, ratio);

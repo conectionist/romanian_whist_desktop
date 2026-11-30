@@ -6,21 +6,9 @@ using romanian_whist::RoundType;
 
 QString infostrip::cardsText(unsigned int trickCount)
 {
-    // TWO STRINGS RATHER THAN Qt's "%n card(s)", which was tried and is wrong
-    // here. Qt takes the plural FORMS from the catalogue, for the source language
-    // as much as for any other - so with no translator loaded, which is what an
-    // English build is, translate("%n card(s)", n) substitutes the count and
-    // leaves the rest alone: "1 card(s)", on screen, in the shipped language.
-    // Selecting here spells both forms correctly out of the box and still gives
-    // lupdate two strings to collect. Languages whose plural rules need more than
-    // two forms are the reason %n exists, and the day one is added this becomes
-    // the thing to revisit.
-    //
-    // REVISITED IN THE REDESIGN'S PHASE 12, with Romanian: three forms, the third
-    // ("20 de cărți") only from 20 up. A hand is never more than 8 cards, so these
-    // two strings serve it, as do the tricks and bids counted the same way. What can
-    // pass 19 - a final score, a game's rounds, the minutes a game takes - is %n:
-    // GameOverPanel.cpp, RulesSheet.cpp and NewGameDialog.cpp.
+    // Two strings and not Qt's "%n card(s)": with no translator loaded, as in an
+    // English build, %n would show "1 card(s)". Romanian's third plural form starts
+    // at 20 and a hand is never more than 8 cards, so two strings serve it too.
     return trickCount == 1 ? QCoreApplication::translate("infostrip", "1 card")
                            : QCoreApplication::translate("infostrip", "%1 cards")
                                  .arg(trickCount);
@@ -43,9 +31,8 @@ QString infostrip::roundTypeText(RoundType type)
 
 bool infostrip::isCalledOut(RoundType type)
 {
-    // Asked as "not Normal" rather than listed, so a round type added to the
-    // engine is called out by default. The two that exist are the two section 17
-    // is about, and a new one would be a special round too.
+    // Asked as "not Normal" and not listed, so a round type added to the engine is
+    // called out by default.
     return type != RoundType::Normal;
 }
 

@@ -50,10 +50,9 @@ constexpr qreal ruleWidth = 1.0;
 constexpr qreal cellSize = 17.0;
 constexpr qreal cellPadding = 3.0;
 
-// THE ROOM BEFORE EACH NUMBER COLUMN. The mock-up has none to copy: its table is
-// the panel's fixed width, and the browser shares out whatever its columns leave.
-// The panel is as wide as its columns instead (the owner's call, 2026-10-20), so
-// the room between them is set here.
+// The room before each number column. The mock-up has none to copy: its table is
+// the panel's fixed width. Here the panel is as wide as its columns, so the room
+// between them is set here.
 constexpr qreal columnGap = 12.0;
 
 // .divider: 1 tall, 8 either side.
@@ -114,8 +113,8 @@ Styles stylesFor(const Theme::TablePalette& palette)
     styles.head = hudtext::style(bold, headSize, palette.muted, palette);
     capitalsSpaced(styles.head, headSpacing);
 
-    // TABULAR FIGURES (section 18), so a 1 and a 0 occupy the same box and a
-    // column of scores lines up on its own.
+    // Tabular figures, so a 1 and a 0 occupy the same box and a column of scores
+    // lines up on its own.
     const QFont cell = fonts::tabular(fonts::body());
 
     styles.cell = hudtext::style(cell, cellSize, palette.cream, palette);
@@ -141,17 +140,15 @@ qreal widthOf(const QString& text, const textruns::Style& style)
     return textruns::width({ textruns::Run{ text } }, style);
 }
 
-// The trump card's size in the panel's units: a hand card's, which is what
-// section 2.9 asks for (154.9 table units wide), drawn inside a panel already
-// scaled by tablespace::hudScale.
+// The trump card's size in the panel's units: a hand card's (154.9 table units
+// wide), drawn inside a panel already scaled by tablespace::hudScale.
 QSizeF trumpCardSize(const CardRenderer& cards)
 {
     return QSizeF(cards.sizeForHeight(tablespace::handCardHeight)) / tablespace::hudScale;
 }
 
 // A painter, or nothing: the panel is laid out by the same walk that paints it, so
-// the size it asks for is the size it draws: the old scoreboard widget once worked
-// its columns out twice, and the two drifted.
+// the size it asks for is the size it draws.
 struct Canvas
 {
     QPainter* painter = nullptr;
@@ -162,8 +159,7 @@ struct Canvas
 
 // Lays the panel out from its top-left, painting as it goes if there is a painter,
 // and returns its height. `columns` are columnsFor()'s for the rows, worked out
-// once for a change and handed to both walks, the one that sizes the panel and
-// the one that paints it: each measures every name (PR 34's review, finding #13).
+// once and handed to both the walk that sizes the panel and the one that paints it.
 qreal layOut(const scoreboard::Shown& shown, const scoreboard::Columns& columns, const Styles& styles,
              const Canvas& canvas)
 {
@@ -337,7 +333,7 @@ qreal layOut(const scoreboard::Shown& shown, const scoreboard::Columns& columns,
                               size);
 
             // Beneath, not cut out: the card is opaque and laid straight over it,
-            // as a rack's cards are (PHASE5_REVIEW_FINDINGS.md #1).
+            // as a rack's cards are.
             shadows::drawShapeShadow(*painter, paths::rounded(card, trumpRadius), trumpShadowOffset,
                                      trumpShadowBlur, canvas.palette->trumpShadow,
                                      shadows::Side::Beneath);
@@ -355,9 +351,9 @@ qreal layOut(const scoreboard::Shown& shown, const scoreboard::Columns& columns,
     }
     else
     {
-        // THE CARD ENDS THE COLUMN when there is one, with no suit named under it
-        // (the owner's call, 2026-10-23): the card is a hand card's size and says
-        // its suit itself. The words are for a round with none to show.
+        // The card ends the column when there is one, with no suit named under it:
+        // the card says its suit itself. The words are for a round with none to
+        // show.
         const qreal nameHeight = trumpNameSize * trumpNameLine;
         centred({ textruns::Run{ shown.trump.name } }, styles.trumpName, y, nameHeight);
         y += nameHeight;
@@ -489,18 +485,9 @@ QString tensionWording()
         .join(QChar(u'\n'));
 }
 
-// THE TENSION AT ITS WIDEST, which the content is never narrower than: so the line
-// never wraps, and the panel changes neither its height as the bids come in nor
-// its width as they change. Its numbers as long as a game can make them - up to six
-// seats bidding up to eight each, so a total of two digits and over by as many; at
-// most eight tricks, so one digit for the tricks, and for a total under them and
-// the "by" - and every digit the font's widest.
-//
-// THE WIDEST DIGIT, NOT AN 8. The tension's figures are proportional, and in
-// Alegreya Sans a 0 and a 4 are wider than an 8: measured with 8s, the widest
-// sentence fell a unit short of "Bids total 24 for 4 tricks: over by 20", which
-// wrapped (PR 34's review, after its fixes). The bid total is bold, so its digit is
-// the strong font's.
+// The tension at its widest, so the line never wraps and the panel keeps its size
+// as the bids come in. Two digits for a bid total or an excess and one for the
+// tricks, each the font's widest: a 0 and a 4 are wider than an 8.
 qreal widestTension(const textruns::Style& style)
 {
     const QString one(1, widestDigit(style.plain));
@@ -603,8 +590,7 @@ QString scoreboard::headingPlayer()
     return QCoreApplication::translate("scoreboard", "Player");
 }
 
-// ONE LETTER EACH, so the panel is no wider than its numbers need (the owner's
-// call, 2026-10-20).
+// One letter each, so the panel is no wider than its numbers need.
 QString scoreboard::headingBid()
 {
     return QCoreApplication::translate("scoreboard", "B");
@@ -633,7 +619,7 @@ scoreboard::Trump scoreboard::trumpFor(const GameSnapshot& snapshot)
         return { false, romanian_whist::Card{}, QCoreApplication::translate("scoreboard", "None this round") };
 
     // No words with a card: it is drawn at a hand card's size, and its face says
-    // the suit (the owner's call, 2026-10-23, removing the mock-up's "♣ Clubs").
+    // the suit.
     return { true, snapshot.trump, QString() };
 }
 
@@ -688,13 +674,9 @@ scoreboard::Columns scoreboard::columnsFor(const std::vector<Row>& rows)
         return columns;
     }
 
-    // Columns narrower than the tension at its widest: the room over shared in
-    // proportion, as the browser shares out a table's.
-    //
-    // MEASURED ONCE PER WORDING: four sentences at their widest numbers, which change
-    // with neither the game nor the theme, only with the translation that words
-    // them. Not once a run: a test that installs Romanian after a scoreboard was
-    // drawn in English got the English width (PR #42's review, finding #4).
+    // Columns narrower than the tension at its widest: the room over is shared in
+    // proportion. Measured once per wording, not once a run: the widest sentences
+    // change with the translation, which a test can install later.
     static QString measuredWording;
     static qreal least = 0.0;
 

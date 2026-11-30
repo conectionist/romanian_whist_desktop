@@ -1,20 +1,9 @@
 #ifndef GAME_SNAPSHOT_H
 #define GAME_SNAPSHOT_H
 
-// Ported from romanian_whist_terminal, src/GameView.h - struct GameView and the
-// three types under it, minus the fields a GUI has no use for: `message`,
-// `hint`, `error`, `elapsedMinutes`, `Phase`, and HandEntry::choice, which is
-// the number a terminal player types. The terminal's own Phase went; the
-// engine's GamePhase is carried below, so nothing here guesses it.
-//
-// What the screen shows, as plain data. Widgets read only this, never the
-// engine - see QT_CLIENT_PLAN_proposal1.md section 3. The engine has no locking
-// anywhere, so a GUI-thread read racing the game thread is a torn read of a
-// hand mid-mutation.
-//
-// EVERY MEMBER IS COPYABLE AND DEFAULT-CONSTRUCTIBLE, and must stay that way:
-// this crosses a thread boundary as a queued signal payload. No references, no
-// unique_ptr, and no bare Seat - Seat has no default constructor.
+// What the screen shows, as plain data. Widgets read this and never the engine,
+// which has no locking. It is a queued signal payload, so every member stays
+// copyable and default-constructible: no references, no unique_ptr, no Seat.
 
 #include <romanian_whist/Card.h>
 #include <romanian_whist/GameEngine.h>
@@ -124,8 +113,7 @@ struct GameSnapshot
     unsigned int betsPlaced = 0;
     unsigned int betSum = 0;
 
-    // Whether `seat` is the human's: never in a spectator game. The one place this
-    // is worked out from humanSeat (PR #40's review, finding #8).
+    // Whether `seat` is the human's: never in a spectator game.
     bool isHumanSeat(unsigned int seat) const
     {
         return humanSeat >= 0 && static_cast<unsigned int>(humanSeat) == seat;

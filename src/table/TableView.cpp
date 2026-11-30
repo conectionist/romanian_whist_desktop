@@ -116,21 +116,15 @@ void TableView::fitTable()
 
     setSceneRect(visible);
 
-    // AND THE CORNER PANELS PINNED TO IT: the only items a resize moves, because
-    // they belong to the window's corners rather than to the table (section 2.1).
+    // The corner panels are pinned to it: the only items a resize moves, because
+    // they belong to the window's corners and not to the table.
     if(TableScene* table = tableScene())
         table->pinHud(visible, scale);
 }
 
-// THE ROOM, over the whole viewport. The fit box keeps the table's shape, so a
-// window of any other shape shows bands beside or above it, and the mock-up's
-// room is the viewport's background rather than the stage's - so it fills those
-// too. Through Theme, which is what keeps it replaceable (section 18.1).
-//
-// HERE RATHER THAN IN THE SCENE because the room is the viewport's, and only the
-// view knows its viewport. The scene had to work it out from whatever device it
-// was handed, by device type, and took the whole device for the viewport - which
-// is wrong for anything drawn into part of an image.
+// The room, over the whole viewport: a window of another shape than the fit box
+// shows bands beside or above the table, and the room fills those too. Drawn here
+// and not in the scene, because only the view knows its viewport.
 void TableView::drawBackground(QPainter* painter, const QRectF& rect)
 {
     const TableScene* table = tableScene();

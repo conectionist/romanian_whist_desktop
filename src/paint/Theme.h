@@ -11,60 +11,16 @@
 #include <memory>
 #include <string>
 
-// The first of the two seams of plan section 18.1: THE ONLY PLACE A COLOUR
-// EXISTS.
-//
-// It was the only place a table METRIC existed too, a card height derived from
-// the window, until the table redesign's phase 2 replaced that with a fixed table
-// space the view scales. Those numbers are the mock-up's now, and they live in
-// table/TableSpace.h.
-//
-// The design in section 18 will change - the background, the seat art and the
-// card size are all things anyone building this wants to swap once they have
-// seen them on screen. What decides whether that is an afternoon or a week is
-// how many places construct a colour or a coordinate, and the answer has to be
-// "one" from the first widget rather than be retrofitted once there are twelve.
-//
-// LIGHT AND DARK FROM THE START, which is the half that genuinely cannot be
-// retrofitted cheaply: adding a sixth colour later is one line, but adding a
-// second MODE later means finding every literal already written. Section 18 also
-// fixes what dark mode does and does not touch - the surface changes tone, the
-// cards do not, because a card is white in the dark too. That is why nothing
-// about a card face or a card back is in this struct.
-//
-// THE TABLE'S PALETTE, `table` below, IS NOW NEARLY ALL OF IT. The table
-// redesign (docs/ui-redesign/IMPLEMENTATION_PLAN.md) moved every widget that
-// drew in section 18's first palette across to it, one phase at a time, and phase
-// 10 moved the last of them - the bid strip, the sheets and the main-menu page -
-// and retired the colours they left with no reader: the seat plaque, the accent
-// and its text form, the dim, the pill's three states and the two score colours.
-// The table's own good, warn and bad are those colours now.
-//
-// THE TABLE PAGE IS DARK IN BOTH SCHEMES - the table redesign's open question Q1,
-// decided by the owner on 2026-10-17. The redesign is a dark wood-panelled room
-// and has no light variant to follow the system with, so its colours are one set,
-// `table` below, which light() and dark() assign from the same function. The two
-// members above it are what still follows the scheme: the Card art window's
-// ground and caption, a developer's view of the deck.
-//
-// EVERY COLOUR LIVES IN THIS BASE, NOT IN Theme BELOW IT, because Theme's caches
-// tell a stale picture from a fresh one by comparing the colours it was painted
-// from with the colours the theme holds now: all of them, through the defaulted
-// operator== at the foot of this struct. A member added here is in that
-// comparison with no other edit. The hand-written key this replaced had to be
-// told about each new colour, and twice it was not - the accent, which the
-// portraits read then, and the three bid colours in B2. Theme.cpp asserts that Theme adds
-// nothing beside its cache, so a colour declared there instead does not compile.
+// The only place a colour exists. The table page is dark in both schemes, so
+// `table` is one set; only tableSurface and textPrimary follow the scheme.
 struct ThemeColours
 {
     // The Card art window's ground (background()) and the caption written on it.
     QColor tableSurface;
     QColor textPrimary;
 
-    // The redesign's palette: section 2.2 of docs/ui-redesign/IMPLEMENTATION_PLAN.md,
-    // copied from the mock-up's page.html. The same in both schemes, per the note
-    // above this struct. Added in the redesign's phase 1, before anything reads
-    // it, so the phases that build the new table have one place to take it from.
+    // The table page's palette, copied from the mock-up's page.html. The same in
+    // both schemes.
     struct TablePalette
     {
         // The room behind the table, a radial gradient from centre to edge.
@@ -93,7 +49,7 @@ struct ThemeColours
         QColor muted;
 
         // The Taken/Bid pill: on target, still owing, over. Its text always
-        // carries the numbers, so the colour is never the only cue (section 18).
+        // carries the numbers, so the colour is never the only cue.
         QColor good;
         QColor warn;
         QColor bad;
@@ -109,11 +65,9 @@ struct ThemeColours
         QColor buttonBottom;
         QColor buttonBorder;
 
-        // THE TABLE ITSELF (section 2.4), added in the redesign's phase 3.
-        //
-        // The wood's edge: a dark stroke round the rim, a faint warm highlight
-        // inside it, and the darkest of the three bead rings, which is the same
-        // brown as the stroke.
+        // The table itself. The wood's edge: a dark stroke round the rim, a faint
+        // warm highlight inside it, and the darkest of the three bead rings, which
+        // is the same brown as the stroke.
         QColor woodDark;
         QColor woodHighlight;
 
@@ -148,10 +102,9 @@ struct ThemeColours
         QColor logoTextShadow;
         QColor logoOrnament;
 
-        // THE NAME PANELS (section 2.5), added in the redesign's phase 4.
-        //
-        // The active seat's glow, round its gold-bright ring; the Taken/Bid pill's
-        // border while it is neutral, which a coloured state replaces with its own.
+        // The name panels. The active seat's glow, round its gold-bright ring; the
+        // Taken/Bid pill's border while it is neutral, which a coloured state
+        // replaces with its own.
         QColor activeGlow;
         QColor pillBorder;
 
@@ -164,11 +117,9 @@ struct ThemeColours
         // mock-up's vignette's outer stop, which a transparent part of a file shows.
         QColor portraitEdge;
 
-        // THE RACKS (section 2.6), added in the redesign's phase 5. The card backs'
-        // own colours are CardRenderer's, as every card's are; these are the
-        // rack's light on them and the rail they stand in.
-        //
-        // The row's drop shadow, under the cards and the rail together.
+        // The racks. The card backs' own colours are CardRenderer's; these are the
+        // rack's light on them and the rail they stand in. First, the row's drop
+        // shadow, under the cards and the rail together.
         QColor rackShadow;
 
         // Over each card in the rack: light at the far end, which rises toward
@@ -185,16 +136,15 @@ struct ThemeColours
         QColor railEdge;
         QColor railShadow;
 
-        // THE PLAYED CARDS (section 2.7), added in the redesign's phase 6. Every
-        // card on the felt casts a soft shadow; the winning one casts a deeper
-        // one and glows, inside a gold-bright ring.
+        // The played cards. Every card on the felt casts a soft shadow; the winning
+        // one casts a deeper one and glows, inside a gold-bright ring.
         QColor playedShadow;
         QColor winningShadow;
         QColor winningGlow;
 
-        // THE CARDS IN YOUR HAND (section 2.8), added in the redesign's phase 7.
-        // Each casts a shadow down and to the left; raised under the cursor, it
-        // casts a deeper one and glows inside the winner's gold-bright ring.
+        // The cards in your hand. Each casts a shadow down and to the left; raised
+        // under the cursor, it casts a deeper one and glows inside the winner's
+        // gold-bright ring.
         QColor heldShadow;
         QColor raisedShadow;
         QColor raisedGlow;
@@ -203,15 +153,13 @@ struct ThemeColours
         QColor leadMarkOutline;
         QColor leadMarkGlow;
 
-        // THE BID BUBBLE (phase 12): a gold-bright pill, its words dark brown, and a
-        // soft shadow under it.
+        // The bid bubble: a gold-bright pill, its words dark brown, and a soft
+        // shadow under it.
         QColor bubbleText;
         QColor bubbleShadow;
 
-        // THE CORNER PANELS (sections 2.9 to 2.11), added in the redesign's phase 8.
-        //
-        // A button under the cursor: its inset gold line brightened, and a faint
-        // gold glow round it.
+        // The corner panels. A button under the cursor: its inset gold line
+        // brightened, and a faint gold glow round it.
         QColor panelInnerLineHover;
         QColor buttonGlow;
 
@@ -222,35 +170,33 @@ struct ThemeColours
         // The trump card's shadow on the scoreboard.
         QColor trumpShadow;
 
-        // THE MENU BAR (section 2.12), added in the redesign's phase 9. A vertical
-        // gradient over a panelBorder hairline; under the cursor, an item's faint
-        // gold background. Beneath the bar, on whatever page is showing, a faint
-        // gold glint along its edge and a soft shadow.
+        // The menu bar: a vertical gradient over a panelBorder hairline, and an
+        // item's faint gold background under the cursor. Beneath the bar, on the
+        // page, a faint gold glint along its edge and a soft shadow.
         QColor menuTop;
         QColor menuBottom;
         QColor menuHover;
         QColor menuGlint;
         QColor menuShadow;
 
-        // THE BID STRIP (section 2.13), added in the redesign's phase 10. Its bids are
-        // the green buttons above; each casts a small shadow, and under the cursor
-        // glows inside a gold-bright ring instead. The one bid the last bidder may
-        // not make is drawn flat and dark, its number struck through.
+        // The bid strip. Its bids are the green buttons above; each casts a small
+        // shadow, or under the cursor glows inside a gold-bright ring. The one bid
+        // the last bidder may not make is flat and dark, its number struck through.
         QColor bidShadow;
         QColor bidGlow;
         QColor bidDisabledFill;
         QColor bidDisabledText;
         QColor bidDisabledBorder;
 
-        // THE SHEETS (section 2.13), also phase 10's: the scrim that dims the page
-        // under a sheet, and the faint gold rules of a sheet's table - one under its
-        // headings and a fainter one under each row.
+        // The sheets: the scrim that dims the page under a sheet, and the faint gold
+        // rules of a sheet's table, one under its headings and a fainter one under
+        // each row.
         QColor scrim;
         QColor sheetHeadRule;
         QColor sheetRowRule;
 
-        // THE LAST TRICK's winner (phase 11): a gold-bright ring round its card, and
-        // round that this glow.
+        // The last trick's winner: a gold-bright ring round its card, and round that
+        // this glow.
         QColor sheetWinGlow;
 
         bool operator==(const TablePalette&) const = default;
@@ -258,6 +204,8 @@ struct ThemeColours
 
     TablePalette table;
 
+    // Theme's caches compare the colours they were painted from with these, so
+    // every colour is a member here. Theme.cpp asserts that Theme adds none.
     bool operator==(const ThemeColours&) const = default;
 };
 
@@ -284,14 +232,9 @@ struct Theme : ThemeColours
     // table is visibly soft beside cards that are not.
     QPixmap background(QSize view, qreal dpr) const;
 
-    // THE ROOM BEHIND THE REDESIGNED TABLE: section 2.2's radial gradient from
-    // `table`, dark wood fading to near black, over the whole of the table page's
-    // viewport. Same logical-size-and-dpr contract as background() above.
-    //
-    // A SECOND METHOD RATHER THAN A NEW BODY FOR background(), because that one is
-    // also the main menu's and the Card art window's, and the redesign keeps those
-    // on today's palette (open question Q1). The table page draws this; nothing
-    // else does until a later phase moves it across.
+    // The room behind the table: a radial gradient from `table`, dark wood fading
+    // to near black, over the table page's viewport. Separate from background(),
+    // which follows the colour scheme. Same size and dpr contract as background().
     QPixmap room(QSize view, qreal dpr) const;
 
     // The room as a brush over `view` in whatever units the caller paints in: what
@@ -312,16 +255,9 @@ struct Theme : ThemeColours
     // Same logical-size-and-dpr contract as background() above.
     QPixmap avatar(const std::string& id, QSize box, qreal dpr) const;
 
-    // The redesign's two table textures (tools/generate_table_textures.py), as
-    // the source art: the wooden rim 1020x1020 with alpha, the felt 880x880.
-    //
-    // NOT SCALED HERE, unlike the two above. The table is composed from these,
-    // the base colours and a stack of gradients, and it is that composition
-    // which gets cached at the view's size and ratio (the redesign's phase 3).
-    // These are its inputs, read once and shared by every copy of the theme.
-    //
-    // A null pixmap means the resource was never embedded, and that is said on
-    // stderr rather than left to look like a missing table.
+    // The table's two textures (tools/generate_table_textures.py), as source art:
+    // the wooden rim 1020x1020 with alpha, the felt 880x880. Not scaled here: the
+    // table composed from them is what gets cached. Null if never embedded.
     QPixmap woodTexture() const;
     QPixmap feltTexture() const;
 

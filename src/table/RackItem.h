@@ -121,15 +121,9 @@ using Picture = devicepixels::Canvas;
 Picture render(const Shown& shown, const Theme::TablePalette& palette, qreal ratio,
                const CardRenderer& renderer);
 
-// render()'S PICTURES, SHARED by every rack showing the same cards. A rack is drawn
-// in its own frame and turned into place by its item, so five opponents holding
-// five cards each are five copies of one picture - and composing each of them
-// again on every settle of a resize was 8 ms the redesign's phase 5 measured.
-//
-// ONE RATIO AND ONE PALETTE AT A TIME, as panel::Cache is: a new ratio means the
-// window was resized or moved, and the old pictures are never asked for again.
-//
-// Owned by whatever owns the items (TableScene), which outlives them.
+// render()'s pictures, shared by every rack showing the same cards: a rack is drawn
+// in its own frame and turned into place by its item. One ratio and one palette at
+// a time. Owned by TableScene, which outlives the items.
 class Cache
 {
 public:
@@ -150,19 +144,9 @@ private:
 
 } // namespace rackitem
 
-// One opponent's hand, standing in a wooden rack on the rim (the table redesign's
-// section 2.6), and the count of cards they have left that the name panel used to
-// carry.
-//
-// A QGraphicsObject for the reason SeatItem and CardItem are: a card leaving the
-// rack for the table is section 18.2's to animate.
-//
-// ONE CACHED PICTURE, as a name panel is. The shadow is a blur and every card is
-// drawn through a projective transform, too dear for every frame of a window being
-// dragged; so the rack is composed once per thing it shows and per ratio, and
-// blitted - and shared through rackitem::Cache with every rack that shows the same.
-// The picture is in the rack's own frame, and the item's rotation turns it into
-// place.
+// One opponent's hand, standing in a wooden rack on the rim, and the count of cards
+// they have left. One cached picture in the rack's own frame, shared through
+// rackitem::Cache: a blur and projected cards are too dear to paint on every frame.
 class RackItem : public QGraphicsObject
 {
     Q_OBJECT

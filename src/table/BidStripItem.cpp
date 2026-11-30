@@ -293,9 +293,8 @@ bidstrip::KeyAnswer bidstrip::answerKey(int key, Qt::KeyboardModifiers modifiers
     if(bet > fields.highest)
         return {};
 
-    // A REFUSED DIGIT IS IGNORED, which section 15.1 asks for by name, and through
-    // offers() - the one rule about what is clickable, rather than two that can
-    // disagree.
+    // A refused digit is ignored, through offers(): the one rule about what is
+    // clickable.
     if(!offers(fields, bet))
         return { KeyAnswer::Kind::Refuse, bet };
 
@@ -398,13 +397,9 @@ void BidStripItem::setPrompt(const BetPrompt& next)
     refresh();
     show();
 
-    // THE BID UNDER A STILL CURSOR. The scene lights nothing until the mouse moves,
-    // and the strip appears wherever the cursor was left - often right over it, in
-    // the round dealt from the setup dialog's Deal. The mock-up's browser lights it
-    // at once; so does this (phase 7 found the same on the hand).
-    //
-    // AND THE SCENE PUTS IT OUT (followCursor()): lit this way, the strip is not in
-    // the scene's hover list, so no hover leave would ever reach it.
+    // The bid under a still cursor: the scene lights nothing until the mouse moves,
+    // and the strip often appears right under it. The scene puts it out
+    // (followCursor()): lit this way the strip is not in the scene's hover list.
     hoverAt(cursorHere());
 }
 
@@ -447,8 +442,8 @@ void BidStripItem::clearPrompt()
         memo.invalidate();
     }
 
-    // AND THE POINTING HAND, before the strip goes: hiding an item never changes the
-    // view's cursor (PR #38's review, finding #4).
+    // The arrow, before the strip goes: hiding an item never changes the view's
+    // cursor.
     itemcursor::show(*this, std::nullopt);
 
     hide();
@@ -479,9 +474,8 @@ void BidStripItem::refresh()
     if(now == showing && !stripSize.isEmpty())
         return;
 
-    // LAID OUT ONCE, here, for the size and the bids' row both: the hit test and
-    // the picture read the row from firstBid rather than wrapping the question
-    // again (PR #36's review, finding #9).
+    // Laid out once, here, for the size and the bids' row both: the hit test and
+    // the picture read the row from firstBid.
     const Layout measured = layOut(now, measuring());
     const QSizeF size(tablespace::bidStripWidth, measured.height);
 
@@ -495,9 +489,7 @@ void BidStripItem::refresh()
     showing = std::move(now);
 
     // New bids are new buttons in new places, so what is lit is read again from
-    // where the cursor rests, as the hand does (HandItem::layOut()). Put out
-    // instead, a bid under a cursor that had not moved went dark until it did
-    // (PR #36's review, finding #3).
+    // where the cursor rests, as the hand does (HandItem::layOut()).
     hovered = offeredAt(cursorHere());
 
     memo.invalidate();

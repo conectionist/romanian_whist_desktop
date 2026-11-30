@@ -23,19 +23,9 @@ QString seatName(const GameSnapshot& snapshot, int seat)
     return QString::fromStdString(snapshot.seats[static_cast<std::size_t>(seat)].name);
 }
 
-// How wide the active= field has to be for THIS game's names. Every seat is
-// measured, not just the one on turn, because the field has to hold whichever
-// of them takes a turn later in the same log - and "-" for nobody, which is
-// what a bidding frame prints, is the floor.
-//
-// DERIVED RATHER THAN A CONSTANT. This was 15, which "Cristina" fills exactly,
-// so the first 9-character name - phase D's setup dialog is where the names
-// stop being ours - pushed every column right of it sideways for the whole log.
-// Raising the constant only moves that cliff: a number big enough for any name
-// anyone might type spends those columns on every line of every log, and one
-// merely bigger than today's names is the same defect again, later. The seats
-// do not change within a game, so a width read off them is the same on every
-// line of one log, which is the only comparison this padding exists to serve.
+// How wide the active= field has to be for this game's names. Every seat is
+// measured, since any of them takes a turn later in the same log, and "-" for
+// nobody is the floor. A constant would be too narrow for a long typed name.
 int activeWidth(const GameSnapshot& snapshot)
 {
     int widest = 1;
@@ -84,13 +74,8 @@ QString describe(RoundType type)
 }
 
 // The hand as a prompt carries it: display order, with an illegal slot in
-// parentheses. That is the log's version of the dimming section 18 specifies,
-// and it is the one thing a snapshot's hand can never show - HandEntry::legal is
-// always true on a snapshot, and means something only here.
-//
-// Empty in a blind round, where the prompt carries no cards at all. The caller
-// prints the count of face-down backs instead; this returns an empty list rather
-// than deciding that for it.
+// parentheses, which a snapshot's hand can never show. Empty in a blind round,
+// where the prompt carries no cards: the caller prints the count of backs.
 QString describeEntries(const std::vector<HandEntry>& entries)
 {
     QStringList cards;
@@ -178,16 +163,9 @@ QString format(const GameSnapshot& snapshot, std::chrono::milliseconds elapsed)
     {
         QStringList played;
 
-        // In PLAY order, which is the order the engine holds the trick in - not
-        // seat order, and not rebuilt from the leader. The winning card is
-        // starred from isWinning, which is the engine's own ranking.
-        //
-        // ONE arg() TAKING THREE, not three chained. arg() fills the lowest
-        // placeholder still standing, including one that arrived inside a string
-        // it just substituted - so a player who names themselves "50%2" has the
-        // card land inside their own name and the real %2 left empty. Every
-        // player name below is spelled this way for the same reason; phase D's
-        // setup dialog is where the names stop being ours.
+        // In play order, which is the order the engine holds the trick in. The
+        // winning card is starred from isWinning, the engine's own ranking. One
+        // arg() taking three, not three chained: a player may be named "50%2".
         for(const PlayedCardView& entry : snapshot.table)
         {
             played << QStringLiteral("%1 %2%3")
@@ -226,29 +204,9 @@ QString format(const GameSnapshot& snapshot, std::chrono::milliseconds elapsed)
         parts << QStringLiteral("won[%1]").arg(wins.join(QStringLiteral(" ")));
     }
 
-    // THE ROUND-BOUNDARY FRAMES, told apart. Without this block the frame
-    // published from onRoundScored is byte-identical to the onTrickWon frame
-    // before it - nothing else on the line changes between the two - so the
-    // 1.2s dwell that now sits on the scored frame reads as one 2.4s hold on
-    // unchanged text, and the pacing question phase A exists to answer cannot
-    // be answered from the log at all.
-    //
-    // roundScore is what says which of the two a frame is: the engine writes it
-    // when it scores the round and clears it when it commits, so it is non-zero
-    // on exactly the scored frame and zero everywhere else.
-    //
-    // AND THAT LAST SENTENCE IS AN ASSUMPTION ABOUT THE ENGINE, not something
-    // this repository pins. It holds because calculateRoundScore() returns
-    // 5 + bid on a made bid and -|bid - actual| on a missed one, neither of
-    // which can be 0 - but nothing here tests that, and a scoring change that
-    // can yield 0 for a seat would quietly bring the identical-lines defect
-    // back.
-    //
-    // The durable answer is for the snapshot to record which callback published
-    // it, rather than the formatter reverse-engineering that from state. That
-    // also answers "where does the dwell land" outright, which is phase A's
-    // actual open question - so it belongs with whichever phase first needs
-    // frame provenance for its own sake, not bolted on here.
+    // The round-boundary frames, told apart: without this the frame from
+    // onRoundScored is identical to the onTrickWon frame before it. roundScore is
+    // non-zero on exactly the scored frame, unless the engine ever scores a seat 0.
     bool anyRoundScore = false;
     bool anyScore = false;
 
@@ -338,10 +296,8 @@ QString format(const PlayPrompt& prompt)
 
     parts << (prompt.blind ? QStringLiteral("blind") : QStringLiteral("-")).leftJustified(5);
 
-    // The two halves of a blind prompt, spelled as what they are. `entries` is
-    // empty and `handIndex` is not, so the hand is described by how many backs
-    // to draw - which is handIndex.size(), and is what section 17 says the
-    // widget clicks.
+    // The two halves of a blind prompt: `entries` is empty and `handIndex` is not,
+    // so the hand is described by how many backs to draw, handIndex.size().
     if(prompt.blind)
         parts << QStringLiteral("backs=%1").arg(prompt.handIndex.size());
     else

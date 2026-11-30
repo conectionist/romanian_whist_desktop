@@ -13,15 +13,9 @@
 #include <cstddef>
 #include <optional>
 
-// WHO LEADS THIS TRICK (the table redesign's section 2.7): a small gold rhombus on
-// the felt's gold circle, between the leader's rack and their card - or, for you,
-// between your card and your hand. It replaces the old pip under the first card,
-// and says "which suit are we following" before a card is down as well as after.
-//
-// table.js's .leadpip: an 11 x 11 square turned 45 degrees and then stretched 1.45
-// along the radius, so its long axis points at the leader. The item's rotation
-// (trickitem::leadMarkPlacement()) turns its frame so +y runs out along the radius,
-// and the rhombus is long in y.
+// Who leads this trick: a small gold rhombus on the felt's gold circle, between the
+// leader's rack and their card, or your card and your hand. table.js's .leadpip: an
+// 11 x 11 square turned 45 degrees, stretched 1.45 along the radius.
 class LeadMarkItem : public QGraphicsItem
 {
 public:

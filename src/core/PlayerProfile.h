@@ -32,13 +32,9 @@ struct PlayerProfile
     std::string name;
     Gender gender = Gender::Male;
 
-    // THE PORTRAIT THIS PLAYER WEARS: an id from the avatar catalogue
-    // (avatars::catalogue()), always one of the player's gender. CHOSEN WHEN THE
-    // GAME IS DEALT, at random by the owner's rule (avatars::assign()), so New
-    // Game's settings leave it empty and every game gets new faces.
-    //
-    // Braced, so a profile written { name, gender } leaves it empty without
-    // -Wmissing-field-initializers.
+    // An id from avatars::catalogue(), picked at random by avatars::assign()
+    // when the game is dealt: New Game's settings leave it empty. Braced, so
+    // { name, gender } compiles without -Wmissing-field-initializers.
     std::string avatar{};
 
     bool operator==(const PlayerProfile&) const = default;

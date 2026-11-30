@@ -13,25 +13,15 @@ QT_BEGIN_NAMESPACE
 class QLabel;
 QT_END_NAMESPACE
 
-// THE ROUND HISTORY (the table redesign's phase 11): every round of the game so
-// far, one row each, and what it was worth to every seat. The mock-up's
-// showHistory() - Round, Cards, then a column per player - and the scoresheet
-// QT_CLIENT_PLAN_proposal1.md section 16.3 asked for, without its Type and Trump
-// columns, which the mock-up does not have.
-//
-// FROM THE RoundResults THE WINDOW KEEPS, one per round as onRoundScored()
-// delivers it. The engine stores no per-round score, so these are the only record
-// of one (RoundResult.h).
-//
-// Translated through QCoreApplication::translate() under the context
-// "historysheet", for the reason table/ScoreboardItem.h gives.
+// The round history: every round of the game so far, one row each, and what it was
+// worth to every seat. The mock-up's showHistory(): Round, Cards, then a column per
+// player. From the RoundResults the window keeps.
 namespace historysheet
 {
 
-// THE SMALL MUTED PART OF A CELL, after the round's score: tricks taken, then the
-// bid, "1/2" - TAKEN FIRST, as the seat's pill reads "Taken/Bid", by the owner's
-// call of 2026-10-22 (the mock-up writes bid/taken). A slash reads as progress, x
-// out of y. A dash for a seat that never bid.
+// The small muted part of a cell, after the round's score: tricks taken, then the
+// bid, "1/2". Taken first, as the seat's pill reads "Taken/Bid"; the mock-up writes
+// bid/taken. A dash for a seat that never bid.
 QString noteFor(const RoundSeatResult& seat);
 
 // EVERY SEAT'S TOTAL AFTER THE LAST ROUND SCORED, in seat order: that round's

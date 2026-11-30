@@ -9,9 +9,8 @@ using romanian_whist::GameEngine;
 
 namespace
 {
-// What the game loop used to accumulate in the client, one push_back per card.
-// The engine holds the trick now, and every entry carries the seat that played
-// it - so this reads the table off rather than reconstructing it.
+// The engine holds the trick, and every entry carries the seat that played it,
+// so the table is read off it.
 void rebuildTable(GameSnapshot& snapshot, const GameEngine& game)
 {
     const romanian_whist::Trick& trick = game.getCurrentTrick();

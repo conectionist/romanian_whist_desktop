@@ -63,11 +63,9 @@ MainMenuPage::MainMenuPage(QWidget* parent) : QWidget(parent), logoPalette(theme
     {
         button->installEventFilter(this);
 
-        // DOWN AND UP, by the mouse or by Space - and by a press dragged off the
-        // button and back. isLit() counts a button held down, and no event the
-        // filter sees says so: a Space press lit the face over an unlit panel, the
-        // glow outside the button's rect never repainted (PR #36's review, finding
-        // #8).
+        // Down and up, by the mouse or by Space, and by a press dragged off the
+        // button and back: isLit() counts a button held down, and no event the
+        // filter sees says so, so the glow would not repaint.
         connect(button, &QPushButton::pressed, this, [this]{ update(); });
         connect(button, &QPushButton::released, this, [this]{ update(); });
     }

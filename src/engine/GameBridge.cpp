@@ -86,6 +86,8 @@ void GameBridge::onBetRequested(const GameEngine& engine, Seat seat)
     // QtMoveProvider, not from here.
     publish(engine);
     emit turnChanged(seat.index);
+
+    // No beat here, unlike onCardRequested(): a bid's beat is in onBetPlaced().
 }
 
 void GameBridge::onBetPlaced(const GameEngine& engine, Seat seat, unsigned int bet)
@@ -126,19 +128,9 @@ void GameBridge::onCardRequested(const GameEngine& engine, Seat seat)
     publish(engine);
     emit turnChanged(seat.index);
 
-    // A BEAT BEFORE A BOT'S CARD, so this frame is seen at all. Without it
-    // onCardPlayed() publishes microseconds later and supersedes it - measured
-    // in phase A's log, the gap was under a millisecond - so the seat on turn
-    // never renders and cards appear to teleport onto the table.
-    //
-    // The terminal does the same, drawing "X is thinking..." and then pacing.
-    // Not for the human: their own deliberation is the pause, and pausing
-    // before asking them would only delay the prompt.
-    //
-    // Note this is NOT wanted on onBetRequested(), which has the same shape.
-    // The terminal deliberately takes that beat afterwards in onBetPlaced()
-    // instead, which is what this class already does - so bidding is already
-    // right and only the card path was missing one.
+    // A beat before a bot's card, so this frame is seen: without it
+    // onCardPlayed() publishes under a millisecond later and the seat on turn
+    // never renders. Not for the human, whose own thinking is the pause.
     if(!isHuman(seat))
         pace(Beat::Bot);
 }
@@ -149,44 +141,9 @@ void GameBridge::onCardPlayed(const GameEngine& engine, Seat seat, const Card& c
     publish(engine);
     emit cardPlayed(seat.index, card);
 
-    // NOT PACED, and this is the second half of the beat onCardRequested takes.
-    // Pacing both spends two beats per card and the second one dwells on a
-    // table nothing has changed: the seats run back to back inside playTrick(),
-    // so the frame after this one is the next seat's onCardRequested, which
-    // already holds this card on screen for a beat while naming who is next.
-    // The last card of a trick is held by onTrickWon's longer dwell instead.
-    //
-    // THE TERMINAL KEEPS THIS BEAT, and the divergence is deliberate rather than
-    // overlooked. TerminalRomanianWhist paces in BOTH onCardRequested() and
-    // onCardPlayed(), and says why: the second "gives the card a moment on
-    // screen before another lands on top of it". That holds where the two
-    // frames differ - the terminal's request frame adds "X is thinking..." -
-    // and does not hold here, where the next frame names a different active
-    // seat over an identical table.
-    //
-    // ASKED AGAIN AT B2, ON A TABLE, AND ANSWERED: it stays unpaced.
-    //
-    // A5 could only judge this off a text log, in which "the card landed" and
-    // "the highlight moved to the next seat" are one line, and left the question
-    // open for a phase that could draw both. B2 measured it. Without the beat
-    // the middle state - card down, its player still ringed - lasts ONE
-    // MILLISECOND, so the card landing and the ring moving are a single visual
-    // event. With the beat it becomes a real 250ms state and every card costs
-    // 500ms instead of 250, which is half the speed of a 26-round spectator
-    // game.
-    //
-    // The reason it does not need the beat is the thing a table has and a log
-    // does not: A CARD LANDS AT ITS OWNER'S SEAT AND STAYS THERE for the whole
-    // trick. Who played it is carried by position - permanently, and by
-    // TrickItem reading PlayedCardView::seatIndex - rather than by whoever the
-    // ring happens to be on at the instant it appears. The worry this comment
-    // recorded was "a card appearing under a highlight that has already left",
-    // and on the drawn table it cannot: the ring is on a plaque out at the edge
-    // and the card is in the middle, so it never appears under the ring at all.
-    //
-    // The terminal keeps its beat for the same reason it always did, and that
-    // reason does not port: its only cue for who played what is a line of text
-    // that scrolls away.
+    // Not paced: the next seat's onCardRequested holds this card on screen for
+    // its beat, and onTrickWon's dwell holds a trick's last card. The card lies
+    // at its player's seat, so it needs no beat to show who played it.
 }
 
 void GameBridge::onTrickWon(const GameEngine& engine, Seat seat, unsigned int trickNumber)
@@ -251,10 +208,8 @@ RoundResult GameBridge::buildRoundResult(const GameEngine& engine) const
 
         seat.tricksWon = engine.getTricksWon(at);
 
-        // NOT SUMMED HERE, and the sheet is what adds them. Inside this callback
-        // the round score is what the round was worth and the total is the one
-        // it has not been folded into yet - which is exactly the pair section
-        // 16.1 draws as "34 -> 41".
+        // Not summed here: inside this callback the round score is what the round
+        // was worth, and the total does not include it yet. The sheet shows both.
         seat.roundScore = engine.getRoundScore(at);
         seat.totalScore = engine.getTotalScore(at);
 
@@ -272,10 +227,9 @@ void GameBridge::onRoundScored(const GameEngine& engine)
     // shows the right round's numbers.
     publish(engine);
 
-    // THE WAIT, READ ONCE, and both the result and the hold below go by that one
-    // reading: Settings can change it at any moment, and the window learns
-    // whether its sheet is holding from the result rather than from a copy of
-    // its own (PR #35's review, finding #6).
+    // The wait, read once for both the result and the hold below: Settings can
+    // change it at any moment, and the window learns from the result whether
+    // its sheet is holding.
     const bool held = waitsAfterEachRound();
 
     // BUILT BEFORE THE PACE, on the game thread, out of an engine that is about
@@ -296,20 +250,9 @@ void GameBridge::onRoundScored(const GameEngine& engine)
     if(held)
         setPaused(true);
 
-    // AND THE DWELL BELONGS HERE, on the frame that carries the result, not on
-    // the blank one after it. Measured in phase A's log with the two the other
-    // way round: onRoundScored published the result and returned, so that frame
-    // stood for 0ms, and the 1.2s landed on onRoundComplete's advanced-index
-    // frame - a next round with no trump, no bets and nothing played.
-    //
-    // THIS IS THE UNWAITED PATH'S DWELL. On the waited path the hold above IS the
-    // beat, and pace() takes no timed wait at all - see the guard at the top of
-    // it, and D2's review for what stacking the two cost.
-    //
-    // TerminalRomanianWhist does it this way too: it draws in onRoundScored()
-    // and pauses there, and does not override onRoundComplete() at all. Its
-    // roundPause() waits out the same option trickPause() uses, so matching it
-    // needs no new knob here either.
+    // The dwell is here, on the frame that carries the result: onRoundComplete's
+    // frame is the next round before it is dealt. When the game is held, the
+    // hold is the beat and pace() takes no timed wait.
     pace(Beat::TrickDwell);
 }
 
@@ -326,10 +269,8 @@ void GameBridge::onGameOver(const GameEngine& engine)
     // Publish first: the final state is what a game-over dialog is drawn over.
     publish(engine);
 
-    // getWinners() rather than standings.front() - a drawn game has more than
-    // one winner, and the engine is what decides that. Reading the first row
-    // quietly names one winner of a game two seats drew, and that bug shipped
-    // once already in the terminal's 2.1.0.
+    // getWinners() rather than standings.front(): a drawn game has more than
+    // one winner, and the engine is what decides that.
     emit gameOver(engine.getStandings(), engine.getWinners());
 }
 
@@ -371,29 +312,16 @@ void GameBridge::pace(Beat beat)
 {
     std::unique_lock lock(pacingMutex);
 
-    // NO TIMED DWELL ON A FRAME THAT IS ALREADY HELD. A dwell and a hold are the
-    // same beat - both exist so the player can read the frame - and the hold is
-    // the longer one, because it ends when the player says so. Stacking them
-    // means a release has to wait the dwell out before anything moves: D2 shipped
-    // that in onRoundScored(), where the frozen half was up to 2.4s of a Continue
-    // click doing nothing at the bottom of the speed slider.
-    //
-    // The frame is published BEFORE pace() at every call site, so it is on screen
-    // for the whole hold either way and nothing is skipped by skipping this.
-    //
-    // Read under the lock this already holds, so it costs no new synchronisation.
-    //
-    // THE DEADLINE IS WORKED OUT AGAIN ON EVERY WAKE, from the beat's start and
-    // whatever its length is NOW: setPacing() notifies, so a speed changed in
-    // Settings lands on the beat already under way. A wake for anything else -
-    // a pause, a spurious one - finds the same deadline and waits on, so a pause
-    // landing mid-delay still waits it out, as it always has.
+    // No timed dwell on a frame that is already held: the hold is the beat, and
+    // a release would otherwise wait the dwell out before anything moved.
     if(!pacingPaused)
     {
         const auto started = std::chrono::steady_clock::now();
 
         while(!pacingCancelled)
         {
+            // Worked out again on every wake: setPacing() notifies, so a speed
+            // changed in Settings lands on the beat already under way.
             const auto deadline = started + delayOf(beat);
 
             if(std::chrono::steady_clock::now() >= deadline)

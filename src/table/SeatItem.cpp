@@ -153,10 +153,9 @@ seatitem::NameLine seatitem::nameLineFor(const SeatView& seat, bool active, qrea
 SeatItem::SeatItem(panel::Cache* _panels, QGraphicsItem* parent)
     : QGraphicsObject(parent), panels(_panels ? _panels : &ownPanels)
 {
-    // YOUR PANEL COVERS THE BOTTOM OF YOUR HAND (section 2.8), and Qt sends hover
-    // only to the topmost item that asks for it. Without this the hand is that
-    // item, and lifts a card the panel is hiding. See mousePressEvent() for the
-    // other half.
+    // Your panel covers the bottom of your hand, and Qt sends hover only to the
+    // topmost item that asks for it. Without this the hand is that item, and lifts
+    // a card the panel is hiding. mousePressEvent() is the other half.
     setAcceptHoverEvents(true);
 }
 
@@ -179,12 +178,8 @@ void SeatItem::setSeat(const SeatView& view, bool isActive, bool isBiddingOpen, 
     const seatitem::Shown now = shownNow();
 
     // The active seat's chrome differs too, and `active` is in the marker.
-    //
-    // REPAINTED ONLY WHEN IT CHANGES. This runs for every panel on every snapshot,
-    // about 1300 a game, and an update() of a panel that shows the same as before
-    // repaints it, the felt and the racks beneath it, and your hand under yours,
-    // for nothing - #8's waste in PHASE5_REVIEW_FINDINGS.md, found here by its test.
-    // The picture is drawn from `shown` and the table's palette alone.
+    // Repainted only when it changes: this runs for every panel on every snapshot,
+    // and an update() of an unchanged panel repaints it and everything beneath it.
     const bool changed = now != shown || theme.table != palette.table;
 
     theme = palette;
@@ -354,8 +349,8 @@ void SeatItem::paintText(QPainter& painter, const QRectF& column) const
     // centres it.
     const qreal top = column.center().y() - (nameHeight + statsGap + pillHeight) / 2.0;
 
-    // THE NAME LINE: "▸ " in gold-bright when this seat is to move - a shape cue
-    // beside the ring, never colour alone (section 18) - and the name in cream.
+    // The name line: "▸ " in gold-bright when this seat is to move, a shape cue
+    // beside the ring so that colour is never the only one, and the name in cream.
     const seatitem::NameLine& line = shown.name;
     const qreal nameBaseline = fonts::baselineIn(nameMetrics, top, nameHeight);
 

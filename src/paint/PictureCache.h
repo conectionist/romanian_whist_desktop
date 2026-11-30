@@ -8,24 +8,9 @@
 #include <utility>
 #include <vector>
 
-// PICTURES SHARED BY EVERY ITEM THAT DRAWS THE SAME ONE: the name panels', the
-// racks' and the played cards' shadows, each keyed by what tells its pictures
-// apart and rendered by its own function.
-//
-// ONE RATIO AND ONE STYLE AT A TIME. A new ratio means the window was resized or
-// moved to another screen, and a new style a theme change; either way the old
-// pictures are never asked for again, so they are dropped rather than kept.
-// Within one, a picture per key, found by a linear search - there are a handful.
-//
-// AT `Most`, THE LEAST RECENTLY ASKED FOR GOES, and only it. Clearing them all made
-// a full cache draw again pictures it had just been asked for: a six-player
-// Forehead round's faces cleared every rack back a round had drawn
-// (PHASE5_REVIEW_FINDINGS.md #10). Dropping the oldest drawn did the same more
-// slowly: the backs, asked for on every frame, went before faces never seen again
-// (#15).
-//
-// BY VALUE, which costs a reference count: a reference into the cache would
-// dangle the moment another item's request cleared it.
+// Pictures shared by every item that draws the same one, found by key. One ratio and
+// one style at a time: after a resize or a theme change the old pictures are
+// dropped. At `Most`, only the least recently asked for goes.
 template<typename Key, typename Style, std::size_t Most>
 class PictureCache
 {
@@ -56,9 +41,9 @@ public:
 
         devicepixels::Canvas made = std::forward<Render>(render)();
 
-        // A NULL PICTURE IS NEVER HELD, as PictureMemo never keeps one as current:
+        // A null picture is never held, as PictureMemo never keeps one as current:
         // held, it would be found by every later request and the item would go on
-        // drawing nothing (PHASE5_REVIEW_FINDINGS.md #13).
+        // drawing nothing.
         if(made.pixmap.isNull())
             return made;
 

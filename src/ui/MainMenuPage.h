@@ -12,18 +12,9 @@
 
 #include <vector>
 
-// One of the menu page's two buttons: section 2.11's .panel.btn - a gold line icon
-// and a heading-face label on the table's panel - in device-independent pixels, as
-// the sheets are.
-//
-// IT PAINTS ITS FACE AND NOTHING ELSE. The panel behind it has a drop shadow that
-// reaches past the button's rect, which a widget cannot paint into, so the page
-// paints the panel and this the icon and label on it (tablebutton::paintFace(),
-// the corner buttons' own).
-//
-// A QPushButton, so it keeps what a button does - the click, Enter and Space, the
-// default - and the name every test finds it by. Lit by a sheet button's rule
-// (LitButton::isLit()).
+// One of the menu page's two buttons: page.html's .panel.btn, a gold line icon and
+// a heading-face label, in device-independent pixels. It paints only its face
+// (tablebutton::paintFace()): the page paints the panel and its shadow.
 class MenuPageButton : public LitButton
 {
     Q_OBJECT
@@ -46,31 +37,9 @@ private:
     Theme::TablePalette colours;
 };
 
-// The screen the client opens on, and the one it returns to when a game is
-// abandoned. New Game and Quit, and nothing else yet - section 12's Game menu,
-// as a page rather than as a menu.
-//
-// IN THE TABLE'S LOOK SINCE THE REDESIGN'S PHASE 10: the room the table stands in,
-// the table's own logo plaque for a title, and the two buttons in the corner
-// buttons' panel. It was the last page on the old green and light palette.
-//
-// A DEPARTURE FROM SECTION 12, and a deliberate one. That section puts New Game,
-// Abandon Game and Quit in a thin menu bar; this client has a menu page and a
-// pause menu instead, because "abandon" with no way back is not what a player
-// wants mid-game and Resume is. What is unchanged is what the buttons DO:
-// abandoning, quitting, closing the window and starting a second game are the
-// same three calls in the same order, which is the whole reason section 6
-// insists stop() be idempotent.
-//
-// THE TERMINAL OPENS THE SAME WAY. TerminalRomanianWhist::startGame() runs the
-// setup wizard before a card exists, so there is no game at launch there either
-// - which is what "the app never needs a command line" (section 8, phase D)
-// actually means.
-//
-// A PAGE AND NOT A DIALOG, so that no game exists while it is up. The window's
-// central widget is a QStackedWidget and this is page 0; the table is page 1 and
-// keeps its own state between games. Nothing here has to tolerate a half-torn-
-// down game, because a game is stopped and joined before this is shown.
+// The screen the client opens on, and returns to when a game is abandoned: New Game
+// and Quit, in the table's look. A page and not a dialog, so that no game exists
+// while it is up: it is shown only after a game is stopped and joined.
 namespace menupage
 {
 
@@ -91,8 +60,7 @@ class MainMenuPage : public QWidget
 public:
     explicit MainMenuPage(QWidget* parent = nullptr);
 
-    // The one palette the window owns, handed down like every other widget's -
-    // no colour is constructed outside Theme (section 18.1).
+    // The one palette the window owns, handed down like every other widget's.
     void setTheme(const Theme& theme);
 
     // Puts the keyboard on New Game, so Enter deals - where it goes back to when
