@@ -16,10 +16,7 @@ int main(int argc, char *argv[])
 {
     QApplication a(argc, argv);
 
-    // BEFORE any connect(), which is the whole requirement. Nothing connects
-    // this early today - MainWindow does not drive a game until A5 - but the
-    // call belongs at the top of main() rather than wherever the first
-    // connection happens to be added later.
+    // Before any connect(): a queued signal needs its payload types registered.
     registerMetaTypes();
 
     // After the QApplication, which owns the font database, and before
@@ -33,11 +30,9 @@ int main(int argc, char *argv[])
     a.setWindowIcon(QIcon(QStringLiteral(":/icon/romanian_whist_desktop.png")));
     QGuiApplication::setDesktopFileName(QStringLiteral("romanian_whist_desktop"));
 
-    // THE LANGUAGE, BEFORE ANYTHING IS BUILT IN IT (the redesign's phase 13, the
-    // owner's call of 2026-10-23): --language en|ro says it, and without one the
-    // player is asked, Romanian lit to start. Chosen first, every string the window
-    // makes is made in it, and nothing has to be translated again while the app
-    // runs.
+    // The language, before anything is built in it: --language en|ro says it, and
+    // without one the player is asked, Romanian lit to start. Chosen first, every
+    // string the window makes is made in it.
     QCommandLineParser parser;
     parser.setApplicationDescription(QStringLiteral("Romanian Whist, the desktop client."));
     const QCommandLineOption helpOption = parser.addHelpOption();
@@ -100,18 +95,16 @@ int main(int argc, char *argv[])
         }
     }
 
-    // FOR WHAT THE TRANSLATION DOES NOT CARRY: the players' names New Game draws.
+    // For what the translation does not carry: the players' names New Game draws.
     // The language the app runs in, not the one asked for: a translation that
-    // failed to load starts the app in English, and its names with it (PR #40's
-    // review, finding #2).
+    // failed to load starts the app in English, and its names with it.
     language::setCurrent(running);
 
     MainWindow w;
 
-    // MAXIMIZED, the owner's call of 2026-10-23: the table is drawn at the window's
-    // scale, and a maximized window draws it at its largest while keeping the title
-    // bar and the taskbar. Restoring it gives the .ui's size, raised to the
-    // window's minimum.
+    // Maximized: the table is drawn at the window's scale, and a maximized window
+    // draws it at its largest while keeping the title bar and the taskbar.
+    // Restoring it gives the .ui's size, raised to the window's minimum.
     w.showMaximized();
     return QApplication::exec();
 }

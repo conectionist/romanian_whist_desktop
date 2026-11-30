@@ -46,18 +46,6 @@ using namespace romanian_whist;
 
 namespace
 {
-// PHASE A's HARDCODED GAME IS GONE, and this is what replaced it: nothing. The
-// seed, the seat and the setup building all lived here, and D1's dialog answers
-// all three - so the client no longer has an opinion about what game to play
-// until somebody asks for one. (It also took four strategy includes with it,
-// which stayed behind at the top of this file until the Reckoner nearly became a
-// fifth dead one.)
-//
-// THE SEAT INDEX IS WORTH ONE LINE ON ITS WAY OUT. It was 1 rather than 0, and
-// deliberately: seatlayout draws seat 0 at bottom-centre for a spectator too, so
-// a client that dropped humanSeat entirely would have looked correct at 0. The
-// dialog seats the human at 0 now - the terminal does the same - and the
-// property that index was standing in for is a test in NewGameTests instead.
 
 // THE DELAYS A CONFIG ASKS FOR, the slider's and the round wait together. Two
 // callers now: a game being dealt, and Settings changing the game in play.
@@ -91,9 +79,8 @@ MainWindow::MainWindow(QWidget *parent)
     connect(&controller, &GameController::gameOver,     this, &MainWindow::onGameOver);
     connect(&controller, &GameController::gameFailed,   this, &MainWindow::showFailure);
 
-    // SECTION 16.1's SHEET, on the payload section 21.3 asked for. Registered as
-    // a metatype in MetaTypes.cpp alongside the two prompts below, and for the
-    // same reason.
+    // The round's result. Registered as a metatype in MetaTypes.cpp with the two
+    // prompts below, and for the same reason.
     connect(&controller, &GameController::roundScored,   this, &MainWindow::onRoundScored);
 
     // THE TWO PROMPTS, connected here with the rest and for the same reasons.
@@ -118,24 +105,14 @@ MainWindow::MainWindow(QWidget *parent)
     buildLogDock();
     buildMenuBar();
 
-    // NO GAME AT LAUNCH, which is what phase D's "the app never needs a command
-    // line" actually means and what the terminal does - its startGame() runs the
-    // setup wizard before a card exists. Phases A to C dealt a hardcoded game
-    // from right here.
-    //
-    // AND NO DIALOG FROM A CONSTRUCTOR EITHER. The menu is a page in the window,
-    // so this is a stack index rather than an exec() on a window that has not
-    // been shown yet.
+    // No game at launch. The menu is a page in the window, so this is a stack
+    // index and not an exec() on a window that has not been shown yet.
     showMainMenu();
 }
 
-// The table page: the table and nothing else. Since the table redesign's phase 8
-// the scoreboard, the trick panel and the corner buttons are pinned to its corners
-// inside it, drawn by the scene at the table's scale.
-//
-// THE PALETTE IS RESOLVED ONCE, here, and handed to everything. Each widget
-// asking QGuiApplication for the scheme itself would work today and would be
-// several places to change when section 20's preference arrives.
+// The table page: the table, with the scoreboard, the trick panel and the corner
+// buttons pinned to its corners and drawn by the scene. The palette is resolved
+// once, here, and handed to everything.
 void MainWindow::buildTable()
 {
     theme = Theme::forScheme(QGuiApplication::styleHints()->colorScheme());
@@ -143,18 +120,16 @@ void MainWindow::buildTable()
     scene = new TableScene(this);
     table = new TableView(scene, this);
 
-    // SECTION 2.13's STRIP, ON THE FELT and owned by the scene, which shows it while
-    // it holds a prompt. A handle here for its second source, the prompt for your
-    // bid - and, like the fan's, its digit keys are read on this window
-    // (keyPressEvent()).
+    // The bid strip, on the felt and owned by the scene, which shows it while it
+    // holds a prompt. A handle here for its second source, the prompt for your
+    // bid. Its digit keys are read on this window, as the fan's are.
     bidStrip = scene->bidStripItem();
 
     connect(bidStrip, &BidStripItem::bidChosen, this, &MainWindow::onBidChosen);
 
-    // OWNED BY THE SCENE, not by this window: the fan is a QGraphicsObject in the
-    // table rather than a widget, because section 18.2 animates a card from it to
-    // the table on CardItem::pos. This is a handle for driving its second source
-    // - the prompt - which is the one thing a snapshot cannot supply.
+    // Owned by the scene, not by this window: the fan is an item on the table.
+    // This is a handle for driving its second source, the prompt, which a
+    // snapshot cannot supply.
     hand = scene->handItem();
 
     connect(hand, &HandItem::cardClicked, this, &MainWindow::onCardPicked);
@@ -163,8 +138,8 @@ void MainWindow::buildTable()
     // handle here: it has the same second source, the prompt for your card.
     trickPanel = scene->trickPanelItem();
 
-    // THE CORNER BUTTONS, in the scene as the panels are: Round history and Last
-    // trick, which open their sheets below (phase 11).
+    // The corner buttons, in the scene as the panels are: Round history and Last
+    // trick, which open their sheets below.
     connect(scene->historyButton(), &TableButtonItem::clicked, this, &MainWindow::showHistory);
     connect(scene->lastTrickButton(), &TableButtonItem::clicked, this, &MainWindow::showLastTrick);
 
@@ -183,16 +158,13 @@ void MainWindow::buildTable()
 
     connect(menuPage, &MainMenuPage::newGameRequested, this, &MainWindow::showNewGameDialog);
 
-    // close() rather than qApp->quit(), so Quit goes through closeEvent() and
-    // therefore through stop() - section 12's rule that abandoning, quitting and
-    // closing the window are the same three calls in the same order. There is no
-    // game running when this button is reachable, which makes the stop a no-op
-    // and the uniformity free.
+    // close() and not qApp->quit(), so Quit goes through closeEvent() and
+    // therefore through stop(), as closing the window does. No game is running
+    // when this button is reachable, so the stop is a no-op.
     connect(menuPage, &MainMenuPage::quitRequested, this, &MainWindow::close);
 
-    // THE TABLE TAKES THE PAGE. The info strip that ran across its top, the
-    // scoreboard column beside it and the prompt bar beneath it are the
-    // scoreboard and the trick panel in its corners now (sections 2.9 and 2.10).
+    // The table takes the whole page: the scoreboard and the trick panel are in
+    // its corners.
     pages = new QStackedWidget(this);
     pages->addWidget(menuPage);
     pages->addWidget(table);
@@ -212,13 +184,8 @@ void MainWindow::buildTable()
 
     connect(pauseOverlay, &PauseOverlay::mainMenuRequested, this, &MainWindow::abandonToMenu);
 
-    // THE SAME ARRANGEMENT, for the same reason plus one of its own: section
-    // 16.2 draws the standings OVER the final state, and section 4.1 publishes
-    // the last snapshot before emitting gameOver precisely so that the table
-    // underneath this is the game that just ended.
-    // SECTION 16.1's SHEET, the third overlay and the same arrangement as the two
-    // above it. Raised over the round it reports, which is the state the table is
-    // still showing when onRoundScored() fires.
+    // The round sheet. Raised over the round it reports, which is the state the
+    // table is still showing when onRoundScored() fires.
     roundSheet = new RoundSheet(pages);
     roundSheet->setTheme(theme);
     roundSheet->hide();
@@ -293,15 +260,9 @@ void MainWindow::buildTable()
     // requested, and this game was not stopped, it finished.
     connect(gameOverPanel, &GameOverPanel::mainMenuRequested, this, &MainWindow::abandonToMenu);
 
-    // SECTION 16.2's "play again reopens the setup dialog pre-filled with the
-    // same settings" - which is exactly what showNewGameDialog() does, from
-    // lastConfig, taking this panel down while it is open and putting it back
-    // if it is cancelled. It is section 4.3's ordering from the top: stop(),
-    // join, prepare(), start(), with a freshly built GameSetup.
-    //
-    // The dialog's exec() runs BEFORE startGame(), so the trap that function
-    // records - no modal event loop between prepare() and start() - holds here
-    // as it does from the menu page.
+    // Play again reopens the setup dialog on lastConfig: showNewGameDialog()
+    // takes this panel down while it is open and puts it back if it is cancelled.
+    // Its exec() ends before startGame(), so no modal loop runs after prepare().
     connect(gameOverPanel, &GameOverPanel::playAgainRequested, this, &MainWindow::showNewGameDialog);
 }
 
@@ -309,18 +270,9 @@ void MainWindow::showMainMenu()
 {
     pages->setCurrentWidget(menuPage);
 
-    // THE LOG DOCK IS LEFT EXACTLY AS THE PLAYER LEFT IT, and this used to hide
-    // it here on the reasoning that a diagnostic for a game does not belong on a
-    // page with no game. The comment claimed the dock came back with the next
-    // one; it did not. QDockWidget::hide() unchecks its own toggleViewAction() -
-    // that two-way sync is the entire reason buildLogDock() uses Qt's action
-    // rather than one of ours - so hiding it here turned View > Log off, and
-    // nothing turned it back on.
-    //
-    // Nothing else has to be added to fix it: startGame() already clears the log
-    // for the elapsed column's sake, so a dock left open shows the new game from
-    // its first line, and this window goes on holding no "is the log showing"
-    // state of its own to get wrong.
+    // The log dock is left as the player left it. Hiding it here would turn View
+    // > Log off for good: QDockWidget::hide() unchecks its own
+    // toggleViewAction(). startGame() clears the log for the new game.
 }
 
 void MainWindow::showTable()
@@ -330,20 +282,16 @@ void MainWindow::showTable()
 
 void MainWindow::showNewGameDialog()
 {
-    // ON THE LAST ACCEPTED CONFIG, so play again pre-fills with the settings the
-    // last game was dealt from (section 16.2). Held here rather than in
-    // QSettings, which is section 20 and phase E.
+    // On the last accepted config, so play again pre-fills with the settings the
+    // last game was dealt from.
     NewGameDialog dialog(lastConfig, this);
 
-    // THE STANDINGS COME DOWN WHILE IT IS UP, from Play again, the menu bar's
-    // New Game and Alt+N alike. Left up, the panel stands over the table behind
-    // the dialog for as long as the player takes to answer - which only Play
-    // again used to see to (PR #35's review, finding #7).
+    // The standings come down while it is up, from Play again, the menu bar's New
+    // Game and Alt+N alike: left up, the panel would stand over the table behind
+    // the dialog.
     gameOverPanel->hide();
 
-    // A RUNNING GAME WAITS FOR THE ANSWER, which the menu bar's New Game made
-    // possible: before the redesign's phase 9 the dialog opened only over the
-    // menu page or a game that had ended. Cancelled, the game runs on from where
+    // A running game waits for the answer. Cancelled, the game runs on from where
     // it stood; accepted, startGame() replaces it.
     dialogHolding = tableState == TableState::Playing;
     applyHold();
@@ -372,9 +320,8 @@ void MainWindow::showNewGameDialog()
 
     lastConfig = dialog.config();
 
-    // A FRESH GameSetup EVERY TIME, never a stashed one: it is move-only and
-    // spent by the move into start(), so even the path where start() throws
-    // needs the dialog's config re-built rather than a copy kept (section 13).
+    // A fresh deal every time, never a stashed one: it is move-only and spent by
+    // the move into start().
     startGame(newgame::buildDeal(lastConfig),
               newgame::humanSeatOf(lastConfig),
               pacingOf(lastConfig));
@@ -382,40 +329,21 @@ void MainWindow::showNewGameDialog()
 
 bool MainWindow::canPause() const
 {
-    // NOTHING TO PAUSE ON THE MENU PAGE, or on a game that has already ended.
-    // Esc is bound on the window, so it arrives at the pause whichever page is
-    // showing.
-    //
-    // PLAYING EXACTLY, not "anything but NoGame". A finished game now has a
-    // panel of its own with the two ways on, and a Resume raised over it would
-    // promise a game that has already ended - which is the same reason the flag
-    // this reads was cleared at gameOver before there was anywhere to go.
+    // Only a game being played: there is nothing to pause on the menu page, and a
+    // Resume over a finished game would promise one that has ended. Esc is bound
+    // on the window, so it arrives here whichever page is showing.
     if(tableState != TableState::Playing)
         return false;
 
-    // NOT OVER A ROUND SHEET THAT IS HOLDING THE GAME. That sheet has its own way
-    // on and its own hold; a pause menu over it would be a second overlay on the
-    // first, and its Resume would look like it should dismiss the sheet. The
-    // game-over panel is protected by tableState above - this one needs saying,
-    // because a game showing a round sheet is still Playing.
-    //
-    // ON THE HOLD AND NOT ON isVisible(), which is the version this was written
-    // as first and which made the Menu button DEAD for a third of a watched
-    // game: with the sheet auto-dismissing it is on screen for the whole trick
-    // dwell after every round, and refusing the menu there refuses it for over a
-    // second at a time, ~26 times a game. Caught by D1's own pause case, which
-    // clicked Menu and found nothing opened.
-    //
-    // A dwelling sheet is transient chrome, so the menu takes precedence and the
-    // sheet goes on the way past (setPauseMenuVisible()).
+    // Not over a round sheet that is holding the game: that sheet has its own way
+    // on and its own hold. Asked of the hold and not of isVisible(): a sheet that
+    // only dwells is on screen after every round, and must not refuse the menu.
     return !roundSheetHolding;
 }
 
-// EXIT SAYS WHAT A CLICK ON IT WOULD DO: greyed wherever canPause() would refuse
-// it - on the menu page, over the game-over panel, under a round sheet that is
-// holding the game - rather than live and doing nothing (PR 34's review, finding
-// #4, made of the Menu item Exit replaced). Called wherever either of canPause()'s
-// two facts changes.
+// Exit says what a click on it would do: greyed wherever canPause() would refuse
+// it, on the menu page, over the game-over panel and under a round sheet that is
+// holding the game. Called wherever either of canPause()'s facts changes.
 void MainWindow::updatePauseAction()
 {
     if(exitAction)
@@ -424,28 +352,18 @@ void MainWindow::updatePauseAction()
 
 void MainWindow::setPauseMenuVisible(bool visible)
 {
-    // ONE FACT, NOT TWO. "The menu is up" and "the game is held" are set here
-    // together and nowhere else, so no caller can put them out of step - which
-    // is the hardening phase E's box asks for on the fan's two sources, applied
-    // to the pause before it has a chance to go wrong.
-    //
-    // NOTHING TO PAUSE, OR NOTHING TO RAISE IT OVER: see canPause(). Esc comes
-    // here whatever Exit shows.
+    // One fact, not two: "the menu is up" and "the game is held" are set here
+    // together and nowhere else. Refused when there is nothing to pause, because
+    // Esc comes here whatever Exit shows.
     if(visible && !canPause())
         return;
 
     if(visible && roundSheet->isVisible())
         hideRoundSheet();
 
-    // WHEN THE OVERLAY WAS A MODAL QDialog THIS WAS AN RAII GUARD around exec(),
-    // and losing that is the one thing this shape gives up: a pause left set
-    // parks the game thread in pace() with nothing on screen to release it. So
-    // the pause is raised only where it is also shown, and every path that ends
-    // a game clears both - startGame() before it prepares, abandonToMenu() with
-    // the stop, and closeEvent()'s stop() through cancelPacing() regardless.
-    //
-    // THROUGH applyHold() SINCE D2, because the pause menu is no longer the only
-    // reason to hold a game - see there.
+    // A pause left set would hold the game thread in pace() with nothing on
+    // screen to release it. So the pause is raised only where it is also shown,
+    // and every path that ends a game clears both.
     pauseMenuHolding = visible;
     applyHold();
 
@@ -500,12 +418,9 @@ void MainWindow::showSettings()
 
 void MainWindow::showMenuSheet(Overlay* sheet)
 {
-    // THE OTHER SHEET GOES DOWN WITHOUT A RELEASE, and so does this one when it
-    // is opened over itself. Closing it through hideMenuSheets() released the
-    // game before this sheet held it again, and the game thread, parked in
-    // pace(), woke into that gap and played on - a round and a half in the app
-    // from 40 presses of Alt+S (PR #35's review, finding #1). Hiding them here
-    // and holding below leaves the hold set throughout.
+    // The other sheet goes down without a release, and so does this one when it
+    // is opened over itself: a release would let the game thread, waiting in
+    // pace(), play on before this sheet held it again.
     for(Overlay* other : menuSheets)
     {
         if(other != sheet)
@@ -621,22 +536,9 @@ void MainWindow::keepMenuSheetOnTop()
 
 void MainWindow::applyHold()
 {
-    // THE ONLY CALLER OF setPaused() IN THE CLIENT, and that is the whole point
-    // of it existing. (Since the redesign's phase 9 there is a third reason, the
-    // setup dialog opened over a running game; it is one more member here, and
-    // the argument below holds for it unchanged.)
-    //
-    // D1 had one reason to hold a game and set the flag where it showed the
-    // menu. D2 adds a second - section 16.1's round sheet, for a player who
-    // asked to be waited for - and two callers writing one flag is the defect
-    // that shape was chosen to prevent, not a new one. They would collide the
-    // first time they overlapped: `tableState` is Playing while the sheet is up,
-    // so Esc opens the pause menu over it, and Resume would then clear the flag
-    // and release the SHEET's hold along with its own.
-    //
-    // So the two reasons are two members, this computes the hold from both, and
-    // GameBridge is untouched - the arbitration belongs to the one object that
-    // knows every reason there is.
+    // The only caller of setPaused() in the client. Each reason to hold a game is
+    // a member, and this computes the hold from all of them: two callers writing
+    // one flag would release each other's hold, as Resume would a round sheet's.
     controller.setPaused(pauseMenuHolding || roundSheetHolding || dialogHolding || sheetHolding);
 }
 
@@ -647,10 +549,9 @@ void MainWindow::showRoundSheet(const RoundResult& result)
     roundSheet->show();
     roundSheet->raise();
 
-    // A SHEET THAT WAITS FOR YOU TAKES THE KEYBOARD - but not from under the history
-    // or Rules, open over it. Taken, it was handed back to the sheet on top, whose
-    // default scrolled the history to its foot under a reader of its first rounds
-    // (PR #37's review, finding #4). Closing that sheet gives it to Continue.
+    // A sheet that waits for you takes the keyboard, but not from under the
+    // history or Rules, open over it: the sheet on top keeps it, and closing that
+    // sheet gives it to Continue.
     if(roundSheetHolding && !openMenuSheet())
         roundSheet->focusDefault();
 
@@ -699,15 +600,9 @@ void MainWindow::restoreFocus(bool hadKeyboard)
         return;
     }
 
-    // AND OTHERWISE THE PAGE, when what went had the keyboard. Hiding the button
-    // that had it hands it to the next widget in the window's Tab order, which
-    // is the menu bar's New Game, made last: it showed as hovered with the mouse
-    // far away, and Space opened the setup dialog over the game (PR #35's
-    // review, finding #3).
-    //
-    // NOT OTHERWISE: then the keyboard is where the player put it. The first
-    // version of #3's fix fell back every time, and an unwaited round sheet,
-    // which never has the keyboard, took it from the log once a round.
+    // And otherwise the page, when what went had the keyboard: hiding the button
+    // that had it hands it to the next widget in the Tab order, the menu bar's
+    // New Game. Not otherwise: then the keyboard is where the player put it.
     if(!hadKeyboard)
         return;
 
@@ -815,13 +710,9 @@ void MainWindow::showGameOverPanel()
 
 void MainWindow::abandonToMenu()
 {
-    // WHETHER THE KEYBOARD IS ON WHAT GOES, read before anything goes: the Main
-    // menu button just pressed, on the pause or on the game-over panel, or a
-    // sheet, or the table. restoreFocus() at the end gives it to the menu page.
-    // Without that, hiding the button let Qt hand it to the next widget in the
-    // window's Tab order, the menu bar's New Game: it showed as hovered with the
-    // mouse elsewhere, and Enter did nothing on the menu page (PR #42's review,
-    // finding #5).
+    // Whether the keyboard is on what goes, read before anything goes: the Main
+    // menu button just pressed, a sheet, or the table. restoreFocus() at the end
+    // gives it to the menu page; Qt would hand it to the menu bar's New Game.
     const bool hadKeyboard = holdsKeyboard(pauseOverlay) || holdsKeyboard(gameOverPanel)
                              || holdsKeyboard(openMenuSheet()) || holdsKeyboard(pages->currentWidget());
 
@@ -849,28 +740,14 @@ void MainWindow::abandonToMenu()
 
     controller.stop();
 
-    // THE ABANDONED GAME'S QUEUED SIGNALS, dropped - the second moment an old
-    // game's queue is worthless, which is why the purge is no longer private to
-    // prepare(). Every frame the game thread published between this click and
-    // the join above is still in this thread's queue, and is delivered after
-    // showMainMenu() below: a line into the log of a game that no longer exists.
-    //
-    // SMALL HERE, AND NOT NOTHING. Main menu is only reachable from the pause,
-    // which has usually let the window go idle and drain the queue first -
-    // measured at one frame for a click that does not wait, against the 618 that
-    // prepare()'s purge was written for. It is the same defect either way, and
-    // this is the path with nothing else standing between it and the menu page.
-    //
-    // AFTER THE STOP, never before it. The join is what makes this a purge
-    // rather than a race.
+    // The abandoned game's queued signals, dropped: every frame published between
+    // this click and the join above is still in this thread's queue, and would be
+    // delivered after showMainMenu() below. After the stop, never before it.
     controller.discardQueuedSignals();
 
-    // THE PROMPTS GO HERE, because onGameStopped() never runs on this path: the
-    // purge above drops the queued gameStopped with everything else. The strip is
-    // an item in the scene since the redesign's phase 10, so hiding the table's
-    // page does not hide it - left up, the menu page took its digits for a game
-    // that was gone, and restoreFocus() sent the keyboard to the hidden table
-    // (PR #36's review, findings #1 and #2).
+    // The prompts go here, because onGameStopped() never runs on this path: the
+    // purge above drops the queued gameStopped. The strip is a scene item, so
+    // hiding the table's page does not hide it.
     bidStrip->clearPrompt();
     hand->setPlayable(false);
     trickPanel->clearPrompt();
@@ -882,25 +759,15 @@ void MainWindow::abandonToMenu()
     restoreFocus(hadKeyboard);
 }
 
-// THE LOG SURVIVES PHASE B, demoted rather than deleted. A5 asked for this
-// outright: it is the thing to reach for when something looks wrong on the
-// table, and the elapsed column in it is the only record of the gaps between
-// frames - which is what settled two pacing questions in A5 and is about to be
-// asked to settle a third.
-//
-// A QDockWidget rather than a widget in the central layout, for one reason worth
-// the class: toggleViewAction() IS the View menu's Log entry. It is already
-// checkable, already named, already keeps itself in sync with the dock being
-// closed from its own title bar, and it means this window holds no "is the log
-// showing" state of its own to get wrong.
+// The log, for when something looks wrong on the table: its elapsed column is the
+// only record of the gaps between frames. A QDockWidget, because
+// toggleViewAction() is the View menu's Log entry and stays in sync with it.
 void MainWindow::buildLogDock()
 {
     logDock = new QDockWidget(tr("Log"), this);
     logDock->setObjectName(QStringLiteral("logDock"));
-    // AT THE BOTTOM ONLY. Docked at the top it sat right under the menu bar, and
-    // the bar's shadow - which falls on whatever is under it - lay across the
-    // log's title bar (PR #35's review, finding #14). A diagnostic needs one
-    // place to be, not a choice of two.
+    // At the bottom only: docked at the top it sits right under the menu bar, and
+    // the bar's shadow lies across the log's title bar.
     logDock->setAllowedAreas(Qt::BottomDockWidgetArea);
 
     // Reparented out of the .ui's central layout and into the dock. Every
@@ -910,21 +777,15 @@ void MainWindow::buildLogDock()
 
     addDockWidget(Qt::BottomDockWidgetArea, logDock);
 
-    // Hidden by default: section 12's window is four regions and a log is not
-    // one of them. It is a diagnostic, and a diagnostic that is always on screen
-    // is just furniture.
+    // Hidden by default: it is a diagnostic, not part of the game's window.
     logDock->hide();
 }
 
 void MainWindow::buildMenuBar()
 {
-    // SECTION 2.12's FOUR, and a QAction each so that what a menu action gives -
-    // a trigger, a greyed state, a shortcut - works as it did on the QMenuBar this
-    // replaced. The bar's buttons stand for them (QToolButton::setDefaultAction()).
-    //
-    // ALT AND A LETTER, set as each action's shortcut. A painted label has no
-    // underline to show a mnemonic with, and the button takes its text from the
-    // action without the '&' anyway.
+    // A QAction each, for its trigger, greyed state and shortcut; the bar's
+    // buttons stand for them (QToolButton::setDefaultAction()). Alt and a letter
+    // is each action's shortcut: a painted label has no underline for a mnemonic.
     newGameAction = new QAction(tr("New Game"), this);
     newGameAction->setObjectName(QStringLiteral("newGameAction"));
     newGameAction->setShortcut(QKeySequence(Qt::ALT | Qt::Key_N));
@@ -943,18 +804,16 @@ void MainWindow::buildMenuBar()
     rulesAction->setShortcut(QKeySequence(Qt::ALT | Qt::Key_R));
     connect(rulesAction, &QAction::triggered, this, &MainWindow::showRules);
 
-    // THE PAUSE MENU'S WAY IN FOR THE MOUSE, and Esc is its keyboard half. The
-    // mock-up's Exit "returns to the main menu"; it does so through the pause
-    // menu, so it can be taken back with Resume. It replaces the temporary Menu
-    // item phase 8 put here when it took the prompt bar's Menu button away.
+    // The pause menu's way in for the mouse; Esc is its keyboard half. The
+    // mock-up's Exit "returns to the main menu"; here it does so through the
+    // pause menu, so it can be taken back with Resume.
     exitAction = new QAction(tr("Exit"), this);
     exitAction->setObjectName(QStringLiteral("exitAction"));
     exitAction->setShortcut(QKeySequence(Qt::ALT | Qt::Key_X));
     connect(exitAction, &QAction::triggered, this, &MainWindow::showPauseMenu);
 
-    // THE DEVELOPER'S MENU, kept: the log is the thing to reach for when the table
-    // looks wrong. At the right, in the place of the mock-up's Players switch,
-    // which was not a game control either (the owner's call, 2026-10-21).
+    // The developer's menu: the log is the thing to reach for when the table
+    // looks wrong. At the right, in the place of the mock-up's Players switch.
     QMenu* view = new QMenu(tr("&View"), this);
     view->setObjectName(QStringLiteral("viewMenu"));
 
@@ -1008,16 +867,9 @@ void MainWindow::startGame(GameDeal deal, std::optional<Seat> humanSeat, Pacing 
     // boundary is the one thing the column exists for.
     ui->log->clear();
 
-    // EVERYTHING BELOW IS GAME ONE'S, and none of it was cleared before D1
-    // because phase A never started a second game. The controller resets nothing
-    // in place - prepare() builds a fresh bridge and provider - but the WINDOW is
-    // reused whole, and every one of these outlives a game that has ended.
-    //
-    // The two cached prompts matter most: they name a promptId belonging to a
-    // provider prepare() is about to destroy. The generation gate would drop a
-    // click carrying one (section 4.2), so this is belt and braces rather than
-    // the defence - but a stale PlayPrompt is also what the fan would be redrawn
-    // from. The trick panel holds its own copy, and is cleared below.
+    // Everything below belongs to the game that ended: the window is reused
+    // whole. The cached prompts matter most: their promptId is of a provider
+    // prepare() is about to destroy, and the fan would redraw from one.
     activeBetPrompt = BetPrompt{};
     activePrompt = PlayPrompt{};
 
@@ -1030,9 +882,9 @@ void MainWindow::startGame(GameDeal deal, std::optional<Seat> humanSeat, Pacing 
     // bid bubbles, which the new game's first frame cannot be told apart from.
     scene->newGame();
 
-    // AND THE PAUSE WITH THEM, before prepare() replaces the bridge the flag
-    // lives on. Reachable since phase 9: the menu bar's New Game stays live
-    // while the pause menu is up, so a game can be dealt from under it.
+    // And the pause with them, before prepare() replaces the bridge the flag
+    // lives on: the menu bar's New Game stays live while the pause menu is up, so
+    // a game can be dealt from under it.
     pauseOverlay->hide();
 
     // AND THE PANEL THE LAST GAME ENDED ON. showNewGameDialog() takes it down
@@ -1055,8 +907,8 @@ void MainWindow::startGame(GameDeal deal, std::optional<Seat> humanSeat, Pacing 
     roundHistory.clear();
     lastTrick.clear();
 
-    // Cleared here rather than in showPauseMenu(), so that the flag is false for
-    // exactly one stop and cannot survive into a game it was not raised for.
+    // Cleared when the next game starts, so that it is true for exactly one stop
+    // and cannot survive into a game it was not raised for.
     returningToMenu = false;
     tableState = TableState::Playing;
     updatePauseAction();
@@ -1070,29 +922,13 @@ void MainWindow::startGame(GameDeal deal, std::optional<Seat> humanSeat, Pacing 
     // lit as though hovered - or to nothing at all.
     table->setFocus(Qt::OtherFocusReason);
 
-    // A REAL SEAT since C1, where phases A and B passed std::nullopt. The one
-    // optional decides three things at once and they must not be separable:
-    // GameBridge stamps it onto every snapshot as humanSeat, which is what gives
-    // canSeeHand() a viewer to be asked about; GameController builds a
-    // QtMoveProvider from it and fills that seat in start(); and delayOf() reads
-    // it to choose which beat to pace at.
-    //
-    // THE GAME IS SLOWER FROM HERE, and correctly so. Pacing{} is unchanged, but
-    // delayOf() picks spectatorBeat (250ms) only when nobody is seated and
-    // beat (700ms) when somebody is - section 4.1's split, which phases A and B
-    // only ever saw one side of. A spectator watches; a player is waited for.
-    // FROM THE DIALOG SINCE D1, both of them. The one optional decides three
-    // things at once and they must not be separable: GameBridge stamps it onto
-    // every snapshot as humanSeat, which is what gives canSeeHand() a viewer;
-    // GameController builds a QtMoveProvider from it and fills that seat in
-    // start(); and delayOf() reads it to choose which beat to pace at.
-    //
-    // NO MODAL DIALOG MAY RUN BETWEEN prepare() AND HERE, and that is the one
-    // ordering trap in the reuse. prepare() calls stop() and then purges this
-    // object's posted MetaCalls - and THAT PURGE is what drops game one's queued
-    // gameStopped before it reaches onGameStopped(). Anything spinning the event
-    // loop in that gap delivers the relay instead, and the window closes.
+    // The seat decides three things at once: GameBridge stamps it onto every
+    // snapshot as humanSeat, GameController builds a QtMoveProvider for it, and
+    // delayOf() picks the beat by it.
     controller.prepare(humanSeat, pacing);
+    // No modal dialog may run between prepare() and here: prepare()'s purge is
+    // what drops the last game's queued gameStopped, and an event loop spinning
+    // in that gap delivers it instead, which closes the window.
     controller.start(std::move(deal));
 }
 
@@ -1153,15 +989,9 @@ void MainWindow::render(std::shared_ptr<const GameSnapshot> snapshot)
     if(!roundSheetHolding && roundSheet->isVisible())
         hideRoundSheet();
 
-    // THE TABLE AND THE LOG READ THE SAME FRAME, which is what makes the log a
-    // diagnostic for the table rather than a second opinion about it: a card in
-    // the wrong place with the right card in the log is a layout bug, and the
-    // two being on one line together is what says so.
-    //
-    // The fan goes with it, inside setSnapshot(): section 4.4's "DISABLED,
-    // always". A snapshot's hand is what a player LOOKS at between turns - it
-    // carries no legality and is empty in a blind round, so it can never be the
-    // thing they click.
+    // The table and the log read the same frame, so a card in the wrong place
+    // with the right card in the log is a layout bug. The fan goes with it,
+    // disabled: a snapshot's hand has no legality.
     scene->setSnapshot(snapshot);
     hand->setPlayable(false);
 
@@ -1174,22 +1004,15 @@ void MainWindow::render(std::shared_ptr<const GameSnapshot> snapshot)
         lastTrickSheet->showTrick(lastTrick.last(), snapshot->roundNumber);
 }
 
-// THE GAME THREAD IS PARKED IN makeBet() FROM HERE UNTIL onBidChosen(), which is
-// an unbounded stretch - as long as the player takes to decide.
-//
-// THAT IS WHY THE STRIP IS A PANEL AND NOT A QDialog. exec() would spin a nested
-// event loop for the whole of that wait and take the close button with it:
-// closeEvent() would not run, so stop() would never be called, so abandon()
-// would never wake the provider. C5 is the test for exactly that path and a
-// modal dialog makes it unperformable. See section 4.4.
+// The game thread waits in makeBet() from here until onBidChosen(), for as long
+// as the player takes. So the strip is a panel and not a QDialog: exec() would
+// take the close button for that whole wait, and stop() would never be called.
 void MainWindow::onBetRequested(BetPrompt prompt)
 {
     appendLine(snapshotlog::format(prompt));
 
-    // BY VALUE, and this is the first cached prompt in the client. C1 answered
-    // from inside this function, so nothing could be stale; the answer now
-    // arrives whenever the player clicks, and the promptId is what has to
-    // survive until then.
+    // By value: the answer arrives whenever the player clicks, and the promptId
+    // has to survive until then.
     activeBetPrompt = prompt;
 
     // Shown by the strip itself, which holds the prompt until onBidChosen() or the
@@ -1202,25 +1025,19 @@ void MainWindow::onBidChosen(unsigned int bet)
 {
     bidStrip->clearPrompt();
 
-    // NULL IN A SPECTATOR GAME, which this window no longer starts but phase D
-    // can start in the same process - "watching" is one of the setup dialog's
-    // options. A spectator raises no prompts, so this is unreachable rather than
-    // merely rare; it is checked because the alternative to an unreachable
-    // branch is an unchecked dereference.
+    // Null in a spectator game. A spectator raises no prompts, so this is
+    // unreachable, and checked because the alternative is an unchecked
+    // dereference.
     if(!controller.provider())
         return;
 
-    // THE promptId IS THE GATE, not the hiding above. submit() drops an answer
-    // naming any generation but the live one, which is what stops a stray click
-    // - a double click, or one that lands after the game has moved on - from
-    // arming the NEXT prompt with an answer chosen for this one. Hiding the
-    // widget narrows that window; only the generation closes it (section 4.2).
+    // The promptId is the gate, not the hiding above: submit() drops an answer
+    // naming any generation but the live one, so a stray click cannot answer the
+    // next prompt.
     controller.provider()->submit(activeBetPrompt.promptId, bet);
 }
 
-// THE ENGINE IS PARKED IN playCard() FROM HERE UNTIL onCardPicked(), which is
-// the other half of the wait section 4.4 is about - and the one C5's remaining
-// case closes over, because it is a different park from the bid's.
+// The engine waits in playCard() from here until onCardPicked().
 void MainWindow::onCardRequested(PlayPrompt prompt)
 {
     appendLine(snapshotlog::format(prompt));
@@ -1230,10 +1047,9 @@ void MainWindow::onCardRequested(PlayPrompt prompt)
     // engine holds travels with the prompt and with nothing else.
     activePrompt = prompt;
 
-    // THE SECOND SOURCE. Between turns render() draws this fan from the
-    // snapshot, disabled; this is the redraw that gives it legality and makes it
-    // clickable - and in a blind round, the backs that are all there is to draw
-    // (section 17).
+    // The second source. Between turns render() draws this fan from the snapshot,
+    // disabled; this redraw gives it legality and makes it clickable, and in a
+    // blind round the backs are all there is to draw.
     hand->setPrompt(prompt);
     hand->setPlayable(true);
 
@@ -1296,11 +1112,9 @@ void MainWindow::onCardPicked(std::size_t slot)
 // a control that looks live and does nothing is its own defect.
 void MainWindow::keyPressEvent(QKeyEvent* event)
 {
-    // A HELD KEY ACTS ONCE. A bid and a played card are irrevocable, and the bid
-    // digits and the card digits are read here together: a 2 held to bid repeated
-    // into the fan once the card prompt arrived - inside the keyboard's repeat
-    // delay, with fast bots - and played a card nobody chose (PR #36's review,
-    // finding #4). Esc too, which held would raise and drop the pause in turn.
+    // A held key acts once. A bid and a played card are irrevocable, and their
+    // digits are read here together: a 2 held to bid would repeat into the fan
+    // once the card prompt arrived. Esc too, which would flicker the pause.
     if(event->isAutoRepeat())
     {
         QMainWindow::keyPressEvent(event);
@@ -1336,11 +1150,9 @@ void MainWindow::keyPressEvent(QKeyEvent* event)
         return;
     }
 
-    // SECTION 15.1's DIGITS, while the strip is asking: ZERO-BASED, because a bid of
-    // zero is a real bid. Read here since the redesign's phase 10 put the strip on
-    // the table, as the fan's digits always were; the strip's own rule decides
-    // (bidstrip::answerKey()), modifiers included. The engine asks one thing at a
-    // time, so the fan is never playable while the strip is up.
+    // The bid's digits, while the strip is asking: zero-based, because a bid of
+    // zero is a real bid. The strip's own rule decides (bidstrip::answerKey()),
+    // modifiers included. The fan is never playable while the strip is up.
     if(bidStrip->isVisible())
     {
         const bidstrip::KeyAnswer answer =
@@ -1352,7 +1164,7 @@ void MainWindow::keyPressEvent(QKeyEvent* event)
             bidStrip->activate(answer.bet);
             return;
 
-        // The struck-out bid's digit, ignored as section 15.1 asks.
+        // The struck-out bid's digit: ignored.
         case bidstrip::KeyAnswer::Kind::Refuse:
             return;
 
@@ -1361,8 +1173,7 @@ void MainWindow::keyPressEvent(QKeyEvent* event)
         }
     }
 
-    // UNMODIFIED DIGITS ONLY, the guard C2's review put on the bid strip and for
-    // the same reason: a played card is irrevocable, and Ctrl+1 belongs to
+    // Unmodified digits only: a played card is irrevocable, and Ctrl+1 belongs to
     // whatever the window binds it to. The keypad's own modifier is masked back
     // in, because keypad 1 is the same 1 to the person pressing it.
     if((event->modifiers() & ~Qt::KeypadModifier) != Qt::NoModifier)
@@ -1371,10 +1182,9 @@ void MainWindow::keyPressEvent(QKeyEvent* event)
         return;
     }
 
-    // ONE-BASED, which is section 15.2's own numbering and the terminal's: the
-    // leftmost card is 1, not 0. The bid strip's digits are ZERO-based because a
-    // bid of zero is a real bid - the two are different questions and the
-    // off-by-one between them is deliberate rather than an oversight.
+    // One-based, as in the terminal client: the leftmost card is 1. The bid
+    // strip's digits are zero-based because a bid of zero is a real bid, so the
+    // difference between the two is deliberate.
     const int typed = event->key() - Qt::Key_1;
 
     if(typed < 0 || !hand)
@@ -1410,10 +1220,8 @@ void MainWindow::onGameStopped()
     if(closing)
         return;
 
-    // THE SECOND STOP THIS WINDOW CAUSES, and D1 is what introduced it. Without
-    // this branch, abandoning a game to the main menu closes the application -
-    // the flag above is the only thing that ever guarded that, and phase A had
-    // no other producer to guard against.
+    // The second stop this window causes. Without this branch, abandoning a game
+    // to the main menu closes the application.
     if(returningToMenu)
         return;
 
@@ -1446,20 +1254,9 @@ void MainWindow::onRoundScored(RoundResult result)
     if(finalRound && !result.held)
         return;
 
-    // THE WINDOW'S RECORD OF A HOLD THE BRIDGE HAS ALREADY TAKEN. It is not what
-    // pauses the game - onRoundScored() on the game thread is, before it waits,
-    // because a hold set from here would be racing that wait and would lose it
-    // outright at zero dwell (Pacing::waitAfterEachRound).
-    //
-    // What this is for is the RELEASE: applyHold() is the only thing that clears
-    // the flag, and it has to know that a sheet is one of the two reasons it is
-    // set. The applyHold() below therefore re-asserts a hold that is already
-    // taken, which is idempotent, and matters only when a pause menu is up at
-    // the same time.
-    //
-    // FROM THE RESULT, which carries the wait as the bridge read it for this
-    // round. Settings can change the wait mid-game, so a copy kept here could
-    // disagree with the hold actually taken (PR #35's review, finding #6).
+    // The window's record of a hold the bridge has already taken, on the game
+    // thread, before it waits. Kept for the release: applyHold() is what clears
+    // the flag. From the result, since Settings can change the wait mid-game.
     roundSheetHolding = result.held;
     updatePauseAction();
     applyHold();
@@ -1491,14 +1288,9 @@ void MainWindow::onGameOver(std::vector<Standing> standings, std::vector<Standin
                             QString::number(row.score)));
     }
 
-    // THE GAME IS OVER BUT THE TABLE STAYS UP, which is what section 16.2's
-    // panel is drawn over - the final snapshot arrived before this signal did
-    // (section 4.1), so what is underneath the panel is the game that ended.
-    //
-    // Finished, not NoGame: the table is still showing a game, and the pause
-    // must not open over it - there is nothing to hold, and Resume would promise
-    // a game that has already ended. The panel below is the way on, and D1's
-    // review is what found that there had to be one.
+    // The game is over but the table stays up: the final snapshot arrived before
+    // this signal, so the game that ended is under the panel. Finished, not
+    // NoGame: the pause must not open over it, since there is nothing to hold.
     tableState = TableState::Finished;
     updatePauseAction();
 
@@ -1520,10 +1312,9 @@ void MainWindow::showFailure(QString what)
 
     appendLine(tr("-- the game thread failed: %1 --").arg(what));
 
-    // THE PANEL'S OTHER FACE, and the reason it has one: this ending is as much
-    // a dead end as the ordinary one was, and it is the ending a player is least
-    // able to guess their way out of. No standings, because there are none, and
-    // no Play again - see GameOverPanel::showFailure().
+    // The panel's failure face, so that this ending has a way on too: it is the
+    // one a player is least able to guess their way out of. No standings and no
+    // Play again, because there is nothing to show or to play again from.
     gameOverPanel->showFailure(what);
     showGameOverPanel();
 }

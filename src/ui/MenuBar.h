@@ -18,18 +18,9 @@ class QAction;
 class QMenu;
 QT_END_NAMESPACE
 
-// THE MOCK-UP'S MENU BAR, section 2.12 of docs/ui-redesign/IMPLEMENTATION_PLAN.md:
-// page.html's .menubar, added in the redesign's phase 9.
-//
-// A WIDGET OF OUR OWN, installed with QMainWindow::setMenuWidget(), and not a
-// styled QMenuBar, which is what the plan first asked for. QMenuBar draws an
-// item's icon OR its text, never both (QCommonStyle's CE_MenuBarItem), so no
-// stylesheet puts the mock-up's gold icon beside its label; and it has no stretch,
-// so Exit cannot sit at the far right. Each item is still a QAction, so what a
-// menu action gives - triggering, enabling, a shortcut - works as it did.
-//
-// IN DEVICE-INDEPENDENT PIXELS, unlike everything on the table: the bar does not
-// scale with the table, in the mock-up or here.
+// The mock-up's menu bar, page.html's .menubar. A widget of our own, installed with
+// QMainWindow::setMenuWidget(): a QMenuBar draws an item's icon or its text, never
+// both, and has no stretch. In device-independent pixels, not table units.
 namespace menubar
 {
 
@@ -66,14 +57,13 @@ int shadowHeight();
 // by its offset. About 0.77 at the edge itself and nothing at shadowHeight().
 qreal shadowAt(qreal y);
 
-// The items' label font: Belleza 17 (page.html's Marcellus 17), through section 2.3's
-// fallback chain.
+// The items' label font: Belleza 17 (page.html's Marcellus 17), with its fallback
+// chain.
 QFont labelFont();
 
-// What an item shows for a Qt text: a '&' marks a mnemonic and is not shown,
-// and "&&" is one literal '&'. A painted label has no underline to show a
-// mnemonic with, so the mark is dropped and nothing else (PR #35's review,
-// finding #15).
+// What an item shows for a Qt text: a '&' marks a mnemonic and is not shown, and
+// "&&" is one literal '&'. A painted label has no underline to show a mnemonic
+// with, so the mark is dropped and nothing else.
 QString labelOf(const QString& text);
 
 // The same text with its mnemonic marks dropped but "&&" kept - the form an
