@@ -172,8 +172,8 @@ private:
     void showMainMenu();
     void showTable();
 
-    // Shows the pause menu and holds the game, or neither. The two are set here
-    // together and nowhere else, so no caller can put them out of step.
+    // Shows the pause menu and holds the game, or neither: set together here, so a
+    // caller cannot put them out of step. startGame() alone clears both itself.
     void setPauseMenuVisible(bool visible);
 
     // Whether the pause menu may go up now: a game playing, and no round sheet holding it.
@@ -348,19 +348,17 @@ private:
     bool closing = false;
 
     // Its twin, set by abandonToMenu() before its stop and read in the same
-    // place: without it, abandoning a game to the main menu closes the
-    // application. Cleared by startGame(), so it is true for exactly one stop.
+    // place. Cleared by startGame().
     bool returningToMenu = false;
 
     // The reasons a game can be held, kept apart so that releasing one does not
-    // release the other. applyHold() is what turns them into the single flag
+    // release another. applyHold() is what turns them into the single flag
     // GameBridge owns.
     bool pauseMenuHolding = false;
     bool roundSheetHolding = false;
 
     // Two more: the setup dialog, opened from the menu bar over a game still
-    // running, and the bar's Rules and Settings sheets. The bots wait while you
-    // read.
+    // running, and any sheet in menuSheets. The bots wait while you read.
     bool dialogHolding = false;
     bool sheetHolding = false;
 

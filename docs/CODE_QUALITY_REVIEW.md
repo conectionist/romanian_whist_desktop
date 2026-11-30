@@ -95,8 +95,8 @@ paragraphs to find a few lines of code, and the important warnings (the ones tha
 deadlock or a use-after-free) are buried among ones that are not.
 
 **Done** (#71): no comment in `src/` is longer than three lines, and none uses capitals for
-emphasis. `src/` now has 4,160 comment lines against 13,773 of code, 3 per 10. The four headers
-above are at 56, 154, 94 and 25 comment lines.
+emphasis. `src/` now has 4,157 comment lines against 13,773 of code, 3 per 10. The four headers
+above are at 56, 152, 94 and 25 comment lines.
 
 ### 2. The comments read like a changelog
 

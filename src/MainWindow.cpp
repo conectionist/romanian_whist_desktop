@@ -304,18 +304,17 @@ void MainWindow::updatePauseAction()
 
 void MainWindow::setPauseMenuVisible(bool visible)
 {
-    // One fact, not two: "the menu is up" and "the game is held" are set here together
-    // and nowhere else. Nothing to pause, or a round sheet holding the game: Esc reaches
-    // this even while Pause is greyed.
+    // Nothing to pause, or a round sheet holding the game: Esc reaches this even while
+    // Pause is greyed.
     if(visible && !canPause())
         return;
 
     if(visible && roundSheet->isVisible())
         hideRoundSheet();
 
-    // A pause left set would hold the game thread in pace() with nothing on
-    // screen to release it. So the pause is raised only where it is also shown,
-    // and every path that ends a game clears both.
+    // A pause left set would hold the game thread in pace() with nothing on screen to
+    // release it. So the pause is raised only where it is also shown. Abandoning or
+    // replacing a game clears both; a game that ends by itself has no thread left to hold.
     pauseMenuHolding = visible;
     applyHold();
 
@@ -342,8 +341,8 @@ void MainWindow::showPauseMenu()
 {
     setPauseMenuVisible(true);
 
-    // Pause over Rules or Settings: the pause menu goes up and the sheet comes down, in that
-    // order, so the game is never released between the two holds.
+    // Pause over a sheet in menuSheets: the pause menu goes up and the sheet comes down, in
+    // that order, so the game is never released between the two holds.
     if(pauseOverlay->isVisible())
         hideMenuSheets();
 }
@@ -1131,8 +1130,8 @@ void MainWindow::onGameStopped()
     if(closing)
         return;
 
-    // The second stop this window causes. Without this branch, abandoning a game
-    // to the main menu closes the application.
+    // The second stop this window causes. A backstop: abandonToMenu() purges its
+    // gameStopped, and one that got through would otherwise close the application.
     if(returningToMenu)
         return;
 
