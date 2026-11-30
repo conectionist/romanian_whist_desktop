@@ -13,9 +13,8 @@
 #include <optional>
 
 // One of the menu bar's menus: a real QMenu, so the keyboard, the mouse and closing come
-// from Qt, painted in the bar's colours rather than the system's.
-//
-// In device-independent pixels, as the bar is.
+// from Qt, painted in the bar's colours rather than the system's. In device-independent
+// pixels, as the bar is.
 namespace dropdown
 {
 

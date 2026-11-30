@@ -14,12 +14,9 @@
 
 class DropdownMenu;
 
-// The mock-up's menu bar, page.html's .menubar, with File, Game and View at the left. A
-// widget of our own, installed with QMainWindow::setMenuWidget(), so it is laid out and
-// painted to the mock-up's numbers rather than a style's.
-//
-// In device-independent pixels, unlike everything on the table: the bar does not scale
-// with the table, in the mock-up or here.
+// The mock-up's menu bar, page.html's .menubar. A widget of our own, installed with
+// QMainWindow::setMenuWidget(), so that it is painted to the mock-up's numbers and not a
+// style's. In device-independent pixels: the bar does not scale with the table.
 namespace menubar
 {
 

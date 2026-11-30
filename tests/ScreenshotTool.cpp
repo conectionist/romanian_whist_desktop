@@ -1059,10 +1059,9 @@ TEST_CASE("A screenshot of the main menu page", "[.screenshot]")
     CHECK(picture.deviceIndependentSize().toSize() == QSize(1920, 1080));
 }
 
-// menu-file-open.png, menu-game-open.png and menu-view-open.png: the window at 1920 x 1080
-// on the menu page, with each menu open. grab() leaves popups out, so the menu is drawn into
-// the window's picture where Qt put it. The offscreen screen is only 800 x 800, but the three
-// menus open inside it at the window's left, so where Qt put them is where they would be.
+// menu-file-open.png, menu-game-open.png and menu-view-open.png: the menu page at 1920 x 1080
+// with each menu open. grab() leaves popups out, so the menu is drawn in where Qt put it. The
+// offscreen screen is 800 x 800, and the menus open inside it, at the window's left.
 TEST_CASE("Screenshots of the menu bar's menus", "[.screenshot]")
 {
     const ShotsTranslation translation;
