@@ -43,10 +43,9 @@ int main(int argc, char *argv[])
                                             QStringLiteral("code"));
     parser.addOption(languageOption);
 
-    // parse() AND NOT process(): process() ends the app on any option it does not
-    // know, where 1.0 ignored its arguments, so a launcher or an old shortcut that
-    // passes one would stop it starting. An unknown option, or --language with no
-    // code, is warned about and the app carries on, asking.
+    // parse() and not process(), which ends the app on any option it does not know:
+    // a launcher or an old shortcut that passes one would stop it starting. An unknown
+    // option, or --language with no code, is warned about and the app carries on.
     if(!parser.parse(QCoreApplication::arguments()))
         qWarning("%s Carrying on.", qPrintable(parser.errorText()));
 
