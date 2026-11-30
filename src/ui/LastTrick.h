@@ -10,10 +10,9 @@
 #include <optional>
 #include <vector>
 
-// WHAT THE LAST TRICK SHEET SHOWS (the table redesign's phase 11), and what the
-// window keeps of the table for it. Apart from the sheet, LastTrickSheet.h, so that
-// MainWindow.h, which keeps a Tracker, takes in no widget's header for it (PR #37's
-// review, finding #10).
+// What the Last trick sheet shows, and what the window keeps of the table for it.
+// Apart from LastTrickSheet.h, so that MainWindow.h, which keeps a Tracker, takes
+// in no widget's header.
 namespace lasttrick
 {
 
@@ -41,20 +40,9 @@ struct Trick
     std::vector<Played> cards;
 };
 
-// WHAT THE WINDOW KEEPS OF THE TABLE: the last trick finished, in whichever round,
-// read off the frames as they pass.
-//
-// A FINISHED TRICK IS A FRAME WITH A CARD FROM EVERY SEAT. The bridge publishes one
-// as the trick is won, while it is still the engine's current trick
-// (GameBridge::onTrickWon()), and its isWinning is the engine's winner. Taken the
-// moment it is complete, so while it is still on the felt the sheet shows that
-// same trick; the frames of the next trick, partly played, leave it be.
-//
-// KEPT ACROSS ROUNDS, by the owner's call of 2026-10-22: "Last trick" reads as the
-// last trick played, and at the start of a round that is the last round's final
-// trick. The mock-up forgets it when it deals, and so did phase 11 at first, which
-// left the button saying nothing had finished at every round's start. Only a new
-// game forgets it, through clear().
+// What the window keeps of the table: the last trick finished, read off the frames
+// as they pass. A finished trick is a frame with a card from every seat, and its
+// isWinning is the engine's winner. Kept across rounds; clear() forgets it.
 class Tracker
 {
 public:

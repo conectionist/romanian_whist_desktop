@@ -98,15 +98,9 @@ QFont noteFont()
     return font;
 }
 
-// A TABLE'S CELL: its text and, when it has one, a note after it - .note's smaller
-// muted type on the text's own baseline, as page.html's inline <span class="note">
-// sits beside the score in the history's "+6 1/1".
-//
-// A QLabel STILL, so a cell reads as one and its text() is the text alone; and two
-// parts painted on one baseline rather than two labels side by side, which a box
-// layout would centre each on its own and leave a pixel apart. NOT rich text: a
-// cell's words stay plain (PR #36's review, finding #5), and the note's colour is
-// its own whatever tone the text takes.
+// A table's cell: its text and, when it has one, a note after it in smaller muted
+// type on the text's own baseline, as in the history's "+6 1/1". One QLabel
+// painting both parts, so text() is the text alone. Not rich text.
 class CellLabel : public QLabel
 {
 public:
@@ -560,11 +554,9 @@ void SheetTable::fitHeadingsTo(int width)
         QLabel* label = headings[c];
         const QString whole = columns[c].heading;
 
-        // MEASURED AS THE LAYOUT MEASURES IT, by the label's own size - not by the
-        // font's advance, which it can exceed: shortened by the advance, six names
-        // put the history three pixels past its sheet on Windows, where on Linux
-        // they had a pixel a column to spare (found on CI, phase 11). So the name
-        // is shortened, a pixel at a time, until the label fits.
+        // Measured as the layout measures it, by the label's own size and not by
+        // the font's advance, which it can exceed on Windows. So the name is
+        // shortened, a pixel at a time, until the label fits.
         QString shown = whole;
         label->setText(shown);
 
@@ -577,10 +569,8 @@ void SheetTable::fitHeadingsTo(int width)
         label->setToolTip(shown == whole ? QString() : whole);
     }
 
-    // THE SHEET HEARS OF THE NEW WIDTH NOW, not when this table's own layout next
-    // runs: until then the layout it sits in answers with the width it had, and the
-    // sheet measured round that kept the body as wide as before (PR #37's review,
-    // finding #3).
+    // The sheet hears of the new width now, not when this table's own layout next
+    // runs: until then the layout it sits in answers with the width it had.
     updateGeometry();
 }
 
@@ -637,10 +627,9 @@ QLabel* SheetTable::addLabel(const QString& text, int row, int column, bool head
     // A heading is a plain label; a cell may carry a note after its text.
     QLabel* label = heading ? new QLabel(text, this) : new CellLabel(text, this);
 
-    // PLAIN, because a cell holds a player's name as they typed it, and Qt's
-    // AutoText would read "<b>Dan</b>" as markup (PR #36's review, finding #5). A
-    // sheet that wants rich text asks for it on its own label, as the round
-    // sheet's line and the rules do.
+    // Plain, because a cell holds a player's name as they typed it, and Qt's
+    // AutoText would read "<b>Dan</b>" as markup. A sheet that wants rich text asks
+    // for it on its own label.
     label->setTextFormat(Qt::PlainText);
 
     const Qt::Alignment across = columns[static_cast<std::size_t>(column)].alignment
@@ -660,11 +649,9 @@ QLabel* SheetTable::addLabel(const QString& text, int row, int column, bool head
 
     grid->addWidget(label, row, column);
 
-    // SHOWN NOW, not on the event loop's next turn, which is when Qt shows a child
-    // added to a shown parent: until then the layout counts it as nothing. The
-    // history, filled again while open, measured for a moment as though empty, and
-    // its scroll range fell to nothing and took the reader's place with it (PR #37's
-    // review, finding #4). In a hidden sheet, it shows when the sheet does.
+    // Shown now, not on the event loop's next turn, which is when Qt shows a child
+    // added to a shown parent: until then the layout counts it as nothing, and a
+    // sheet filled while open would lose its scroll position.
     label->show();
     return label;
 }
@@ -762,10 +749,9 @@ void Overlay::setTheme(const Theme& theme)
 
     const Theme::TablePalette& table = palette.table;
 
-    // A DARK PALETTE FOR WHAT Qt's STYLE DRAWS ON THE SHEET - Settings' slider and
-    // box, a scroll bar - through the palette rather than a stylesheet: section
-    // 18.1's rule is that colours come from Theme, and a stylesheet string is a
-    // colour constructed somewhere else.
+    // A dark palette for what Qt's style draws on the sheet, Settings' slider and
+    // box and a scroll bar: through the palette and not a stylesheet, so that the
+    // colours still come from Theme.
     QPalette scheme = QWidget::palette();
 
     // WINDOW IS THE PANEL'S BORDER, not its fill: nothing here fills with it (the
@@ -819,12 +805,9 @@ void Overlay::dress(QLabel* label, sheet::Role role)
     label->setFont(sheet::fontFor(role));
     label->setWordWrap(true);
 
-    // PLAIN TEXT, unless the line has asked for rich text itself - the round
-    // sheet's trump line and the rules do, and escape what they put in. A QLabel's
-    // default AutoText reads anything with a tag on its first line as markup, and
-    // the sheets' lines carry player names: "Ana and <b>Dan</b> tie for first..."
-    // drew in bold, and so did a streak warning (PR #36's review, finding #5, which
-    // first covered only the tables' cells).
+    // Plain text, unless the line has asked for rich text itself and escapes what
+    // it puts in. A QLabel's default AutoText reads anything with a tag on its
+    // first line as markup, and the sheets' lines carry player names.
     if(label->textFormat() == Qt::AutoText)
         label->setTextFormat(Qt::PlainText);
 
@@ -880,13 +863,9 @@ void Overlay::placeSheet()
 {
     const int across = sheetWidth();
 
-    // EVERY LAYOUT IN THE SHEET FORGETS WHAT IT MEASURED, the nested ones included.
-    // A label's new text invalidates the layout it sits in, but a box layout keeps
-    // the height it last worked out for a width, and a row inside the column -
-    // Rules' list - went on answering with the height it had measured empty: the
-    // window lays a sheet out at start-up, and the rules arrive when Rules is first
-    // pressed. The sheet opened as a sliver with a scroll bar (found in the running
-    // app, phase 10).
+    // Every layout in the sheet forgets what it measured, the nested ones included:
+    // a box layout keeps the height it last worked out for a width, and a row
+    // measured while empty would go on answering with that height.
     invalidateLayouts(column);
 
     int wanted = plaque->hasHeightForWidth() ? plaque->heightForWidth(across) : -1;
@@ -995,8 +974,7 @@ void Overlay::paintEvent(QPaintEvent* event)
     QPainter painter(this);
     painter.fillRect(rect(), palette.table.scrim);
 
-    // THE PANEL ROUND THE SHEET, section 2.2's with its drop shadow, at the pixels it
-    // lands on.
+    // The panel round the sheet, with its drop shadow, at the pixels it lands on.
     const QRect frame = scroll->geometry();
     const panel::Picture made = chrome.picture(QSizeF(frame.size()), palette.table, panel::State::Plain,
                                                devicePixelRatioF());
@@ -1035,13 +1013,9 @@ bool Overlay::eventFilter(QObject* watched, QEvent* event)
     if(watched == parentWidget() && event->type() == QEvent::Resize)
         setGeometry(parentWidget()->rect());
 
-    // The sheet's words or rows changed, so its height may have.
-    //
-    // AND ONCE IS ENOUGH. placeSheet() invalidates the body's layouts, which posts the
-    // body another layout request - but the one being handled lays it out as soon as
-    // this returns. Left in the queue, that one came round to here again, and an
-    // open sheet was laid out on every turn of the event loop, about 1,300 times a
-    // second (found during PR #37's review fixes).
+    // The sheet's words or rows changed, so its height may have. Once is enough:
+    // placeSheet() posts the body another layout request, and left in the queue it
+    // would come round to here again, on every turn of the event loop.
     if(watched == plaque && event->type() == QEvent::LayoutRequest)
     {
         placeSheet();

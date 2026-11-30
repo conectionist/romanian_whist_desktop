@@ -13,16 +13,9 @@ QT_BEGIN_NAMESPACE
 class QLabel;
 QT_END_NAMESPACE
 
-// The menu bar's Rules (the redesign's phase 9): the rules at a glance, for the
-// game on the table.
-//
-// THE MOCK-UP'S showRules(), and the engine's docs/RULES.md behind it, fitted to
-// what this client deals. The mock-up plays one schedule with no special rounds;
-// the client deals either structure, can end on a Forehead and a Hidden round,
-// and can make every one-card round a Forehead one - so the sheet says which.
-//
-// Translated through QCoreApplication::translate() under the context
-// "rulessheet", for the reason table/ScoreboardItem.h gives.
+// The menu bar's Rules: the rules at a glance, for the game on the table. The
+// mock-up's showRules(), fitted to what this client deals: either schedule, with or
+// without Forehead and Hidden rounds, so the sheet says which.
 namespace rulessheet
 {
 
@@ -40,8 +33,7 @@ QStringList linesFor(const newgame::Config& config);
 
 } // namespace rulessheet
 
-// The widget, an Overlay like every other sheet, because phase 10 restyles them
-// all together (the owner's call, 2026-10-21).
+// The widget, an Overlay like every other sheet.
 class RulesSheet : public Overlay
 {
     Q_OBJECT

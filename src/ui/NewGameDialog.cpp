@@ -38,8 +38,8 @@ using namespace romanian_whist;
 
 namespace
 {
-// A BOT'S GENDER WHEN NOTHING HAS CHOSEN ONE: either, at random (the owner's call,
-// 2026-10-23). Its name is then drawn to match (playernames::draw()).
+// A bot's gender when nothing has chosen one: either, at random. Its name is then
+// drawn to match (playernames::draw()).
 Gender randomGender(std::mt19937& random)
 {
     return std::bernoulli_distribution(0.5)(random) ? Gender::Female : Gender::Male;
@@ -61,36 +61,9 @@ Gender genderOf(const QComboBox* box)
     return box->currentIndex() == static_cast<int>(Gender::Female) ? Gender::Female : Gender::Male;
 }
 
-// The default level for the nth opponent: THE TERMINAL'S LINE-UPS, but for one
-// preset, so a player who knows one client sits down at nearly the same table in
-// the other.
-//
-// THE FIRST THREE ARE ITS QUICK GAME, "you and three bots", and they are what
-// defaults() seats: a Reckoner, then the Cyborg, then LowRisk. Its reason is the
-// one worth keeping: the table most players judge the bots on seats the two that
-// remember the round, and one simple bot for contrast.
-//
-// THE RECKONER IS AT BETA, AND THAT IS THE DEPARTURE. The terminal seats Gamma,
-// the preset its --reckoner-preset flag defaults to, since its quick game names
-// no preset of its own. Engine 5.0.0 withdrew the reason to: Gamma "is often no
-// stronger than Alpha or Beta". Beta is the preset the engine actually measures -
-// STRATEGIES.md has it beating LowRisk clearly and topping the Cyborg's
-// tournament table - and it does that on sixty imagined deals a card to Gamma's
-// two hundred.
-//
-// THE FOURTH IS ITS DEMO'S REMAINING SEAT, with the two presets swapped. The
-// terminal has no default for a fourth bot at a played table, because its quick
-// game stops at three - but its watched demo seats four, these three and a
-// Reckoner at Beta. Here that seat is Gamma, so a fourth row, added from the
-// spinner at a played table or a watched one, makes the demo's four bots rather
-// than a second copy of the first seat. Past four they cycle.
-//
-// THIS REPLACED THE FOUR RECKONER PRESETS, cheapest first, which was the most
-// expensive opening table this client could deal and was chosen for being so.
-// Beta samples sixty imagined deals a card where Delta samples four hundred, so
-// the opening game is now the cheaper one; and only its Reckoner draws - the
-// Cyborg and LowRisk are deterministic - so it is the one seat a fixed deal has
-// to seed.
+// The first three are the terminal client's quick game, two bots that remember the
+// round and a simple one, but with the Reckoner at Beta: its Gamma is often no
+// stronger and samples over three times the deals. A fourth is Gamma.
 newgame::BotLevel defaultLevel(int index)
 {
     static constexpr newgame::BotLevel levels[] = { newgame::BotLevel::ReckonerBeta,
@@ -170,22 +143,9 @@ BuiltSeat makeCyborg(const std::string& name)
     return makeWatchingSeat(std::make_unique<CyborgStrategy>(), name);
 }
 
-// One seat, from a level.
-//
-// TWO STRATEGIES DRAW NOW, NOT ONE. This comment used to read "the seed is
-// engaged only for Random, which is the only strategy that draws", and the
-// Reckoner made it false: RandomCardStrategy seeds its mt19937 once from the
-// seed, and ReckonerStrategy does the same for its deal sampler, its epsilon roll
-// and its bid noise. Unseeded, both fall back to std::random_device exactly once,
-// at construction. The other four are deterministic and ignore it - the Cyborg
-// included, which is why a fixed deal replays it with no seed of its own.
-//
-// WHAT A SEEDED RECKONER IS AND IS NOT. It replays a game card for card given the
-// same deal and the same opponents - the engine's own suite asserts that
-// (ReckonerStrategyTests). It is NOT reproducible across a change to any other
-// seat, because its rng is consumed per decision and a different card played
-// upstream shifts the whole stream. RandomCardStrategy has the same property, and
-// it is why the fixtures keep both out of transcript comparisons.
+// One seat, from a level. Two strategies draw: RandomCardStrategy and
+// ReckonerStrategy each seed an mt19937 once from the seed, or from
+// std::random_device with none. A seeded seat replays only with the same opponents.
 BuiltSeat providerFor(newgame::BotLevel level,
                       const std::string& name,
                       std::optional<std::uint32_t> seed)
@@ -274,19 +234,12 @@ newgame::Config newgame::defaults()
 {
     Config config;
 
-    // NOT "You". Section 13's mockup fills the field with a person's name: it
-    // is a name to replace, not a label. (SeatItem used to append " (you)" to
-    // the seated player's plaque, which drew "You (you)"; the table redesign's
-    // name panel marks yours by its place at the bottom instead.)
+    // Not "You": the field holds a name to replace, not a label.
     config.human = PlayerProfile{ QCoreApplication::translate("newgame", "Player").toStdString(), Gender::Male };
 
-    // THREE, as in the terminal's quick game - see defaultLevel() for who they
-    // are and why. Three bots plus the human is four seats and 26 rounds, where the four
-    // Reckoner presets this replaced made five and 29.
-    //
-    // EACH A MAN OR A WOMAN AT RANDOM, named to match (playernames::draw()), as
-    // the dialog names a new row - which it does again for every row when it
-    // opens on this.
+    // Three, as in the terminal's quick game: with the human, four seats and 26
+    // rounds. Each a man or a woman at random, named to match
+    // (playernames::draw()). The dialog names every row again when it opens.
     std::mt19937 random(std::random_device{}());
     QStringList taken{ QString::fromStdString(config.human.name) };
 
@@ -356,12 +309,9 @@ std::chrono::milliseconds botWaiting(const newgame::Config& config, const Pacing
 
 int newgame::estimatedMinutes(const Config& config)
 {
-    // WITH YOU AT THE TABLE, YOUR PACE IS MOST OF THE GAME: the owner's measure of
-    // 2026-10-23 is about 30 minutes for two players and 5 more for each player
-    // added, with the bots at the default speed. Another speed adds or takes off
-    // what the bots then wait more or less, which is exact arithmetic over the
-    // schedule: at the slowest, a six-player game is about 62 minutes; at Instant,
-    // about 38.
+    // With you at the table, your pace is most of the game: about 30 minutes for
+    // two players and 5 more for each player added, with the bots at the default
+    // speed. Another speed adds or takes off what the bots then wait more or less.
     if(!config.spectator)
     {
         const int seats = static_cast<int>(seatCount(config));
@@ -377,10 +327,9 @@ int newgame::estimatedMinutes(const Config& config)
         return static_cast<int>(std::lround(static_cast<double>(total.count()) / 60000.0));
     }
 
-    // A WATCHED GAME IS THE BOTS' PACE: a rule of thumb off the slider. The
-    // schedule runs 1..8 and back, so it averages about four tricks a round at
-    // any table size. Each trick costs one spectator beat per seat plus one
-    // dwell (section 4.1).
+    // A watched game is the bots' pace: a rule of thumb off the slider. The
+    // schedule runs 1..8 and back, so it averages about four tricks a round at any
+    // table size. Each trick costs one spectator beat per seat plus one dwell.
     const Pacing pacing = pacingFor(config.botSpeed);
 
     constexpr int averageTricksPerRound = 4;
@@ -412,8 +361,8 @@ QString newgame::summaryText(const Config& config)
     if(minutes < 1)
         return QCoreApplication::translate("newgame", "%n rounds", "", static_cast<int>(rounds));
 
-    // %n FOR THE MINUTES TOO (phase 12): an estimate is often past 19, where Romanian
-    // says "25 de minute". One minute is "a minute", in English as in Romanian.
+    // %n for the minutes too: an estimate is often past 19, where Romanian says "25
+    // de minute". One minute is "a minute", in English as in Romanian.
     const QString count = QCoreApplication::translate("newgame", "%n rounds", "", static_cast<int>(rounds));
 
     if(minutes == 1)
@@ -426,9 +375,8 @@ std::optional<QString> newgame::firstError(const Config& config)
 {
     const QStringList names = allNames(config);
 
-    // THE COUNT IS CLAMPED RATHER THAN VALIDATED (section 13), so reaching this
-    // at all means the spinner was bypassed - which the tests do, and which is
-    // the reason to keep the check: buildSetup() is callable without a dialog.
+    // The spinner clamps the count, so reaching this means it was bypassed, which
+    // the tests do: buildDeal() is callable without a dialog.
     if(seatCount(config) < MinimumSeats || seatCount(config) > MaximumSeats)
         return QCoreApplication::translate("newgame",
                                            "A game needs between %1 and %2 players.")
@@ -463,9 +411,9 @@ std::optional<QString> newgame::firstError(const Config& config)
 
 Pacing newgame::pacingFor(int botSpeed)
 {
-    // MULTIPLES OF Pacing{}'s OWN DEFAULTS rather than five hand-written triples,
-    // so the pacing the client was tuned at in phases A to C stays the middle
-    // position and stays the single source of those three numbers.
+    // Multiples of Pacing{}'s own defaults, not five hand-written triples, so the
+    // middle position is those defaults and they stay the single source of the
+    // three numbers.
     static constexpr double factors[] = { 2.0, 1.5, 1.0, 0.5, 0.0 };
 
     const int clamped = std::clamp(botSpeed, SlowestSpeed, FastestSpeed);
@@ -572,14 +520,9 @@ GameDeal newgame::buildDeal(const Config& config)
         deal.profiles.push_back(config.bots.at(i));
     }
 
-    // EVERY SEAT'S FACE, chosen now, so each game - Play again included - gets new
-    // ones: one of the player's own gender, at random by the owner's rule
-    // (avatars::assign()). A FIXED DEAL DEALS THE SAME FACES, seeded from the
-    // same number as the shuffle, so a rendering change can still be reviewed
-    // as a diff.
-    //
-    // A BOT'S STRATEGY COUNTS TOO: a strategy with avatars of its own (a Cyborg's
-    // cyborg face) wears only those (avatars::assign() says the whole rule).
+    // Every seat's face, chosen now, so each game gets new ones: at random among
+    // the player's gender, or the bot's strategy's own (avatars::assign()). A fixed
+    // deal deals the same faces, seeded from the same number as the shuffle.
     {
         std::mt19937 random(config.shuffleSeed ? *config.shuffleSeed : std::random_device{}());
         const std::vector<std::string> faces = avatars::assign(wearersOf(config), avatars::catalogue(), random);
@@ -639,8 +582,8 @@ QString newgame::nameOf(BotLevel level)
     case BotLevel::LowRisk:   return QCoreApplication::translate("newgame", "Low risk");
     case BotLevel::Ducking:   return QCoreApplication::translate("newgame", "Ducking");
 
-    // THE TERMINAL WIZARD'S STRINGS VERBATIM (section 21.4), parenthesised preset
-    // and all, so a player who knows one client reads the other.
+    // The terminal wizard's strings verbatim, parenthesised preset and all, so a
+    // player who knows one client reads the other.
     case BotLevel::Cyborg:
         return QCoreApplication::translate("newgame", "Cyborg");
     case BotLevel::ReckonerAlpha:
@@ -658,29 +601,9 @@ QString newgame::nameOf(BotLevel level)
 
 QString newgame::tooltipFor(BotLevel level)
 {
-    // The engine's STRATEGIES.md lead table, one row each, so the choice means
-    // something to a player who has never read the source (section 13). The
-    // Cyborg's is its row there, bids then play, like the four before it.
-    //
-    // EXCEPT THE RECKONER'S FOUR, WHICH ARE READ OFF THEIR KNOBS. Engine 5.0.0
-    // gave STRATEGIES.md a row per preset, and that is not the source either: it
-    // says Alpha remembers only the current trick and Delta solves the last two
-    // tricks exactly, and the engine reads neither knob behind those - fullMemory
-    // and endgameN appear in ReckonerKnobs and nowhere else, and
-    // RolloutEngine::endgameSearch() is declared and never written. These four
-    // tooltips used to make the same two claims. So every number below comes
-    // from the table providerFor() builds the seat with, and a retune moves the
-    // tooltip with it.
-    //
-    // ONE SHAPE FOR ALL FOUR: how many deals it imagines, how often it plays at
-    // random, and how much of an opponent's score it counts against its own. The
-    // old shape was "the one thing this preset does that the one below does not",
-    // which is the ladder engine 5.0.0 withdrew - and it had Gamma alone playing
-    // against the leader's bid, when Beta weighs every opponent's points too.
-    //
-    // WHAT A SENTENCE SAYS IN WORDS IS PINNED BY A static_assert BESIDE IT, since
-    // no argument can carry "never" or "no deals". A retune that makes one false
-    // stops this file compiling rather than shipping a tooltip that is wrong.
+    // The engine's STRATEGIES.md lead table, one row each, except the Reckoner's
+    // four: it says Alpha remembers one trick and Delta solves the last two, and
+    // the engine does neither. Theirs come from the knobs the seat is built with.
     switch(level)
     {
     case BotLevel::Random:
@@ -704,13 +627,9 @@ QString newgame::tooltipFor(BotLevel level)
                                            "odds on every card, and re-plans every trick which cards "
                                            "win and which go.");
 
-    // NO SABOTAGE CLAUSE, and none is owed: with no deals imagined there are no
-    // rollouts for the lambdas to weigh, so Alpha's are moot whatever they are.
-    //
-    // AND NO BID CLAUSE, though Alpha's bidNoise is 0.20. RolloutEngine::chooseBid()
-    // returns before its noise when K_bid is 0, which the first assert pins - so
-    // the knob never nudges a bid, and seeded games play the same with it at 0.20
-    // and at 0 (engine issue #36). Quoting it is how this tooltip first went wrong.
+    // No sabotage clause: with no deals imagined there are no rollouts for the
+    // lambdas to weigh. No bid clause either, though Alpha's bidNoise is 0.20:
+    // RolloutEngine::chooseBid() returns before its noise when K_bid is 0.
     case BotLevel::ReckonerAlpha:
     {
         constexpr reckoner::ReckonerKnobs knobs = reckoner::ReckonerKnobs::alpha();
@@ -816,10 +735,8 @@ NewGameDialog::NewGameDialog(const newgame::Config& _initial, QWidget* parent)
 {
     setWindowTitle(tr("New Game"));
 
-    // MODAL, and safe to be. Section 4.4's warning is about a dialog that is up
-    // while the game thread is parked in a prompt, which takes the close button
-    // with it for an unbounded time; this one is up while no game is running at
-    // all, so there is nothing to abandon and nothing to hang on.
+    // Modal, and safe to be: over a running game the window holds the game, and
+    // Cancel hands it back where it stood.
     setModal(true);
 
     QVBoxLayout* stack = new QVBoxLayout(this);
@@ -922,23 +839,14 @@ NewGameDialog::NewGameDialog(const newgame::Config& _initial, QWidget* parent)
     stack->addWidget(new QLabel(tr("Pace"), this));
     stack->addWidget(paceRule);
 
-    // BOT SPEED ONLY. Section 13's mockup also offers "Wait for me between
-    // tricks", which is phase E's: it turns pace() into a wait on a button
-    // rather than on a duration, and that is the machinery D1 built one caller
-    // of and no more. A disabled checkbox would be a promise, so there is none.
     const newgame::SliderRow speedRow = newgame::buildSpeedRow(this);
     speed = speedRow.slider;
     speed->setObjectName("speed");
     stack->addLayout(speedRow.row);
 
-    // SECTION 16.1's SHEET, held or not. Its button says Continue in every round
-    // rather than "Deal round 8", because on the final round there is nothing
-    // left to deal - see RoundSheet.h.
-    //
-    // NOTE WHAT THE SLIDER ABOVE DOES TO THE OTHER SETTING, which is worth
-    // stating rather than fixing: at Instant the trick dwell is zero, so with
-    // this unticked the sheet flashes and is gone. That is what Instant means,
-    // and a player who wants to read the sheet has this box.
+    // The round sheet, held or not. At Instant the trick dwell is zero, so with
+    // this unticked the sheet flashes and is gone: a player who wants to read it
+    // has this box.
     waitEachRound = newgame::buildWaitCheckBox(this);
     waitEachRound->setObjectName("waitEachRound");
     stack->addWidget(waitEachRound);
@@ -966,9 +874,8 @@ NewGameDialog::NewGameDialog(const newgame::Config& _initial, QWidget* parent)
     error->setObjectName("dealError");
     error->setWordWrap(true);
 
-    // PLAIN TEXT, because the message quotes a name as the player typed it, and
-    // Qt's default reads anything that looks like markup as rich text: two players
-    // called <b>Ana</b> read as "Ana" in bold (PR #42's review, finding #6).
+    // Plain text, because the message quotes a name as the player typed it, and
+    // Qt's default reads anything that looks like markup as rich text.
     error->setTextFormat(Qt::PlainText);
     stack->addWidget(error);
 
@@ -1000,19 +907,9 @@ NewGameDialog::NewGameDialog(const newgame::Config& _initial, QWidget* parent)
     if(current.shuffleSeed)
         seed->setValue(static_cast<int>(*current.shuffleSeed % 1000000u));
 
-    // FROM THE CONFIG, not from the playing bounds regardless. This line set the
-    // range for a PLAYED game whatever was being opened, and then set the value
-    // against it: a watched game of six bots - which is legal, and the largest
-    // table there is - was clamped to five on the way in, silently changing the
-    // settings the player is being shown as the last game's. In the other
-    // direction it let a watched game read 1, which firstError() then has to
-    // reject, breaking section 13's own rule that a spinner which cannot reach
-    // an illegal value beats a message explaining one.
-    //
-    // The range moved correctly on every LATER change, because the radio's
-    // handler below does this properly - and that handler has not been connected
-    // yet when this runs, so the initial state was the one path with nothing
-    // maintaining it.
+    // From the config: a watched game may have six bots and a played one five. The
+    // radio's handler does the same on every later change, but it is not connected
+    // yet when this runs.
     applyOpponentRange(!current.spectator);
     opponents->setValue(static_cast<int>(current.bots.size()));
 
@@ -1055,9 +952,8 @@ newgame::Config NewGameDialog::config() const
 void NewGameDialog::applyOpponentRange(bool humanPlays)
 {
     // A watched game has no human seat, so it needs two bots at minimum and may
-    // have six; a played one already has the human, so one bot is enough and
-    // five is the ceiling. Section 13: a spinner that cannot reach an illegal
-    // value beats an error message explaining one.
+    // have six; a played one already has the human, so one bot is enough and five
+    // is the ceiling. The spinner cannot reach an illegal value.
     opponents->setRange(humanPlays ? 1 : static_cast<int>(newgame::MinimumSeats),
                         static_cast<int>(newgame::MaximumSeats) - (humanPlays ? 1 : 0));
 }
@@ -1066,10 +962,8 @@ void NewGameDialog::rebuildOpponentRows()
 {
     const int wanted = opponents->value();
 
-    // NAMES AND LEVELS ALREADY TYPED SURVIVE, which is the whole reason this
-    // adds and removes rather than rebuilding: section 13 says changing the
-    // count "adds a fourth row with a pre-filled default name; it does not open
-    // another dialog", and a rebuild would also throw away the three above it.
+    // Names and levels already typed survive, which is why this adds and removes
+    // rows and does not rebuild them.
     while(static_cast<int>(rows.size()) > wanted)
     {
         Row row = rows.back();
@@ -1089,22 +983,9 @@ void NewGameDialog::rebuildOpponentRows()
         row.name->setMaxLength(newgame::MaximumNameLength);
         row.name->setObjectName(QStringLiteral("botName%1").arg(index));
 
-        // THE OPPONENT THIS SEAT HAD WHEN THE DIALOG OPENED - its gender and its
-        // level - if it had one: the dialog is opened on the last game's config, so
-        // that play again pre-fills with its settings (section 16.2). FROM `initial`
-        // AND NOT FROM `current`, which refresh() rebuilds from the rows on every
-        // keystroke, so it describes the rows that exist rather than the game that
-        // was asked for. A seat the config never had is a man or a woman at random.
-        //
-        // ITS NAME IS DRAWN AFRESH, every time the dialog opens and the row is made
-        // (the owner's call, 2026-10-23): one of its gender and, for a strategy with
-        // names of its own, its strategy's, in the app's language
-        // (playernames::draw()), and none another row or you already have. It can
-        // still be typed over, and Deal deals what the row shows.
-        //
-        // IT DOES AVOID YOUR NAME AS IT STANDS, but a name you type afterwards that
-        // matches a bot's is section 13's own case: the duplicate is marked and Deal
-        // disabled, which names the collision instead of silently renaming a seat.
+        // The opponent this seat had when the dialog opened, its gender and level,
+        // from `initial` and not `current`, which refresh() rebuilds from the rows.
+        // Its name is drawn afresh each time (playernames::draw()).
         const std::size_t seat = static_cast<std::size_t>(index);
 
         PlayerProfile profile;
@@ -1211,8 +1092,8 @@ void NewGameDialog::refresh()
 
     summary->setText(newgame::summaryText(current));
 
-    // MARKED AND DISABLED, not reported after the fact (section 13). The message
-    // names the offending value, and Deal cannot be pressed while one stands.
+    // Marked and disabled, not reported after the fact: the message names the
+    // offending value, and Deal cannot be pressed while one stands.
     const std::optional<QString> wrong = newgame::firstError(current);
     error->setText(wrong.value_or(QString()));
     deal->setEnabled(!wrong.has_value());

@@ -10,28 +10,9 @@ QT_BEGIN_NAMESPACE
 class QLabel;
 QT_END_NAMESPACE
 
-// Everything B1 built, on screen at once: one card at three sizes, the back
-// beside it, a dimmed face, an avatar, and all of it over Theme::background().
-//
-// This is the build order's "scratch widget drawing one card at three sizes",
-// and it is KEPT rather than deleted once it has been looked at - the same call
-// A5 made for the log, for the same reason. It is the only place the normal and
-// dimmed renderings of one card are visible side by side, and it is what to open
-// in B2, C and E on the day a card looks wrong on the table. Deleting it would
-// mean writing it again from memory at exactly the moment something is already
-// confusing.
-//
-// It reads the live devicePixelRatio back to the user rather than assuming one.
-// "Check it on a HiDPI display now, not later" is a done-condition for this
-// phase, and a number on screen is what makes that a check rather than a squint:
-// with QT_SCALE_FACTOR=2 the label must say 2 before anything about the art
-// being crisp means anything at all.
-//
-// ALL FOUR THINGS ON SCREEN, not just the cards, which is what makes this window
-// the check it is meant to be: the ratio goes to Theme::background() and
-// Theme::avatar() as well as to the renderer, and a table that is soft behind
-// crisp cards is only visible when both are drawn in one frame. B1's review
-// found exactly that, because the seam had shipped without it.
+// A developer's view of the card art: one card at three sizes, the back, a dimmed
+// face and an avatar, over Theme::background(). It shows the live devicePixelRatio,
+// so that crispness on a HiDPI display is checked against a number.
 class CardArtCanvas : public QWidget
 {
     Q_OBJECT

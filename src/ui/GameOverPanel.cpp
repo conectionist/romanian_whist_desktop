@@ -15,17 +15,9 @@ QString winnerAnnouncement(const std::vector<Standing>& winners)
     if(winners.empty())
         return {};
 
-    // Every winner is on the same score by construction, so the front one's is
-    // the score the sentence names however many there are.
-    //
-    // %n, NOT %2 (phase 12): a final score is often past 19, and Romanian says
-    // "47 de puncte" there but "5 puncte" below - three plural forms, which only
-    // the translator's %n can choose between. Untranslated, %n is the number, so
-    // the English reads as it did.
-    //
-    // BELOW ZERO, ANOTHER SENTENCE: Qt fills %n in only for a count of zero or
-    // more, and leaves a negative one as "%n". "A score of -12" counts nothing, so
-    // it needs no plural form in any language.
+    // Every winner is on the same score, so the sentence names the front one's. %n
+    // and not %2: Romanian has three plural forms ("5 puncte", "47 de puncte").
+    // Below zero, another sentence: Qt fills %n in only for zero or more.
     const int points = winners.front().score;
     const QString score = QString::number(points);
 
@@ -97,12 +89,9 @@ GameOverPanel::GameOverPanel(QWidget* parent) : Overlay(parent)
 
     inside->addWidget(rows);
 
-    // NOT "mainMenu", WHICH IS THE PAUSE MENU'S. Both panels are children of the
-    // same stack and both offer this button, so the plain name would make
-    // findChild<QPushButton*>("mainMenu") answer with whichever the widget tree
-    // reaches first - and a test that clicked the wrong one would still pass,
-    // since the two are wired to the same slot. D1's rule that every control a
-    // test reaches for is named is only worth anything if the name is unique.
+    // Not "mainMenu", which is the pause menu's: both panels are children of the
+    // same stack, so findChild<QPushButton*>("mainMenu") would answer with
+    // whichever comes first.
     mainMenu = new SheetButton(tr("Main menu"), SheetButton::Kind::Quiet, panel);
     mainMenu->setObjectName("gameOverMainMenu");
     mainMenu->setAutoDefault(false);
@@ -117,15 +106,9 @@ GameOverPanel::GameOverPanel(QWidget* parent) : Overlay(parent)
     playAgain->setObjectName("playAgain");
     playAgain->setDefault(true);
 
-    // SIDE BY SIDE at the bottom right, the mock-up's sheets' place for them:
-    // two ways on from a game that has ended, the green one last, and a look back
-    // between them.
-    //
-    // NO Close BUTTON, departing from section 16.2's mockup and recorded there.
-    // That mockup predates D1's main-menu page: the window's X and the menu
-    // page's Quit both already end the session, and D1 replaced the menu bar
-    // with a page precisely so that leaving a GAME is not leaving the
-    // APPLICATION.
+    // Side by side at the bottom right: two ways on from a game that has ended, the
+    // green one last, and a look back between them. No Close button: the window's
+    // close button and the menu page's Quit already end the session.
     actions = addActions({ mainMenu, history, playAgain });
 
     connect(playAgain, &QPushButton::clicked, this, &GameOverPanel::playAgainRequested);
@@ -143,10 +126,8 @@ void GameOverPanel::showResult(const std::vector<Standing>& standings,
 
     for(const Standing& standing : standings)
     {
-        // BY SEAT, against the getWinners() payload - not by asking whether the
-        // place is 1, and not by starring the top row. The engine decides who
-        // won; every other way of answering is this client deciding it again,
-        // which is the shape of the bug the terminal shipped in 2.1.0.
+        // By seat, against the getWinners() payload, not by asking whether the
+        // place is 1 or starring the top row: the engine decides who won.
         const bool isWinner =
             std::any_of(winners.begin(), winners.end(),
                         [&standing](const Standing& winner)
@@ -195,9 +176,8 @@ void GameOverPanel::showFailure(const QString& what)
 
 void GameOverPanel::placeMainMenu(bool last)
 {
-    // THE GREEN ONE LAST, as on every sheet: on the failure face Main menu is the
-    // green one, so it moves past Round history (PR #37's review, finding #1). The
-    // Tab order moves with it.
+    // The green one last, as on every sheet: on the failure face Main menu is the
+    // green one, so it moves past Round history. The Tab order moves with it.
     actions->removeWidget(mainMenu);
 
     const int at = actions->indexOf(history);
@@ -219,15 +199,9 @@ void GameOverPanel::focusDefault()
 
 void GameOverPanel::addRow(const Standing& standing, bool isWinner)
 {
-    // A GLYPH AND NOT A COLOUR, unlike the terminal's yellow row. Section 18
-    // wants no fact carried by colour alone, and the star is the mark section
-    // 16.2's mockup already uses; the bold is on top of it rather than instead.
-    //
-    // NOT tr()'d, and that is deliberate rather than an omission: it is a symbol
-    // and not a word, so there is nothing for a translator to do with it but
-    // break it. The terminal's capability check does not port either - it exists
-    // because a TERMINAL may have no Unicode at all, and Qt substitutes a font
-    // per character.
+    // A glyph and not a colour: no fact is carried by colour alone, and the bold is
+    // on top of the star. Not tr()'d: it is a symbol, with nothing for a translator
+    // to do.
     const QString star = isWinner ? QStringLiteral("★") : QString();
 
     rows->addRow({ { tr("%1.").arg(standing.place), SheetTable::Tone::Plain, isWinner },
