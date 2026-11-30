@@ -15,22 +15,15 @@
 
 struct HandLayout
 {
-    // Every card in the hand, in display order, whether it can be played or
-    // not: an illegal card is still shown, just greyed.
+    // Every card of the hand in display order. An illegal card is shown too, greyed.
     std::vector<HandEntry> entries;
 
-    // positions[i] is the index in the engine's hand of the card at display
-    // slot i, so entries and positions are parallel. An unplayable slot has one
-    // too: it still has to know which card it is drawing.
+    // positions[i] is the index in the engine's hand of the card at display slot i.
     std::vector<std::size_t> positions;
 };
 
-// `legalCards` empty means nothing is being chosen - a bidding screen, or the
-// hand drawn between turns - so every card reads as legal and nothing is greyed
-// out. That is what GameSnapshot asks for; the move provider passes a real
-// legal set when it is asking for a card.
-//
-// `trump` is empty in 8-card rounds, which have no trump.
+// An empty `legalCards` means nothing is being chosen, so every card reads as
+// legal. `trump` is empty in an 8-card round.
 HandLayout layOutHand(const std::vector<romanian_whist::Card>& hand,
                       const std::vector<romanian_whist::Card>& legalCards,
                       const std::optional<romanian_whist::Card>& trump);
