@@ -26,8 +26,8 @@ void GameBridge::publish(const GameEngine& engine)
     snapshot.humanSeat = humanSeat ? static_cast<int>(humanSeat->index) : -1;
 
     // Asked of the engine, not tracked here: getActiveSeat() is engaged from just
-    // before a provider is asked until its answer is recorded, and empty between
-    // turns. Safe while the engine is idle, in onGameStarted().
+    // before a provider is asked through onBetPlaced() or onCardPlayed(), so those
+    // frames still mark who moved. Empty between turns; safe in onGameStarted().
     const std::optional<Seat> active = engine.getActiveSeat();
     snapshot.activeSeat = active ? static_cast<int>(active->index) : -1;
 
@@ -270,8 +270,8 @@ void GameBridge::pace(Beat beat)
     }
 
     // Then holds while the game is paused. A second wait, so a pause that lands
-    // mid-beat waits the beat out first. pacingCancelled is in both predicates:
-    // cancelPacing() ends either wait, and so a close on a paused game.
+    // mid-beat waits the beat out first. cancelPacing() ends both waits, which is
+    // how a close on a paused game gets out.
     pacingCv.wait(lock, [this]{ return pacingCancelled || !pacingPaused; });
 }
 

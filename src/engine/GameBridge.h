@@ -192,7 +192,7 @@ private:
     std::condition_variable pacingCv;
     bool pacingCancelled = false;
 
-    // The hold in pace(). Guarded by pacingMutex, and read only in a wait's predicate.
+    // The hold in pace(). Guarded by pacingMutex: never read it without the lock.
     bool pacingPaused = false;
 };
 
@@ -202,7 +202,7 @@ private:
 Q_DECLARE_METATYPE(std::shared_ptr<const GameSnapshot>)
 Q_DECLARE_METATYPE(romanian_whist::Card)
 
-// Easy to miss: the only payload that is not this client's own type.
+// Easy to miss: an engine type, and inside a std::vector.
 Q_DECLARE_METATYPE(std::vector<romanian_whist::Standing>)
 
 #endif

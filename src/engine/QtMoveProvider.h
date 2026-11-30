@@ -51,9 +51,9 @@ private:
     bool abandoned = false;
 };
 
-// What the engine holds. It owns nothing, so the engine, which destroys its seats'
-// providers on the game thread, cannot take the QtMoveProvider a click may still
-// reach. Not a QObject: this one is destroyed on the game thread.
+// What the engine holds. It owns nothing: the engine destroys its seats' providers
+// on the game thread, and a click may still reach the QtMoveProvider after that.
+// Not a QObject, as it is destroyed on the game thread.
 class SeatProvider : public romanian_whist::IMoveProvider
 {
 public:

@@ -32,7 +32,7 @@ void GameController::prepare(std::optional<Seat> humanSeat, Pacing pacing)
     stop();
 
     {
-        // After stop(), which sets the latch.
+        // After stop(), which sets stopRequested.
         std::lock_guard lock(engineMutex);
         stopRequested = false;
         engine = nullptr;
@@ -152,8 +152,7 @@ void GameController::runGame(GameDeal deal)
     catch(const std::exception& e)
     {
         // Anything else that unwinds run(): escaping this slot, it would be
-        // std::terminate. Raised on the bridge, so it reaches the GUI through this
-        // object's queue, where prepare() can purge it.
+        // std::terminate.
         gameBridge->raiseGameFailed(QString::fromUtf8(e.what()));
     }
     catch(...)
@@ -205,7 +204,8 @@ void GameController::stop()
     if(gameBridge)
         gameBridge->cancelPacing();  // unblocks pace(), which returns
 
-    // quit() does nothing until run() has returned: the calls above end the game.
+    // quit() cannot interrupt the run slot: the calls above end the game, and this
+    // pair joins the thread once the slot has returned.
     thread.quit();
     thread.wait();                   // join before anything else is destroyed
 

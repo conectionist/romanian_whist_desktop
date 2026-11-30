@@ -11,8 +11,8 @@ HandLayout layOutHand(const std::vector<Card>& hand,
                       const std::vector<Card>& legalCards,
                       const std::optional<Card>& trump)
 {
-    // Positions are sorted, not cards: a sorted card could not be turned back into
-    // an index for the engine.
+    // Positions are sorted, not cards, so each display slot keeps its index in the
+    // engine's hand.
     std::vector<std::size_t> ordered(hand.size());
     for(std::size_t i = 0 ; i < hand.size() ; i++)
         ordered[i] = i;

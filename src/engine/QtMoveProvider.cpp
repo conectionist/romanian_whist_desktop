@@ -65,9 +65,8 @@ unsigned int QtMoveProvider::makeBet(const BetContext& context)
         if(abandoned)
             throw GameAbandoned{};
 
-        // Cleared by the exchange, or the next prompt would return this value
-        // without waiting. A size_t until it is checked: narrowed first, 2^32+1
-        // would pass as a bet of 1.
+        // Cleared by the exchange, so no stale answer outlives its prompt. A size_t
+        // until it is checked: narrowed first, 2^32+1 would pass as a bet of 1.
         const std::size_t submitted = *std::exchange(answer, std::nullopt);
 
         // GameEngine::isBetLegal()'s two rules, restated because this holds no

@@ -3,9 +3,9 @@
 
 #include <exception>
 
-// Thrown out of a parked QtMoveProvider when the game is stopped on the human's
-// turn: IMoveProvider has no return value that says so. The run slot catches it,
-// and the engine it unwound cannot be resumed.
+// Thrown out of QtMoveProvider when the game is stopped on the human's turn, or
+// before a turn it then reaches: IMoveProvider has no return value that says so.
+// The run slot catches it, and the engine it unwound cannot be resumed.
 struct GameAbandoned : std::exception
 {
     const char* what() const noexcept override

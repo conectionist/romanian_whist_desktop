@@ -71,8 +71,8 @@ public:
     // ordinary end the queue holds the standings the window has yet to draw.
     void discardQueuedSignals();
 
-    // Holds the game where it is, within one pacing beat. Does nothing while the
-    // game waits in a prompt, which is a pause already, or with no game: the caller
+    // Holds the game at its next pacing beat. A game waiting in a prompt is paused
+    // already, so the hold lands after the answer. A no-op with no game: the caller
     // is a menu, reachable with none running.
     void setPaused(bool paused);
 
@@ -118,8 +118,8 @@ signals:
     void gameFailed(QString what);
 
 private:
-    // The slot QThread::started runs: the whole game. Takes the deal by value so that
-    // it, and the strategies it owns, outlive the engine local on every path out.
+    // The slot QThread::started runs: the whole game. Takes the deal by value so it
+    // outlives the engine local: no observer the engine holds dies before the engine.
     void runGame(GameDeal deal);
 
     QThread thread;
