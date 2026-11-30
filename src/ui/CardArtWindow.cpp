@@ -43,9 +43,8 @@ constexpr qreal rowInCardHeights = 3.4;
 // The gaps between the six samples, and the one extra before the back.
 constexpr int gapsInRow = 6;
 
-// The table's old limits on a card's height, which this window kept when the
-// table stopped needing them: below 44 a rank pip stops being readable, and above
-// 220 the samples stop looking like cards.
+// The limits on a sample card's height: below 44 a rank pip stops being readable,
+// and above 220 the samples stop looking like cards.
 constexpr qreal minimumUnit = 44.0;
 constexpr qreal maximumUnit = 220.0;
 

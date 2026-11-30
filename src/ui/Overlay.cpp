@@ -908,8 +908,8 @@ void Overlay::keepFootInView()
         atFoot = value >= bar->maximum();
     });
 
-    // Qt keeps the value as the range grows, which left a reader at the foot
-    // reading on there while the new rows went out of view below it.
+    // Qt keeps the value as the range grows, so a reader at the foot would
+    // stay where they were while the new rows went out of view below.
     connect(bar, &QScrollBar::rangeChanged, this, [this, bar](int, int maximum)
     {
         if(atFoot)
