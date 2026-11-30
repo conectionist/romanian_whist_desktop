@@ -9,7 +9,7 @@
 namespace
 {
 
-// The mock-up's table (table.js LAYOUTS): the top-left corner of each panel, by
+// The mock-up's table (table.js layouts): the top-left corner of each panel, by
 // player count, from the first seat clockwise of the bottom one. Hand-tuned there,
 // so copied. Two players is not in the mock-up: the opponent takes the top spot.
 using Corners = std::array<QPointF, 5>;
@@ -82,7 +82,7 @@ std::optional<qreal> seatlayout::rackAngle(QRectF panel)
     const QPointF centre = panel.center();
     const QRectF clear = panel.adjusted(-rackClearance, -rackClearance, rackClearance, rackClearance);
 
-    // STRICTLY INSIDE, as table.js's covered() compares: a rim point on the grown
+    // Strictly inside, as table.js's covered() compares: a rim point on the grown
     // panel's very edge is clear.
     const auto covered = [&](qreal angle)
     {

@@ -29,18 +29,9 @@ constexpr qreal arc = 1.6;
 constexpr qreal turnStep = 1.9;
 constexpr qreal hingeDepth = 1.3;
 
-// WHETHER TWO HANDS WOULD FAN THE SAME, which is the only question setHand()
-// asks before deciding to do nothing.
-//
-// `legal` IS COMPARED along with the card even though a snapshot's is always
-// true, because what it is compared against may still be the last PROMPT's
-// entries - the fan is not rebuilt when the turn ends, only when the next
-// snapshot lands. That is exactly the case where the dimming has to come off,
-// and comparing cards alone would leave it on.
-//
-// A local function rather than an operator== on HandEntry: this is the fan
-// asking whether it would draw its own children differently, not a claim about
-// when two hands are the same hand.
+// Whether two hands would fan the same. `legal` is compared too: the fan may still
+// hold the last prompt's entries when the next snapshot lands, and that is when the
+// dimming has to come off.
 bool sameEntries(const std::vector<HandEntry>& left, const std::vector<HandEntry>& right)
 {
     return std::equal(left.begin(), left.end(), right.begin(), right.end(),
@@ -53,10 +44,9 @@ tablespace::Placement handitem::cardPlacement(std::size_t count, std::size_t slo
 {
     const qreal gaps = count > 1 ? static_cast<qreal>(count - 1) : 0.0;
 
-    // NEVER BELOW ZERO. A card wider than the whole fan would make it negative and lay
-    // each card LEFT of the one before it while still drawing it on top - and
-    // slotAt()'s "the last card that contains the point is the topmost" would then
-    // hand a click to the card underneath. Such a card stacks the hand instead.
+    // Never below zero. A card wider than the whole fan would make it negative and
+    // lay each card left of the one before it while drawing it on top, and slotAt()
+    // would hand a click to the card underneath.
     const qreal step = count > 1 ? std::max(0.0, std::min(widestStep, (widestFan - card.width()) / gaps)) : 0.0;
     const qreal span = gaps * step + card.width();
 
@@ -68,11 +58,9 @@ tablespace::Placement handitem::cardPlacement(std::size_t count, std::size_t slo
     const qreal top = tablespace::handTop + arc * fromMiddle * fromMiddle;
     const qreal degrees = turnStep * fromMiddle;
 
-    // TURNED ABOUT THE HINGE, NOT THE CENTRE. CSS turns the card about a point below
-    // it, and QGraphicsItem turns an item about its origin, which is the middle of
-    // a CardItem. So the centre goes where turning about the hinge carries it - its
-    // arm's length above the hinge, swung through the same angle - and the item is
-    // turned there.
+    // Turned about the hinge, not the centre: CSS turns the card about a point below
+    // it, and QGraphicsItem about the item's origin, its middle. So the centre goes
+    // where turning about the hinge carries it, and the item is turned there.
     const qreal radians = qDegreesToRadians(degrees);
     const qreal arm = (hingeDepth - 0.5) * card.height();
     const QPointF hinge(left + card.width() / 2.0, top + hingeDepth * card.height());
@@ -118,16 +106,14 @@ void HandItem::setHand(const std::vector<HandEntry>& hand)
 
 void HandItem::setPrompt(const PlayPrompt& prompt)
 {
-    // THE FAN IS THE PROMPT'S NOW, until setPlayable(false) hands it back. See
+    // The fan is the prompt's now, until setPlayable(false) hands it back. See
     // setHand() for what that is worth.
     source = Source::Prompt;
 
     if(prompt.blind)
     {
-        // NOTHING BUT A COUNT, which is all a blind round sends. entries is empty
-        // because the player is not entitled to see the card, and handIndex is
-        // carried anyway because a position names no card - so this is the one
-        // shape the fan can take without being told what it is holding.
+        // Nothing but a count, which is all a blind round sends: the player may not
+        // see the card, and handIndex names none.
         entries.clear();
         backs = prompt.handIndex.size();
     }
@@ -172,11 +158,9 @@ void HandItem::setTheme(const Theme& palette)
 
 void HandItem::setPlayable(bool value)
 {
-    // BEFORE THE GUARD BELOW, and deliberately: setPrompt() takes the fan and the
-    // caller arms it a line later, so there is a moment where the prompt owns a
-    // fan that is not yet playable. Ending the claim only on a CHANGE to false
-    // would step over that moment and leave the prompt owning the fan past the
-    // end of its own turn - a stale hand that no snapshot can redraw.
+    // Before the guard below: setPrompt() takes the fan and the caller arms it a line
+    // later. Ending the claim only on a change to false would leave the prompt owning
+    // the fan past its turn, a stale hand no snapshot can redraw.
     if(!value)
         source = Source::Snapshot;
 
@@ -185,10 +169,9 @@ void HandItem::setPlayable(bool value)
 
     playable = value;
 
-    // The lift goes with it, both ways. A hand that stops being playable while the
-    // cursor is over it must not leave a card standing proud of the fan; one that
-    // becomes playable under a cursor resting on a card raises that card - your
-    // turn arriving while you wait on the card you mean to play.
+    // The lift goes with it, both ways: a hand that stops being playable must not
+    // leave a card raised, and one that becomes playable under a resting cursor
+    // raises that card.
     hovered = liftAt(cursor);
 
     showLift();
@@ -201,7 +184,7 @@ std::size_t HandItem::slotCount() const
 
 bool HandItem::isPlayable(std::size_t slot) const
 {
-    // THE ONE RULE, asked by the mouse and by the digit keys. Three separate
+    // The one rule, asked by the mouse and by the digit keys. Three separate
     // conditions, and leaving any of them to a caller is how the keyboard ends up
     // able to play a card the mouse refuses.
     return playable && slot < fan.size() && fan[slot].legal;
@@ -243,7 +226,7 @@ void HandItem::activate(std::size_t slot)
 
 void HandItem::rebuild()
 {
-    // DELETED, not hidden: the hand shrinks by one card every trick, so most
+    // Deleted, not hidden: the hand shrinks by one card every trick, so most
     // rebuilds are smaller than the last, and a hidden item still belongs to this
     // one's children and still answers a hit test.
     for(Slot& slot : fan)
@@ -267,7 +250,7 @@ void HandItem::rebuild()
             item->setFace(entries[i].card);
 
             // Darkened and dulled, baked into the cached pixmap by
-            // CardRenderer. An illegal card is still SHOWN - a hand with cards
+            // CardRenderer. An illegal card is still shown - a hand with cards
             // missing from it is a different hand - it is just not for clicking.
             item->setDimmed(!entries[i].legal);
         }
@@ -306,7 +289,7 @@ void HandItem::layOut()
         item->setPos(place.centre);
         turnTo(*item, place.rotation);
 
-        // LATER CARDS ON TOP, which is what makes the fan read left to right -
+        // Later cards on top, which is what makes the fan read left to right -
         // and it is the same ordering slotAt() walks backwards. The two have to
         // agree or the card a player points at is not the card they get.
         item->setZValue(static_cast<qreal>(i));
@@ -314,10 +297,9 @@ void HandItem::layOut()
         bounds |= item->mapRectToParent(reach);
     }
 
-    // THE CARD NOW UNDER A STILL CURSOR. A rebuild replaces every card and a new
-    // height moves them, and neither is a mouse move: without this the card under
-    // the cursor stays down until the mouse is nudged. The mock-up's browser
-    // re-applies :hover after every render(), so its card rises at once.
+    // The card now under a still cursor. A rebuild replaces every card and a new
+    // height moves them, and neither is a mouse move: without this the card stays
+    // down until the mouse is nudged.
     hovered = liftAt(cursor);
 
     showLift();
@@ -348,9 +330,8 @@ void HandItem::showLift()
 
 std::optional<std::size_t> HandItem::slotAt(QPointF position) const
 {
-    // BACKWARDS, so the topmost card wins. See the header: first-match returns
-    // the card underneath the one being pointed at, and most of the fan is
-    // overlap.
+    // Backwards, so the topmost card wins: first-match returns the card underneath
+    // the one being pointed at, and most of the fan is overlap.
     for(std::size_t i = fan.size() ; i-- > 0 ; )
     {
         const CardItem* item = fan[i].item;
@@ -360,10 +341,9 @@ std::optional<std::size_t> HandItem::slotAt(QPointF position) const
         if(body.contains(local))
             return i;
 
-        // AND WHERE THE RAISED CARD HAS RISEN TO - after its own resting place but
-        // before the card beneath it, as the card is drawn. The card above it, which
-        // was tested first, still wins where it overlaps the risen part: the
-        // mock-up's cards keep their order when one rises.
+        // And where the raised card has risen to. The card above it, tested first,
+        // still wins where it overlaps the risen part: the cards keep their order
+        // when one rises.
         if(hovered && *hovered == i && body.translated(0.0, -cardshadow::raisedLift).contains(local))
             return i;
     }
@@ -375,7 +355,7 @@ std::optional<std::size_t> HandItem::liftAt(std::optional<QPointF> position) con
 {
     const std::optional<std::size_t> slot = position ? slotAt(*position) : std::nullopt;
 
-    // ONLY A PLAYABLE CARD LIFTS. A dimmed card rising under the cursor says it
+    // Only a playable card lifts. A dimmed card rising under the cursor says it
     // can be clicked, which is exactly what it cannot.
     return slot && isPlayable(*slot) ? slot : std::nullopt;
 }
@@ -431,10 +411,8 @@ void HandItem::hoverLeaveEvent(QGraphicsSceneHoverEvent*)
 
 QRectF HandItem::boundingRect() const
 {
-    // EVERY CARD, AT REST AND RISEN, turned as it is - layOut() works it out once,
-    // since the cards are where they are until the hand changes. It is what the
-    // scene tests before it sends this item a press or a hover at all, and it
-    // includes the risen part, so a raised card is hit there too. The shadows are
-    // each card's own to repaint.
+    // Every card, at rest and risen, turned as it is; layOut() works it out once.
+    // The scene tests it before it sends a press or a hover, so a raised card is hit
+    // in its risen part too.
     return bounds;
 }
