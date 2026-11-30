@@ -9,13 +9,9 @@
 namespace
 {
 
-// SECTION 2.5'S TABLE (table.js LAYOUTS): the top-left corner of each panel, by
-// player count, from the first seat clockwise of the bottom one. Hand-tuned in the
-// mock-up, so copied rather than derived - SeatLayoutTests checks the properties
-// that tuning was for, so an edit here that loses one fails by name.
-//
-// TWO PLAYERS IS NOT IN THE MOCK-UP. The opponent takes the top spot, which is the
-// four- and six-player rows' top seat (open question Q7).
+// The mock-up's table (table.js LAYOUTS): the top-left corner of each panel, by
+// player count, from the first seat clockwise of the bottom one. Hand-tuned there,
+// so copied. Two players is not in the mock-up: the opponent takes the top spot.
 using Corners = std::array<QPointF, 5>;
 
 constexpr std::array<Corners, 5> panelCorners = { {

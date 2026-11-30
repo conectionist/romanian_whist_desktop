@@ -14,22 +14,9 @@
 #include <cstddef>
 #include <string>
 
-// One seat's name panel (the table redesign's section 2.5): a portrait, the name,
-// the Taken/Bid pill, and the turn ring.
-//
-// A QGraphicsObject for the same reason CardItem is one - section 18.2 fades the
-// turn ring in over 120ms in phase E, which is a property animation on an object.
-//
-// THE TURN RING IS DRIVEN BY snapshot.activeSeat AND NOTHING ELSE. Section 14 is
-// explicit that it must never be counted forward from the leader, and the
-// snapshot's own comment says why activeSeat is the right field: the engine
-// engages it from just before a provider is asked until just after its answer is
-// recorded, so it stays on the seat that just bid or just played and goes empty
-// between turns without any callback having to remember to say so.
-// WHAT GOES WHERE ON A PANEL, and what its two lines say, which is the part of
-// this item with a right answer - so they are free functions, the split
-// SnapshotLog.h argues for and seatlayout, infostrip and bidstrip all follow.
-// They need no scene, no painter and no seat to have that answer checked.
+// One seat's name panel: a portrait, the name, the Taken/Bid pill and the turn
+// ring. The ring follows snapshot.activeSeat and nothing else: never count it
+// forward from the leader. The layout and the two lines' words are free functions.
 namespace seatitem
 {
 
@@ -56,9 +43,8 @@ struct Layout
 // The panel's border box for a panel of `size`, centred on the item's origin.
 QRectF panelRect(QSizeF size);
 
-// NO CARD ON THE PANEL. A Forehead round's visible card stood in the portrait's
-// place until the redesign's phase 5, which put it face up in the seat's rack
-// (RackItem) - so the panel is the same in every round.
+// No card on the panel: a Forehead round's card is face up in the seat's rack
+// (RackItem), so the panel is the same in every round.
 Layout layoutFor(QSizeF panel);
 
 // The portrait's picture, inside its gold border: 86 x 98 table units. What
@@ -66,10 +52,9 @@ Layout layoutFor(QSizeF panel);
 // the table does.
 QSizeF portraitPicture();
 
-// Section 2.5's pill, which is three states once the bidding is over and a
-// neutral one before. `Neutral` covers "No bid yet", "Bidding…" and a bid made
-// while others are still bidding, which the mock-up does not colour: nobody has
-// taken a trick yet, so "on target" would be a claim about nothing.
+// The pill: three states once the bidding is over and a neutral one before.
+// `Neutral` covers "No bid yet", "Bidding…" and a bid made while others are still
+// bidding: nobody has taken a trick yet, so there is no target to be on.
 enum class Pill
 {
     Neutral,
@@ -86,22 +71,14 @@ struct PillView
     bool operator==(const PillView&) const = default;
 };
 
-// table.js pillFor(). `active` is whether this seat is the one being asked to
-// move, and `biddingOpen` whether any seat has still to bid this round.
-//
-// NO BID IS NOT A BID OF ZERO. hasBet is on the snapshot precisely to tell them
-// apart, and reading `bet` without it makes every seat look like it bid nothing.
-// THE NUMBERS ARE ALWAYS IN THE TEXT, so the colour is never the only cue
-// (section 18).
+// table.js pillFor(). `active` is whether this seat is being asked to move, and
+// `biddingOpen` whether any seat has still to bid. No bid is not a bid of zero:
+// read hasBet before `bet`. The text always has the numbers.
 PillView pillFor(const SeatView& seat, bool active, bool biddingOpen);
 
 // The name line, in two parts painted in two colours: the active seat's "▸ " and
-// the name, elided against what the marker leaves of `width`.
-//
-// NO SCORE AFTER THE NAME: the scoreboard has every seat's, so the panel can be
-// as narrow as its pill (the owner's experiment of 2026-10-21). No " (you)" and no
-// "AI" tag: the mock-up has neither, and the bottom panel is yours by where it is
-// (the owner's decision of 2026-10-18; open question Q5).
+// the name, elided against what the marker leaves of `width`. No score, " (you)" or
+// "AI" tag: the scoreboard has the scores, and the bottom panel is yours.
 struct NameLine
 {
     QString marker;
@@ -122,8 +99,7 @@ struct Shown
     NameLine name;
     PillView pill;
 
-    // The seat's own portrait (SeatView::avatar), since the owner's call of
-    // 2026-10-23: the player's, wherever they sit.
+    // The seat's own portrait (SeatView::avatar).
     std::string avatar;
 
     bool operator==(const Shown&) const = default;
@@ -136,11 +112,8 @@ class SeatItem : public QGraphicsObject
     Q_OBJECT
 
 public:
-    // `panels` is the chrome cache every seat shares, owned by TableScene. Null gives
-    // the item one of its own.
-    //
-    // NO CARD RENDERER since the redesign's phase 5: a Forehead round's card is
-    // drawn in the seat's rack, and the panel draws no card at all.
+    // `panels` is the chrome cache every seat shares, owned by TableScene. Null
+    // gives the item one of its own.
     explicit SeatItem(panel::Cache* panels, QGraphicsItem* parent = nullptr);
 
     // Everything this draws, from one snapshot's SeatView plus the facts that are

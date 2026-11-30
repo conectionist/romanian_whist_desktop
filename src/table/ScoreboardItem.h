@@ -18,17 +18,9 @@
 #include <cstddef>
 #include <vector>
 
-// SECTION 2.9's SCOREBOARD, pinned to the window's top-right corner (top-left in the
-// mock-up; the owner's call of 2026-10-24): the round, the cards dealt and the round
-// type; how the bids stand against the tricks; a row per seat in bid order; and the
-// trump, its card stacked under its name.
-//
-// WHAT IT SAYS IS DECIDED HERE, in free functions that need no scene and no
-// painter - the split SnapshotLog.h argues for and seatitem follows - and the item
-// below only draws it.
-//
-// NEVER ANIMATED, which section 12 states as a rule rather than a preference: "a
-// number that slides is a number you cannot read".
+// The scoreboard, pinned to the window's top-right corner: the round, the bids
+// against the tricks, a row per seat in bid order, and the trump. Its words come
+// from free functions that need no scene. Never animated.
 namespace scoreboard
 {
 
@@ -90,14 +82,11 @@ struct Row
     QString taken;
 
     // The engine's total, never the round added to it: inside onRoundScored() the
-    // two deliberately disagree, which is section 16.1's "34 -> 41".
+    // total does not include the round yet.
     QString points;
 
     // The run: "W2" for two exact bids running, "L3" for three misses, empty for
-    // neither - which is never both, since one of them ends the other. THE LETTER
-    // CARRIES WHICH, and the colour reinforces it (section 18). The owner's call
-    // of 2026-10-20: the old round-score column went, and the streak stayed as
-    // this.
+    // neither. The letter says which, and the colour reinforces it.
     QString run;
     Streak streak = Streak::None;
 
@@ -121,10 +110,9 @@ QString headingTaken();
 QString headingPoints();
 QString headingRun();
 
-// The trump: its card alone - or, in a round with no trump, no card and "None this
-// round". The mock-up names the suit under its card ("♣ Clubs"); the client does
-// not, by the owner's call of 2026-10-23: the card is a hand card's size, and its
-// face says its suit.
+// The trump: its card alone, or in a round with no trump, no card and "None this
+// round". Unlike the mock-up, the suit is not named under the card: the card is a
+// hand card's size, and its face says its suit.
 struct Trump
 {
     bool hasCard = false;
@@ -152,23 +140,9 @@ struct Shown
 
 Shown shownFor(const GameSnapshot& snapshot);
 
-// THE TABLE'S COLUMNS, as a browser lays out the mock-up's: each column as wide
-// as its widest content - its heading or its widest cell - and the room left over
-// shared among them in proportion to that width, which is CSS's automatic table
-// layout. That is what puts the mock-up's BID a little right of the middle and
-// gives TAKEN the most air.
-//
-// THE PANEL IS AS WIDE AS ITS COLUMNS (the owner's call, 2026-10-20), not the
-// mock-up's fixed 236 shared out: each column its widest content, and a gap before
-// each number column. The cells measured are the names - each as though it
-// carried the turn's "▸", which moves round the table - and for the numbers their
-// widest value: so the columns do not shift as the turn and the scores move, and
-// change only between games, with the names.
-//
-// Never narrower than the bid tension at its widest, so that line never wraps:
-// columns that would be share the room over in proportion. Names that would take
-// the panel past the mock-up's 236 are what gives way: every number column keeps
-// its widest content, and the names get what is left, elided.
+// The table's columns: each as wide as its widest content, with a gap before each
+// number column, measured so they do not shift as the turn and the scores move.
+// Never narrower than the bid tension line. Past 236 wide, the names are elided.
 struct Columns
 {
     qreal player = 0.0;

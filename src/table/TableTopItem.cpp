@@ -25,12 +25,9 @@
 namespace
 {
 
-// THE REST OF page.html's NUMBERS FOR THE TABLE, which only this file reads.
-// Section 2.4's radii are in TableSpace.h, where the items laid on the table can
-// see them; these are how the table itself is painted.
-//
-// The rim's inset box-shadows: a 2-unit dark stroke over a 4-unit warm one, and an
-// inner blur of 22.
+// The rest of page.html's numbers for the table, which only this file reads; the
+// radii are in TableSpace.h. The rim's inset box-shadows: a 2-unit dark stroke over
+// a 4-unit warm one, and an inner blur of 22.
 constexpr qreal woodDarkWidth = 2.0;
 constexpr qreal woodHighlightWidth = 4.0;
 constexpr qreal woodInnerShadowBlur = 22.0;
@@ -190,16 +187,9 @@ void paintTable(QPainter& painter, const Theme& theme, qreal ratio)
     painter.fillPath(disc(tablespace::feltRadius), table.feltBase);
     fillWithTexture(painter, theme.feltTexture(), tablespace::feltRadius, ratio);
 
-    // THE VIGNETTE IS SIZED TO THE FELT'S BOX, NOT TO THE FELT. radial-gradient(circle)
-    // reaches farthest-corner, the corner of the 880 box, 622 out - so the felt's
-    // edge at 440 shows the dark stop only seven tenths of the way in, at about
-    // 0.18, not the 0.38 section 2.4 reads as the edge's.
-    //
-    // ONE TRANSPARENT STOP AT THE CLEAR POINT, as CSS writes it. CSS blends
-    // gradient stops premultiplied, so its transparent middle fades the white out
-    // and the black in rather than passing through grey - and so does Qt's
-    // default ColorInterpolation (GradientsTests holds it to that), so a clear
-    // stop of any colour does the same here.
+    // The vignette is sized to the felt's box: radial-gradient(circle) reaches its
+    // corner, 622 out, so at the felt's edge, 440 out, the dark stop is at alpha
+    // 0.18. The clear stop needs no colour: stops blend premultiplied.
     const QGradientStops vignette = { { 0.0, table.feltVignetteLight },
                                       { vignetteClear, QColor(Qt::transparent) },
                                       { 1.0, table.feltVignetteDark } };
@@ -386,9 +376,8 @@ void tabletop::paintLogo(QPainter& painter, const Theme& theme, QPointF centre, 
                                           -logoBorderWidth, -logoBorderWidth);
     const qreal paddingRadius = outerRadius - logoBorderWidth;
 
-    // .panel's drop shadow, which section 2.4 leaves out: the logo is
-    // class="panel logo", and .logo overrides the panel's background and border
-    // but not its shadows.
+    // .panel's drop shadow: the logo is class="panel logo", and .logo overrides the
+    // panel's background and border but not its shadows.
     shadows::drawShapeShadow(painter, rounded(outer, outerRadius), logoShadowOffset,
                              logoShadowBlur, table.panelShadow);
 

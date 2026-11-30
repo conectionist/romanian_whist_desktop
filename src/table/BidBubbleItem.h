@@ -14,12 +14,9 @@
 
 class QVariantAnimation;
 
-// A BID, SAID OUT LOUD (the table redesign's phase 12): a small gold pill that
-// floats over a seat's panel for a moment as the bid is made - "Bids 2" for a bot,
-// "You bid 2" for you - as page.html's .bubble does.
-//
-// The bid is on the scoreboard and on the seat's pill as well; this is only the
-// moment it is made, which the table otherwise shows as a number changing.
+// A bid, said out loud: a small gold pill that floats over a seat's panel for a
+// moment as the bid is made, "Bids 2" for a bot and "You bid 2" for you, as
+// page.html's .bubble does. The scoreboard and the seat's pill keep the bid.
 namespace bidbubble
 {
 

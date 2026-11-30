@@ -8,9 +8,9 @@
 #include <QFont>
 #include <QString>
 
-// WHAT THE CORNER PANELS' TEXT HAS IN COMMON. The scoreboard (section 2.9) and the
-// trick panel (section 2.10) each set a handful of styles, and both write a dash
-// where there is nothing to say yet; each once spelled both out for itself.
+// What the corner panels' text has in common: the scoreboard and the trick panel
+// each set a handful of styles, and both write a dash where there is nothing to say
+// yet.
 namespace hudtext
 {
 
