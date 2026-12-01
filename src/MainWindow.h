@@ -66,7 +66,7 @@ protected:
     // key is read, and forwarded to the item's own rule for what is playable.
     void keyPressEvent(QKeyEvent* event) override;
 
-    // Closing the window ends the game. Sets `closing` first, then stops, so that
+    // Closing the window ends the game. Sets `stopReason` first, then stops, so that
     // onGameStopped() does not close the window a second time.
     void closeEvent(QCloseEvent* event) override;
 
@@ -85,7 +85,8 @@ private slots:
 
     // Not connected to close() directly: closing the window calls stop(), which
     // produces gameStopped, and close() from here would re-enter closeEvent().
-    // This forces the close only when the stop came from elsewhere (`closing`).
+    // This forces the close only when the stop came from elsewhere (`stopReason` is
+    // `StopReason::None`).
     void onGameStopped();
 
     void onGameOver(std::vector<romanian_whist::Standing> standings,
@@ -123,7 +124,7 @@ private slots:
     void showPauseMenu();
 
     // Abandons the running game and returns to the main menu. The second stop
-    // this window produces, and the reason `returningToMenu` exists.
+    // this window produces, and the reason `StopReason::ReturningToMenu` exists.
     void abandonToMenu();
 
     // The menu bar's Rules: the sheet for the game lastConfig deals, over
@@ -344,14 +345,6 @@ private:
     std::chrono::steady_clock::time_point started;
     bool haveStarted = false;
 
-    // Set by closeEvent() before it stops the game, so onGameStopped() can tell
-    // a stop it caused from one it did not.
-    bool closing = false;
-
-    // Its twin, set by abandonToMenu() before its stop and read in the same
-    // place. Cleared by startGame(), so it cannot outlive the stop it was set for.
-    bool returningToMenu = false;
-
     // applyHold() turns these into the single flag GameBridge owns.
     GameHolds holds;
 
@@ -366,6 +359,17 @@ private:
     };
 
     TableState tableState = TableState::NoGame;
+
+    // Why the game was last stopped, set before the stop so onGameStopped() can tell
+    // a stop this window caused from one it did not. Cleared by startGame().
+    enum class StopReason
+    {
+        None,
+        WindowClosing,
+        ReturningToMenu
+    };
+
+    StopReason stopReason = StopReason::None;
 
     // Declared last, so it is destroyed first: ~GameController joins the game thread
     // before the widgets its slots write to are gone.

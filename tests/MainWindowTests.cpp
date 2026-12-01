@@ -471,7 +471,7 @@ TEST_CASE("The window can be closed with the hand waiting on a card", "[main-win
 
     REQUIRE(pumpUntil(10000, [scene]{ return scene->handItem()->isPlayable(0); }));
 
-    // THE CLOSE. closeEvent() sets `closing`, calls stop(), and stop() calls
+    // THE CLOSE. closeEvent() sets `stopReason`, calls stop(), and stop() calls
     // abandon() on a provider that is parked right now.
     //
     // A FAILURE HERE IS A HANG, NOT A MESSAGE, and that is chosen rather than
@@ -496,8 +496,9 @@ TEST_CASE("Abandoning to the main menu does not close the window", "[main-window
     // THE FLAG D1 HAD TO ADD. onGameStopped() closes the window for any stop it
     // cannot account for, which through phase C was every stop but the window's
     // own - there was no menu and no second game to produce another. Abandoning
-    // is the second, and without `returningToMenu` beside `closing` it closes
-    // the application instead of showing the menu.
+    // is the second, and it has to show the menu and not close the application:
+    // abandonToMenu() purges its gameStopped, and `StopReason::ReturningToMenu` is
+    // the backstop for one that gets through.
     MainWindow window;
     window.resize(1000, 700);
     window.show();
