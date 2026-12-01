@@ -58,9 +58,9 @@ using Picture = devicepixels::Canvas;
 
 Picture render(QSizeF size, const Theme::TablePalette& palette, State state, qreal ratio);
 
-// render()'s pictures, shared by every panel of the same size, state, ratio and
-// palette. One ratio and one palette at a time, so items drawn at different scales
-// need a cache each. Owned by TableScene, which outlives the items that point at it.
+// render()'s pictures, shared by every panel of the same size, state, ratio and palette.
+// One ratio and one palette at a time, so items at different scales need a cache each.
+// Its owner keeps it alive while anything paints from it, and no destructor may use it.
 class Cache
 {
 public:
