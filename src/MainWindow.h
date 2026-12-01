@@ -352,8 +352,7 @@ private:
     // place. Cleared by startGame(), so it cannot outlive the stop it was set for.
     bool returningToMenu = false;
 
-    // The reasons the game is held, kept apart so that releasing one does not release
-    // another. applyHold() turns them into the single flag GameBridge owns.
+    // applyHold() turns these into the single flag GameBridge owns.
     GameHolds holds;
 
     // What the table is showing. "Is there a game to hold" and "has a game ended"

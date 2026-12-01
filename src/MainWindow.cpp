@@ -480,8 +480,6 @@ void MainWindow::keepMenuSheetOnTop()
 
 void MainWindow::applyHold()
 {
-    // The hold is computed from all the reasons: two callers writing one flag would
-    // release each other's hold.
     controller.setPaused(holds.any());
 }
 
@@ -1159,7 +1157,7 @@ void MainWindow::onRoundScored(RoundResult result)
 
     // The window's record of a hold the bridge has already taken, on the game
     // thread, before it waits. Kept for the release: applyHold() is what clears
-    // the hold. From the result, since Settings can change the wait mid-game.
+    // the bridge's flag. From the result, since Settings can change the wait mid-game.
     holds.set(HoldReason::RoundSheet, result.held);
     updatePauseAction();
     applyHold();
