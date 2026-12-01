@@ -8,24 +8,18 @@
 #include "table/TableScene.h"
 #include "table/TableView.h"
 #include "table/TrickPanelItem.h"
-#include "ui/CardArtWindow.h"
+#include "ui/LogDock.h"
 #include "ui/MainMenuPage.h"
-#include "ui/DropdownMenu.h"
-#include "ui/MenuBar.h"
 #include "ui/NewGameDialog.h"
 #include "ui/OverlayStack.h"
-#include "ui/SnapshotLog.h"
+#include "ui/WindowMenus.h"
 
 #include <romanian_whist/GameEngine.h>
 
 #include <QCloseEvent>
 #include <QKeyEvent>
-#include <QDockWidget>
 #include <QGuiApplication>
-#include <QMenu>
-#include <QPlainTextEdit>
 #include <QStackedWidget>
-#include <QShortcut>
 #include <QStyleHints>
 
 #include <cstdint>
@@ -70,18 +64,35 @@ MainWindow::MainWindow(QWidget *parent)
     connect(&controller, &GameController::betRequested,  this, &MainWindow::onBetRequested);
     connect(&controller, &GameController::cardRequested, this, &MainWindow::onCardRequested);
 
-    // No undo history: the log is read-only, and a full game appends over a thousand
-    // lines, each recorded as an undo command nothing can replay. Not a block cap,
-    // because a whole game has to stay scrollable.
-    ui->log->setUndoRedoEnabled(false);
-
     // The title lives in MainWindow.ui, not here. Setting it in both puts a
     // string in the translation catalogue that no one can ever see the effect of
     // translating, because whichever runs second wins.
 
     buildTable();
-    buildLogDock();
-    buildMenuBar();
+
+    log = new LogDock(ui->log, this);
+
+    addDockWidget(Qt::BottomDockWidgetArea, log);
+
+    // Hidden by default: it is a diagnostic, not part of the game's window.
+    log->hide();
+
+    menus = new WindowMenus(this, log->toggleViewAction(), theme);
+
+    connect(menus, &WindowMenus::newGameRequested, this, &MainWindow::showNewGameDialog);
+
+    // Through closeEvent(), as the menu page's Quit, so a game in play is stopped first.
+    connect(menus, &WindowMenus::quitRequested, this, &MainWindow::close);
+
+    connect(menus, &WindowMenus::pauseRequested, overlays, &OverlayStack::showPauseMenu);
+    connect(overlays, &OverlayStack::canPauseChanged, menus, &WindowMenus::setPauseEnabled);
+
+    connect(menus, &WindowMenus::settingsRequested, this, &MainWindow::showSettings);
+    connect(menus, &WindowMenus::rulesRequested, this, &MainWindow::showRules);
+
+    connect(menus, &WindowMenus::keyboardLeftBehind, this, [this]{ overlays->restoreFocus(true); });
+
+    menus->setPauseEnabled(overlays->canPause());
 
     // No game at launch: the window opens on the menu page.
     showMainMenu();
@@ -253,144 +264,9 @@ void MainWindow::abandonToMenu()
     overlays->restoreFocus(hadKeyboard);
 }
 
-// The log, for when something looks wrong on the table: its elapsed column is the
-// only record of the gaps between frames. A QDockWidget, because
-// toggleViewAction() is the View menu's Log entry and stays in sync with it.
-void MainWindow::buildLogDock()
-{
-    logDock = new QDockWidget(tr("Log"), this);
-    logDock->setObjectName(QStringLiteral("logDock"));
-    // At the bottom only: docked at the top it sits right under the menu bar, and
-    // the bar's shadow lies across the log's title bar.
-    logDock->setAllowedAreas(Qt::BottomDockWidgetArea);
-
-    // Moved out of the .ui's central layout, not replaced, so every `ui->log` call
-    // site keeps working.
-    logDock->setWidget(ui->log);
-
-    addDockWidget(Qt::BottomDockWidgetArea, logDock);
-
-    // Hidden by default: it is a diagnostic, not part of the game's window.
-    logDock->hide();
-}
-
-void MainWindow::buildMenuBar()
-{
-    // A QAction each, so a row's trigger, greyed state and shortcut are Qt's. Alt and a
-    // letter is the shortcut: a painted label has no underline to show a mnemonic with.
-    newGameAction = new QAction(tr("New Game"), this);
-    newGameAction->setObjectName(QStringLiteral("newGameAction"));
-    newGameAction->setShortcut(QKeySequence(Qt::ALT | Qt::Key_N));
-    connect(newGameAction, &QAction::triggered, this, &MainWindow::showNewGameDialog);
-
-    // Through closeEvent(), as the menu page's Quit, so a game in play is stopped first.
-    QAction* quitAction = new QAction(tr("Quit"), this);
-    quitAction->setObjectName(QStringLiteral("quitAction"));
-    connect(quitAction, &QAction::triggered, this, &MainWindow::close);
-
-    // The pause menu's way in for the mouse; Esc is the keyboard's.
-    pauseAction = new QAction(tr("Pause"), this);
-    pauseAction->setObjectName(QStringLiteral("pauseAction"));
-    pauseAction->setShortcut(QKeySequence(Qt::ALT | Qt::Key_X));
-    connect(pauseAction, &QAction::triggered, overlays, &OverlayStack::showPauseMenu);
-    connect(overlays, &OverlayStack::canPauseChanged, pauseAction, &QAction::setEnabled);
-
-    // Both live on every page. Settings changes the game in play and the next
-    // one; Rules gives the rules for the game on the table, or on the menu page
-    // for the one New Game will offer.
-    settingsAction = new QAction(tr("Settings"), this);
-    settingsAction->setObjectName(QStringLiteral("settingsAction"));
-    settingsAction->setShortcut(QKeySequence(Qt::ALT | Qt::Key_S));
-    connect(settingsAction, &QAction::triggered, this, &MainWindow::showSettings);
-
-    rulesAction = new QAction(tr("Rules"), this);
-    rulesAction->setObjectName(QStringLiteral("rulesAction"));
-    rulesAction->setShortcut(QKeySequence(Qt::ALT | Qt::Key_R));
-    connect(rulesAction, &QAction::triggered, this, &MainWindow::showRules);
-
-    // On the window too: an action's shortcut works only from a visible widget it is on,
-    // and a closed menu is not one.
-    addActions({ newGameAction, pauseAction, settingsAction, rulesAction });
-
-    DropdownMenu* file = new DropdownMenu(tr("File"), this);
-    file->setObjectName(QStringLiteral("fileMenu"));
-    file->addItem(newGameAction, icons::Icon::NewGame);
-    file->addItem(quitAction, icons::Icon::Exit);
-
-    DropdownMenu* game = new DropdownMenu(tr("Game"), this);
-    game->setObjectName(QStringLiteral("gameMenu"));
-    game->addItem(pauseAction, icons::Icon::Pause);
-    game->addItem(settingsAction, icons::Icon::Settings);
-    game->addItem(rulesAction, icons::Icon::Rules);
-
-    // The developer's menu: the log is the thing to reach for when the table looks wrong.
-    DropdownMenu* view = new DropdownMenu(tr("View"), this);
-    view->setObjectName(QStringLiteral("viewMenu"));
-
-    // Qt's own action for the dock, not one of ours.
-    QAction* logAction = logDock->toggleViewAction();
-    logAction->setText(tr("&Log"));
-    view->addItem(logAction);
-
-    view->addSeparator();
-
-    QAction* cardArtAction = view->addAction(tr("&Card art..."));
-    connect(cardArtAction, &QAction::triggered, this, &MainWindow::showCardArt);
-
-    bar = new MenuBar({ file, game, view }, this);
-    bar->setTheme(theme);
-    setMenuWidget(bar);
-
-    // A button opens its menu on a press, so a shortcut's click would do nothing.
-    const auto opener = [this](Qt::Key key, MenuBar::Menu which)
-    {
-        QShortcut* shortcut = new QShortcut(QKeySequence(Qt::ALT | key), this);
-        connect(shortcut, &QShortcut::activated, bar, [this, which]{ bar->showMenu(which); });
-    };
-
-    opener(Qt::Key_F, MenuBar::Menu::File);
-    opener(Qt::Key_G, MenuBar::Menu::Game);
-    opener(Qt::Key_V, MenuBar::Menu::View);
-
-    // A closed menu gives the keyboard back to the window's focus widget. A bar button keeps
-    // it only if the keyboard opened the menu from there; otherwise the page takes it.
-    connect(bar, &MenuBar::menuClosed, this, [this](bool keyboardOnBar)
-    {
-        if(keyboardOnBar)
-            return;
-
-        QWidget* focus = focusWidget();
-
-        if(!focus || qobject_cast<MenuBarButton*>(focus))
-            overlays->restoreFocus(true);
-    });
-
-    pauseAction->setEnabled(overlays->canPause());
-}
-
-void MainWindow::showCardArt()
-{
-    if(!cardArt)
-        cardArt = new CardArtWindow(this);
-
-    cardArt->show();
-
-    // Both, and in this order: show() on an already-open window that is behind
-    // another one does nothing visible, and a minimized one needs the state
-    // cleared before raising means anything.
-    cardArt->setWindowState(cardArt->windowState() & ~Qt::WindowMinimized);
-    cardArt->raise();
-    cardArt->activateWindow();
-}
-
 void MainWindow::startGame(GameDeal deal, std::optional<Seat> humanSeat, Pacing pacing)
 {
-    // Re-armed for each game: the log's elapsed column is measured from a game's
-    // first snapshot.
-    haveStarted = false;
-
-    // And the log, whose clock restarts with it.
-    ui->log->clear();
+    log->newGame();
 
     // Everything below belongs to the game that ended: the window is reused
     // whole. The cached prompts matter most: their promptId is of a provider
@@ -439,33 +315,12 @@ MainWindow::~MainWindow()
     delete ui;
 }
 
-void MainWindow::appendLine(const QString& line)
-{
-    // Appended, not set whole: the document grows to over a thousand lines.
-    // appendPlainText() follows the tail itself while the log is showing, and only
-    // for a reader who was at the bottom, so nothing here scrolls.
-    ui->log->appendPlainText(line);
-}
-
 void MainWindow::render(std::shared_ptr<const GameSnapshot> snapshot)
 {
     if(!snapshot)
         return;
 
-    const auto now = std::chrono::steady_clock::now();
-
-    // From the first snapshot rather than from process start: what is being
-    // read off this column is the gap between frames, and a constant offset
-    // only makes them harder to subtract by eye.
-    if(!haveStarted)
-    {
-        started = now;
-        haveStarted = true;
-    }
-
-    const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(now - started);
-
-    appendLine(snapshotlog::format(*snapshot, elapsed));
+    log->frame(*snapshot);
 
     overlays->dropUnwaitedRoundSheet();
 
@@ -483,7 +338,7 @@ void MainWindow::render(std::shared_ptr<const GameSnapshot> snapshot)
 // take the close button for that whole wait, and stop() would never be called.
 void MainWindow::onBetRequested(BetPrompt prompt)
 {
-    appendLine(snapshotlog::format(prompt));
+    log->prompt(prompt);
 
     activeBetPrompt = prompt;
 
@@ -512,7 +367,7 @@ void MainWindow::onBidChosen(unsigned int bet)
 // The engine waits in playCard() from here until onCardPicked().
 void MainWindow::onCardRequested(PlayPrompt prompt)
 {
-    appendLine(snapshotlog::format(prompt));
+    log->prompt(prompt);
 
     activePrompt = prompt;
 
@@ -647,7 +502,7 @@ void MainWindow::onGameStopped()
     hand->setPlayable(false);
     trickPanel->clearPrompt();
 
-    appendLine(tr("-- stopped --"));
+    log->stopped();
 
     switch(stopReason)
     {
@@ -686,18 +541,7 @@ void MainWindow::onGameOver(std::vector<Standing> standings, std::vector<Standin
     hand->setPlayable(false);
     trickPanel->clearPrompt();
 
-    appendLine(tr("-- game over --"));
-
-    for(const Standing& row : standings)
-    {
-        // One arg() taking three, not three chained: a player who names
-        // themselves "%3" would otherwise have their own name swallow the score
-        // that follows it. Same reason as SnapshotLog.cpp's table entries.
-        appendLine(tr("   %1. %2  %3")
-                       .arg(QString::number(row.place),
-                            QString::fromStdString(row.name),
-                            QString::number(row.score)));
-    }
+    log->gameOver(standings);
 
     // The game is over but the table stays up: the final snapshot arrived before
     // this signal, so the game that ended is under the panel. Finished, not
@@ -718,7 +562,7 @@ void MainWindow::showFailure(QString what)
     hand->setPlayable(false);
     trickPanel->clearPrompt();
 
-    appendLine(tr("-- the game thread failed: %1 --").arg(what));
+    log->failed(what);
 
     overlays->showFailure(what);
 }

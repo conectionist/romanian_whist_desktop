@@ -12,7 +12,6 @@
 #include <QMainWindow>
 #include <QString>
 
-#include <chrono>
 #include <cstddef>
 #include <memory>
 #include <optional>
@@ -25,24 +24,22 @@ class MainWindow;
 QT_END_NAMESPACE
 
 QT_BEGIN_NAMESPACE
-class QAction;
-class QDockWidget;
 class QStackedWidget;
 QT_END_NAMESPACE
 
 class BidStripItem;
-class CardArtWindow;
 class HandItem;
+class LogDock;
 class MainMenuPage;
-class MenuBar;
 class OverlayStack;
 class TableScene;
 class TableView;
 class TrickPanelItem;
+class WindowMenus;
 
-// The window: the table, and the log behind View > Log. The two prompts are
-// cached, because the engine waits in the provider until a click answers. The log
-// and the table read the same snapshot in render(), so the log checks the table.
+// The window: the table with its sheets, the menu bar and the log, joined to the game's
+// controller. The two prompts are cached, because the engine waits in the provider until a
+// click answers. The log and the table read the same snapshot, so the log checks the table.
 class MainWindow : public QMainWindow
 {
     Q_OBJECT
@@ -123,23 +120,9 @@ private slots:
     void applySettings(int botSpeed, bool waitAfterEachRound, motion::Pace animations);
 
 private:
-    void appendLine(const QString& line);
-
     // The table, with the scoreboard, the trick panel and the corner buttons
     // pinned inside it.
     void buildTable();
-
-    // Moves the .ui's log into a dock, hidden by default.
-    void buildLogDock();
-
-    // Builds the menu bar - File, Game and View - and installs it with setMenuWidget(), after
-    // buildLogDock(), whose Log goes in View. Never call menuBar() after it: it makes a
-    // QMenuBar, and installing that deletes this bar.
-    void buildMenuBar();
-
-    // Shows the card-art window, creating it the first time. Parented to this window
-    // with Qt::Window, so it is a top-level window that dies with its owner.
-    void showCardArt();
 
     // The window's two pages. The menu is what the client opens on and what
     // abandoning a game returns to; the table is kept whole between games, not
@@ -177,12 +160,10 @@ private:
     // window, so this is a handle.
     OverlayStack* overlays = nullptr;
 
-    // The menu bar, installed as the window's menu widget, and the actions in its menus.
-    MenuBar* bar = nullptr;
-    QAction* newGameAction = nullptr;
-    QAction* pauseAction = nullptr;
-    QAction* settingsAction = nullptr;
-    QAction* rulesAction = nullptr;
+    // The log, hidden by default, and what builds the menu bar and turns its rows into
+    // signals. Qt owns both through the window, so these are handles.
+    LogDock* log = nullptr;
+    WindowMenus* menus = nullptr;
 
     // The fan, owned by the scene. A handle for its second source: the snapshot
     // reaches it through TableScene, and the prompt from here.
@@ -211,18 +192,6 @@ private:
     // How much the table moves: Settings' "Card animations", in memory like the
     // rest. The mock-up's own lengths until a player changes them.
     motion::Pace animationPace = motion::defaultPace;
-
-    // Holds the .ui's log widget from buildLogDock() onward.
-    QDockWidget* logDock = nullptr;
-
-    // Null until View > Card art is first chosen. Qt owns it through the parent; this
-    // is a handle for raising the existing window.
-    CardArtWindow* cardArt = nullptr;
-
-    // Zero until the first snapshot arrives, which is what the log's elapsed
-    // column is measured from. Cleared by startGame() above.
-    std::chrono::steady_clock::time_point started;
-    bool haveStarted = false;
 
     // Why the game was last stopped, set before the stop so onGameStopped() can tell
     // a stop this window caused from one it did not. Cleared by startGame().

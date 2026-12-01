@@ -160,6 +160,9 @@ hold flags, the table state, the round history and the last trick moved with the
 went from 1,241 lines to 738, not under 600: the menu bar and the log dock are what is left besides
 the connections from the controller to the table, and they were not part of this change.
 
+**Done** (#114): the menu bar is in `WindowMenus` (`src/ui/WindowMenus.h`) and the log in
+`LogDock` (`src/ui/LogDock.h`). `MainWindow.cpp` went from 738 lines to 582.
+
 ### 4. The C++ is closer to C++17 than C++20
 
 The project requires C++20 but uses little of it:
@@ -305,6 +308,9 @@ cover this behaviour well, which makes the refactor safe.
 
 **Done** (#74): the class is `OverlayStack`. `MainWindow.cpp` is 738 lines, not under 600: the menu
 bar and the log dock stay in the window.
+
+**Done** (#114): the menu bar is in `WindowMenus` and the log in `LogDock`. `MainWindow.cpp` is now
+582 lines.
 
 ### 3. Enforce style and warnings in CI
 
