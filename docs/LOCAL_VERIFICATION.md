@@ -79,7 +79,7 @@ clang-format lay code out differently, so `tools/format.py` accepts only the ver
 refuses the one your distribution or editor ships if it differs:
 
 ```bash
-pipx install clang-format==22.1.8   # once; tools/format.py --pinned-version prints the pin
+pipx install --force "clang-format==$(python3 tools/format.py --pinned-version)"
 python3 tools/format.py             # format src/ and tests/ in place
 python3 tools/format.py --check     # what CI runs
 ```

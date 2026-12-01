@@ -57,8 +57,8 @@ PackConstructorInitializers: NextLine
 ConstructorInitializerIndentWidth: 4
 EmptyLineAfterAccessModifier: Leave
 
-# Where a long call or assignment breaks. Chosen by trying values on the code that was there,
-# for the fewest changed lines.
+# Breaking after a call's opening parenthesis, or after an assignment's `=`, costs more than
+# breaking between arguments or operands.
 PenaltyBreakOpenParenthesis: 100
 PenaltyBreakAssignment: 50
 

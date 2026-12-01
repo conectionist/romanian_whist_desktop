@@ -46,7 +46,7 @@ backticks, add a real acronym to the list, and reword anything else.
 
 CI checks the C++ in `src/` and `tests/` against `.clang-format`. Before committing a change
 there, run `python3 tools/format.py`. It accepts only the clang-format version it pins; install
-that one with `pipx install clang-format==$(python3 tools/format.py --pinned-version)`.
+that one with `pipx install --force clang-format==$(python3 tools/format.py --pinned-version)`.
 
 ## Branch workflow
 

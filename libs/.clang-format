@@ -1,0 +1,4 @@
+# The engine is its own repository, with its own layout: format nothing here.
+DisableFormat: true
+SortIncludes:
+  Enabled: false
