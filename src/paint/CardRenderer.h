@@ -32,37 +32,29 @@ public:
     CardRenderer();
     ~CardRenderer();
 
-    // `size` is in LOGICAL pixels and `dpr` is the target device pixel ratio.
-    // The returned pixmap is rasterized at size * dpr physical pixels and
-    // carries the ratio, so it is crisp on a HiDPI display and is still laid out
-    // as `size`.
+    // `size` is in logical pixels. The pixmap is rasterized at size * dpr physical
+    // pixels and carries the ratio, so it is crisp on a HiDPI display and still
+    // laid out as `size`.
     QPixmap face(romanian_whist::Card card, QSize size, qreal dpr,
                  State state = State::Normal) const;
 
-    // A back is not a special case in three widgets. It is drawn in a Forehead
-    // round, in a Hidden round and in every opponent's rack, and a back that is
-    // drawn in three places is a back that gets changed in two.
+    // The back, drawn in one place for a Forehead round, a Hidden round and every
+    // opponent's rack.
     QPixmap back(QSize size, qreal dpr) const;
 
     // The art's aspect ratio, and the only place it is known. Static, since the
     // aspect is the art's: a sheet with no renderer yet can still lay out cards.
     static QSize sizeForHeight(qreal height);
 
-    // How many pictures this has painted rather than found in its cache: faces
-    // and backs both. READ-ONLY and for tests, which are how a window being resized
-    // is shown to leave the cards alone until it settles (TableViewTests).
+    // How many pictures, faces and backs, this has painted because its cache did not
+    // hold them. For tests, which show that a window being resized leaves the cards
+    // alone until it settles.
     std::size_t rasterizations() const { return misses; }
 
 private:
-    // Both produce a QImage rather than a QPixmap, and both take PHYSICAL
-    // pixels. The device pixel ratio is stamped on in one place, at the end of
-    // the one path that leaves this class, so it cannot be forgotten on a
-    // branch - and a QImage is what the dimming pass needs to work on anyway.
-    //
-    // paintBack() is painted rather than loaded because there is no back in
-    // resources/ - the committed art is 52 faces and nothing else. Swapping in a
-    // back.svg later is this body and a line in cards.qrc, with back() itself
-    // untouched.
+    // Both take physical pixels and return a QImage, which the dimming pass works
+    // on. The ratio is stamped on in finish(), the one path out of this class.
+    // paintBack() paints because resources/ holds 52 faces and no back.
     QImage paintBack(QSize physical) const;
 
     QImage rasterizeFace(romanian_whist::Card card, QSize physical) const;
@@ -75,14 +67,10 @@ private:
     // not an array of 52, which a new Rank would overrun.
     mutable std::unordered_map<unsigned int, std::unique_ptr<QSvgRenderer>> art;
 
-    // MUTABLE AND BOUNDED. Mutable because caching is not observable through
-    // this class's const interface, and bounded because the size in the key is
-    // the window's: a window being dragged to resize asks for a different size
-    // every frame, and an unbounded map would grow without limit for as long as
-    // the drag lasted. QCache evicts the least recently used instead.
+    // Bounded, because the size in the key is the window's: a window being resized
+    // asks for a new size every frame, and QCache evicts the least recently used.
     mutable QCache<quint64, QPixmap> cache;
 
-    // See rasterizations().
     mutable std::size_t misses = 0;
 };
 

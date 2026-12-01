@@ -155,10 +155,9 @@ void shadows::drawCircleShadow(QPainter& painter, QPointF centre, qreal radius, 
     QRadialGradient gradient(centre, outer);
     gradient.setStops(stops);
 
-    // The ring itself, so an outer shadow never reaches inside the circle and an
-    // inset one never outside it - or, beneath a circle that will cover it, the
-    // whole disc: inside the profile's first stop the gradient pads with that
-    // stop, the edge's own value, and the circle hides it.
+    // The ring itself, so an outer shadow stays outside the circle and an inset one
+    // inside it. Beneath, the whole disc: inside the first stop the gradient pads
+    // with the edge's own value, and the circle hides it.
     const QPainterPath area = side == Side::Beneath ? paths::disc(centre, outer)
                                                     : paths::ring(centre, inner, outer);
 
@@ -191,12 +190,9 @@ void shadows::drawShapeShadow(QPainter& painter, const QPainterPath& shape, QPoi
     const QRectF reached =
         shape.boundingRect().translated(offset).adjusted(-reach, -reach, reach, reach);
 
-    // ITS CORNER ON A WHOLE DEVICE PIXEL, so the picture below is blitted 1:1 onto
-    // the pixels it was rasterized for. Laid at a fraction, the blit rounds it, and
-    // the shadow and the cut-out in it slide by up to half a pixel off the shape
-    // they were made from - a gap between a panel and its shadow on one side, the
-    // shadow under its edge on the other. The half pixel the corner may move in by
-    // is at the blur's reach, where there is nothing left to draw.
+    // Its corner on a whole device pixel, so the picture is blitted 1:1: laid at a
+    // fraction, the blit rounds it and the shadow slides up to half a pixel off its
+    // shape. The corner may move in by half a pixel, but nothing is drawn at the reach.
     const QRectF bounds(devicepixels::snapped(painter, reached.topLeft()), reached.bottomRight());
 
     const QSize pixels(std::max(1, qCeil(bounds.width() * ratio)),

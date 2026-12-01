@@ -6,9 +6,8 @@
 #include <QRectF>
 #include <QtGlobal>
 
-// THE ROUND SHAPES THE TABLE IS DRAWN FROM, built in one place: the shadows'
-// rings and the table's discs and bands are the same two paths, and every panel
-// - the logo, the seats, later the HUD and the sheets - is the rounded pair.
+// The round shapes the table is drawn from: the shadows' rings and the table's
+// discs and bands are the same two paths, and every panel is the rounded pair.
 namespace paths
 {
 

@@ -16,7 +16,7 @@ namespace
 
 using cardshadow::Look;
 
-// ONE LOOK'S BOX-SHADOWS, in table units: a shadow, and for the winner and the
+// One look's box-shadows, in table units: a shadow, and for the winner and the
 // raised hand card a glow over it and a ring over that.
 struct Cast
 {
@@ -122,11 +122,9 @@ cardshadow::Picture cardshadow::render(QSizeF size, Look look, const Colours& co
     const QRectF card = cardRect(size);
     const Cast cast = castOf(look);
 
-    // THE CORNER A WHOLE NUMBER OF PIXELS FROM THE CARD'S, not from the origin. The
-    // card's art is a picture of its own, laid at the card's corner; CardItem snaps
-    // that corner to a device pixel and lays this picture the same whole pixels
-    // from it, so the shadow's cut-out and the ring land on the art's own edge
-    // rather than a pixel either side of it.
+    // Anchored on the card's corner, not the origin: CardItem snaps that corner to
+    // a device pixel and lays this picture whole pixels from it, so the shadow's
+    // cut-out and the ring land on the art's own edge.
     devicepixels::Canvas canvas = devicepixels::canvas(card.marginsAdded(reach(look)), ratio, card.topLeft());
 
     if(canvas.pixmap.isNull())
@@ -136,9 +134,8 @@ cardshadow::Picture cardshadow::render(QSizeF size, Look look, const Colours& co
     painter.setRenderHint(QPainter::Antialiasing);
     painter.translate(-canvas.offset);
 
-    // OUTSIDE THE CARD ONLY, which drawShapeShadow() does on its own: CSS clips an
-    // outer box-shadow to outside the element, so where the art's own corners are
-    // rounder than the clip, the felt shows there and not a shadow.
+    // Outside the card only, which drawShapeShadow() does: where the art's corners
+    // are rounder than this path's, the felt shows there and not a shadow.
     const QPainterPath body = paths::rounded(card, cast.corner);
 
     // Bottom to top: the shadow, the glow, then the ring.
@@ -149,12 +146,9 @@ cardshadow::Picture cardshadow::render(QSizeF size, Look look, const Colours& co
 
     if(cast.ring)
     {
-        // THE RING FILLED THROUGH, UNDER THE CARD - shadows::Side::Beneath's idea,
-        // for the same reason. Cut to a band, its inner edge and the art's edge would
-        // each half-cover the pixels they share, and the felt would show between
-        // the gold and the card as a dark hairline. Filled whole, the art meets one
-        // edge, and where its corners are rounder than this one the gold shows in
-        // them rather than the felt.
+        // The ring is filled through, under the card. Cut to a band, its inner edge
+        // and the art's would each half-cover the pixels they share, and the felt
+        // would show between the gold and the card as a dark hairline.
         painter.fillPath(paths::rounded(card.adjusted(-ringWidth, -ringWidth, ringWidth, ringWidth),
                                         cast.corner + ringWidth),
                          colours.ring);

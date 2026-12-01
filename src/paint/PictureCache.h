@@ -41,9 +41,8 @@ public:
 
         devicepixels::Canvas made = std::forward<Render>(render)();
 
-        // A null picture is never held, as PictureMemo never keeps one as current:
-        // held, it would be found by every later request and the item would go on
-        // drawing nothing.
+        // A null picture is never held: found by every later request, it would
+        // leave the item drawing nothing.
         if(made.pixmap.isNull())
             return made;
 
@@ -56,8 +55,7 @@ public:
         return entries.back().picture;
     }
 
-    // How many pictures this has rendered and holds, so not the null ones:
-    // READ-ONLY and for tests.
+    // How many pictures this has rendered and holds, so not the null ones. For tests.
     std::size_t renders() const { return rendered; }
 
 private:

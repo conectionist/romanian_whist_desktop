@@ -30,11 +30,9 @@ const QFont& fontOf(const textruns::Run& run, const textruns::Style& style)
     return run.emphasis == textruns::Emphasis::Strong ? style.strong : style.plain;
 }
 
-// EACH RUN IN PIECES, cut either side of every suit glyph, so a glyph can take its
-// own colour. `visit` is handed each piece and the colour it draws in; width() and
-// paint() both walk the line through here, so the width measured is the width
-// drawn - the pieces' advances summed, not the whole string's, which kerning across
-// a cut would make a hair different.
+// Each run in pieces, cut either side of every suit glyph, so a glyph can take its
+// own colour. width() and paint() both walk the line through here and sum the pieces'
+// advances: the whole string's would differ, where it kerns across a cut.
 template<typename Visit>
 void walk(const textruns::Run& run, const textruns::Style& style, Visit&& visit)
 {
@@ -61,7 +59,7 @@ void walk(const textruns::Run& run, const textruns::Style& style, Visit&& visit)
         visit(run.text.mid(start), base);
 }
 
-// In the FONT's units, which are `style.scale` times the line's.
+// In the font's units, which are `style.scale` times the line's.
 qreal runAdvance(const textruns::Run& run, const textruns::Style& style)
 {
     const QFontMetricsF metrics(fontOf(run, style));
@@ -195,9 +193,9 @@ void textruns::paint(QPainter& painter, QPointF origin, const Line& line, const 
 
 std::vector<textruns::Line> textruns::wrap(const Line& line, const Style& style, qreal width)
 {
-    // THE LINE AS WORDS, each with the spaces after it, keeping its run's emphasis.
-    // A word can straddle two runs - "♥." is the glyph's run and then a full stop -
-    // so a word ends only at a space, wherever the runs change.
+    // The line as words, each with the spaces after it and its run's emphasis. A
+    // word can straddle two runs ("♥." is the glyph's run and then a full stop), so
+    // it ends only at a space.
     std::vector<Line> words;
     Line word;
     bool inSpaces = false;
@@ -227,7 +225,7 @@ std::vector<textruns::Line> textruns::wrap(const Line& line, const Style& style,
 
     for(Line& next : words)
     {
-        // FITTED WITHOUT ITS TRAILING SPACES, which hang past the edge in CSS too.
+        // Fitted without its trailing spaces, which hang past the edge in CSS too.
         Line fitted = current;
 
         for(const Run& run : next)

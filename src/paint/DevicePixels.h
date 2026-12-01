@@ -17,19 +17,9 @@ class QWidget;
 namespace devicepixels
 {
 
-// The painter's device ratio times the scale of its world transform: physical
-// pixels per unit of whatever the painter is drawing in.
-//
-// THE DEVICE'S RATIO, not a widget's. A scene rendered into an image has no widget,
-// and the image's own ratio is the right answer there; a view's viewport is the
-// device when painting on screen, and under QWidget::grab() as well.
-//
-// The scale is QStyleOptionGraphicsItem::levelOfDetailFromTransform(), which
-// ignores rotation and translation - a tilted card asks for the same pixels as a
-// straight one.
-//
-// TIMES A FREEZE, when the device is a widget a resize has frozen (setFreeze()
-// below). Without one it is exactly the ratio above.
+// Physical pixels per unit of what the painter draws in: its device's ratio times
+// the scale of its world transform, whatever the rotation. The device's and not a
+// widget's, so an image's own ratio counts. Times a freeze, if setFreeze() set one.
 qreal effectiveRatio(const QPainter& painter);
 
 // Freezes what effectiveRatio() answers for a widget while a window is being resized
@@ -37,25 +27,14 @@ qreal effectiveRatio(const QPainter& painter);
 // pixmaps already made are asked for again and Qt scales them.
 void setFreeze(QWidget& widget, std::optional<qreal> factor);
 
-// `point`, moved by under half a pixel so that it lands on a WHOLE DEVICE PIXEL
-// through the painter's transform and the device's ratio. A picture laid at a
-// fraction of a pixel is sampled between its pixels or rounded by the blit,
-// either of which slides it off what it was made to line up with - a texture's
-// grain blurred, a shadow's cut-out beside its shape. Exact for a painter that
-// scales and translates, and for one turned a quarter turn as well (a rack). Any
-// other turn puts the point on a pixel but the picture is resampled anyway.
+// `point`, moved by under half a pixel onto a whole device pixel. A picture laid at
+// a fraction of a pixel is resampled or rounded by the blit, and slides off what it
+// was made to line up with. Exact for a scale, a translation and a quarter turn.
 QPointF snapped(const QPainter& painter, QPointF point);
 
-// A PICTURE TO PAINT INTO, covering `area` at `ratio`: transparent, stamped with
-// the ratio, and `offset` where its top-left goes in the painter's units - so a
-// painter on it translates by -offset and draws in the units of `area`.
-//
-// THE CORNER IS A WHOLE NUMBER OF PIXELS FROM `anchor`, at or outside `area`'s,
-// and the size runs to the pixel past its far edge. Anchored on the origin a
-// picture is on the grid of whatever frame it is drawn in. Anchored on a shape
-// drawn separately - a card, whose art is a picture of its own - the two can be
-// laid on one snapped point and land on the same pixels. Null for an empty area
-// or ratio.
+// A transparent picture covering `area` at `ratio`, stamped with it. `offset` is where
+// its top-left goes: a painter on it translates by -offset. The corner is whole pixels
+// from `anchor`, so it meets a shape snapped there. Null for an empty area or ratio.
 struct Canvas
 {
     QPixmap pixmap;
@@ -64,14 +43,9 @@ struct Canvas
 
 Canvas canvas(const QRectF& area, qreal ratio, QPointF anchor = QPointF());
 
-// A ratio as a cache key, quantized to TEN-THOUSANDTHS.
-//
-// A screen reports 1, 1.25, 1.5 or 2, but the ratio above is continuous: two
-// window sizes a few pixels apart give ratios a hundredth apart, and a key that
-// rounded them together served one the other's pixmap - the wrong size, stamped
-// with the wrong ratio, and so resampled after all. At ten-thousandths two ratios
-// sharing a key differ by well under a hundredth of a pixel on any card, while two
-// bit patterns of the same ratio still compare equal.
+// A ratio as a cache key, in ten-thousandths. The ratio is continuous, and a
+// coarser key would serve two window sizes a few pixels apart one pixmap, the
+// wrong size for one of them.
 int ratioKey(qreal ratio);
 
 } // namespace devicepixels

@@ -11,9 +11,8 @@
 namespace fonts
 {
 
-// THE .qrc IS THE LIST. Enumerating the resource directory rather than naming
-// the five files here means adding a weight is one line in fonts.qrc, and
-// there is no second list to forget.
+// The .qrc is the list: the resource directory is enumerated, so adding a weight
+// is one line in fonts.qrc.
 void registerBundled()
 {
     const QDir directory(QStringLiteral(":/fonts"));

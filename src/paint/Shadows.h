@@ -20,17 +20,17 @@ constexpr qreal sigma(qreal blur)
     return blur / 2.0;
 }
 
-// HOW FAR A SHADOW REACHES past the edge it blurs, in the same units: three
-// sigmas, where a Gaussian is under 0.2% of its peak - below a step of eight-bit
-// alpha for any colour on the table. Every shadow here stops there, so anything
-// sized to hold one is sized by this.
+// How far a shadow reaches past the edge it blurs: three sigmas, where a Gaussian
+// is under 0.2% of its peak, less than a step of eight-bit alpha. Anything sized to
+// hold a shadow is sized by this.
 constexpr qreal reach(qreal blur)
 {
     return 3.0 * sigma(blur);
 }
 
-// CSS's two kinds of box-shadow: outside the shape, or inside it - and the outer
-// kind again, for a shape drawn opaque straight over it.
+// CSS's two kinds of box-shadow, outside the shape or inside it, and Beneath: an
+// outer one not cut away, for an opaque shape painted over it. Cut to a ring, its
+// inner edge and the shape's would each half-cover the same pixels and show a seam.
 enum class Side
 {
     Outer,
@@ -38,26 +38,9 @@ enum class Side
     Inset
 };
 
-// A circle's box-shadow with no offset and no spread: the table's shadow on the
-// room, the rim's into the wood, the felt's into the felt.
-//
-// ANALYTIC, NOT BLURRED. Across a straight edge a Gaussian blur of a step is the
-// error function, alpha = a * erfc(d / (sigma * sqrt 2)) / 2 at a distance d from
-// the edge - half the colour on the edge itself. A circle of radius r is that
-// straight edge to within a curvature error of order sigma / r, and every circle
-// on the table is at least seven sigmas across, so the profile drawn as a radial
-// gradient is the blur to well under a step of eight-bit alpha - and costs a
-// gradient fill rather than a blur of a picture the size of the table.
-//
-// Outer is drawn outside the circle only and Inset inside it only, as CSS clips
-// them.
-//
-// BENEATH IS OUTER FOR A CIRCLE THAT IS OPAQUE AND PAINTED OVER IT, the table's
-// rim on the room: the shadow fills the whole disc, its inside at the edge's own
-// value, so the circle laid over it meets one anti-aliased edge. Cut to a ring,
-// the shadow's inner edge and the circle's would each half-cover the rim's
-// pixels, and the room would show through the two of them more than through
-// either.
+// A circle's box-shadow with no offset and no spread, drawn as a radial gradient of the
+// error function, a straight edge's blur: cheap where a blur of the table is not, and,
+// with every caller's circle many sigmas across, within 3/255 alpha of the true blur.
 void drawCircleShadow(QPainter& painter, QPointF centre, qreal radius, qreal blur,
                       const QColor& colour, Side side);
 

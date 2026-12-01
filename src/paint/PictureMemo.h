@@ -43,9 +43,8 @@ public:
         return held;
     }
 
-    // How many pictures this has made: READ-ONLY and for tests, which show with it
-    // that a resize settling, or a snapshot that changes nothing, leaves an item's
-    // picture alone.
+    // How many pictures this has made. For tests, which show that a resize settling,
+    // or a snapshot that changes nothing, leaves an item's picture alone.
     std::size_t compositions() const { return composed; }
 
 private:
