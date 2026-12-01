@@ -10,7 +10,7 @@ read [`../DECISIONS.md`](../DECISIONS.md) and [`../KNOWN_ISSUES.md`](../KNOWN_IS
 | [`QT_CLIENT_PLAN_proposal1.md`](QT_CLIENT_PLAN_proposal1.md) | The design of the client: how the engine runs on its own thread, what crosses to the window, and each screen. Later changes are marked "AMENDED". |
 | [`QT_CLIENT_BUILD_ORDER.md`](QT_CLIENT_BUILD_ORDER.md) | The plan cut into phases of commit-sized steps, with what each phase found. |
 | [`PHASE_A_PLAN.md`](PHASE_A_PLAN.md) | The first phase of that order: the snapshot, the move provider, the bridge and the game thread. |
-| [`ui-redesign/IMPLEMENTATION_PLAN.md`](ui-redesign/IMPLEMENTATION_PLAN.md) | The thirteen phases that rebuilt the table to match the mock-up, with each phase's outcome. |
+| [`ui-redesign/IMPLEMENTATION_PLAN.md`](ui-redesign/IMPLEMENTATION_PLAN.md) | The redesign's phases, 0 to 13, that rebuilt the table to match the mock-up, with each phase's outcome. |
 | [`ui-redesign/PHASE5_REVIEW_FINDINGS.md`](ui-redesign/PHASE5_REVIEW_FINDINGS.md) | What the reviews of the fifth redesign phase found, and how each finding was fixed. |
 | [`ui-redesign/history/`](ui-redesign/history/index.html) | A slideshow of the client at every redesign phase, and a film of it. Open `index.html` in a browser. |
 | [`ui-redesign/reference/`](ui-redesign/reference/) | The picture the redesign started from. |

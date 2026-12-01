@@ -185,8 +185,8 @@ comments that point at them.
 
 **Done** (#80): the plans and review records are in `docs/archive/`, and its `README.md` says what
 each one is. The decisions that code and documents still lean on are in `docs/DECISIONS.md`. The
-redesign history (the slideshow and the video, 7.7 MB) moved with them, so it is still in the
-repository.
+redesign history (the slideshow and the video) moved with them, so it is still in the repository.
+It is about 8 MB, not the 12 MB given above.
 
 ### 7. Smaller points
 

@@ -21,14 +21,17 @@ only half-support a configuration nothing is tested against. 6.7 is the floor be
 `qt_add_lrelease(LRELEASE_TARGET)` arrived in it. Before it CMake reads their keywords as file or
 target names and gives no version error.
 
-**What was turned down.** A Qt 5 fallback, which one early proposal for the client had
-(`archive/QT_CLIENT_PLAN_proposal1.md`, section 1 and Appendix B.6).
+**What was turned down.** A Qt 5 fallback, which another early proposal for the client kept. That
+proposal is not in the archive; `archive/QT_CLIENT_PLAN_proposal1.md` names it in the last paragraph
+of Appendix B, and states the rule in section 1.
 
 ## The engine runs on its own thread, and the window reads only copies
 
 **What was decided.** `GameEngine::run()` runs on a worker thread. When the engine reports an
 event, the game thread copies what the screen needs into a `GameSnapshot` and sends it to the window
-by value. A widget reads a snapshot or a prompt, never the engine. A prompt (`BetPrompt`,
+as a `std::shared_ptr<const GameSnapshot>`. A widget reads a snapshot or a prompt, never the engine.
+The pointer is to a const copy, so sending it costs a reference count and no two threads can hold a
+snapshot that one of them may change. A prompt (`BetPrompt`,
 `PlayPrompt`) is what the engine is waiting on, and it carries what answering needs. For a card that
 is the legal cards and `handIndex`, the position in the engine's hand of each card on screen, so a
 click on one card cannot play another.
@@ -43,8 +46,8 @@ has no step call, only `start()`, `run()`, `playRound()` and `requestStop()`, an
 re-deriving its stop rules as a state machine. Calling `run()` on the window's thread with a nested
 event loop while it waits for a click: that loop delivers every pending event, including a close
 that destroys the window while engine frames are still on the stack. Keeping `handIndex` from the
-last snapshot instead of sending it with the prompt
-(`archive/QT_CLIENT_PLAN_proposal1.md`, sections 2, 3 and 4.4).
+last snapshot instead of sending it with the prompt. Sending the snapshot by value, a whole copy on
+every publish (`archive/QT_CLIENT_PLAN_proposal1.md`, sections 2, 3, 4.4 and 21.1).
 
 ## The snapshot's tests check the sequence, not a diff against the terminal
 
