@@ -76,6 +76,7 @@ qt_add_library(desktop_core STATIC
     src/core/Snapshot.cpp
 
     src/engine/GameAbandoned.h
+    src/engine/GameHolds.h
     src/engine/Prompts.h
     src/engine/RoundResult.h
     src/engine/QtMoveProvider.h

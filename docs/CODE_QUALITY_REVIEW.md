@@ -275,6 +275,9 @@ private:
 };
 ```
 
+**Done** (#72): the type is in `src/engine/GameHolds.h`, with a `has(reason)` query the sketch
+lacks, because the window reads single reasons.
+
 Replace `closing` and `returningToMenu` with one value, since they answer one question:
 
 ```cpp

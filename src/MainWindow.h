@@ -3,6 +3,7 @@
 
 #include "core/GameSnapshot.h"
 #include "engine/GameController.h"
+#include "engine/GameHolds.h"
 #include "engine/Prompts.h"
 #include "engine/RoundResult.h"
 #include "paint/Theme.h"
@@ -351,16 +352,8 @@ private:
     // place. Cleared by startGame(), so it cannot outlive the stop it was set for.
     bool returningToMenu = false;
 
-    // The reasons a game can be held, kept apart so that releasing one does not
-    // release another. applyHold() is what turns them into the single flag
-    // GameBridge owns.
-    bool pauseMenuHolding = false;
-    bool roundSheetHolding = false;
-
-    // Two more: the setup dialog, opened from the menu bar over a game still
-    // running, and any sheet in menuSheets. The bots wait while you read.
-    bool dialogHolding = false;
-    bool sheetHolding = false;
+    // applyHold() turns these into the single flag GameBridge owns.
+    GameHolds holds;
 
     // What the table is showing. "Is there a game to hold" and "has a game ended"
     // are different questions: Playing answers the first, Finished the second,
