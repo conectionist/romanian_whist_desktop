@@ -94,6 +94,10 @@ MEMBER"). When every comment is emphasised, none of them stands out. The reader 
 paragraphs to find a few lines of code, and the important warnings (the ones that prevent a
 deadlock or a use-after-free) are buried among ones that are not.
 
+**Done** (#71): no comment in `src/` is longer than three lines, and none uses capitals for
+emphasis. `src/` now has 4,148 comment lines against 13,773 of code, 3 per 10. The four headers
+above are at 55, 151, 94 and 25 comment lines.
+
 ### 2. The comments read like a changelog
 
 Occurrences in `src/`:
@@ -227,6 +231,11 @@ A grep in CI can keep the history out once it is gone:
 ```bash
 ! grep -rnE '\b([Pp]hase [A-Z0-9]+|[Ss]ection [0-9]+|PR ?#[0-9]+|finding #?[0-9]+)' src
 ```
+
+**Done** (#70, #71). The history is out, and the comments are thinned to one to three lines with
+no capitals for emphasis. CI keeps both out of `src/`: `tools/check_comment_history.py` and
+`tools/check_comment_caps.py`. The ratio is 3 comment lines per 10 of code, short of the 1 per 4
+aimed at: what is left is short, mostly the headers' notes on each member.
 
 ### 2. Take state and overlays out of `MainWindow`
 
