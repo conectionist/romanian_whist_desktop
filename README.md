@@ -190,7 +190,7 @@ src/ui/       main menu, New Game dialog, settings, rules, history and the other
 resources/    card art, table textures, fonts, portraits and player names
 i18n/         the Romanian translation
 tests/        Catch2 tests, and a tool that takes screenshots of the table
-docs/         design notes, plans and the table redesign
+docs/         known issues, local checks, decisions, the redesign mock-up and archived plans
 ```
 
 ## Related projects

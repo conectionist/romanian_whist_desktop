@@ -183,6 +183,11 @@ None of this is a bug, but it is not what a C++20 codebase used as an example wo
 They were useful while the work was planned. Now the work is done, they mostly explain the code
 comments that point at them.
 
+**Done** (#80): the plans and review records are in `docs/archive/`, and its `README.md` says what
+each one is. The decisions that code and documents still lean on are in `docs/DECISIONS.md`. The
+redesign history (the slideshow and the video) moved with them, so it is still in the repository.
+It is about 8 MB, not the 12 MB given above.
+
 ### 7. Smaller points
 
 - Some tests prove that something stays blocked by sleeping a fixed 100–200 ms and checking it did
@@ -328,7 +333,8 @@ Add `[[nodiscard]]` to functions whose result must be used, such as `layOutHand(
 Move the plans and review records in `docs/` to `docs/archive/`, or delete them and let git keep
 them. If some decisions should stay visible, write each as a short decision record: what was
 decided, why, and what was rejected. Keep the redesign video and frames out of the repo (a release
-asset or a wiki page), so cloning stays small.
+asset or a wiki page), so cloning stays small. **Done** (#80), except for the video and frames: they
+are in `docs/archive/ui-redesign/history/`, not out of the repo.
 
 ### 6. Split the largest test files
 

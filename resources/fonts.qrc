@@ -10,9 +10,9 @@
          "missing separator". That is how this comment's first draft broke the
          build.
 
-         The redesign's three typefaces (docs/ui-redesign/ section 2.3), all from
-         Google Fonts under the SIL Open Font License. fonts::registerBundled()
-         loads every .ttf here; it is the only reader.
+         The redesign's three typefaces, all from Google Fonts under the SIL Open
+         Font License. fonts::registerBundled() loads every .ttf here; it is the
+         only reader.
 
          THE LICENCES ARE EMBEDDED TOO. The OFL lets a font ship inside a program
          on condition that its copyright notice and licence go with it, and this

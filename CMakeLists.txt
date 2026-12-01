@@ -8,8 +8,7 @@ project(romanian_whist_desktop
 # ---------------------------------------------------------------------------
 # Qt
 # ---------------------------------------------------------------------------
-# Qt 6 only. The engine is C++20 and every line of
-# docs/QT_CLIENT_PLAN_proposal1.md is written against Qt 6 APIs, so a Qt 5
+# Qt 6 only. The engine is C++20 and the client is written against Qt 6 APIs, so a Qt 5
 # fallback would only half-support a configuration nothing is tested against.
 #
 # Svg is linked for QSvgRenderer, not for the qsvg imageformat plugin: the
