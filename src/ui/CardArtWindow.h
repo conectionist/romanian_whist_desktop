@@ -23,10 +23,9 @@ public:
     void setTheme(const Theme& theme);
 
 signals:
-    // Emitted from paintEvent() with the ratio the cards were actually
-    // rasterized at. Reported from there rather than read out of the screen on
-    // demand because that is the number that matters: a label saying 2 while the
-    // painter used 1 would be worse than no label at all.
+    // Emitted from paintEvent() with the ratio the cards were rasterized at, not
+    // read from the screen: a label saying 2 while the painter used 1 would be worse
+    // than none.
     void devicePixelRatioSeen(qreal dpr);
 
 protected:

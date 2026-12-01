@@ -49,10 +49,9 @@ QStringList rulessheet::linesFor(const newgame::Config& config)
                                          "%1 players use Ace down to %2: eight cards each, %3 in all.")
                  .arg(QString::number(seats), rankName(lowestRank(seats)), QString::number(8 * seats));
 
-    // WHOLE SENTENCES, four of them, rather than a schedule with a clause added:
-    // a translator sees each one as it reads, and Romanian may want the appended
-    // rounds somewhere other than at the end. The count is never 1 (the smallest
-    // table deals 18), so it needs no plural forms.
+    // Four whole sentences, not a schedule with a clause added: Romanian may want
+    // the appended rounds somewhere other than at the end. The count is never 1, so the
+    // English needs no singular, and %n still gives Romanian its forms.
     const bool appended = config.endWithForeheadAndHidden;
 
     if(config.structure == GameStructure::S_818)
@@ -153,10 +152,9 @@ RulesSheet::RulesSheet(QWidget* parent) : Overlay(parent)
     rules->setMaximumWidth(static_cast<int>(
         std::ceil(62.0 * QFontMetricsF(rules->font()).horizontalAdvance(QLatin1Char('0')))));
 
-    // IN A ROW WITH A STRETCH AFTER IT, not straight in the column. A column asks
-    // a label how tall it is at the column's whole width, past the label's
-    // maximum, and so under-counts the lines it wraps to; a row hands it the
-    // width it will really have, and asks at that.
+    // In a row with a stretch after it, not straight in the column: a column asks a
+    // label how tall it is at the column's whole width, past the label's maximum,
+    // and under-counts the lines it wraps to.
     QHBoxLayout* row = new QHBoxLayout;
     row->setContentsMargins(0, 0, 0, 0);
     row->addWidget(rules, 1);

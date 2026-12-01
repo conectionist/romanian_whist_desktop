@@ -102,7 +102,7 @@ QRect MainMenuPage::logoRect() const
 
 void MainMenuPage::layOut()
 {
-    // A FIXED COLUMN, not buttons stretched to the window: the page is as wide as
+    // A fixed column, not buttons stretched to the window: the page is as wide as
     // the table it replaces, and a New Game button a metre across reads as a
     // banner rather than as something to press. Both as wide as the wider.
     int across = 0;
@@ -133,7 +133,7 @@ const QPixmap& MainMenuPage::logo(qreal ratio) const
     if(!logoPicture.isNull() && logoPicture.devicePixelRatio() == ratio && logoPalette == theme.table)
         return logoPicture;
 
-    // THE TABLE'S OWN PLAQUE (tabletop::paintLogo()), scaled up as a whole, and
+    // The table's own plaque (tabletop::paintLogo()), scaled up as a whole, and
     // painted once per ratio: its lettering and blurred shadow are too dear for
     // every repaint of a button over it.
     const QRectF bounds = tabletop::logoBounds();
@@ -166,7 +166,7 @@ void MainMenuPage::paintEvent(QPaintEvent* event)
 
     const qreal ratio = devicePixelRatioF();
 
-    // THE ROOM THE TABLE STANDS IN, through Theme's own function - so the menu and
+    // The room the table stands in, through Theme's own function - so the menu and
     // the game are one place.
     painter.drawPixmap(0, 0, theme.room(size(), ratio));
 
@@ -199,7 +199,7 @@ void MainMenuPage::resizeEvent(QResizeEvent* event)
 
 bool MainMenuPage::eventFilter(QObject* watched, QEvent* event)
 {
-    // WHAT LIGHTS A BUTTON lights the panel this paints behind it. Held down is the
+    // What lights a button lights the panel this paints behind it. Held down is the
     // button's pressed() and released(), connected in the constructor.
     switch(event->type())
     {

@@ -23,7 +23,7 @@ namespace roundsheet
 // the same dots.
 QString titleFor(const RoundResult& result);
 
-// THE LINE UNDER THE TITLE, the mock-up's: the trump the round was played to -
+// The line under the title, the mock-up's: the trump the round was played to -
 // "Trump K♥", or "No trump" in an eight-card round - and how a round is scored,
 // for a player reading the column of scores below it.
 QString metaFor(const RoundResult& result);
@@ -54,10 +54,9 @@ class RoundSheet : public Overlay
 public:
     explicit RoundSheet(QWidget* parent = nullptr);
 
-    // Fills the sheet from one round. Rebuilt per round rather than updated in
-    // place: the seat count is fixed for a game but the rows carry per-round
-    // numbers throughout, and a panel built once and rewritten is a panel whose
-    // stale half is invisible.
+    // Fills the sheet from one round. Rebuilt per round, not updated in place: the
+    // rows carry per-round numbers throughout, and a panel rewritten in place can
+    // keep a stale half unseen.
     void showResult(const RoundResult& result);
 
     // Continue, so Enter dismisses.

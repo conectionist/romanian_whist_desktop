@@ -33,7 +33,7 @@ QString lasttrick::metaFor(const std::optional<Trick>& trick, unsigned int curre
     const bool yours = trick->humanSeat >= 0
                     && static_cast<unsigned int>(trick->humanSeat) == winner->seatIndex;
 
-    // THE ROUND NAMED WHEN IT IS NOT THIS ONE: at the start of a round the last
+    // The round named when it is not this one: at the start of a round the last
     // trick is the last round's, and the cards alone do not say so.
     if(trick->roundNumber != currentRound)
     {
@@ -73,7 +73,7 @@ LastTrickSheet::LastTrickSheet(QWidget* parent) : Overlay(parent)
     QWidget* panel = this->panel();
     QVBoxLayout* inside = panelLayout();
 
-    // ONE LINE EACH, CENTRED. Not wrapped, so a label's size hint is the line's
+    // One line each, centred. Not wrapped, so a label's size hint is the line's
     // whole width, which is what preferredWidth() sizes the sheet by: the widest
     // line, "Bartholomew Fairbank won it · round 12", is half the narrowest page.
     title = new QLabel(QCoreApplication::translate("lasttrick", "Last trick"), panel);
@@ -177,7 +177,7 @@ QSize LastTrickSheet::rowSize() const
 
 bool LastTrickSheet::eventFilter(QObject* watched, QEvent* event)
 {
-    // UNDER THE SHEET'S WIDGETS, which paint after their parent: the row's place
+    // Under the sheet's widgets, which paint after their parent: the row's place
     // is an empty widget, so what is painted here shows through it, and the glow
     // round a card at the row's end is not cut off at the row's edge.
     if(watched == panel() && event->type() == QEvent::Paint && row->isVisible())

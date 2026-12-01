@@ -30,13 +30,9 @@ QString winnerAnnouncement(const std::vector<Standing>& winners)
                    : QCoreApplication::translate("gameover", "%1 wins with %n points.", nullptr, points).arg(name);
     }
 
-    // "Ana and Bogdan", "Ana, Bogdan and Cristi" - the last name joined with
-    // "and" rather than a comma, however many there are.
-    //
-    // THE SEPARATORS ARE TRANSLATED TOO, and that is the one thing this gained
-    // over the terminal's version: a language that does not join a list with
-    // ", " and " and " needs both, and a comma written into the loop would be
-    // the string lupdate never sees.
+    // "Ana and Bogdan", "Ana, Bogdan and Cristi": the last name joined with "and".
+    // The separators are translated too: a comma written into the loop would be a
+    // string lupdate never sees.
     QString names;
 
     for(std::size_t i = 0 ; i < winners.size() ; i++)
@@ -96,7 +92,7 @@ GameOverPanel::GameOverPanel(QWidget* parent) : Overlay(parent)
     mainMenu->setObjectName("gameOverMainMenu");
     mainMenu->setAutoDefault(false);
 
-    // ON BOTH FACES: a game that ended in an error still played the rounds it
+    // On both faces: a game that ended in an error still played the rounds it
     // scored. Never the default.
     history = new SheetButton(tr("Round history"), SheetButton::Kind::Quiet, panel);
     history->setObjectName("gameOverHistory");
@@ -153,7 +149,7 @@ void GameOverPanel::showFailure(const QString& what)
 {
     rows->clearRows();
 
-    // NO STANDINGS ON THIS FACE, because there are none: the run slot threw, so
+    // No standings on this face, because there are none: the run slot threw, so
     // the round it landed in is unscored and the engine was never asked for a
     // final table. The message takes the announcement's place.
     rows->hide();
@@ -161,11 +157,9 @@ void GameOverPanel::showFailure(const QString& what)
     title->setText(tr("The game ended in an error"));
     announcement->setText(what);
 
-    // AND NOTHING TO PLAY AGAIN FROM. A game can be started again from the menu
-    // - the controller is reusable and prepare() rebuilds everything - but a
-    // button offering to repeat what just failed, with the same settings, is
-    // not the offer to make about a thread that caught something. Main menu is
-    // then the one way on, and the green one.
+    // And nothing to play again from: a button offering to repeat what just failed,
+    // with the same settings, is not the offer to make. Main menu is then the one
+    // way on, and the green one.
     playAgain->hide();
     mainMenu->setKind(SheetButton::Kind::Primary);
     mainMenu->setDefault(true);

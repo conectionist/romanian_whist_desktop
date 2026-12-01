@@ -56,11 +56,9 @@ QFont labelFont();
 // with, so the mark is dropped and nothing else.
 QString labelOf(const QString& text);
 
-// The same text with its mnemonic marks dropped but "&&" kept - the form an
-// action's iconText() hands a button. A button must never be given a text with
-// a mnemonic in it: QAbstractButton::setText() registers the mnemonic as a
-// shortcut of its own, and View's Alt+V would then be claimed twice - by the
-// button and by the window's QShortcut - so that neither fires.
+// The same text with its mnemonic marks dropped but "&&" kept. A button must never
+// be given a text with a mnemonic: QAbstractButton::setText() registers a shortcut,
+// and View's Alt+V, claimed by the button and the window's QShortcut, fires neither.
 QString withoutMnemonic(const QString& text);
 
 // What colour an item's icon and label take. .btn: the icon gold and the label
@@ -108,10 +106,8 @@ private:
     bool keyboardPress = false;
 };
 
-// The bar's shadow, on whatever page lies under the bar. The mock-up's bar is
-// z-index 10 over the whole stage, so its shadow falls across the table, the
-// corner panels and any sheet raised over them; a widget can paint only inside
-// itself, so this is a sibling of the bar, laid under it and raised over the
+// The bar's shadow, on whatever page lies under the bar. A widget can paint only
+// inside itself, so this is a sibling of the bar, laid under it and raised over the
 // window's central widget. The mouse passes through it.
 class MenuBarShadow : public QWidget
 {
