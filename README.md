@@ -179,6 +179,36 @@ The `default` preset makes a debug build in `build/` instead. To run the tests:
 ctest --preset release --output-on-failure
 ```
 
+### Formatting
+
+CI checks that the C++ in `src/` and `tests/` matches `.clang-format`. Versions of clang-format
+lay code out differently, so `tools/format.py` runs only the version it pins. Install that version
+once, from the repository root, with [pipx](https://pipx.pypa.io/):
+
+```bash
+pipx install --force "clang-format==$(python3 tools/format.py --pinned-version)"
+```
+
+On Ubuntu, `sudo apt install pipx && pipx ensurepath` installs pipx itself. Open a new terminal
+afterwards.
+
+Then, before committing:
+
+```bash
+python3 tools/format.py           # format src/ and tests/ in place
+python3 tools/format.py --check   # what CI runs: lists the files that would change
+```
+
+If `clang-format --version` shows a different version, another clang-format comes first on your
+`PATH`. Point the script at pipx's with `CLANG_FORMAT=~/.local/bin/clang-format`.
+
+The commit that reformatted the code is listed in `.git-blame-ignore-revs`. GitHub's blame view
+skips it. For `git blame` to skip it too, run this once per clone:
+
+```bash
+git config blame.ignoreRevsFile .git-blame-ignore-revs
+```
+
 ### Project layout
 
 ```

@@ -74,24 +74,9 @@ as `release`.
 
 ## Formatting
 
-CI fails a PR whose C++ in `src/` or `tests/` doesn't match `.clang-format`. Versions of
-clang-format lay code out differently, so `tools/format.py` accepts only the version it pins, and
-refuses the one your distribution or editor ships if it differs:
-
-```bash
-pipx install --force "clang-format==$(python3 tools/format.py --pinned-version)"
-python3 tools/format.py             # format src/ and tests/ in place
-python3 tools/format.py --check     # what CI runs
-```
-
-`CLANG_FORMAT=/path/to/clang-format` points it at another binary of the pinned version.
-
-The one-time reformat is listed in `.git-blame-ignore-revs`. GitHub's blame view skips it on its
-own; for `git blame` to skip it too, run this once per clone:
-
-```bash
-git config blame.ignoreRevsFile .git-blame-ignore-revs
-```
+Run `python3 tools/format.py --check` before opening a PR: CI fails one whose C++ in `src/` or
+`tests/` doesn't match `.clang-format`. Installing the pinned clang-format, and making `git blame`
+skip the reformat, are in the README's [Formatting](../README.md#formatting) section.
 
 ## Sanitizers, for anything that touches a thread
 
