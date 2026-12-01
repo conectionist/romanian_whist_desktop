@@ -25,9 +25,9 @@ void GameBridge::publish(const GameEngine& engine)
     // spectator game.
     snapshot.humanSeat = humanSeat ? static_cast<int>(humanSeat->index) : -1;
 
-    // Asked of the engine, not tracked here: getActiveSeat() is engaged from just
-    // before a provider is asked through onBetPlaced() or onCardPlayed(), so those
-    // frames still mark who moved. Empty between turns; safe in onGameStarted().
+    // Asked of the engine, so no copy here can drift from it: getActiveSeat() is engaged
+    // from just before a provider is asked through onBetPlaced() or onCardPlayed(), so
+    // those frames still mark who moved. Empty between turns; safe in onGameStarted().
     const std::optional<Seat> active = engine.getActiveSeat();
     snapshot.activeSeat = active ? static_cast<int>(active->index) : -1;
 

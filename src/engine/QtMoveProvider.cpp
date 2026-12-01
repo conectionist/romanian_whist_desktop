@@ -35,8 +35,8 @@ unsigned int QtMoveProvider::makeBet(const BetContext& context)
     // game could not be resumed.
     while(true)
     {
-        // Before the prompt too: abandon() may have latched already, and a window
-        // that is closing must not be asked for a bid.
+        // Before the prompt too: abandon() may have latched already, and a game
+        // that was stopped must not ask for a bid.
         if(abandoned)
             throw GameAbandoned{};
 
@@ -100,7 +100,7 @@ std::optional<std::size_t> QtMoveProvider::playCard(const PlayContext& context)
     // Asks again on an illegal card: the engine would throw out of run().
     while(true)
     {
-        // A window that is closing must not be asked for a card.
+        // A game that was stopped must not ask for a card.
         if(abandoned)
             throw GameAbandoned{};
 

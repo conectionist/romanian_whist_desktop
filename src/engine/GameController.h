@@ -48,8 +48,7 @@ class GameController : public QObject
 public:
     explicit GameController(QObject* parent = nullptr);
 
-    // Calls stop(), which joins the game thread: `gameBridge` has that thread's
-    // affinity, and destroying it from the GUI thread is defined only after the join.
+    // Stops any game and joins its thread.
     ~GameController() override;
 
     // Stops and joins any previous game, then builds the bridge, relays its

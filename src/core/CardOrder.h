@@ -12,8 +12,9 @@
 namespace cardorder
 {
 
-// Where a suit sorts. 0 for the trump suit, then a fixed alternating red/black
-// order so neighbouring groups do not blur together.
+// Where a suit sorts: 0 for the trump suit, then a fixed order that alternates red
+// and black, so neighbouring groups do not blur. A hearts or clubs trump, pulled
+// to the front, leaves two suits of one colour side by side.
 unsigned int suitPosition(romanian_whist::Suit suit,
                           const std::optional<romanian_whist::Card>& trump);
 
