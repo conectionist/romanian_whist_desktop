@@ -247,12 +247,12 @@ void MainWindow::showNewGameDialog()
 
     // A running game waits for the answer. Cancelled, the game runs on from where
     // it stood; accepted, startGame() replaces it.
-    dialogHolding = tableState == TableState::Playing;
+    holds.set(HoldReason::NewGameDialog, tableState == TableState::Playing);
     applyHold();
 
     const bool accepted = dialog.exec() == QDialog::Accepted;
 
-    dialogHolding = false;
+    holds.set(HoldReason::NewGameDialog, false);
 
     if(!accepted)
     {
@@ -290,7 +290,7 @@ bool MainWindow::canPause() const
     // Not over a round sheet that is holding the game: that sheet has its own way
     // on and its own hold. Asked of the hold and not of isVisible(): a sheet that
     // only dwells is on screen after every round, and must not refuse the menu.
-    return !roundSheetHolding;
+    return !holds.has(HoldReason::RoundSheet);
 }
 
 // Pause is greyed wherever canPause() would refuse it, rather than live and doing nothing.
@@ -314,7 +314,7 @@ void MainWindow::setPauseMenuVisible(bool visible)
     // A pause left set would hold the game thread in pace() with nothing on screen to
     // release it. So the pause is raised only where it is also shown. Abandoning or
     // replacing a game clears both; a game that ends by itself has no thread left to hold.
-    pauseMenuHolding = visible;
+    holds.set(HoldReason::PauseMenu, visible);
     applyHold();
 
     if(!visible)
@@ -376,7 +376,7 @@ void MainWindow::showMenuSheet(Overlay* sheet)
 
     // Only a game in play is held. Over the menu page there is nothing to hold,
     // and over the game-over panel nothing left to.
-    sheetHolding = tableState == TableState::Playing;
+    holds.set(HoldReason::MenuSheet, tableState == TableState::Playing);
     applyHold();
 
     sheet->focusDefault();
@@ -433,7 +433,7 @@ void MainWindow::showLastTrick()
 
 void MainWindow::hideMenuSheets()
 {
-    if(!openMenuSheet() && !sheetHolding)
+    if(!openMenuSheet() && !holds.has(HoldReason::MenuSheet))
         return;
 
     const bool hadKeyboard = holdsKeyboard(openMenuSheet());
@@ -449,7 +449,7 @@ void MainWindow::dropMenuSheets()
     for(Overlay* sheet : menuSheets)
         sheet->hide();
 
-    sheetHolding = false;
+    holds.set(HoldReason::MenuSheet, false);
 }
 
 Overlay* MainWindow::openMenuSheet() const
@@ -480,9 +480,9 @@ void MainWindow::keepMenuSheetOnTop()
 
 void MainWindow::applyHold()
 {
-    // Each reason to hold a game is a member, and the hold is computed from all of
-    // them: two callers writing one flag would release each other's hold.
-    controller.setPaused(pauseMenuHolding || roundSheetHolding || dialogHolding || sheetHolding);
+    // The hold is computed from all the reasons: two callers writing one flag would
+    // release each other's hold.
+    controller.setPaused(holds.any());
 }
 
 void MainWindow::showRoundSheet(const RoundResult& result)
@@ -495,7 +495,7 @@ void MainWindow::showRoundSheet(const RoundResult& result)
     // A sheet that waits for you takes the keyboard, but not from under the
     // history or Rules, open over it: the sheet on top keeps it, and closing that
     // sheet gives it to Continue.
-    if(roundSheetHolding && !openMenuSheet())
+    if(holds.has(HoldReason::RoundSheet) && !openMenuSheet())
         roundSheet->focusDefault();
 
     keepMenuSheetOnTop();
@@ -510,7 +510,7 @@ void MainWindow::hideRoundSheet()
 
     // The hold goes with the sheet, always, and through applyHold() so that a
     // pause menu standing at the same time is not released with it.
-    roundSheetHolding = false;
+    holds.set(HoldReason::RoundSheet, false);
     updatePauseAction();
     applyHold();
 
@@ -611,7 +611,7 @@ Overlay* MainWindow::activeOverlay() const
     if(gameOverPanel && gameOverPanel->isVisible())
         return gameOverPanel;
 
-    if(roundSheet && roundSheet->isVisible() && roundSheetHolding)
+    if(roundSheet && roundSheet->isVisible() && holds.has(HoldReason::RoundSheet))
         return roundSheet;
 
     return nullptr;
@@ -661,7 +661,7 @@ void MainWindow::abandonToMenu()
     // but the hold it may have set has to go, and stop() below is what releases
     // the game thread either way.
     roundSheet->hide();
-    roundSheetHolding = false;
+    holds.set(HoldReason::RoundSheet, false);
     updatePauseAction();
 
     // And the menu bar's sheets, which can stand over the game-over panel.
@@ -854,13 +854,13 @@ void MainWindow::startGame(GameDeal deal, std::optional<Seat> humanSeat, Pacing 
     gameOverPanel->hide();
 
     // And the sheet, with its hold - a game abandoned from a round sheet would
-    // otherwise leave roundSheetHolding set into the next one, where applyHold()
-    // would pause a game nobody asked to pause.
+    // otherwise leave that hold set into the next one, where applyHold() would
+    // pause a game nobody asked to pause.
     roundSheet->hide();
-    roundSheetHolding = false;
+    holds.set(HoldReason::RoundSheet, false);
     updatePauseAction();
-    pauseMenuHolding = false;
-    dialogHolding = false;
+    holds.set(HoldReason::PauseMenu, false);
+    holds.set(HoldReason::NewGameDialog, false);
 
     // And the menu bar's sheets, which can be up over a game New Game replaces.
     dropMenuSheets();
@@ -930,7 +930,7 @@ void MainWindow::render(std::shared_ptr<const GameSnapshot> snapshot)
     // The sheet goes when the game moves on, for a player who did not ask to be
     // waited for. Guarded on the hold: a waited sheet must survive whatever else is
     // published.
-    if(!roundSheetHolding && roundSheet->isVisible())
+    if(!holds.has(HoldReason::RoundSheet) && roundSheet->isVisible())
         hideRoundSheet();
 
     // The table and the log read the same frame, so a card in the wrong place
@@ -1159,8 +1159,8 @@ void MainWindow::onRoundScored(RoundResult result)
 
     // The window's record of a hold the bridge has already taken, on the game
     // thread, before it waits. Kept for the release: applyHold() is what clears
-    // the flag. From the result, since Settings can change the wait mid-game.
-    roundSheetHolding = result.held;
+    // the hold. From the result, since Settings can change the wait mid-game.
+    holds.set(HoldReason::RoundSheet, result.held);
     updatePauseAction();
     applyHold();
 
