@@ -19,52 +19,30 @@ GameController::GameController(QObject* parent) : QObject(parent)
 
 GameController::~GameController()
 {
-    // In the body, so the thread is joined before any member below is
-    // destroyed. gameBridge has game-thread affinity by then.
+    // In the body, so the thread is joined before any member is destroyed:
+    // gameBridge has the game thread's affinity, and destroying it from the GUI
+    // thread is defined only after the join.
     stop();
 }
 
 void GameController::prepare(std::optional<Seat> humanSeat, Pacing pacing)
 {
-    // FIRST, before a single member below is replaced, and this is what makes
-    // reuse safe rather than merely intended. Two separate failures live in
-    // skipping it, and neither is loud:
-    //
-    //   * assigning over gameBridge and movePlayer destroys the observer the
-    //     game thread is publishing through and the provider a parked seat is
-    //     blocked in - a use-after-free, not a race with a warning; and
-    //   * QThread::start() on a thread that is still running warns and RETURNS,
-    //     so game two never runs at all.
-    //
-    // The window is the ordinary one, not an exotic one: onGameOver() fires from
-    // inside the run slot, so a "play again" pressed while the standings are on
-    // screen lands squarely in it.
-    //
-    // stop() is exactly the right call here - it ends the game AND joins, is
-    // idempotent, and is a no-op on a controller that has never been used.
+    // First, before any member is replaced: assigning over gameBridge and movePlayer
+    // while the game thread uses them is a use-after-free, and QThread::start() on a
+    // running thread returns without doing anything, so the next game would never run.
     stop();
 
     {
-        // AFTER stop(), which sets this. The previous game's stop() - or the one
-        // above - set the latch, and a flag left set is read back by the next
-        // game's run slot, which then stops it before the first card is dealt.
+        // After stop(), which sets stopRequested.
         std::lock_guard lock(engineMutex);
         stopRequested = false;
         engine = nullptr;
     }
 
-    // Drops the previous game's undelivered signals. stop() has joined the
-    // thread by now, so nothing can post behind the purge.
     discardQueuedSignals();
 
-    // KEPT, because start() needs to know which seat the player drives - see
-    // there. Set with the provider below and engaged on exactly the same
-    // condition, so `movePlayer != nullptr` and `humanPlayerSeat.has_value()`
-    // are two spellings of one fact.
     humanPlayerSeat = humanSeat;
 
-    // ON THE GUI THREAD, both of them. The bridge is relayed below and moved to
-    // the game thread by start().
     gameBridge = std::make_unique<GameBridge>(humanSeat, pacing);
 
     // The relay: every signal the game thread raises crosses into this object,
@@ -92,30 +70,16 @@ void GameController::start(GameDeal deal)
 {
     Q_ASSERT_X(gameBridge != nullptr, "GameController::start", "prepare() must be called first");
 
-    // The other half of the contract, and worth asserting rather than working
-    // around: prepare() is the join, so a thread still running here means
-    // start() was called twice without one. Ending the running game from inside
-    // start() would be the wrong repair - that is stop()'s decision to make, not
-    // a side effect of starting the next game.
+    // prepare() is the join, so a running thread means start() was called twice
+    // without one. Ending that game here would make stop()'s decision for the caller.
     Q_ASSERT_X(!thread.isRunning(), "GameController::start",
                "prepare() joins the previous game; a second start() without it is a silent no-op");
 
-    // The human seat's provider is left null by the caller and filled in here -
-    // with the non-owning forwarder, not the real provider, so that the engine
-    // destroying its GameSetup on the game thread cannot take the object a click
-    // handler still points at.
     if(movePlayer)
     {
-        // BY SEAT, not by "whichever slot happens to be empty". The seat the
-        // player drives has to be the seat the snapshot marks as theirs -
-        // GameBridge was handed the same optional in prepare() - and filling
-        // every empty slot only agrees with that while there is exactly one.
-        // Two, and the player silently drives a seat that is drawn as a bot's.
-        //
-        // .at(), not [], so a seat past the end of the table is an exception out
-        // of start() on the GUI thread rather than undefined behaviour. start()
-        // already documents that it can throw and that a retry needs a freshly
-        // built GameDeal.
+        // By seat, not "whichever slot is empty": with two empty slots the player
+        // would drive a seat that is drawn as a bot's. at(), so a seat past the end
+        // of the table throws here, on the GUI thread.
         romanian_whist::SeatSetup& seat = deal.setup.seats.at(humanPlayerSeat->index);
 
         Q_ASSERT_X(seat.moveProvider == nullptr, "GameController::start",
@@ -124,32 +88,19 @@ void GameController::start(GameDeal deal)
         seat.moveProvider = std::make_unique<SeatProvider>(movePlayer.get());
     }
 
-    // Any OTHER seat left without a provider stays that way, and that is the
-    // point: GameEngine::start() rejects it by name, on the game thread, and the
-    // run slot's catch-all turns that into gameFailed. A caller who forgot a bot
-    // gets told so, rather than having the human quietly play that seat too.
+    // Any other seat without a provider is left for the engine to reject by name,
+    // which reaches the caller as gameFailed.
 
-    // WHO SITS WHERE, handed over while the bridge is still the GUI thread's, so
-    // the game thread finds it written before it publishes the first snapshot.
     gameBridge->setProfiles(deal.profiles);
 
-    // The bridge belongs to the game thread from here on. Its signals are
-    // AutoConnection, which now resolves to QueuedConnection for anything
-    // connected from the GUI thread - and marshals for us.
+    // From here the bridge's signals are queued for a receiver on the GUI thread.
     gameBridge->moveToThread(&thread);
 
-    // Replaced, not appended. connect() adds a connection every time it is
-    // called, so a controller reused for a second game would end up with two run
-    // slots on QThread::started - two engines, one bridge, on one thread.
     QObject::disconnect(runConnection);
 
-    // Worker-object pattern, never a QThread subclass. GameDeal is move-only, so
-    // it travels in the lambda's captures; it could not go through a queued
-    // signal argument at all.
-    //
-    // No context object, which makes this a DIRECT connection - so the lambda
-    // runs on the new thread, inside QThread::run(), before its event loop is
-    // entered. That is what puts the engine's whole life on the game thread.
+    // No context object, so the connection is direct: the lambda runs on the new
+    // thread, before its event loop, which puts the engine's whole life there. The
+    // deal is move-only, so it travels in the captures, not as a signal's argument.
     runConnection = QObject::connect(&thread, &QThread::started,
                                      [this, deal = std::move(deal)]() mutable
                                      { runGame(std::move(deal)); });
@@ -159,43 +110,17 @@ void GameController::start(GameDeal deal)
 
 void GameController::runGame(GameDeal deal)
 {
-    // THE ENGINE IS A LOCAL, born and destroyed on this thread. It is neither
-    // copyable nor movable (it holds an atomic stop flag), so there is nothing
-    // else it could be.
+    // A local, so the engine is born and destroyed on this thread.
     GameEngine game;
 
     try
     {
-        // Registered before start(), because start() fires onGameStarted() as
-        // its last act and a bridge attached afterwards would miss it.
+        // Before start(), which fires onGameStarted() as its last act.
         game.addObserver(gameBridge.get());
 
-        // AND THE STRATEGIES THAT WATCH, on THIS thread for the reason
-        // GameController's own class comment gives, and before start() for a
-        // second and sharper one: ReckonerStrategy and CyborgStrategy both resolve
-        // their own SEAT inside onGameStarted(), from their names. One attached
-        // afterwards does not merely miss a callback - it plays the whole game
-        // believing it sits at seat 0, legally and badly, with nothing raised
-        // anywhere.
-        //
-        // THE LOUD FAILURES ARE THE OTHER TWO, and neither needs anything here. A
-        // strategy never attached at all throws from its first decision, and a
-        // Cyborg attached under a name no seat has throws from inside start()
-        // itself; both leave through the catch-all below, as gameFailed.
-        //
-        // THE SECOND ONE IS NOT THE FIRST THING THE WINDOW HEARS. The bridge is
-        // registered above and publishes from its own onGameStarted(), which the
-        // engine calls before the Cyborg's - so one stateChanged goes out ahead of
-        // the throw, and gameFailed arrives on a table already drawn. Nothing is
-        // dealt by onGameStarted(), so that table is names and zero scores, and
-        // showFailure() puts its panel over it. buildDeal() cannot produce the
-        // name that gets here, which is why it does not outweigh the ordering
-        // below.
-        //
-        // AFTER THE BRIDGE, which is only an ordering of who hears a card first
-        // and is deliberately this way round: the bridge is the one observer that
-        // BLOCKS (pace()), and nothing asks a strategy for a move while it does,
-        // so a tracker one card stale for the length of a dwell is unobservable.
+        // The strategies that watch, on this thread and also before start():
+        // ReckonerStrategy and CyborgStrategy find their own seat in onGameStarted(),
+        // and one added later plays the whole game as seat 0.
         for(romanian_whist::IGameObserver* observer : deal.observers)
         {
             Q_ASSERT_X(observer != nullptr, "GameController::runGame",
@@ -203,19 +128,12 @@ void GameController::runGame(GameDeal deal)
             game.addObserver(observer);
         }
 
-        // The move empties deal.setup and NOT deal.observers, which is correct
-        // rather than sloppy: those pointers now aim at strategies the engine
-        // owns, the engine is about to be handed them, and nothing reads the
-        // vector again.
         game.start(std::move(deal.setup));
 
         {
-            // PUBLISH AND READ BACK UNDER ONE LOCK. That is the whole of the fix
-            // for a stop that lands in the gap between thread.start() and here:
-            // a stop() arriving before this lock is taken sets the flag and is
-            // read on the next line, and one arriving after it finds the pointer
-            // and calls requestStop() itself. There is no third ordering, which
-            // is the only reason this is two lines rather than a handshake.
+            // Published and read back under one lock: a stop() before it sets the
+            // flag read below, and one after it finds the pointer and calls
+            // requestStop() itself.
             std::lock_guard lock(engineMutex);
             engine = &game;
 
@@ -227,23 +145,13 @@ void GameController::runGame(GameDeal deal)
     }
     catch(const GameAbandoned&)
     {
-        // Expected, and the one that reports nothing: the provider was woken by
-        // abandon() because the window is closing. Nobody is left to tell.
+        // Expected: abandon() woke the provider because the game was given up.
+        // Nobody is left to tell.
     }
     catch(const std::exception& e)
     {
-        // A catch-all for the reason the shutdown table has three rows rather
-        // than one: the interesting failure is always the one nobody wrote a row
-        // for. A bet the UI failed to constrain, a std::logic_error out of the
-        // engine's re-entrancy guards, a std::bad_alloc - all of them unwind
-        // run() exactly as GameAbandoned does, and any of them escaping this
-        // slot is std::terminate rather than a message.
-        //
-        // RAISED ON THE BRIDGE, not emitted here, even though the signal the GUI
-        // hears is this object's. This runs on the game thread, and routing it
-        // through the bridge is what keeps that one hop the ONLY one - so the
-        // event lands in this object's queue, where prepare() can purge it, and
-        // game one's failure is never reported over game two.
+        // Anything else thrown out of start() or run(): escaping this slot, it
+        // would be std::terminate.
         gameBridge->raiseGameFailed(QString::fromUtf8(e.what()));
     }
     catch(...)
@@ -251,22 +159,16 @@ void GameController::runGame(GameDeal deal)
         gameBridge->raiseGameFailed(QStringLiteral("the game thread failed"));
     }
 
-    // Withdrawn before the local dies, so the GUI thread cannot find a pointer
-    // to an engine that is being destroyed. Outside the try: it has to happen on
-    // every path out, including the two that threw.
+    // Withdrawn before the local dies, and outside the try, so on every path out:
+    // the GUI thread must not find a pointer to an engine being destroyed.
     {
         std::lock_guard lock(engineMutex);
         engine = nullptr;
     }
 
-    // The game is over, so the thread's work is done. QThread::run() enters its
-    // event loop the moment this slot returns, and nothing will ever post to it
-    // - so without this the thread sits in exec() until stop() happens to call
-    // quit(), and "the game ended" and "the thread ended" are different events
-    // for no reason.
-    //
-    // Safe from this thread, and safe before exec() is entered: QThread::exit()
-    // latches, and exec() checks that latch on entry and returns at once.
+    // Ends the thread with the game: QThread::run() enters its event loop when this
+    // slot returns, and nothing would post to it. quit() latches, so it is safe
+    // before exec() is entered.
     thread.quit();
 }
 
@@ -281,48 +183,32 @@ void GameController::discardQueuedSignals()
 void GameController::stop()
 {
     {
-        // Under the lock, and null-checked: the engine is built by the run slot
-        // on the other thread, so a window closed in the gap between
-        // thread.start() and that construction finds nothing here - and one
-        // closed after a game that ended on its own would otherwise dereference
-        // a pointer the game thread has already destroyed. requestStop() is the
-        // one engine member callable from here at all.
+        // Null-checked under the lock: the run slot builds the engine on the other
+        // thread, and withdraws the pointer when the game ends.
         std::lock_guard lock(engineMutex);
 
-        // SET FIRST, and set unconditionally. The null case is not "nothing to
-        // do", it is "nobody to tell yet": there is no engine whose flag could
-        // be raised, so the request is recorded here and the run slot honours it
-        // under this same lock the moment it publishes the pointer.
-        //
-        // Dropping it instead is the one path on which a closed window lets the
-        // game play itself out to onGameOver().
+        // Set even with no engine yet: the run slot honours it when it publishes
+        // the pointer. Dropped, a window closed that early lets the game play out.
         stopRequested = true;
 
         if(engine != nullptr)
             engine->requestStop();   // ends cleanly at the next round, bid or trick boundary
     }
 
-    // Null in a spectator game, which has no provider.
+    // Null in a spectator game.
     if(movePlayer)
         movePlayer->abandon();       // unblocks a provider parked mid-prompt
 
-    // Guarded too, for a narrower reason: prepare() builds it, so this is null
-    // only if stop() is reached before prepare() ever ran - a window closed
-    // during setup, or a controller that was never used.
+    // Null before the first prepare().
     if(gameBridge)
-        gameBridge->cancelPacing();  // unblocks an interruptible pace(), which RETURNS
+        gameBridge->cancelPacing();  // unblocks pace(), which returns
 
-    // quit() does nothing until run() has returned: the slot is blocking that
-    // event loop, which is the whole point of the calls above. They are what end
-    // the game; this pair only joins the thread afterwards.
+    // quit() cannot interrupt the run slot: the calls above end the game, and this
+    // pair joins the thread once the slot has returned.
     thread.quit();
-    thread.wait();                   // join BEFORE anything else is destroyed
+    thread.wait();                   // join before anything else is destroyed
 
-    // Everything above is idempotent already - a second requestStop() on a
-    // stopped game is a no-op the engine documents, abandon() and cancelPacing()
-    // only re-set flags that are already set, and quit()/wait() on a finished
-    // thread return at once. So there is deliberately no `stopped` guard here;
-    // there would be nothing for it to guard.
+    // No `stopped` guard: every call above is safe to repeat.
 }
 
 void GameController::setPaused(bool paused)

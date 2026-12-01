@@ -18,12 +18,8 @@ struct HandEntry
 {
     romanian_whist::Card card{};
 
-    // Whether this card can be played on the current trick; false greys it out.
-    //
-    // ON A SNAPSHOT THIS IS ALWAYS TRUE. The snapshot's hand is laid out with an
-    // empty legal set, which is what says "nothing is being chosen here", so
-    // nothing can be greyed out from a snapshot at all. Legality that means
-    // something arrives on PlayPrompt - see src/engine/QtMoveProvider.h.
+    // False greys the card out. Always true on a snapshot, whose hand is laid out
+    // with no legal set: real legality arrives on PlayPrompt.
     bool legal = true;
 };
 
@@ -32,13 +28,12 @@ struct SeatView
     std::string name;
     unsigned int seatIndex = 0;
 
-    // FROM THE SEAT'S PlayerProfile, not the engine, which knows only the name:
-    // GameBridge stamps it on from the deal's profiles. Male for a seat that came
-    // without one - every fixture that builds a GameSetup by hand.
+    // From the seat's PlayerProfile, stamped on by GameBridge: the engine knows only
+    // the name. Male for a seat without a profile.
     Gender gender = Gender::Male;
 
-    // The portrait this seat wears, an avatar id (PlayerProfile::avatar), stamped
-    // on by GameBridge as the gender is. Empty without a profile: the bare box.
+    // An avatar id (PlayerProfile::avatar), stamped on the same way. Empty without
+    // a profile, which draws the bare box.
     std::string avatar;
 
     // Position in this round's bidding, 1 for whoever opened it.
@@ -56,8 +51,8 @@ struct SeatView
     unsigned int winStreak = 0;
     unsigned int lossStreak = 0;
 
-    // This seat's hand in display order, filled only for a seat that is NOT the
-    // human's and only where canSeeHand() allows - a Forehead round, today.
+    // This seat's hand in display order. Filled only for a seat other than the
+    // human's, and only where canSeeHand() allows: a Forehead round.
     std::vector<HandEntry> hand;
 };
 
@@ -66,8 +61,7 @@ struct PlayedCardView
     unsigned int seatIndex = 0;
     romanian_whist::Card card{};
 
-    // The engine's ranking, never recomputed - so the highlight cannot disagree
-    // with the winner the engine eventually declares.
+    // The engine's ranking, so the highlight cannot disagree with the winner.
     bool isWinning = false;
 };
 
@@ -79,10 +73,8 @@ struct GameSnapshot
     unsigned int trickNumber = 0;      // 0 between the deal and the first trick
     romanian_whist::RoundType roundType = romanian_whist::RoundType::Normal;
 
-    // GameEngine::getPhase(), AS IT IS - not worked out from the bets and the seat
-    // on turn. Playing from onBettingComplete on, before anyone is asked for a
-    // card; RoundScored or GameOver once the last trick is won. The lead rhombus
-    // is drawn in Playing only, and the last bidder is still on turn in Betting.
+    // GameEngine::getPhase() as it is. Playing from onBettingComplete on, before
+    // anyone is asked for a card; the last bidder is still on turn in Betting.
     romanian_whist::GamePhase phase = romanian_whist::GamePhase::NotStarted;
 
     bool hasTrump = false;             // no trump in an 8-card round
@@ -90,24 +82,19 @@ struct GameSnapshot
 
     std::vector<SeatView> seats;
 
-    // -1 is "nobody", which is why these are int rather than Seat: a spectator
-    // game has no human seat, nobody is active between turns, and Seat has
-    // neither a default constructor nor a sentinel to say either.
+    // -1 is "nobody": a spectator game has no human seat, nobody is active between
+    // turns, and Seat has no value that says either.
     int humanSeat = -1;
     int activeSeat = -1;
-    unsigned int leadSeat = 0;         // who LED this trick, not who leads next
+    unsigned int leadSeat = 0;         // who led this trick, not who leads next
 
     bool hasLeadSuit = false;
     romanian_whist::Suit leadSuit{};
     std::vector<PlayedCardView> table;
 
-    // The human's own hand, display order. FOR LOOKING AT - it carries no
-    // legality (see HandEntry above) and it is EMPTY in a Forehead or Hidden
-    // round, because canSeeHand(human, human) is false in both. Since
-    // endWithForeheadAndHidden defaults to true, every default game ends with
-    // two rounds in which this is empty while the engine waits for a card.
-    //
-    // So this is never what a player clicks. That comes from PlayPrompt.
+    // The human's own hand in display order, for looking at: it carries no legality,
+    // and it is empty in a Forehead or Hidden round. What a player clicks comes
+    // from PlayPrompt.
     std::vector<HandEntry> hand;
 
     unsigned int betsPlaced = 0;

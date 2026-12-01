@@ -31,36 +31,26 @@ struct Pacing
     std::chrono::milliseconds trickDwell{1200};
 
     // Hold at each round result until the player continues, instead of dwelling.
-    // Part of the pacing and not set by the window when the result arrives: that
-    // signal is queued, so with a zero dwell the game thread would be past it.
     bool waitAfterEachRound = false;
 };
 
-// The observer. LIVES ON THE GAME THREAD - every IGameObserver method below runs
-// there, and so does publish().
-//
-// Modelled on the terminal's TerminalRomanianWhist: same callbacks, same order,
-// same reasoning. It publishes a snapshot instead of drawing a frame.
+// The engine's observer. It lives on the game thread: every IGameObserver method
+// below runs there, and so does publish().
 class GameBridge : public QObject, public romanian_whist::IGameObserver
 {
     Q_OBJECT
 
 public:
-    // std::optional, because a spectator game has no human seat and Seat has no
-    // way to say so - no default constructor, no sentinel value.
+    // Optional, because a spectator game has no human seat and Seat has no value
+    // that says so.
     explicit GameBridge(std::optional<romanian_whist::Seat> _humanSeat, Pacing _pacing);
 
-    // ---- IGameObserver: all called on the GAME thread ----
-    // The engine declares thirteen callbacks and this overrides all thirteen.
-    // They are non-pure with empty default bodies, so one left out is silent.
+    // IGameObserver, all called on the game thread. All thirteen callbacks are
+    // overridden: they have empty default bodies, so one left out is silent.
 
-    // Fires while the engine is still IDLE - set up but NOT YET DEALT. So this
-    // first snapshot has no trump and no card in any hand.
-    //
-    // Note where it fires from: the last thing GameEngine::start() does, not the
-    // first thing run() does. A MainWindow that connects after the game thread
-    // has started misses it outright, which is why GameController splits
-    // prepare() from start().
+    // Fires from the end of GameEngine::start(), before anything is dealt: no trump
+    // and no cards yet. A receiver connected after the game thread starts misses it,
+    // which is why GameController splits prepare() from start().
     void onGameStarted(const romanian_whist::GameEngine& engine) override;
 
     void onRoundStarted(const romanian_whist::GameEngine& engine) override;
@@ -85,14 +75,12 @@ public:
     void onGameStopped(const romanian_whist::GameEngine& engine) override;
 
 signals:
-    // BY SHARED POINTER, not by value. Twelve of the thirteen callbacks publish
-    // a whole snapshot - six names, six hands, the table - and this makes the
-    // queued copy a refcount bump. More usefully it makes it structurally
-    // impossible for two threads to hold the same MUTABLE snapshot.
+    // A shared pointer to const: the queued copy is a refcount bump, and no two
+    // threads can hold the same mutable snapshot.
     void stateChanged(std::shared_ptr<const GameSnapshot> snapshot);
 
-    // unsigned int, never Seat: Seat has no default constructor and so can never
-    // be a queued signal payload.
+    // unsigned int, never Seat: Seat has no default constructor, so it cannot be a
+    // queued signal's payload.
     void turnChanged(unsigned int seat);
     void betPlaced(unsigned int seat, unsigned int bet);
     void trickStarted(unsigned int trickNumber, unsigned int leader);
@@ -105,54 +93,30 @@ signals:
                   std::vector<romanian_whist::Standing> winners);
     void gameStopped();
 
-    // Raised by QtMoveProvider through the forwarders below, since it has no
-    // signals of its own.
+    // Raised by QtMoveProvider through the forwarders below: it has no signals.
     void betRequested(BetPrompt prompt);
     void cardRequested(PlayPrompt prompt);
 
-    // The run slot caught something. NEITHER onGameStopped() NOR onGameOver()
-    // fires on that path, so this is the only way the GUI learns the game ended
-    // - and without it the exception escapes a slot invoked from QThread's event
-    // loop, which is std::terminate with no message.
-    //
-    // NOT an IGameObserver callback: no engine reports its own failure, and this
-    // is raised by GameController's catch-alls rather than by the engine. It
-    // lives here anyway, and that placement is the fix for a real bug rather
-    // than tidiness - see raiseGameFailed() below.
+    // The run slot caught an exception. Not an observer callback: GameController's
+    // catch-alls raise it, through raiseGameFailed().
     void gameFailed(QString what);
 
 public:
-    // The seam QtMoveProvider raises its prompts through. Both are called on the
-    // GAME thread, from inside the provider.
-    //
-    // `emit provider->bridge->betRequested(...)` WOULD compile - signals have
-    // been public since Qt 5. These exist by convention, not because a compiler
-    // enforces them: a signal is an announcement its owner makes, and a
-    // forwarder is somewhere to say which thread the call arrives on.
+    // QtMoveProvider raises its prompts through these, on the game thread.
     void raiseBetRequested(BetPrompt prompt) { emit betRequested(std::move(prompt)); }
     void raiseCardRequested(PlayPrompt prompt) { emit cardRequested(std::move(prompt)); }
 
-    // Same seam, same thread, a different game-thread caller: GameController's
-    // run slot, from its catch-alls.
-    //
-    // ROUTED THROUGH HERE rather than emitted by the controller directly, and
-    // that is what makes the rule uniform: THE CONTROLLER EMITS NOTHING FROM THE
-    // GAME THREAD ITSELF. Everything the GUI hears crosses the thread boundary
-    // exactly once, into the controller, which is the object prepare() purges.
-    // A gameFailed emitted by the controller would instead post straight to the
-    // GUI's receivers, where that purge cannot reach it - and a failure from
-    // game one would then be reported over game two.
+    // For GameController's run slot, also on the game thread. The controller emits
+    // nothing from that thread itself: a failure it emitted would go straight to the
+    // GUI's receivers, past prepare()'s purge, and be reported over the next game.
     void raiseGameFailed(QString what) { emit gameFailed(std::move(what)); }
 
-    // Read by QtMoveProvider, on the GAME thread. PlayContext carries no round
-    // type the way BetContext does, so it is cached on the way past in
-    // onRoundStarted(). Written there and read here, both on the game thread, so
-    // it needs no locking.
+    // For QtMoveProvider: PlayContext carries no round type, so onRoundStarted()
+    // caches it. Written and read on the game thread, so it needs no lock.
     romanian_whist::RoundType currentRoundType() const { return roundType; }
 
-    // Called on the GUI thread, from GameController::stop(). Like the provider's
-    // abandon() it touches only a mutex and a condition variable, which is what
-    // makes it safe to call on an object that lives on another thread.
+    // Called on the GUI thread, by GameController::stop(). Safe on an object of
+    // another thread because it touches only a mutex and a condition variable.
     void cancelPacing();
 
     // Holds the game thread in pace() while set. Called from either thread, and
@@ -165,22 +129,16 @@ public:
     // the next round is scored.
     void setPacing(Pacing pacing);
 
-    // WHO SITS IN EACH SEAT (GameDeal::profiles), in seat order, stamped onto
-    // every snapshot's SeatView by publish(). Set by GameController::start()
-    // BEFORE the bridge moves to the game thread, so it is written once, on the
-    // GUI thread, before anything reads it, and needs no lock. A seat past the
-    // end keeps SeatView's defaults.
+    // Who sits in each seat, in seat order, for publish() to stamp onto each
+    // SeatView. Call it before the bridge moves to the game thread: it takes no lock.
     void setProfiles(std::vector<PlayerProfile> seatProfiles);
 
 private:
-    // Snapshots on the GAME thread and emits the result by value. The GUI thread
-    // must never reach into the engine, which has no thread safety at all.
+    // Snapshots the engine on the game thread and emits the result. The GUI thread
+    // never reaches into the engine, which has no thread safety.
     void publish(const romanian_whist::GameEngine& engine);
 
-    // The round just scored, read off the engine on the GAME thread. Separate
-    // from publish() because it is built once per round rather than twelve times
-    // a trick, and because it reads one thing no snapshot does - see
-    // RoundResult.h.
+    // The round just scored, read off the engine on the game thread.
     RoundResult buildRoundResult(const romanian_whist::GameEngine& engine) const;
 
     // Names the delay instead of giving its length: setPacing() can change the
@@ -200,38 +158,26 @@ private:
     // onGameStopped(). After the timed beat it holds while the game is paused.
     void pace(Beat beat);
 
-    // The length of `beat`. CALLED WITH pacingMutex HELD.
+    // The length of `beat`. Call it with pacingMutex held.
     std::chrono::milliseconds delayOf(Beat beat) const;
 
     // Whether the game holds at each round's result. Locks pacingMutex.
     bool waitsAfterEachRound();
 
-    // Absent in a spectator game, which makes both helpers one-liners rather
-    // than a special case sprinkled through the callbacks.
+    // Never true in a spectator game, where humanSeat is empty.
     bool isHuman(romanian_whist::Seat seat) const
     {
         return humanSeat && seat == *humanSeat;
     }
 
     std::optional<romanian_whist::Seat> humanSeat;
-
-    // Written once by setProfiles() before the game thread starts, then read
-    // only there, by publish().
     std::vector<PlayerProfile> profiles;
 
     // Guarded by pacingMutex, as setPacing() writes it from the GUI thread.
     // Read only through delayOf() and waitsAfterEachRound().
     Pacing pacing;
 
-    // Game thread only: written in onRoundStarted, read by the provider.
     romanian_whist::RoundType roundType = romanian_whist::RoundType::Normal;
-
-    // No activeSeat member here on purpose. refreshFromEngine() leaves the field
-    // to the caller, but the engine does model whose turn it is -
-    // GameEngine::getActiveSeat() - with the same "empty between turns" meaning
-    // the snapshot's -1 has, so publish() reads it from there. Tracking a second
-    // copy across seven callbacks is a state machine that can only ever drift
-    // away from the one the engine already keeps.
 
     // Woken by cancelPacing() so a close does not wait out a trick dwell, and by
     // setPaused() so a resume does not wait out a pause that is already over.
@@ -239,26 +185,17 @@ private:
     std::condition_variable pacingCv;
     bool pacingCancelled = false;
 
-    // The indefinite half of pace(). Guarded by pacingMutex like the flag above
-    // it, and read ONLY through the predicate - a bare bool read outside the
-    // lock is the version of this that works until it does not.
+    // The hold in pace(). Guarded by pacingMutex: never read it without the lock.
     bool pacingPaused = false;
 };
 
-// Qt 6 builds a QMetaType from any complete type, so a queued connection usually
-// resolves these with the macro absent and omitting it is not a compile error.
-// Declared anyway: wherever auto-registration does not reach, the failure is a
-// silent "cannot queue argument of type X" on stderr and a signal that never
-// arrives. Two lines against a dropped event with no crash to point at.
-//
-// BetPrompt and PlayPrompt are NOT here: they are declared in Prompts.h, beside
-// the structs themselves, so that a click handler including only that header
-// sees the same QMetaTypeId specialization this one does.
+// Qt 6 usually resolves a queued argument without these. Where it does not, the
+// signal never arrives and stderr says "cannot queue argument of type X".
+// BetPrompt and PlayPrompt are declared in Prompts.h, beside the structs.
 Q_DECLARE_METATYPE(std::shared_ptr<const GameSnapshot>)
 Q_DECLARE_METATYPE(romanian_whist::Card)
 
-// Easy to miss, because it is the only payload that is not one of this client's
-// own types: gameOver() carries TWO of these across the boundary.
+// Easy to miss: an engine type, and inside a std::vector.
 Q_DECLARE_METATYPE(std::vector<romanian_whist::Standing>)
 
 #endif

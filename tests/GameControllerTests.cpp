@@ -362,8 +362,8 @@ TEST_CASE("A Cyborg seat is registered with the engine before it starts", "[cont
     // game, it still reached gameOver with nothing raised, having handed 28
     // decisions to the heuristic. And it has a guard the Reckoner lacks: a name
     // that matches no seat throws from inside GameEngine::start(), AFTER the setup
-    // has been moved into the engine. That is the one throw GameDeal's lifetime
-    // argument has to cover separately, so it gets a section of its own.
+    // has been moved into the engine. That is the one throw that comes after the
+    // strategies have left the deal, so it gets a section of its own.
     const auto cyborgConfig = []
     {
         newgame::Config config;
@@ -472,7 +472,7 @@ TEST_CASE("A Cyborg seat is registered with the engine before it starts", "[cont
         // catches it. This one comes out of an observer's onGameStarted(), which
         // start() fires LAST - after the seats have been moved into the engine's
         // Players - so the strategies die with the engine local instead of with the
-        // deal. Correct, and the path GameDeal's lifetime comment names; but only a
+        // deal. Correct, since the engine local still dies before the deal; but only a
         // sanitizer run of this section can say it is clean.
         GameController controller;
         controller.prepare(std::nullopt, instant());

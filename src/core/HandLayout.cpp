@@ -11,9 +11,8 @@ HandLayout layOutHand(const std::vector<Card>& hand,
                       const std::vector<Card>& legalCards,
                       const std::optional<Card>& trump)
 {
-    // Positions rather than cards, sorted into display order. The extra
-    // indirection is the whole point: sorting the cards themselves would lose
-    // the only thing that can be turned back into an index for the engine.
+    // Positions are sorted, not cards, so each display slot keeps its index in the
+    // engine's hand.
     std::vector<std::size_t> ordered(hand.size());
     for(std::size_t i = 0 ; i < hand.size() ; i++)
         ordered[i] = i;
@@ -25,14 +24,13 @@ HandLayout layOutHand(const std::vector<Card>& hand,
     HandLayout layout;
     layout.entries.reserve(hand.size());
 
-    // No candidates means nothing is being chosen, so no card is greyed out.
     const bool choosing = !legalCards.empty();
 
     for(const std::size_t position : ordered)
     {
         const Card& card = hand[position];
 
-        // By value: a deck holds no duplicates, so equality is identity here.
+        // By value: a deck holds no duplicates.
         const bool legal = !choosing ||
                            std::find(legalCards.begin(), legalCards.end(), card) != legalCards.end();
 
@@ -43,9 +41,6 @@ HandLayout layOutHand(const std::vector<Card>& hand,
         layout.entries.push_back(entry);
     }
 
-    // The terminal builds this up alongside `entries` because it only ever
-    // needed the legal subset. Kept whole here - every display slot, legal or
-    // not, has to know which card in the engine's hand it is drawing.
     layout.positions = std::move(ordered);
 
     return layout;

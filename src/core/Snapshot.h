@@ -8,18 +8,9 @@
 
 #include <romanian_whist/GameEngine.h>
 
-// Refills everything readable straight from the engine: seats, scores, bets,
-// streaks, hand sizes, round and trick counts, trump and round type - and the
-// trick on the table, which the engine holds rather than the client
-// accumulating it card by card.
-//
-// A pure function of the engine. What is left to the caller is only what the
-// engine does not model: which seat is active, and which seat is the human's.
-//
-// snapshot.humanSeat MUST BE SET BEFORE THIS IS CALLED. Every canSeeHand()
-// question below needs a viewer, and leaving it at its -1 default means no
-// hand is ever filled - the table renders correctly and the player never sees
-// a card.
+// Refills everything read straight from the engine, the trick on the table
+// included. humanSeat and activeSeat are the caller's. Set humanSeat first: with
+// it at -1 no hand is filled, and the player never sees a card.
 void refreshFromEngine(GameSnapshot& snapshot, const romanian_whist::GameEngine& game);
 
 #endif

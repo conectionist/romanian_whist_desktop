@@ -3,38 +3,25 @@
 
 #include <string>
 
-// Chosen in New Game, never guessed from the name: names are typed freely, and
-// a name says nothing reliable about who it belongs to.
-//
-// Romanian needs it: an adjective agrees with the person it describes, so the
-// trick panel says "Ana e prima" but "Bogdan e primul" (persontext::).
+// Chosen in New Game, never guessed from the name. Romanian needs it: an adjective
+// agrees with the person, so the trick panel says "Ana e prima" but "Bogdan e primul".
 enum class Gender
 {
     Male,
     Female
 };
 
-// WHO SITS IN A SEAT, as the client knows them: everything about a player that
-// is not the game. Built by New Game, carried with the deal (GameDeal::profiles)
-// and stamped onto every snapshot's SeatView by GameBridge.
-//
-// NOT IN THE ENGINE, whose Player knows only a name. The engine is the rules and
-// is shared with the terminal client; nothing here changes how a hand is played
-// or scored. The name is the one field both hold: the engine needs it (it
-// rejects two equal names, and the Cyborg finds its own seat by it), so
-// newgame::buildDeal() hands it over from here.
-//
-// A nationality is to join it, so a player's look stays in one place and cannot
-// contradict their name or gender.
+// What the client knows of a player and the engine does not. The engine's Player
+// has only the name, which newgame::buildDeal() hands over from here.
 struct PlayerProfile
 {
-    // UTF-8, as the engine takes it (QString::toStdString()).
+    // UTF-8, as the engine takes it.
     std::string name;
     Gender gender = Gender::Male;
 
-    // An id from avatars::catalogue(), picked at random by avatars::assign()
-    // when the game is dealt: New Game's settings leave it empty. Braced, so
-    // { name, gender } compiles without -Wmissing-field-initializers.
+    // An id from avatars::catalogue(), picked by avatars::assign() when the game is
+    // dealt: New Game leaves it empty. Braced, so { name, gender } compiles without
+    // -Wmissing-field-initializers.
     std::string avatar{};
 
     bool operator==(const PlayerProfile&) const = default;
