@@ -24,8 +24,9 @@ qreal devicepixels::effectiveRatio(const QPainter& painter)
     const QPaintDevice* device = painter.device();
     const qreal deviceRatio = device ? device->devicePixelRatioF() : 1.0;
 
-    const qreal live = deviceRatio
-                     * QStyleOptionGraphicsItem::levelOfDetailFromTransform(painter.worldTransform());
+    const qreal live =
+        deviceRatio
+        * QStyleOptionGraphicsItem::levelOfDetailFromTransform(painter.worldTransform());
 
     if(!device || device->devType() != QInternal::Widget)
         return live;

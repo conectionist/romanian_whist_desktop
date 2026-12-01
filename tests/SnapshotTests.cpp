@@ -35,14 +35,14 @@ GameSetup buildSpectatorSetup()
 {
     GameSetup setup;
 
-    setup.seats.push_back(SeatSetup{ "Ana",
-        std::make_unique<AiMoveProvider>(std::make_unique<LowRiskStrategy>()) });
-    setup.seats.push_back(SeatSetup{ "Bogdan",
-        std::make_unique<AiMoveProvider>(std::make_unique<DuckingStrategy>()) });
-    setup.seats.push_back(SeatSetup{ "Cristina",
-        std::make_unique<AiMoveProvider>(std::make_unique<FirstCardStrategy>()) });
-    setup.seats.push_back(SeatSetup{ "Dan",
-        std::make_unique<AiMoveProvider>(std::make_unique<LowRiskStrategy>()) });
+    setup.seats.push_back(SeatSetup{
+        "Ana", std::make_unique<AiMoveProvider>(std::make_unique<LowRiskStrategy>()) });
+    setup.seats.push_back(SeatSetup{
+        "Bogdan", std::make_unique<AiMoveProvider>(std::make_unique<DuckingStrategy>()) });
+    setup.seats.push_back(SeatSetup{
+        "Cristina", std::make_unique<AiMoveProvider>(std::make_unique<FirstCardStrategy>()) });
+    setup.seats.push_back(SeatSetup{
+        "Dan", std::make_unique<AiMoveProvider>(std::make_unique<LowRiskStrategy>()) });
 
     setup.structure = GameStructure::S_181;
     setup.endWithForeheadAndHidden = true;
@@ -81,10 +81,7 @@ struct Capture : IGameObserver
         return snapshot;
     }
 
-    void onGameStarted(const GameEngine& engine) override
-    {
-        atStart = take(engine);
-    }
+    void onGameStarted(const GameEngine& engine) override { atStart = take(engine); }
 
     // onGameStarted fires BEFORE the deal, so anything about cards has to be
     // asserted from here instead - dealt, trump known, no trick played yet.

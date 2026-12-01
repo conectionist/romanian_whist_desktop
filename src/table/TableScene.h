@@ -101,7 +101,10 @@ public:
 
     // Seat `seat`'s bid bubble, shown for a moment as its bid is made. Read-only,
     // for tests. Null for a seat the table has never had.
-    BidBubbleItem* bidBubble(std::size_t seat) const { return seat < bubbles.size() ? bubbles[seat] : nullptr; }
+    BidBubbleItem* bidBubble(std::size_t seat) const
+    {
+        return seat < bubbles.size() ? bubbles[seat] : nullptr;
+    }
 
     // Pins the corner panels to the window, each tablespace::hudInset pixels in
     // from its corner: `visible` is the part of the scene the viewport shows, in
@@ -132,7 +135,8 @@ private:
     // A bid just made, between the last frame and `next`: each seat whose bid is in
     // now and was not then, in the same round, says it over its panel. Another
     // table clears them all, as newGame() does. `places` are for `next`.
-    void announceBids(const GameSnapshot* last, const GameSnapshot& next, const seatlayout::Places& places);
+    void announceBids(const GameSnapshot* last, const GameSnapshot& next,
+                      const seatlayout::Places& places);
 
     // Grown when a game has more seats than the last one did, panels and racks
     // together. Six at most, and reused across games.

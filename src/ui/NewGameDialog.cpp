@@ -100,8 +100,7 @@ BuiltSeat makeWatchingSeat(std::unique_ptr<Strategy> strategy, const std::string
 }
 
 // A Reckoner seat, from one of the engine's knob tables.
-BuiltSeat makeReckoner(const std::string& name,
-                       const reckoner::ReckonerKnobs& knobs,
+BuiltSeat makeReckoner(const std::string& name, const reckoner::ReckonerKnobs& knobs,
                        std::optional<std::uint32_t> seed)
 {
     return makeWatchingSeat(std::make_unique<ReckonerStrategy>(knobs, seed), name);
@@ -118,17 +117,17 @@ BuiltSeat makeCyborg(const std::string& name)
 // One seat, from a level. Two strategies draw: RandomCardStrategy and
 // ReckonerStrategy each seed an mt19937 once from the seed, or from
 // std::random_device with none. A seeded seat replays only with the same opponents.
-BuiltSeat providerFor(newgame::BotLevel level,
-                      const std::string& name,
+BuiltSeat providerFor(newgame::BotLevel level, const std::string& name,
                       std::optional<std::uint32_t> seed)
 {
     switch(level)
     {
     case newgame::BotLevel::Random:
-        return BuiltSeat{ std::make_unique<AiMoveProvider>(
-                              seed ? std::make_unique<RandomCardStrategy>(*seed)
-                                   : std::make_unique<RandomCardStrategy>()),
-                          nullptr };
+        return BuiltSeat{
+            std::make_unique<AiMoveProvider>(seed ? std::make_unique<RandomCardStrategy>(*seed)
+                                                  : std::make_unique<RandomCardStrategy>()),
+            nullptr
+        };
 
     case newgame::BotLevel::FirstCard:
         return BuiltSeat{ std::make_unique<AiMoveProvider>(std::make_unique<FirstCardStrategy>()),
@@ -142,8 +141,7 @@ BuiltSeat providerFor(newgame::BotLevel level,
         return BuiltSeat{ std::make_unique<AiMoveProvider>(std::make_unique<DuckingStrategy>()),
                           nullptr };
 
-    case newgame::BotLevel::Cyborg:
-        return makeCyborg(name);
+    case newgame::BotLevel::Cyborg: return makeCyborg(name);
 
     // The knobs overload, not the ReckonerPreset one, so the mapping from a row
     // of this client's menu to a table of the engine's numbers is visible at the
@@ -198,7 +196,8 @@ QString searchingTooltip(const reckoner::ReckonerKnobs& knobs)
                                        "Weighs %1 imagined deals before each card, never plays at "
                                        "random, and counts %2% of every point an opponent scores "
                                        "against its own, %3% of the leader's.")
-        .arg(QString::number(knobs.K_play), percent(knobs.lambdaDefault), percent(knobs.lambdaLeader));
+        .arg(QString::number(knobs.K_play), percent(knobs.lambdaDefault),
+             percent(knobs.lambdaLeader));
 }
 }
 
@@ -207,7 +206,8 @@ newgame::Config newgame::defaults()
     Config config;
 
     // Not "You": the field holds a name to replace, not a label.
-    config.human = PlayerProfile{ QCoreApplication::translate("newgame", "Player").toStdString(), Gender::Male };
+    config.human = PlayerProfile{ QCoreApplication::translate("newgame", "Player").toStdString(),
+                                  Gender::Male };
 
     // Three, as in the terminal's quick game: with the human, four seats and 26
     // rounds. Each a man or a woman at random, named to match
@@ -215,12 +215,13 @@ newgame::Config newgame::defaults()
     std::mt19937 random(std::random_device{}());
     QStringList taken{ QString::fromStdString(config.human.name) };
 
-    for(int i = 0 ; i < 3 ; i++)
+    for(int i = 0; i < 3; i++)
     {
         const Gender gender = randomGender(random);
         const BotLevel level = defaultLevel(i);
-        const QString name = playernames::draw(avatars::Wearer{ gender, avatarStrategyOf(level) }, language::current(),
-                                               playernames::catalogue(), taken, i + 1, random);
+        const QString name = playernames::draw(avatars::Wearer{ gender, avatarStrategyOf(level) },
+                                               language::current(), playernames::catalogue(), taken,
+                                               i + 1, random);
 
         taken.push_back(name);
         config.bots.push_back(PlayerProfile{ name.toStdString(), gender });
@@ -282,11 +283,12 @@ int newgame::estimatedMinutes(const Config& config)
     {
         const int seats = static_cast<int>(seatCount(config));
         const std::chrono::milliseconds measured =
-            std::chrono::minutes(playingMinutesForTwo + playingMinutesPerSeat * std::max(seats - 2, 0));
+            std::chrono::minutes(playingMinutesForTwo
+                                 + playingMinutesPerSeat * std::max(seats - 2, 0));
 
         const std::chrono::milliseconds total = measured
-                                                + botWaiting(config, pacingFor(config.botSpeed))
-                                                - botWaiting(config, pacingFor(DefaultSpeed));
+                                              + botWaiting(config, pacingFor(config.botSpeed))
+                                              - botWaiting(config, pacingFor(DefaultSpeed));
 
         // To the nearest minute: the measure is in whole minutes, and truncating
         // would take one off it for a few seconds the bots save.
@@ -321,7 +323,8 @@ QString newgame::summaryText(const Config& config)
 
     // %n for the minutes too: an estimate is often past 19, where Romanian says "25
     // de minute". One minute is "a minute", in English as in Romanian.
-    const QString count = QCoreApplication::translate("newgame", "%n rounds", "", static_cast<int>(rounds));
+    const QString count = QCoreApplication::translate("newgame", "%n rounds", "",
+                                                      static_cast<int>(rounds));
 
     if(minutes == 1)
         return QCoreApplication::translate("newgame", "%1 - about a minute").arg(count);
@@ -336,8 +339,7 @@ std::optional<QString> newgame::firstError(const Config& config)
     // The spinner clamps the count, so reaching this means it was bypassed, which
     // the tests do: buildDeal() is callable without a dialog.
     if(seatCount(config) < MinimumSeats || seatCount(config) > MaximumSeats)
-        return QCoreApplication::translate("newgame",
-                                           "A game needs between %1 and %2 players.")
+        return QCoreApplication::translate("newgame", "A game needs between %1 and %2 players.")
             .arg(QString::number(MinimumSeats), QString::number(MaximumSeats));
 
     for(const QString& name : names)
@@ -349,15 +351,14 @@ std::optional<QString> newgame::firstError(const Config& config)
             return QCoreApplication::translate("newgame", "Every player needs a name.");
 
         if(name.size() > MaximumNameLength)
-            return QCoreApplication::translate("newgame",
-                                               "Names are at most %1 characters.")
+            return QCoreApplication::translate("newgame", "Names are at most %1 characters.")
                 .arg(QString::number(MaximumNameLength));
     }
 
     // Case-insensitive, which is stricter than the engine. Quadratic over at most
     // six names, and it reports the first offender.
-    for(int i = 0 ; i < names.size() ; i++)
-        for(int j = i + 1 ; j < names.size() ; j++)
+    for(int i = 0; i < names.size(); i++)
+        for(int j = i + 1; j < names.size(); j++)
             if(names.at(i).compare(names.at(j), Qt::CaseInsensitive) == 0)
                 return QCoreApplication::translate("newgame",
                                                    "Two players cannot both be called %1.")
@@ -383,8 +384,7 @@ Pacing newgame::pacingFor(int botSpeed)
         return std::chrono::milliseconds(static_cast<long long>(base.count() * factor));
     };
 
-    return Pacing{ scale(defaults.beat),
-                   scale(defaults.spectatorBeat),
+    return Pacing{ scale(defaults.beat), scale(defaults.spectatorBeat),
                    scale(defaults.trickDwell) };
 }
 
@@ -403,8 +403,7 @@ bool newgame::isReckoner(BotLevel level)
     case BotLevel::ReckonerAlpha:
     case BotLevel::ReckonerBeta:
     case BotLevel::ReckonerGamma:
-    case BotLevel::ReckonerDelta:
-        return true;
+    case BotLevel::ReckonerDelta: return true;
 
     case BotLevel::Random:
     case BotLevel::FirstCard:
@@ -412,8 +411,7 @@ bool newgame::isReckoner(BotLevel level)
     case BotLevel::Ducking:
     // Watches, but does not sample - which is why isObserver() names it on its
     // own rather than taking it from here.
-    case BotLevel::Cyborg:
-        return false;
+    case BotLevel::Cyborg: return false;
     }
 
     // Every enumerator is named above, so this is the same unreachable tail
@@ -442,7 +440,7 @@ GameDeal newgame::buildDeal(const Config& config)
         deal.profiles.push_back(config.human);
     }
 
-    for(std::size_t i = 0 ; i < config.bots.size() ; i++)
+    for(std::size_t i = 0; i < config.bots.size(); i++)
     {
         // The seed varies per seat, so two bots at one table do not draw the same
         // stream. By seat, not by bot row: the same row is seeded differently when you
@@ -471,9 +469,10 @@ GameDeal newgame::buildDeal(const Config& config)
     // deal deals the same faces, seeded from the same number as the shuffle.
     {
         std::mt19937 random(config.shuffleSeed ? *config.shuffleSeed : std::random_device{}());
-        const std::vector<std::string> faces = avatars::assign(wearersOf(config), avatars::catalogue(), random);
+        const std::vector<std::string> faces = avatars::assign(wearersOf(config),
+                                                               avatars::catalogue(), random);
 
-        for(std::size_t seat = 0 ; seat < deal.profiles.size() ; seat++)
+        for(std::size_t seat = 0; seat < deal.profiles.size(); seat++)
             deal.profiles[seat].avatar = faces.at(seat);
     }
 
@@ -511,10 +510,10 @@ std::vector<avatars::Wearer> newgame::wearersOf(const Config& config)
     if(!config.spectator)
         wearers.push_back(avatars::Wearer{ config.human.gender, std::string() });
 
-    for(std::size_t i = 0 ; i < config.bots.size() ; i++)
-        wearers.push_back(avatars::Wearer{ config.bots[i].gender,
-                                           i < config.botLevels.size() ? avatarStrategyOf(config.botLevels[i])
-                                                                       : std::string() });
+    for(std::size_t i = 0; i < config.bots.size(); i++)
+        wearers.push_back(avatars::Wearer{
+            config.bots[i].gender,
+            i < config.botLevels.size() ? avatarStrategyOf(config.botLevels[i]) : std::string() });
 
     return wearers;
 }
@@ -530,16 +529,11 @@ QString newgame::nameOf(BotLevel level)
 
     // The terminal wizard's strings verbatim, parenthesised preset and all, so a
     // player who knows one client reads the other.
-    case BotLevel::Cyborg:
-        return QCoreApplication::translate("newgame", "Cyborg");
-    case BotLevel::ReckonerAlpha:
-        return QCoreApplication::translate("newgame", "Reckoner (Alpha)");
-    case BotLevel::ReckonerBeta:
-        return QCoreApplication::translate("newgame", "Reckoner (Beta)");
-    case BotLevel::ReckonerGamma:
-        return QCoreApplication::translate("newgame", "Reckoner (Gamma)");
-    case BotLevel::ReckonerDelta:
-        return QCoreApplication::translate("newgame", "Reckoner (Delta)");
+    case BotLevel::Cyborg:        return QCoreApplication::translate("newgame", "Cyborg");
+    case BotLevel::ReckonerAlpha: return QCoreApplication::translate("newgame", "Reckoner (Alpha)");
+    case BotLevel::ReckonerBeta:  return QCoreApplication::translate("newgame", "Reckoner (Beta)");
+    case BotLevel::ReckonerGamma: return QCoreApplication::translate("newgame", "Reckoner (Gamma)");
+    case BotLevel::ReckonerDelta: return QCoreApplication::translate("newgame", "Reckoner (Delta)");
     }
 
     return QString();
@@ -553,12 +547,12 @@ QString newgame::tooltipFor(BotLevel level)
     switch(level)
     {
     case BotLevel::Random:
-        return QCoreApplication::translate("newgame",
-                                           "Bids a random legal number and plays a random legal card.");
+        return QCoreApplication::translate(
+            "newgame", "Bids a random legal number and plays a random legal card.");
     case BotLevel::FirstCard:
-        return QCoreApplication::translate("newgame",
-                                           "Bids 0, or 1 when 0 is barred, and plays the first legal "
-                                           "card in its hand.");
+        return QCoreApplication::translate(
+            "newgame", "Bids 0, or 1 when 0 is barred, and plays the first legal "
+                       "card in its hand.");
     case BotLevel::LowRisk:
         return QCoreApplication::translate("newgame",
                                            "Bids the tricks its hand will take anyway, then wins "
@@ -568,10 +562,10 @@ QString newgame::tooltipFor(BotLevel level)
                                            "Bids 0 come what may, and sheds its highest cards "
                                            "whenever they cannot win.");
     case BotLevel::Cyborg:
-        return QCoreApplication::translate("newgame",
-                                           "Bids the count with the best expected score, from exact "
-                                           "odds on every card, and re-plans every trick which cards "
-                                           "win and which go.");
+        return QCoreApplication::translate(
+            "newgame", "Bids the count with the best expected score, from exact "
+                       "odds on every card, and re-plans every trick which cards "
+                       "win and which go.");
 
     // No sabotage clause: with no deals imagined there are no rollouts for the
     // lambdas to weigh. No bid clause either, though Alpha's bidNoise is 0.20:
@@ -581,12 +575,11 @@ QString newgame::tooltipFor(BotLevel level)
         constexpr reckoner::ReckonerKnobs knobs = reckoner::ReckonerKnobs::alpha();
         static_assert(knobs.K_play == 0 && knobs.K_bid == 0,
                       "the tooltip says it imagines no deals, and has no bid noise to quote");
-        static_assert(knobs.epsilon > 0.0f,
-                      "the tooltip says it plays a random card");
+        static_assert(knobs.epsilon > 0.0f, "the tooltip says it plays a random card");
 
-        return QCoreApplication::translate("newgame",
-                                           "Imagines no deals and plays by rule, but plays a random "
-                                           "legal card %1% of the time.")
+        return QCoreApplication::translate(
+                   "newgame", "Imagines no deals and plays by rule, but plays a random "
+                              "legal card %1% of the time.")
             .arg(percent(knobs.epsilon));
     }
 
@@ -600,15 +593,16 @@ QString newgame::tooltipFor(BotLevel level)
                       "the tooltip gives no leader weight");
         static_assert(knobs.epsilon > 0.0f && knobs.bidNoise > 0.0f,
                       "the tooltip says it plays at random");
-        static_assert(knobs.K_bid > 0,
-                      "the tooltip says it nudges its bid, which chooseBid() does only after sampling");
+        static_assert(
+            knobs.K_bid > 0,
+            "the tooltip says it nudges its bid, which chooseBid() does only after sampling");
 
         // "by up to one", not "one off": bid noise, when it fires, adds -1, 0 or +1.
-        return QCoreApplication::translate("newgame",
-                                           "Weighs %1 imagined deals before each card and counts %2% "
-                                           "of every point an opponent scores against its own, but "
-                                           "plays a random legal card %3% of the time and nudges its "
-                                           "bid by up to one %4% of the time.")
+        return QCoreApplication::translate(
+                   "newgame", "Weighs %1 imagined deals before each card and counts %2% "
+                              "of every point an opponent scores against its own, but "
+                              "plays a random legal card %3% of the time and nudges its "
+                              "bid by up to one %4% of the time.")
             .arg(QString::number(knobs.K_play), percent(knobs.lambdaDefault),
                  percent(knobs.epsilon), percent(knobs.bidNoise));
     }
@@ -642,7 +636,8 @@ QString newgame::tooltipFor(BotLevel level)
 // ---- the widget ----
 
 newgame::SliderRow newgame::buildSliderRow(QWidget* parent, const QString& name, const QString& low,
-                                           const QString& high, int lowest, int highest, int labelGap)
+                                           const QString& high, int lowest, int highest,
+                                           int labelGap)
 {
     SliderRow built;
 
@@ -668,12 +663,14 @@ newgame::SliderRow newgame::buildSpeedRow(QWidget* parent, int labelGap)
 {
     return buildSliderRow(parent, QCoreApplication::translate("newgame", "Bot speed"),
                           QCoreApplication::translate("newgame", "Slow"),
-                          QCoreApplication::translate("newgame", "Instant"), SlowestSpeed, FastestSpeed, labelGap);
+                          QCoreApplication::translate("newgame", "Instant"), SlowestSpeed,
+                          FastestSpeed, labelGap);
 }
 
 QCheckBox* newgame::buildWaitCheckBox(QWidget* parent)
 {
-    return new QCheckBox(QCoreApplication::translate("newgame", "Wait for me after each round"), parent);
+    return new QCheckBox(QCoreApplication::translate("newgame", "Wait for me after each round"),
+                         parent);
 }
 
 NewGameDialog::NewGameDialog(const newgame::Config& _initial, QWidget* parent)
@@ -844,7 +841,10 @@ NewGameDialog::NewGameDialog(const newgame::Config& _initial, QWidget* parent)
     applyOpponentRange(!current.spectator);
     opponents->setValue(static_cast<int>(current.bots.size()));
 
-    const auto onChange = [this]{ refresh(); };
+    const auto onChange = [this]
+    {
+        refresh();
+    };
 
     connect(playing, &QRadioButton::toggled, this, [this](bool on)
     {
@@ -857,13 +857,21 @@ NewGameDialog::NewGameDialog(const newgame::Config& _initial, QWidget* parent)
 
     connect(humanName, &QLineEdit::textChanged, this, onChange);
     connect(humanGender, &QComboBox::currentIndexChanged, this, onChange);
-    connect(opponents, &QSpinBox::valueChanged, this, [this]{ rebuildOpponentRows(); refresh(); });
+    connect(opponents, &QSpinBox::valueChanged, this, [this]
+    {
+        rebuildOpponentRows();
+        refresh();
+    });
     connect(structure181, &QRadioButton::toggled, this, onChange);
     connect(foreheadAndHidden, &QCheckBox::toggled, this, onChange);
     connect(allOnesForehead, &QCheckBox::toggled, this, onChange);
     connect(speed, &QSlider::valueChanged, this, onChange);
     connect(waitEachRound, &QCheckBox::toggled, this, onChange);
-    connect(fixedDeal, &QCheckBox::toggled, this, [this](bool on){ seed->setEnabled(on); refresh(); });
+    connect(fixedDeal, &QCheckBox::toggled, this, [this](bool on)
+    {
+        seed->setEnabled(on);
+        refresh();
+    });
     connect(seed, &QSpinBox::valueChanged, this, onChange);
 
     seed->setEnabled(fixedDeal->isChecked());
@@ -900,7 +908,7 @@ void NewGameDialog::rebuildOpponentRows()
         Row row = rows.back();
         rows.pop_back();
 
-        opponentRows->removeRow(row.number);   // deletes the row's widgets
+        opponentRows->removeRow(row.number); // deletes the row's widgets
     }
 
     while(static_cast<int>(rows.size()) < wanted)
@@ -920,7 +928,8 @@ void NewGameDialog::rebuildOpponentRows()
         const std::size_t seat = static_cast<std::size_t>(index);
 
         PlayerProfile profile;
-        profile.gender = seat < initial.bots.size() ? initial.bots.at(seat).gender : randomGender(random);
+        profile.gender = seat < initial.bots.size() ? initial.bots.at(seat).gender
+                                                    : randomGender(random);
 
         row.gender = genderBox(this, profile.gender);
         row.gender->setObjectName(QStringLiteral("botGender%1").arg(index));
@@ -931,8 +940,8 @@ void NewGameDialog::rebuildOpponentRows()
         for(const newgame::BotLevel level : newgame::BotLevels)
         {
             row.level->addItem(newgame::nameOf(level));
-            row.level->setItemData(row.level->count() - 1,
-                                   newgame::tooltipFor(level), Qt::ToolTipRole);
+            row.level->setItemData(row.level->count() - 1, newgame::tooltipFor(level),
+                                   Qt::ToolTipRole);
         }
 
         // The level from the same seat of the same config as the gender. The index is
@@ -947,9 +956,17 @@ void NewGameDialog::rebuildOpponentRows()
 
         // A new gender or level draws a new name to match, unless the row's name is
         // no longer the one drawn for it: a name typed in is the player's to keep.
-        connect(row.name, &QLineEdit::textChanged, this, [this]{ refresh(); });
-        connect(row.gender, &QComboBox::currentIndexChanged, this, [this, seat]{ redrawUntouched(seat); refresh(); });
-        connect(row.level, &QComboBox::currentIndexChanged, this, [this, seat]{ redrawUntouched(seat); refresh(); });
+        connect(row.name, &QLineEdit::textChanged, this, [this] { refresh(); });
+        connect(row.gender, &QComboBox::currentIndexChanged, this, [this, seat]
+        {
+            redrawUntouched(seat);
+            refresh();
+        });
+        connect(row.level, &QComboBox::currentIndexChanged, this, [this, seat]
+        {
+            redrawUntouched(seat);
+            refresh();
+        });
 
         QHBoxLayout* line = new QHBoxLayout;
         line->addWidget(row.name);
@@ -971,12 +988,13 @@ QString NewGameDialog::drawName(Gender gender, newgame::BotLevel level, std::siz
     if(playing->isChecked())
         taken.push_back(humanName->text());
 
-    for(std::size_t other = 0 ; other < rows.size() ; other++)
+    for(std::size_t other = 0; other < rows.size(); other++)
         if(other != seat)
             taken.push_back(rows[other].name->text());
 
-    return playernames::draw(avatars::Wearer{ gender, newgame::avatarStrategyOf(level) }, language::current(),
-                             playernames::catalogue(), taken, static_cast<int>(seat) + 1, random);
+    return playernames::draw(avatars::Wearer{ gender, newgame::avatarStrategyOf(level) },
+                             language::current(), playernames::catalogue(), taken,
+                             static_cast<int>(seat) + 1, random);
 }
 
 void NewGameDialog::redrawUntouched(std::size_t seat)
@@ -1000,7 +1018,8 @@ void NewGameDialog::refresh()
 
     for(const Row& row : rows)
     {
-        current.bots.push_back(PlayerProfile{ row.name->text().toStdString(), genderOf(row.gender) });
+        current.bots.push_back(PlayerProfile{ row.name->text().toStdString(),
+                                              genderOf(row.gender) });
         current.botLevels.push_back(newgame::BotLevels[row.level->currentIndex()]);
     }
 
@@ -1009,9 +1028,10 @@ void NewGameDialog::refresh()
     current.all1GamesAreForehead = allOnesForehead->isChecked();
     current.botSpeed = speed->value();
     current.waitAfterEachRound = waitEachRound->isChecked();
-    current.shuffleSeed = fixedDeal->isChecked()
-                              ? std::optional<std::uint32_t>(static_cast<std::uint32_t>(seed->value()))
-                              : std::nullopt;
+    current.shuffleSeed =
+        fixedDeal->isChecked()
+            ? std::optional<std::uint32_t>(static_cast<std::uint32_t>(seed->value()))
+            : std::nullopt;
 
     opponentsHint->setText(tr("(%1-%2 at the table)")
                                .arg(QString::number(newgame::MinimumSeats),

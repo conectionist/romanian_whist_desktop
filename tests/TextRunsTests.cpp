@@ -49,14 +49,13 @@ int pixelsNear(const QImage& image, const QColor& colour)
 {
     int count = 0;
 
-    for(int y = 0 ; y < image.height() ; y++)
+    for(int y = 0; y < image.height(); y++)
     {
-        for(int x = 0 ; x < image.width() ; x++)
+        for(int x = 0; x < image.width(); x++)
         {
             const QColor pixel = image.pixelColor(x, y);
 
-            if(pixel.alpha() > 200
-               && std::abs(pixel.red() - colour.red()) <= 8
+            if(pixel.alpha() > 200 && std::abs(pixel.red() - colour.red()) <= 8
                && std::abs(pixel.green() - colour.green()) <= 8
                && std::abs(pixel.blue() - colour.blue()) <= 8)
             {
@@ -172,13 +171,9 @@ TEST_CASE("An icon is drawn in the colour asked for and inside its box", "[text-
 {
     // Every icon: one with markup that fails to parse draws nothing, and nothing else
     // would say so.
-    const icons::Icon icon = GENERATE(icons::Icon::RoundHistory,
-                                      icons::Icon::LastTrick,
-                                      icons::Icon::NewGame,
-                                      icons::Icon::Settings,
-                                      icons::Icon::Rules,
-                                      icons::Icon::Exit,
-                                      icons::Icon::Pause);
+    const icons::Icon icon = GENERATE(icons::Icon::RoundHistory, icons::Icon::LastTrick,
+                                      icons::Icon::NewGame, icons::Icon::Settings,
+                                      icons::Icon::Rules, icons::Icon::Exit, icons::Icon::Pause);
 
     CAPTURE(static_cast<int>(icon));
 
@@ -196,9 +191,9 @@ TEST_CASE("An icon is drawn in the colour asked for and inside its box", "[text-
     // drawn in gold; and nothing outside the box is.
     REQUIRE(pixelsNear(image, gold) > 20);
 
-    for(int y = 0 ; y < image.height() ; y++)
+    for(int y = 0; y < image.height(); y++)
     {
-        for(int x = 0 ; x < image.width() ; x++)
+        for(int x = 0; x < image.width(); x++)
         {
             if(!box.adjusted(-1.0, -1.0, 1.0, 1.0).contains(QPointF(x + 0.5, y + 0.5)))
                 REQUIRE(image.pixelColor(x, y).alpha() == 0);

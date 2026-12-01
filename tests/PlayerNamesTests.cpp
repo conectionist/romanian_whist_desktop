@@ -70,13 +70,15 @@ TEST_CASE("Each language has names enough for the largest table of one gender", 
                 if(name.strategy.empty() && playernames::suits(name, gender, language))
                     count++;
 
-            INFO(language::codeOf(language).toStdString() << ", " << (gender == Gender::Male ? "men" : "women"));
+            INFO(language::codeOf(language).toStdString()
+                 << ", " << (gender == Gender::Male ? "men" : "women"));
             REQUIRE(count >= newgame::MaximumSeats);
         }
     }
 }
 
-TEST_CASE("A names list entry can be for either gender, either language and one strategy", "[names]")
+TEST_CASE("A names list entry can be for either gender, either language and one strategy",
+          "[names]")
 {
     const std::vector<playernames::Name> read = playernames::parse(R"([
         { "name": "Alex", "gender": "any", "language": "any" },
@@ -132,13 +134,14 @@ const Wearer cyborg{ Gender::Male, "cyborg" };
 
 TEST_CASE("A bot is given a name of its gender and the app's language", "[names]")
 {
-    for(std::uint32_t seed = 0 ; seed < 50 ; seed++)
+    for(std::uint32_t seed = 0; seed < 50; seed++)
     {
         std::mt19937 random(seed);
 
         const QString his = playernames::draw(man, Language::English, madeUp(), {}, 2, random);
         const QString hers = playernames::draw(woman, Language::English, madeUp(), {}, 2, random);
-        const QString romanian = playernames::draw(man, Language::Romanian, madeUp(), {}, 2, random);
+        const QString romanian = playernames::draw(man, Language::Romanian, madeUp(), {}, 2,
+                                                   random);
 
         INFO("seed " << seed);
         REQUIRE(QStringList{ "Adam", "Carl", "Alex" }.contains(his));
@@ -149,7 +152,7 @@ TEST_CASE("A bot is given a name of its gender and the app's language", "[names]
 
 TEST_CASE("A strategy's own names go to its bots and to nobody else", "[names]")
 {
-    for(std::uint32_t seed = 0 ; seed < 50 ; seed++)
+    for(std::uint32_t seed = 0; seed < 50; seed++)
     {
         std::mt19937 random(seed);
 
@@ -162,17 +165,18 @@ TEST_CASE("A strategy's own names go to its bots and to nobody else", "[names]")
 
     // A FEMALE CYBORG, and the cyborg names a man's: an ordinary woman's name.
     std::mt19937 random(1);
-    REQUIRE(QStringList{ "Bella", "Dora", "Alex" }.contains(
-        playernames::draw(Wearer{ Gender::Female, "cyborg" }, Language::English, madeUp(), {}, 2, random)));
+    REQUIRE(QStringList{ "Bella", "Dora", "Alex" }.contains(playernames::draw(
+        Wearer{ Gender::Female, "cyborg" }, Language::English, madeUp(), {}, 2, random)));
 }
 
 TEST_CASE("A name already at the table is never drawn again", "[names]")
 {
     // COMPARED IGNORING CASE, as New Game compares names: "adam" is Adam taken.
-    for(std::uint32_t seed = 0 ; seed < 50 ; seed++)
+    for(std::uint32_t seed = 0; seed < 50; seed++)
     {
         std::mt19937 random(seed);
-        const QString drawn = playernames::draw(man, Language::English, madeUp(), { "adam", "ALEX" }, 2, random);
+        const QString drawn = playernames::draw(man, Language::English, madeUp(),
+                                                { "adam", "ALEX" }, 2, random);
 
         INFO("seed " << seed);
         REQUIRE(drawn == QStringLiteral("Carl"));
@@ -189,8 +193,10 @@ TEST_CASE("When a group runs out the next is drawn from and then a placeholder",
 
     // Every one taken: "Bot 3" from the seat's number, or the next that is free.
     const QStringList everyMan{ "T-800", "T-1000", "Adam", "Carl", "Alex" };
-    REQUIRE(playernames::draw(cyborg, Language::English, madeUp(), everyMan, 3, random) == QStringLiteral("Bot 3"));
-    REQUIRE(playernames::draw(man, Language::English, madeUp(), everyMan + QStringList{ "Bot 3" }, 3, random)
+    REQUIRE(playernames::draw(cyborg, Language::English, madeUp(), everyMan, 3, random)
+            == QStringLiteral("Bot 3"));
+    REQUIRE(playernames::draw(man, Language::English, madeUp(), everyMan + QStringList{ "Bot 3" },
+                              3, random)
             == QStringLiteral("Bot 4"));
 }
 
@@ -200,8 +206,10 @@ TEST_CASE("In Romanian the placeholder is a robot", "[names]")
     std::mt19937 random(7);
 
     const QStringList everyMan{ "T-800", "T-1000", "Andrei", "Alex" };
-    REQUIRE(playernames::draw(cyborg, Language::Romanian, madeUp(), everyMan, 3, random) == QStringLiteral("Robot 3"));
-    REQUIRE(playernames::draw(man, Language::Romanian, madeUp(), everyMan + QStringList{ "Robot 3" }, 3, random)
+    REQUIRE(playernames::draw(cyborg, Language::Romanian, madeUp(), everyMan, 3, random)
+            == QStringLiteral("Robot 3"));
+    REQUIRE(playernames::draw(man, Language::Romanian, madeUp(),
+                              everyMan + QStringList{ "Robot 3" }, 3, random)
             == QStringLiteral("Robot 4"));
 }
 
@@ -210,7 +218,7 @@ TEST_CASE("Every name of a group is sometimes the one drawn", "[names]")
     // RANDOM, NOT THE LIST'S FIRST.
     std::map<QString, int> drawn;
 
-    for(std::uint32_t seed = 0 ; seed < 200 ; seed++)
+    for(std::uint32_t seed = 0; seed < 200; seed++)
     {
         std::mt19937 random(seed);
         drawn[playernames::draw(woman, Language::English, madeUp(), {}, 2, random)]++;

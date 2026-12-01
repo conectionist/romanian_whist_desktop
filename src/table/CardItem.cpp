@@ -9,8 +9,7 @@
 #include <algorithm>
 
 CardItem::CardItem(const CardRenderer* renderer, QGraphicsItem* parent)
-    : QGraphicsObject(parent)
-    , renderer(renderer)
+    : QGraphicsObject(parent), renderer(renderer)
 {
 }
 
@@ -46,7 +45,8 @@ void CardItem::setCardHeight(qreal height)
     update();
 }
 
-void CardItem::setPlayed(bool isWinning, const Theme::TablePalette& palette, cardshadow::Cache* cache)
+void CardItem::setPlayed(bool isWinning, const Theme::TablePalette& palette,
+                         cardshadow::Cache* cache)
 {
     setCast(isWinning ? cardshadow::Look::Winning : cardshadow::Look::Played, palette, cache);
 }
@@ -56,7 +56,8 @@ void CardItem::setHeld(bool raised, const Theme::TablePalette& palette, cardshad
     setCast(raised ? cardshadow::Look::Raised : cardshadow::Look::Held, palette, cache);
 }
 
-void CardItem::setCast(cardshadow::Look look, const Theme::TablePalette& palette, cardshadow::Cache* cache)
+void CardItem::setCast(cardshadow::Look look, const Theme::TablePalette& palette,
+                       cardshadow::Cache* cache)
 {
     const cardshadow::Colours wanted = cardshadow::colours(palette);
 
@@ -147,8 +148,8 @@ void CardItem::paint(QPainter* painter, const QStyleOptionGraphicsItem*, QWidget
 
     const QSize pixels(qRound(size.width()), qRound(size.height()));
 
-    const CardRenderer::State state =
-        dimmed ? CardRenderer::State::Dimmed : CardRenderer::State::Normal;
+    const CardRenderer::State state = dimmed ? CardRenderer::State::Dimmed
+                                             : CardRenderer::State::Normal;
 
     const QPixmap pixmap = card ? renderer->face(*card, pixels, dpr, state)
                                 : renderer->back(pixels, dpr);

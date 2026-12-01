@@ -43,18 +43,15 @@ TEST_CASE("The table mock-up's six busts come first and in order", "[avatars]")
     // The owner's call, 2026-10-23: the busts the client drew in code until then
     // are the catalogue's first six, in the order the table wore them by place.
     const std::vector<std::pair<std::string, Gender>> six = {
-        { "man-dark-hair-beard", Gender::Male },
-        { "man-hat-mustache", Gender::Male },
-        { "woman-long-brown-hair", Gender::Female },
-        { "man-white-hair-hat", Gender::Male },
-        { "woman-long-red-hair", Gender::Female },
-        { "man-black-hair-beard", Gender::Male },
+        { "man-dark-hair-beard", Gender::Male },     { "man-hat-mustache", Gender::Male },
+        { "woman-long-brown-hair", Gender::Female }, { "man-white-hair-hat", Gender::Male },
+        { "woman-long-red-hair", Gender::Female },   { "man-black-hair-beard", Gender::Male },
     };
 
     const std::vector<avatars::Avatar>& catalogue = avatars::catalogue();
     REQUIRE(catalogue.size() >= six.size());
 
-    for(std::size_t i = 0 ; i < six.size() ; i++)
+    for(std::size_t i = 0; i < six.size(); i++)
     {
         INFO("entry " << i);
         REQUIRE(catalogue[i].id == six[i].first);
@@ -253,16 +250,17 @@ std::vector<Wearer> people(const std::vector<Gender>& genders)
 TEST_CASE("Every player is given an avatar of their own gender", "[avatars]")
 {
     const std::vector<Gender> genders = { Gender::Male, Gender::Female, Gender::Female,
-                                          Gender::Male, Gender::Male, Gender::Female, Gender::Male };
+                                          Gender::Male, Gender::Male,   Gender::Female,
+                                          Gender::Male };
 
-    for(std::uint32_t seed = 0 ; seed < 50 ; seed++)
+    for(std::uint32_t seed = 0; seed < 50; seed++)
     {
         std::mt19937 random(seed);
         const std::vector<std::string> chosen = avatars::assign(people(genders), madeUp(), random);
 
         REQUIRE(chosen.size() == genders.size());
 
-        for(std::size_t i = 0 ; i < genders.size() ; i++)
+        for(std::size_t i = 0; i < genders.size(); i++)
         {
             INFO("seed " << seed << ", player " << i);
             REQUIRE_FALSE(chosen[i].empty());
@@ -277,7 +275,7 @@ TEST_CASE("No two players share an avatar while there are enough", "[avatars]")
     const std::vector<Gender> genders = { Gender::Female, Gender::Male, Gender::Male,
                                           Gender::Female, Gender::Male };
 
-    for(std::uint32_t seed = 0 ; seed < 50 ; seed++)
+    for(std::uint32_t seed = 0; seed < 50; seed++)
     {
         std::mt19937 random(seed);
         const std::vector<std::string> chosen = avatars::assign(people(genders), madeUp(), random);
@@ -292,17 +290,18 @@ TEST_CASE("A gender that runs out of avatars starts again from all of them", "[a
     // FIVE WOMEN AND TWO WOMEN'S FACES, with men between them, whose picks must not
     // touch the women's faces. Each pair of women takes both faces, one each,
     // before any face is worn a second time; the fifth wears one of the two.
-    const std::vector<Gender> genders = { Gender::Female, Gender::Male, Gender::Female, Gender::Female,
-                                          Gender::Male, Gender::Female, Gender::Female };
+    const std::vector<Gender> genders = { Gender::Female, Gender::Male, Gender::Female,
+                                          Gender::Female, Gender::Male, Gender::Female,
+                                          Gender::Female };
 
-    for(std::uint32_t seed = 0 ; seed < 50 ; seed++)
+    for(std::uint32_t seed = 0; seed < 50; seed++)
     {
         std::mt19937 random(seed);
         const std::vector<std::string> chosen = avatars::assign(people(genders), madeUp(), random);
 
         std::vector<std::string> women;
 
-        for(std::size_t i = 0 ; i < genders.size() ; i++)
+        for(std::size_t i = 0; i < genders.size(); i++)
             if(genders[i] == Gender::Female)
                 women.push_back(chosen[i]);
 
@@ -320,7 +319,8 @@ TEST_CASE("The same seed gives the same avatars", "[avatars]")
     std::mt19937 once(1234);
     std::mt19937 again(1234);
 
-    REQUIRE(avatars::assign(wearers, withDedicated(), once) == avatars::assign(wearers, withDedicated(), again));
+    REQUIRE(avatars::assign(wearers, withDedicated(), once)
+            == avatars::assign(wearers, withDedicated(), again));
 }
 
 TEST_CASE("Every avatar of a gender is sometimes the one chosen", "[avatars]")
@@ -329,7 +329,7 @@ TEST_CASE("Every avatar of a gender is sometimes the one chosen", "[avatars]")
     // first woman at the table each wear every face of their gender at least once.
     std::map<std::string, int> worn;
 
-    for(std::uint32_t seed = 0 ; seed < 200 ; seed++)
+    for(std::uint32_t seed = 0; seed < 200; seed++)
     {
         std::mt19937 random(seed);
 
@@ -359,17 +359,19 @@ TEST_CASE("A strategy's own avatar goes to its bots and to nobody else", "[avata
     // THE OWNER'S FIRST RULE: a Cyborg wears the cyborg face when the catalogue has
     // one of his gender, and nobody else ever does - not you, and not a bot that
     // plays another strategy, even when the ordinary faces have run out.
-    const std::vector<Wearer> wearers = { man, Wearer{ Gender::Male, "low-risk" }, Wearer{ Gender::Male, "cyborg" },
-                                          man, man, Wearer{ Gender::Male, "ducking" } };
+    const std::vector<Wearer> wearers = {
+        man, Wearer{ Gender::Male, "low-risk" }, Wearer{ Gender::Male, "cyborg" }, man,
+        man, Wearer{ Gender::Male, "ducking" }
+    };
 
-    for(std::uint32_t seed = 0 ; seed < 50 ; seed++)
+    for(std::uint32_t seed = 0; seed < 50; seed++)
     {
         std::mt19937 random(seed);
         const std::vector<std::string> chosen = avatars::assign(wearers, withDedicated(), random);
 
         INFO("seed " << seed);
 
-        for(std::size_t i = 0 ; i < wearers.size() ; i++)
+        for(std::size_t i = 0; i < wearers.size(); i++)
         {
             if(wearers[i].strategy == "cyborg")
                 REQUIRE(chosen[i] == "cyborg-m");
@@ -383,11 +385,11 @@ TEST_CASE("A strategy's avatars of the other gender are not a bot's", "[avatars]
 {
     // A FEMALE CYBORG, and the only cyborg face a man's: she wears an ordinary
     // woman's face, as though the strategy had none (the owner's call).
-    for(std::uint32_t seed = 0 ; seed < 20 ; seed++)
+    for(std::uint32_t seed = 0; seed < 20; seed++)
     {
         std::mt19937 random(seed);
-        const std::vector<std::string> chosen = avatars::assign({ Wearer{ Gender::Female, "cyborg" } },
-                                                                withDedicated(), random);
+        const std::vector<std::string> chosen =
+            avatars::assign({ Wearer{ Gender::Female, "cyborg" } }, withDedicated(), random);
 
         REQUIRE((chosen.front() == "f1" || chosen.front() == "f2"));
     }
@@ -412,16 +414,17 @@ TEST_CASE("A Reckoner preset's avatar is only that preset's", "[avatars]")
     // Each preset is a strategy of its own to the avatars (the owner's call): the
     // Alpha's face is an Alpha's, of either gender, and never a Delta's.
     std::mt19937 random(3);
-    const std::vector<std::string> chosen = avatars::assign({ Wearer{ Gender::Female, "reckoner-alpha" },
-                                                              Wearer{ Gender::Male, "reckoner-delta" } },
-                                                            withDedicated(), random);
+    const std::vector<std::string> chosen = avatars::assign(
+        { Wearer{ Gender::Female, "reckoner-alpha" }, Wearer{ Gender::Male, "reckoner-delta" } },
+        withDedicated(), random);
 
     REQUIRE(chosen[0] == "alpha-any");
     REQUIRE(chosen[1] != "alpha-any");
     REQUIRE(genderOf(chosen[1]) == Gender::Male);
 }
 
-TEST_CASE("A gender-neutral avatar is worn by either gender but by one player at a time", "[avatars]")
+TEST_CASE("A gender-neutral avatar is worn by either gender but by one player at a time",
+          "[avatars]")
 {
     // "any" suits a man and a woman alike, so it is in both genders' faces - and
     // whoever takes it first takes it from both, while either has another.
@@ -433,7 +436,7 @@ TEST_CASE("A gender-neutral avatar is worn by either gender but by one player at
 
     std::map<std::string, std::set<Gender>> wornBy;
 
-    for(std::uint32_t seed = 0 ; seed < 200 ; seed++)
+    for(std::uint32_t seed = 0; seed < 200; seed++)
     {
         std::mt19937 random(seed);
         const std::vector<Wearer> wearers = { man, woman, man, woman };
@@ -444,14 +447,15 @@ TEST_CASE("A gender-neutral avatar is worn by either gender but by one player at
         // Two of each gender's own and the star between them: never a repeat.
         REQUIRE(std::set<std::string>(chosen.begin(), chosen.end()).size() == chosen.size());
 
-        for(std::size_t i = 0 ; i < wearers.size() ; i++)
+        for(std::size_t i = 0; i < wearers.size(); i++)
             wornBy[chosen[i]].insert(wearers[i].gender);
     }
 
     REQUIRE(wornBy["star"] == std::set<Gender>{ Gender::Male, Gender::Female });
 }
 
-TEST_CASE("A gender that runs out does not free a gender-neutral avatar the other wears", "[avatars]")
+TEST_CASE("A gender that runs out does not free a gender-neutral avatar the other wears",
+          "[avatars]")
 {
     // PR #40's review, finding #1. The two men run out of faces (m1 and the star);
     // starting over must not free the star for the second woman while a woman
@@ -465,7 +469,7 @@ TEST_CASE("A gender that runs out does not free a gender-neutral avatar the othe
     const std::vector<Wearer> wearers = { woman, man, man, woman };
     bool starWornFirst = false;
 
-    for(std::uint32_t seed = 0 ; seed < 200 ; seed++)
+    for(std::uint32_t seed = 0; seed < 200; seed++)
     {
         std::mt19937 random(seed);
         const std::vector<std::string> chosen = avatars::assign(wearers, catalogue, random);

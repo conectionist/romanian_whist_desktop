@@ -36,7 +36,7 @@ bool sameEntries(const std::vector<HandEntry>& left, const std::vector<HandEntry
 {
     return std::equal(left.begin(), left.end(), right.begin(), right.end(),
                       [](const HandEntry& a, const HandEntry& b)
-                      { return a.card == b.card && a.legal == b.legal; });
+    { return a.card == b.card && a.legal == b.legal; });
 }
 }
 
@@ -47,7 +47,9 @@ tablespace::Placement handitem::cardPlacement(std::size_t count, std::size_t slo
     // Never below zero. A card wider than the whole fan would make it negative and
     // lay each card left of the one before it while drawing it on top, and slotAt()
     // would hand a click to the card underneath.
-    const qreal step = count > 1 ? std::max(0.0, std::min(widestStep, (widestFan - card.width()) / gaps)) : 0.0;
+    const qreal step = count > 1
+                         ? std::max(0.0, std::min(widestStep, (widestFan - card.width()) / gaps))
+                         : 0.0;
     const qreal span = gaps * step + card.width();
 
     // How many steps the card is from the middle of the fan: negative to the left,
@@ -68,7 +70,8 @@ tablespace::Placement handitem::cardPlacement(std::size_t count, std::size_t slo
     return { hinge + QPointF(arm * std::sin(radians), -arm * std::cos(radians)), degrees };
 }
 
-HandItem::HandItem(const CardRenderer* _renderer, cardshadow::Cache* _shadows, QGraphicsItem* parent)
+HandItem::HandItem(const CardRenderer* _renderer, cardshadow::Cache* _shadows,
+                   QGraphicsItem* parent)
     : QGraphicsObject(parent), renderer(_renderer), shadows(_shadows ? _shadows : &ownShadows)
 {
     setAcceptHoverEvents(true);
@@ -190,7 +193,8 @@ bool HandItem::isPlayable(std::size_t slot) const
     return playable && slot < fan.size() && fan[slot].legal;
 }
 
-std::optional<tablespace::Placement> HandItem::restingPlacement(const romanian_whist::Card& card) const
+std::optional<tablespace::Placement>
+HandItem::restingPlacement(const romanian_whist::Card& card) const
 {
     if(!isVisible() || fan.empty() || cardHeight <= 0.0)
         return std::nullopt;
@@ -203,7 +207,7 @@ std::optional<tablespace::Placement> HandItem::restingPlacement(const romanian_w
     }
     else
     {
-        for(std::size_t i = 0 ; i < entries.size() && i < fan.size() ; i++)
+        for(std::size_t i = 0; i < entries.size() && i < fan.size(); i++)
         {
             if(entries[i].card == card)
                 slot = i;
@@ -237,7 +241,7 @@ void HandItem::rebuild()
 
     const std::size_t count = backs > 0 ? backs : entries.size();
 
-    for(std::size_t i = 0 ; i < count ; i++)
+    for(std::size_t i = 0; i < count; i++)
     {
         auto* item = new CardItem(renderer, this);
 
@@ -281,7 +285,7 @@ void HandItem::layOut()
     // has to cover for the scene to send it the event.
     const QRectF reach = body.united(body.translated(0.0, -cardshadow::raisedLift));
 
-    for(std::size_t i = 0 ; i < fan.size() ; i++)
+    for(std::size_t i = 0; i < fan.size(); i++)
     {
         CardItem* item = fan[i].item;
         const tablespace::Placement place = handitem::cardPlacement(fan.size(), i, card);
@@ -322,7 +326,7 @@ void HandItem::showLift()
     // Every card casts the hand's shadow; the one under the cursor is raised, and
     // CardItem draws it risen and glowing. Nothing moves, so nothing here changes
     // the fan's geometry.
-    for(std::size_t i = 0 ; i < fan.size() ; i++)
+    for(std::size_t i = 0; i < fan.size(); i++)
         fan[i].item->setHeld(hovered && *hovered == i, theme.table, shadows);
 
     showCursor();
@@ -332,7 +336,7 @@ std::optional<std::size_t> HandItem::slotAt(QPointF position) const
 {
     // Backwards, so the topmost card wins: first-match returns the card underneath
     // the one being pointed at, and most of the fan is overlap.
-    for(std::size_t i = fan.size() ; i-- > 0 ; )
+    for(std::size_t i = fan.size(); i-- > 0;)
     {
         const CardItem* item = fan[i].item;
         const QRectF body = item->cardRect();
@@ -344,7 +348,8 @@ std::optional<std::size_t> HandItem::slotAt(QPointF position) const
         // And where the raised card has risen to. The card above it, tested first,
         // still wins where it overlaps the risen part: the cards keep their order
         // when one rises.
-        if(hovered && *hovered == i && body.translated(0.0, -cardshadow::raisedLift).contains(local))
+        if(hovered && *hovered == i
+           && body.translated(0.0, -cardshadow::raisedLift).contains(local))
             return i;
     }
 

@@ -140,7 +140,8 @@ protected:
         const QFontMetricsF main(font());
         const QFontMetricsF side(small);
 
-        const qreal across = main.horizontalAdvance(text()) + gap() + side.horizontalAdvance(noteText);
+        const qreal across = main.horizontalAdvance(text()) + gap()
+                           + side.horizontalAdvance(noteText);
 
         qreal x = box.left();
 
@@ -191,7 +192,7 @@ void invalidateLayouts(QLayout* layout)
 {
     layout->invalidate();
 
-    for(int i = 0 ; i < layout->count() ; i++)
+    for(int i = 0; i < layout->count(); i++)
     {
         QLayoutItem* item = layout->itemAt(i);
         item->invalidate();
@@ -254,13 +255,11 @@ QColor sheet::colourFor(Role role, const Theme::TablePalette& palette)
     switch(role)
     {
     case Role::Title:
-    case Role::Body:
-        return palette.cream;
+    case Role::Body:  return palette.cream;
 
     case Role::Meta:
     case Role::Note:
-    case Role::Label:
-        return palette.muted;
+    case Role::Label: return palette.muted;
     }
 
     return palette.cream;
@@ -357,7 +356,8 @@ void SheetButton::paintEvent(QPaintEvent*)
     else if(lit)
         border = label = colours.goldBright;
 
-    painter.fillPath(paths::roundedBand(box, buttonRadius, padding, buttonRadius - buttonBorder), border);
+    painter.fillPath(paths::roundedBand(box, buttonRadius, padding, buttonRadius - buttonBorder),
+                     border);
 
     const QFont font = buttonFont();
     const QFontMetricsF metrics(font);
@@ -385,10 +385,10 @@ void SheetTable::setColumns(std::vector<Column> given)
 
     // Every column shares what the sheet has to spare, as a table 100% wide shares
     // it out in CSS.
-    for(int c = 0 ; c < grid->columnCount() ; c++)
+    for(int c = 0; c < grid->columnCount(); c++)
         grid->setColumnStretch(c, 0);
 
-    for(std::size_t c = 0 ; c < columns.size() ; c++)
+    for(std::size_t c = 0; c < columns.size(); c++)
         grid->setColumnStretch(static_cast<int>(c), 1);
 
     clearRows();
@@ -409,7 +409,7 @@ void SheetTable::clearRows()
     rows.clear();
     tones.clear();
 
-    for(std::size_t c = 0 ; c < columns.size() ; c++)
+    for(std::size_t c = 0; c < columns.size(); c++)
         headings.push_back(addLabel(columns[c].heading, 0, static_cast<int>(c), true));
 
     update();
@@ -425,7 +425,7 @@ void SheetTable::addRow(const std::vector<Cell>& cells)
     std::vector<QLabel*> labels;
     std::vector<Tone> shades;
 
-    for(std::size_t c = 0 ; c < columns.size() ; c++)
+    for(std::size_t c = 0; c < columns.size(); c++)
     {
         const Cell given = c < cells.size() ? cells[c] : Cell{};
 
@@ -480,7 +480,7 @@ void SheetTable::fitHeadingsTo(int width)
     // column and asks for nothing of any one.
     std::vector<int> cells(columns.size(), 0);
 
-    for(std::size_t c = 0 ; c < columns.size() ; c++)
+    for(std::size_t c = 0; c < columns.size(); c++)
     {
         for(const std::vector<QLabel*>& row : rows)
         {
@@ -494,7 +494,7 @@ void SheetTable::fitHeadingsTo(int width)
     int available = width;
     int sharing = 0;
 
-    for(std::size_t c = 0 ; c < columns.size() ; c++)
+    for(std::size_t c = 0; c < columns.size(); c++)
     {
         if(columns[c].elide)
             sharing++;
@@ -515,7 +515,7 @@ void SheetTable::fitHeadingsTo(int width)
         settled = true;
         const int share = sharing > 0 ? available / sharing : 0;
 
-        for(std::size_t c = 0 ; c < columns.size() ; c++)
+        for(std::size_t c = 0; c < columns.size(); c++)
         {
             if(columns[c].elide && target[c] < 0 && cells[c] > share)
             {
@@ -528,7 +528,7 @@ void SheetTable::fitHeadingsTo(int width)
 
         if(settled)
         {
-            for(std::size_t c = 0 ; c < columns.size() ; c++)
+            for(std::size_t c = 0; c < columns.size(); c++)
             {
                 if(columns[c].elide && target[c] < 0)
                     target[c] = share;
@@ -538,7 +538,7 @@ void SheetTable::fitHeadingsTo(int width)
 
     const QFontMetrics metrics(headingFont());
 
-    for(std::size_t c = 0 ; c < columns.size() ; c++)
+    for(std::size_t c = 0; c < columns.size(); c++)
     {
         if(!columns[c].elide)
             continue;
@@ -552,7 +552,8 @@ void SheetTable::fitHeadingsTo(int width)
         QString shown = whole;
         label->setText(shown);
 
-        for(int room = target[c] - 2 * cellPaddingX ; label->sizeHint().width() > target[c] && room >= 0 ; room--)
+        for(int room = target[c] - 2 * cellPaddingX;
+            label->sizeHint().width() > target[c] && room >= 0; room--)
         {
             shown = metrics.elidedText(whole, Qt::ElideRight, room);
             label->setText(shown);
@@ -600,9 +601,9 @@ void SheetTable::setColours(const Theme::TablePalette& palette)
     for(QLabel* heading : headings)
         setTextColour(heading, colours.muted);
 
-    for(std::size_t r = 0 ; r < rows.size() ; r++)
+    for(std::size_t r = 0; r < rows.size(); r++)
     {
-        for(std::size_t c = 0 ; c < rows[r].size() ; c++)
+        for(std::size_t c = 0; c < rows[r].size(); c++)
         {
             colour(rows[r][c], tones[r][c]);
 
@@ -652,21 +653,13 @@ void SheetTable::colour(QLabel* label, Tone tone)
 {
     switch(tone)
     {
-    case Tone::Plain:
-        setTextColour(label, colours.cream);
-        break;
+    case Tone::Plain: setTextColour(label, colours.cream); break;
 
-    case Tone::Good:
-        setTextColour(label, colours.good);
-        break;
+    case Tone::Good: setTextColour(label, colours.good); break;
 
-    case Tone::Bad:
-        setTextColour(label, colours.bad);
-        break;
+    case Tone::Bad: setTextColour(label, colours.bad); break;
 
-    case Tone::Muted:
-        setTextColour(label, colours.muted);
-        break;
+    case Tone::Muted: setTextColour(label, colours.muted); break;
     }
 }
 
@@ -681,7 +674,7 @@ void SheetTable::paintEvent(QPaintEvent*)
     // headings than under the rows.
     const int last = static_cast<int>(rows.size());
 
-    for(int row = 0 ; row <= last ; row++)
+    for(int row = 0; row <= last; row++)
     {
         const QRect cell = grid->cellRect(row, 0);
 
@@ -712,7 +705,8 @@ Overlay::Overlay(QWidget* parent) : QWidget(parent)
 
     column = new QVBoxLayout(plaque);
     column->setContentsMargins(sheet::border + sheet::paddingX, sheet::border + sheet::paddingTop,
-                               sheet::border + sheet::paddingX, sheet::border + sheet::paddingBottom);
+                               sheet::border + sheet::paddingX,
+                               sheet::border + sheet::paddingBottom);
     column->setSpacing(0);
 
     scroll->setWidget(plaque);
@@ -880,7 +874,7 @@ void Overlay::placeSheet()
 
     // Refitting changes the content, which places the sheet again - at the same
     // width, so this does not come round twice.
-    if(const int now = contentWidth() ; now != reportedWidth)
+    if(const int now = contentWidth(); now != reportedWidth)
     {
         reportedWidth = now;
         contentWidthChanged();
@@ -903,10 +897,8 @@ void Overlay::keepFootInView()
 {
     QScrollBar* bar = scroll->verticalScrollBar();
 
-    connect(bar, &QScrollBar::valueChanged, this, [this, bar](int value)
-    {
-        atFoot = value >= bar->maximum();
-    });
+    connect(bar, &QScrollBar::valueChanged, this,
+            [this, bar](int value) { atFoot = value >= bar->maximum(); });
 
     // Qt keeps the value as the range grows, so a reader at the foot would
     // stay where they were while the new rows went out of view below.
@@ -923,10 +915,10 @@ bool Overlay::focusNextInside(bool next)
     // is a loop through the whole window, so it comes back round to this.
     QList<QWidget*> stops;
 
-    for(QWidget* widget = nextInFocusChain() ; widget != this ; widget = widget->nextInFocusChain())
+    for(QWidget* widget = nextInFocusChain(); widget != this; widget = widget->nextInFocusChain())
     {
-        if(isAncestorOf(widget) && widget->isVisible() && widget->isEnabled() &&
-           (widget->focusPolicy() & Qt::TabFocus) == Qt::TabFocus)
+        if(isAncestorOf(widget) && widget->isVisible() && widget->isEnabled()
+           && (widget->focusPolicy() & Qt::TabFocus) == Qt::TabFocus)
         {
             stops.append(widget);
         }
@@ -966,11 +958,12 @@ void Overlay::paintEvent(QPaintEvent* event)
 
     // The panel round the sheet, with its drop shadow, at the pixels it lands on.
     const QRect frame = scroll->geometry();
-    const panel::Picture made = chrome.picture(QSizeF(frame.size()), palette.table, panel::State::Plain,
-                                               devicePixelRatioF());
+    const panel::Picture made = chrome.picture(QSizeF(frame.size()), palette.table,
+                                               panel::State::Plain, devicePixelRatioF());
 
     if(!made.pixmap.isNull())
-        painter.drawPixmap(devicepixels::snapped(painter, QPointF(frame.topLeft()) + made.offset), made.pixmap);
+        painter.drawPixmap(devicepixels::snapped(painter, QPointF(frame.topLeft()) + made.offset),
+                           made.pixmap);
 
     QWidget::paintEvent(event);
 }

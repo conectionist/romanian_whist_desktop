@@ -36,7 +36,7 @@ QRectF rectOver(const QRectF& panel, const QString& text);
 struct Frame
 {
     qreal opacity = 1.0;
-    qreal rise = 0.0;    // how far below its place it still is, in table units
+    qreal rise = 0.0; // how far below its place it still is, in table units
 };
 
 Frame frameAt(qreal progress);
@@ -53,7 +53,8 @@ public:
     // Shows `text` over the panel at `panel` and lets it go by itself: 1.6 s, or at
     // Off held still for 1.5 s and then gone (the mock-up's reduced-motion rule). A
     // new bid replaces the one showing, from the start.
-    void say(const QString& text, const QRectF& panel, motion::Pace pace, const Theme::TablePalette& palette);
+    void say(const QString& text, const QRectF& panel, motion::Pace pace,
+             const Theme::TablePalette& palette);
 
     // Gone now: a new game, or a table with fewer seats.
     void dismiss();

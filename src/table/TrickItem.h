@@ -34,7 +34,8 @@ tablespace::Placement cardPlacement(unsigned int seatCount, const seatlayout::Pl
 
 // The same for a seat by number: none for a seat with no panel, which is a player
 // count outside 2 to 6 or a seat that is not at the table.
-std::optional<tablespace::Placement> cardPlacement(unsigned int seatCount, int humanSeat, unsigned int seat);
+std::optional<tablespace::Placement> cardPlacement(unsigned int seatCount, int humanSeat,
+                                                   unsigned int seat);
 
 // Where the lead rhombus goes for `seat`: an opponent's on the felt's gold circle
 // at its rack's angle, turned so its long axis points at the rack; yours half way
@@ -68,13 +69,14 @@ public:
     // Where a card of yours stood in the fan, asked when it is new on the felt and
     // before the fan is redrawn without it. Empty for a table with no fan or a card
     // it does not hold: the card then flies from your panel, as a bot's does.
-    using HandPlace = std::function<std::optional<tablespace::Placement>(const romanian_whist::Card&)>;
+    using HandPlace =
+        std::function<std::optional<tablespace::Placement>(const romanian_whist::Card&)>;
 
     // Every card on the table, each where trickitem::cardPlacement() puts it. `places`
     // is seatlayout::places() for the snapshot's table. A card new since the last
     // frame flies to its place when the pace animates; `fromHand` is asked for it only.
-    void setTrick(const GameSnapshot& snapshot, const seatlayout::Places& places, const Theme& theme,
-                  const HandPlace& fromHand = {});
+    void setTrick(const GameSnapshot& snapshot, const seatlayout::Places& places,
+                  const Theme& theme, const HandPlace& fromHand = {});
 
     // A new game: the felt goes bare, every flight and sweep ends, and the next
     // frame is a first frame. Without it, a new game's first frame could read as
@@ -145,8 +147,9 @@ private:
 
     // Starts card `index` on its flight to `place`, from where a card of its owner's
     // comes: `fromHand` for yours, the owner's panel for the rest.
-    void launch(std::size_t index, const seatlayout::Place& seat, const tablespace::Placement& place,
-                qreal cardHeight, const romanian_whist::Card& card, const HandPlace& fromHand);
+    void launch(std::size_t index, const seatlayout::Place& seat,
+                const tablespace::Placement& place, qreal cardHeight,
+                const romanian_whist::Card& card, const HandPlace& fromHand);
 
     // Whether this frame clears a finished trick the last frame showed, in the same
     // round, so it sweeps to its winner; and if so, the winner's seat.

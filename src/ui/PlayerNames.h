@@ -48,8 +48,9 @@ const std::vector<Name>& catalogue();
 // One name for a bot, none of `taken` (compared ignoring case): at random, a free
 // name dedicated to its strategy that suits its gender and the language; or else an
 // undedicated one that does; or else a placeholder, "Bot 3" from `seatNumber` up.
-QString draw(const avatars::Wearer& bot, language::Language language, const std::vector<Name>& names,
-             const QStringList& taken, int seatNumber, std::mt19937& random);
+QString draw(const avatars::Wearer& bot, language::Language language,
+             const std::vector<Name>& names, const QStringList& taken, int seatNumber,
+             std::mt19937& random);
 }
 
 #endif

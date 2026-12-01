@@ -7,7 +7,6 @@
 #include "engine/GameController.h"
 #include "engine/QtMoveProvider.h"
 
-
 #include <romanian_whist/GameEngine.h>
 #include <romanian_whist/RoundType.h>
 #include <romanian_whist/Seat.h>
@@ -140,48 +139,39 @@ Transcript playSeatedGame()
 
     // No receiver context, so these are direct: the handler runs on the thread
     // raising the prompt, which is this one.
-    QObject::connect(&bridge, &GameBridge::betRequested,
-                     [&](BetPrompt prompt)
-                     {
-                         transcript.bets.push_back(BetRecord{ prompt.promptId,
-                                                              prompt.handSize,
-                                                              prompt.roundType,
-                                                              prompt.hand.size(),
-                                                              prompt.forbiddenBet });
+    QObject::connect(&bridge, &GameBridge::betRequested, [&](BetPrompt prompt)
+    {
+        transcript.bets.push_back(BetRecord{ prompt.promptId, prompt.handSize, prompt.roundType,
+                                             prompt.hand.size(), prompt.forbiddenBet });
 
-                         if(exhausted())
-                             return;
+        if(exhausted())
+            return;
 
-                         provider.submit(prompt.promptId, fixtures::lowestLegalBid(prompt));
-                     });
+        provider.submit(prompt.promptId, fixtures::lowestLegalBid(prompt));
+    });
 
-    QObject::connect(&bridge, &GameBridge::cardRequested,
-                     [&](PlayPrompt prompt)
-                     {
-                         const bool anyLegal =
-                             std::any_of(prompt.entries.begin(), prompt.entries.end(),
-                                         [](const HandEntry& entry){ return entry.legal; });
+    QObject::connect(&bridge, &GameBridge::cardRequested, [&](PlayPrompt prompt)
+    {
+        const bool anyLegal = std::any_of(prompt.entries.begin(), prompt.entries.end(),
+                                          [](const HandEntry& entry) { return entry.legal; });
 
-                         transcript.plays.push_back(PlayRecord{ prompt.promptId,
-                                                                prompt.blind,
-                                                                prompt.entries.size(),
-                                                                prompt.handIndex.size(),
-                                                                anyLegal });
+        transcript.plays.push_back(PlayRecord{ prompt.promptId, prompt.blind, prompt.entries.size(),
+                                               prompt.handIndex.size(), anyLegal });
 
-                         if(exhausted())
-                             return;
+        if(exhausted())
+            return;
 
-                         // THROUGH handIndex, which is the translation the whole
-                         // prompt shape exists for and the one a click handler
-                         // will make. Submitting the slot itself would play a
-                         // different card and no engine rule would object.
-                         const std::size_t slot = fixtures::firstLegalSlot(prompt);
-                         provider.submit(prompt.promptId, prompt.handIndex[slot]);
-                     });
+        // THROUGH handIndex, which is the translation the whole
+        // prompt shape exists for and the one a click handler
+        // will make. Submitting the slot itself would play a
+        // different card and no engine rule would object.
+        const std::size_t slot = fixtures::firstLegalSlot(prompt);
+        provider.submit(prompt.promptId, prompt.handIndex[slot]);
+    });
 
     QObject::connect(&bridge, &GameBridge::stateChanged,
                      [&](std::shared_ptr<const GameSnapshot> snapshot)
-                     { transcript.frames.push_back(*snapshot); });
+    { transcript.frames.push_back(*snapshot); });
 
     GameSetup setup = fixtures::buildSetup(kSeats, 42u, kHumanSeat);
     // .at(), matching GameController::start(): a seat past the end of the table
@@ -265,22 +255,17 @@ TEST_CASE("A seated game reaches game over through the controller", "[humanseat]
     // one a queued handler could not make without the event loop pumped.
     QObject context;
 
-    QObject::connect(controller.bridge(), &GameBridge::betRequested, &context,
-                     [&controller](BetPrompt prompt)
-                     {
-                         controller.provider()->submit(prompt.promptId,
-                                                       fixtures::lowestLegalBid(prompt));
-                     },
-                     Qt::DirectConnection);
+    QObject::connect(controller.bridge(), &GameBridge::betRequested,
+                     &context, [&controller](BetPrompt prompt) {
+        controller.provider()->submit(prompt.promptId, fixtures::lowestLegalBid(prompt));
+    }, Qt::DirectConnection);
 
     QObject::connect(controller.bridge(), &GameBridge::cardRequested, &context,
                      [&controller](PlayPrompt prompt)
-                     {
-                         const std::size_t slot = fixtures::firstLegalSlot(prompt);
-                         controller.provider()->submit(prompt.promptId,
-                                                       prompt.handIndex[slot]);
-                     },
-                     Qt::DirectConnection);
+    {
+        const std::size_t slot = fixtures::firstLegalSlot(prompt);
+        controller.provider()->submit(prompt.promptId, prompt.handIndex[slot]);
+    }, Qt::DirectConnection);
 
     fixtures::Outcome outcome(controller);
 
@@ -328,29 +313,25 @@ TEST_CASE("Both prompts reach the GUI through the controller's queued relay", "[
     controller.prepare(Seat{ static_cast<unsigned int>(kHumanSeat) }, fixtures::instant());
 
     QObject context;
-    std::atomic<int> bets{0};
-    std::atomic<int> cards{0};
+    std::atomic<int> bets{ 0 };
+    std::atomic<int> cards{ 0 };
 
     // TO THE CONTROLLER, not the bridge, and with no explicit connection type -
     // which is the whole point. The bridge is moved to the game thread by
     // start(), so the relay becomes queued and these handlers run HERE, on the
     // test thread, standing in for the window.
-    QObject::connect(&controller, &GameController::betRequested, &context,
-                     [&](BetPrompt prompt)
-                     {
-                         bets++;
-                         controller.provider()->submit(prompt.promptId,
-                                                       fixtures::lowestLegalBid(prompt));
-                     });
+    QObject::connect(&controller, &GameController::betRequested, &context, [&](BetPrompt prompt)
+    {
+        bets++;
+        controller.provider()->submit(prompt.promptId, fixtures::lowestLegalBid(prompt));
+    });
 
-    QObject::connect(&controller, &GameController::cardRequested, &context,
-                     [&](PlayPrompt prompt)
-                     {
-                         cards++;
-                         const std::size_t slot = fixtures::firstLegalSlot(prompt);
-                         controller.provider()->submit(prompt.promptId,
-                                                       prompt.handIndex[slot]);
-                     });
+    QObject::connect(&controller, &GameController::cardRequested, &context, [&](PlayPrompt prompt)
+    {
+        cards++;
+        const std::size_t slot = fixtures::firstLegalSlot(prompt);
+        controller.provider()->submit(prompt.promptId, prompt.handIndex[slot]);
+    });
 
     fixtures::Outcome outcome(controller);
 
@@ -402,7 +383,7 @@ TEST_CASE("Every frame of a seated game names the human, and only the human", "[
         REQUIRE(frame.humanSeat == static_cast<int>(kHumanSeat));
         REQUIRE(frame.seats.size() == kSeats);
 
-        for(std::size_t i = 0 ; i < frame.seats.size() ; i++)
+        for(std::size_t i = 0; i < frame.seats.size(); i++)
             REQUIRE(frame.seats[i].isHuman == (i == kHumanSeat));
     }
 }
@@ -423,7 +404,7 @@ TEST_CASE("In a normal round the human sees their own hand and nobody else's", "
         // canSeeHand() in a Normal round is "only your own", and this is the
         // half of it a spectator game could never exercise. A seat hand filled
         // here would be the client showing a player the table's cards.
-        for(std::size_t i = 0 ; i < frame.seats.size() ; i++)
+        for(std::size_t i = 0; i < frame.seats.size(); i++)
         {
             if(i != kHumanSeat)
                 REQUIRE(frame.seats[i].hand.empty());
@@ -456,7 +437,7 @@ TEST_CASE("A Forehead round shows every hand but the human's own", "[humanseat]"
         // exact reason the hand a player clicks comes from the prompt.
         REQUIRE(frame.hand.empty());
 
-        for(std::size_t i = 0 ; i < frame.seats.size() ; i++)
+        for(std::size_t i = 0; i < frame.seats.size(); i++)
         {
             if(i == kHumanSeat)
                 continue;
@@ -600,7 +581,7 @@ TEST_CASE("No prompt was raised twice for one decision", "[humanseat]")
     // vacuously. Mutating chooseBet() to ignore forbiddenBet was caught by
     // PromptStandInTests and NOT by the count, which is what put this here.
     REQUIRE(std::any_of(transcript.bets.begin(), transcript.bets.end(),
-                        [](const BetRecord& bet){ return bet.forbidden.has_value(); }));
+                        [](const BetRecord& bet) { return bet.forbidden.has_value(); }));
 
     // The generation is bumped once per raise and shared between the two kinds
     // of prompt, so every prompt in a game carries a distinct, increasing id -

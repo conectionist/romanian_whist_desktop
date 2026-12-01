@@ -2,20 +2,20 @@
 
 #include "TableFixtures.h"
 
-#include "table/TableView.h"
-#include "table/BidStripItem.h"
-#include "table/RackItem.h"
-#include "table/SeatItem.h"
-#include "table/LeadMarkItem.h"
-#include "table/ScoreboardItem.h"
-#include "table/TableButtonItem.h"
-#include "table/TrickPanelItem.h"
-#include "table/TableScene.h"
-#include "table/TableSpace.h"
-#include "table/TableTopItem.h"
 #include "engine/Prompts.h"
 #include "paint/CardRenderer.h"
 #include "paint/Theme.h"
+#include "table/BidStripItem.h"
+#include "table/LeadMarkItem.h"
+#include "table/RackItem.h"
+#include "table/ScoreboardItem.h"
+#include "table/SeatItem.h"
+#include "table/TableButtonItem.h"
+#include "table/TableScene.h"
+#include "table/TableSpace.h"
+#include "table/TableTopItem.h"
+#include "table/TableView.h"
+#include "table/TrickPanelItem.h"
 
 #include <romanian_whist/Card.h>
 
@@ -62,7 +62,7 @@ GameSnapshot seatedTable(unsigned int seats, int humanSeat)
     snapshot.trickCount = 8;
     snapshot.seats.resize(seats);
 
-    for(unsigned int i = 0 ; i < seats ; i++)
+    for(unsigned int i = 0; i < seats; i++)
         snapshot.seats[i].seatIndex = i;
 
     return snapshot;
@@ -72,9 +72,8 @@ GameSnapshot seatedTable(unsigned int seats, int humanSeat)
 // the size the suite plays at, an ultra-wide, and one taller than it is wide. And,
 // since phase 12, the two other sizes the plan names: 16:10 at 1920 and 2560 x 1440.
 // `shapes[0]` stays the screenshot size, which a case below resizes to.
-const QSize shapes[] = { QSize(1920, 1080), QSize(1440, 900), QSize(1000, 700),
-                         QSize(2560, 1080), QSize(800, 1200), QSize(1920, 1200),
-                         QSize(2560, 1440) };
+const QSize shapes[] = { QSize(1920, 1080), QSize(1440, 900),  QSize(1000, 700), QSize(2560, 1080),
+                         QSize(800, 1200),  QSize(1920, 1200), QSize(2560, 1440) };
 
 }
 
@@ -118,8 +117,8 @@ TEST_CASE("The table is scaled to fit the window and centred in it", "[table]")
                 < 0.01);
 
         // AS LARGE AS FITS: touching the margins on the axis that limits it.
-        const bool widthLimited =
-            std::abs(across - (viewport.width() - 2.0 * tablespace::marginX)) <= 2.0;
+        const bool widthLimited = std::abs(across - (viewport.width() - 2.0 * tablespace::marginX))
+                               <= 2.0;
         const bool heightLimited =
             std::abs(down - (viewport.height() - tablespace::marginTop - tablespace::marginBottom))
             <= 2.0;
@@ -313,8 +312,8 @@ TEST_CASE("The room covers the viewport, not just the table", "[table]")
     renderRegion(table.view, rendered, QRect(QPoint(0, 0), roomView));
 
     // The premise: the corner is outside the table.
-    REQUIRE_FALSE(table.view.mapFromScene(table.scene.sceneRect()).boundingRect()
-                      .contains(QPoint(0, 0)));
+    REQUIRE_FALSE(
+        table.view.mapFromScene(table.scene.sceneRect()).boundingRect().contains(QPoint(0, 0)));
 
     REQUIRE(rendered.pixelColor(0, 0).alpha() == 255);
     REQUIRE(rendered.pixelColor(0, 0) == expectedRoom(roomView, roomRatio).pixelColor(0, 0));
@@ -408,10 +407,7 @@ struct ShownTable
     }
 
     // One frame, painted now: what a screen refresh during the drag would do.
-    void paint()
-    {
-        view.viewport()->grab();
-    }
+    void paint() { view.viewport()->grab(); }
 
     // Step `at` of a drag outward from 1000 x 700, and its frame.
     void step(int at)
@@ -420,15 +416,9 @@ struct ShownTable
         paint();
     }
 
-    std::size_t rasterizedCards() const
-    {
-        return scene.cardRenderer().rasterizations();
-    }
+    std::size_t rasterizedCards() const { return scene.cardRenderer().rasterizations(); }
 
-    std::size_t paintedTables() const
-    {
-        return scene.tableTop()->renders();
-    }
+    std::size_t paintedTables() const { return scene.tableTop()->renders(); }
 };
 
 // Waits on the event loop, which is where the settle timer runs.
@@ -478,7 +468,8 @@ TEST_CASE("A single resize is drawn sharp at once and not painted again", "[tabl
     REQUIRE(table.paintedTables() == settled);
 }
 
-TEST_CASE("While a drag settles no card is rasterized again and the table is not repainted", "[table]")
+TEST_CASE("While a drag settles no card is rasterized again and the table is not repainted",
+          "[table]")
 {
     ShownTable table;
 
@@ -494,7 +485,7 @@ TEST_CASE("While a drag settles no card is rasterized again and the table is not
     REQUIRE(cards > 0);
     REQUIRE(tables > 0);
 
-    for(int step = 2 ; step <= 6 ; step++)
+    for(int step = 2; step <= 6; step++)
     {
         INFO("step " << step);
 
@@ -554,7 +545,7 @@ TEST_CASE("While a drag settles no panel is composed again", "[table]")
     // The premise: the panels were painted, so the count below counts something.
     REQUIRE(panels > 0);
 
-    for(int step = 2 ; step <= 6 ; step++)
+    for(int step = 2; step <= 6; step++)
     {
         INFO("step " << step);
 
@@ -598,7 +589,7 @@ TEST_CASE("While a drag settles no rack is composed again", "[table]")
     // painted and the count below counts something.
     REQUIRE(racks >= 5);
 
-    for(int step = 2 ; step <= 6 ; step++)
+    for(int step = 2; step <= 6; step++)
     {
         INFO("step " << step);
 
@@ -627,7 +618,7 @@ TEST_CASE("While a drag settles no card's shadow is drawn again", "[table]")
     // and the hand's were all drawn, and the count below counts something.
     REQUIRE(shadows >= 3);
 
-    for(int step = 2 ; step <= 6 ; step++)
+    for(int step = 2; step <= 6; step++)
     {
         INFO("step " << step);
 
@@ -659,7 +650,7 @@ TEST_CASE("While a drag settles the lead rhombus is not drawn again", "[table]")
     const std::size_t drawn = mark->renders();
     REQUIRE(drawn >= 1);
 
-    for(int step = 2 ; step <= 6 ; step++)
+    for(int step = 2; step <= 6; step++)
     {
         INFO("step " << step);
 
@@ -769,7 +760,8 @@ TEST_CASE("Two resizes with no frame between them freeze nothing", "[table]")
     REQUIRE(table.paintedTables() == tables);
 }
 
-TEST_CASE("A scene rendered into an image while its view settles is drawn at the image's ratio", "[table]")
+TEST_CASE("A scene rendered into an image while its view settles is drawn at the image's ratio",
+          "[table]")
 {
     // The freeze is the view's viewport's. Rendered anywhere else - an export, a
     // thumbnail - the scene is drawn at the pixels of what it is rendered into.
@@ -781,7 +773,8 @@ TEST_CASE("A scene rendered into an image while its view settles is drawn at the
 
     // The fit box, one image pixel per table unit.
     const QRectF box = tablespace::fitBox;
-    QImage image(QSize(qCeil(box.width()), qCeil(box.height())), QImage::Format_ARGB32_Premultiplied);
+    QImage image(QSize(qCeil(box.width()), qCeil(box.height())),
+                 QImage::Format_ARGB32_Premultiplied);
     image.fill(Qt::transparent);
 
     {

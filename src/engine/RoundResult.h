@@ -38,13 +38,13 @@ struct RoundSeatResult
 
 struct RoundResult
 {
-    unsigned int roundNumber = 0;      // 1-based, the way GameSnapshot counts
+    unsigned int roundNumber = 0; // 1-based, the way GameSnapshot counts
     unsigned int roundCount = 0;
-    unsigned int trickCount = 0;       // cards dealt this round
+    unsigned int trickCount = 0; // cards dealt this round
 
     romanian_whist::RoundType roundType = romanian_whist::RoundType::Normal;
 
-    bool hasTrump = false;             // no trump in an 8-card round
+    bool hasTrump = false; // no trump in an 8-card round
     romanian_whist::Card trump{};
 
     // Whether the next round counts for a streak. A one-card round neither advances

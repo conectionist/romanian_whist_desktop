@@ -1,5 +1,5 @@
-#include <catch2/catch_test_macros.hpp>
 #include <catch2/catch_approx.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include "table/SeatItem.h"
 #include "table/TableSpace.h"
@@ -90,9 +90,9 @@ TEST_CASE("The minimum scale keeps a panel's name at nine pixels", "[table-space
 // Section 2.7: the larger card up to four seats, the smaller from five.
 TEST_CASE("Played cards are the larger size up to four seats", "[table-space]")
 {
-    for(std::size_t seats = 2 ; seats <= 4 ; seats++)
+    for(std::size_t seats = 2; seats <= 4; seats++)
         REQUIRE(tablespace::playedCardHeight(seats) == Catch::Approx(205.2));
 
-    for(std::size_t seats = 5 ; seats <= 6 ; seats++)
+    for(std::size_t seats = 5; seats <= 6; seats++)
         REQUIRE(tablespace::playedCardHeight(seats) == Catch::Approx(181.2));
 }

@@ -115,8 +115,8 @@ inline constexpr qreal rackCardHeight = 90.0;
 // The bottom seat's panel: yours, or seat 0's in a spectated game. Centred on the
 // table at (768, 1105), and it covers the bottom of your hand, as the mock-up's
 // does.
-inline constexpr QRectF bottomPanel(768.0 - panelSize.width() / 2.0, 1046.0,
-                                    panelSize.width(), panelSize.height());
+inline constexpr QRectF bottomPanel(768.0 - panelSize.width() / 2.0, 1046.0, panelSize.width(),
+                                    panelSize.height());
 
 // The corner panels: the trick panel top-left, the scoreboard top-right (swapped
 // from the mock-up), the two buttons bottom-left. Pinned to the window, not to

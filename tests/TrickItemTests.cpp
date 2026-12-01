@@ -2,21 +2,21 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
 
-#include "table/TrickItem.h"
+#include "core/GameSnapshot.h"
+#include "paint/CardShadow.h"
+#include "paint/Theme.h"
 #include "table/CardItem.h"
 #include "table/LeadMarkItem.h"
 #include "table/RackItem.h"
 #include "table/SeatLayout.h"
 #include "table/TableSpace.h"
-#include "core/GameSnapshot.h"
-#include "paint/CardShadow.h"
-#include "paint/Theme.h"
+#include "table/TrickItem.h"
 
 #include <QGraphicsScene>
 #include <QImage>
-#include <QPainter>
 #include <QList>
 #include <QMarginsF>
+#include <QPainter>
 #include <QPointF>
 #include <QPolygonF>
 #include <QTransform>
@@ -37,7 +37,7 @@ GameSnapshot tableOf(unsigned int seatCount, int humanSeat, std::vector<PlayedCa
     GameSnapshot snapshot;
     snapshot.seats.resize(seatCount);
 
-    for(unsigned int i = 0 ; i < seatCount ; i++)
+    for(unsigned int i = 0; i < seatCount; i++)
         snapshot.seats[i].seatIndex = i;
 
     snapshot.humanSeat = humanSeat;
@@ -52,7 +52,8 @@ GameSnapshot tableOf(unsigned int seatCount, int humanSeat, std::vector<PlayedCa
 void setTrickOf(TrickItem& trick, const GameSnapshot& snapshot, const Theme& theme)
 {
     trick.setTrick(snapshot,
-                   seatlayout::places(static_cast<unsigned int>(snapshot.seats.size()), snapshot.humanSeat),
+                   seatlayout::places(static_cast<unsigned int>(snapshot.seats.size()),
+                                      snapshot.humanSeat),
                    theme);
 }
 
@@ -118,14 +119,15 @@ QPolygonF outlineOf(unsigned int seatCount, const tablespace::Placement& place)
 
 TEST_CASE("An opponent's card lies in front of their rack, turned to it", "[trick]")
 {
-    for(unsigned int seatCount = 2 ; seatCount <= 6 ; seatCount++)
+    for(unsigned int seatCount = 2; seatCount <= 6; seatCount++)
     {
         // Its inner edge on the round logo's rim (phase 13).
-        const qreal radius = tablespace::playedFromCentre + tablespace::playedCardHeight(seatCount) / 2.0;
+        const qreal radius = tablespace::playedFromCentre
+                           + tablespace::playedCardHeight(seatCount) / 2.0;
 
-        for(int humanSeat = -1 ; humanSeat < static_cast<int>(seatCount) ; humanSeat++)
+        for(int humanSeat = -1; humanSeat < static_cast<int>(seatCount); humanSeat++)
         {
-            for(unsigned int seat = 0 ; seat < seatCount ; seat++)
+            for(unsigned int seat = 0; seat < seatCount; seat++)
             {
                 if(static_cast<int>(seat) == humanSeat)
                     continue;
@@ -169,11 +171,11 @@ TEST_CASE("Four players' cards are turned by exact quarter turns", "[trick]")
 // hand and well off the others' circle.
 TEST_CASE("Your card touches the logo below it on the others' circle", "[trick]")
 {
-    for(unsigned int seatCount = 2 ; seatCount <= 6 ; seatCount++)
+    for(unsigned int seatCount = 2; seatCount <= 6; seatCount++)
     {
         const qreal height = tablespace::playedCardHeight(seatCount);
 
-        for(unsigned int human = 0 ; human < seatCount ; human++)
+        for(unsigned int human = 0; human < seatCount; human++)
         {
             INFO("seatCount " << seatCount << ", human " << human);
 
@@ -192,7 +194,8 @@ TEST_CASE("Your card touches the logo below it on the others' circle", "[trick]"
             const std::optional<tablespace::Placement> theirs =
                 trickitem::cardPlacement(seatCount, static_cast<int>(human), other);
             REQUIRE(theirs);
-            REQUIRE(distanceFromCentre(place->centre) == Catch::Approx(distanceFromCentre(theirs->centre)));
+            REQUIRE(distanceFromCentre(place->centre)
+                    == Catch::Approx(distanceFromCentre(theirs->centre)));
 
             // And clear of your hand, with room for your rhombus between them.
             REQUIRE(place->centre.y() + height / 2.0 < tablespace::handTop - 20.0);
@@ -204,14 +207,16 @@ TEST_CASE("A spectated seat 0's card lies in front of its rack at the bottom", "
 {
     // Nobody's hand is at the bottom, so seat 0 is drawn as an opponent: its rack
     // stands on the rim straight below the centre, and its card in front of it.
-    for(unsigned int seatCount = 2 ; seatCount <= 6 ; seatCount++)
+    for(unsigned int seatCount = 2; seatCount <= 6; seatCount++)
     {
         INFO("seatCount " << seatCount);
 
-        const std::optional<tablespace::Placement> place = trickitem::cardPlacement(seatCount, -1, 0);
+        const std::optional<tablespace::Placement> place = trickitem::cardPlacement(seatCount, -1,
+                                                                                    0);
         REQUIRE(place);
 
-        const qreal radius = tablespace::playedFromCentre + tablespace::playedCardHeight(seatCount) / 2.0;
+        const qreal radius = tablespace::playedFromCentre
+                           + tablespace::playedCardHeight(seatCount) / 2.0;
 
         REQUIRE(place->centre.x() == Catch::Approx(tablespace::centre.x()));
         REQUIRE(place->centre.y() == Catch::Approx(tablespace::centre.y() + radius));
@@ -226,18 +231,19 @@ TEST_CASE("A spectated seat 0's card lies in front of its rack at the bottom", "
 // where its owner looks at it.
 TEST_CASE("Played cards ring the logo without covering it", "[trick]")
 {
-    for(unsigned int seatCount = 2 ; seatCount <= 6 ; seatCount++)
+    for(unsigned int seatCount = 2; seatCount <= 6; seatCount++)
     {
         const qreal height = tablespace::playedCardHeight(seatCount);
 
-        for(int humanSeat = -1 ; humanSeat < static_cast<int>(seatCount) ; humanSeat++)
+        for(int humanSeat = -1; humanSeat < static_cast<int>(seatCount); humanSeat++)
         {
             std::vector<QPolygonF> cards;
             std::vector<QPolygonF> outerHalves;
 
-            for(unsigned int seat = 0 ; seat < seatCount ; seat++)
+            for(unsigned int seat = 0; seat < seatCount; seat++)
             {
-                const tablespace::Placement place = *trickitem::cardPlacement(seatCount, humanSeat, seat);
+                const tablespace::Placement place = *trickitem::cardPlacement(seatCount, humanSeat,
+                                                                              seat);
                 cards.push_back(outlineOf(seatCount, place));
 
                 // The half away from the centre: a card's own +y runs out along the
@@ -248,10 +254,11 @@ TEST_CASE("Played cards ring the logo without covering it", "[trick]")
                 turn.translate(place.centre.x(), place.centre.y());
                 turn.rotate(place.rotation);
 
-                outerHalves.push_back(turn.map(QPolygonF(QRectF(-width / 2.0, 0.0, width, height / 2.0))));
+                outerHalves.push_back(turn.map(QPolygonF(QRectF(-width / 2.0, 0.0, width,
+                                                                height / 2.0))));
             }
 
-            for(std::size_t left = 0 ; left < cards.size() ; left++)
+            for(std::size_t left = 0; left < cards.size(); left++)
             {
                 INFO("seatCount " << seatCount << ", humanSeat " << humanSeat << ", seat " << left);
 
@@ -263,7 +270,7 @@ TEST_CASE("Played cards ring the logo without covering it", "[trick]")
                     REQUIRE(distanceFromCentre(corner) > tablespace::playedFromCentre);
                 }
 
-                for(std::size_t right = left + 1 ; right < cards.size() ; right++)
+                for(std::size_t right = left + 1; right < cards.size(); right++)
                 {
                     INFO("and seat " << right);
 
@@ -307,9 +314,11 @@ TEST_CASE("A trick entry the table cannot place hides its card rather than stran
     const Theme theme = Theme::dark();
 
     // Frame one: two cards, both placeable, both on the table.
-    setTrickOf(trick, tableOf(4, 0, { played(0, romanian_whist::Rank::Ace),
-                                   played(1, romanian_whist::Rank::King) }),
-                   theme);
+    setTrickOf(trick,
+               tableOf(4, 0,
+                       { played(0, romanian_whist::Rank::Ace),
+                         played(1, romanian_whist::Rank::King) }),
+               theme);
 
     std::vector<CardItem*> cards = cardsOf(trick);
 
@@ -320,9 +329,11 @@ TEST_CASE("A trick entry the table cannot place hides its card rather than stran
     // Frame two: the same two entries, but the first names a seat this table does
     // not have. THE TABLE HAS NOT SHRUNK - it is still two entries long - so the
     // hide pass below the loop starts at index 2 and never touches index 0.
-    setTrickOf(trick, tableOf(4, 0, { played(99, romanian_whist::Rank::Queen),
-                                   played(1, romanian_whist::Rank::King) }),
-                   theme);
+    setTrickOf(trick,
+               tableOf(4, 0,
+                       { played(99, romanian_whist::Rank::Queen),
+                         played(1, romanian_whist::Rank::King) }),
+               theme);
 
     cards = cardsOf(trick);
 
@@ -340,20 +351,20 @@ TEST_CASE("Each card is placed and turned where cardPlacement() says", "[trick]"
 {
     TrickItem trick(nullptr);
 
-    setTrickOf(trick, tableOf(6, 2, { played(3, romanian_whist::Rank::Two),
-                                   played(4, romanian_whist::Rank::Three),
-                                   played(5, romanian_whist::Rank::Four),
-                                   played(0, romanian_whist::Rank::Five),
-                                   played(1, romanian_whist::Rank::Six),
-                                   played(2, romanian_whist::Rank::Seven) }),
-                   Theme::dark());
+    setTrickOf(
+        trick,
+        tableOf(6, 2,
+                { played(3, romanian_whist::Rank::Two), played(4, romanian_whist::Rank::Three),
+                  played(5, romanian_whist::Rank::Four), played(0, romanian_whist::Rank::Five),
+                  played(1, romanian_whist::Rank::Six), played(2, romanian_whist::Rank::Seven) }),
+        Theme::dark());
 
     const std::vector<CardItem*> cards = cardsOf(trick);
     REQUIRE(cards.size() == 6);
 
     const unsigned int seats[] = { 3, 4, 5, 0, 1, 2 };
 
-    for(std::size_t i = 0 ; i < cards.size() ; i++)
+    for(std::size_t i = 0; i < cards.size(); i++)
     {
         INFO("entry " << i);
 
@@ -383,9 +394,11 @@ TEST_CASE("The winner is highlighted from the second card, and only as the engin
 
     // TWO, AND THE LOWER ONE WINNING - a trump, say. The highlight is isWinning and
     // is never worked out here, so it goes where the engine put it.
-    setTrickOf(trick, tableOf(4, 0, { played(1, romanian_whist::Rank::Ten),
-                                   played(2, romanian_whist::Rank::Two, true) }),
-                   Theme::dark());
+    setTrickOf(trick,
+               tableOf(4, 0,
+                       { played(1, romanian_whist::Rank::Ten),
+                         played(2, romanian_whist::Rank::Two, true) }),
+               Theme::dark());
 
     cards = cardsOf(trick);
     REQUIRE(cards.size() == 2);
@@ -398,9 +411,9 @@ TEST_CASE("The winning card rises toward the table's centre", "[trick]")
     // .tcard.winning's translateY(-8px), after the card's rotate: up its own frame,
     // which on every seat's card points at the table's centre - so the rise is
     // straight in from the owner, whoever that is.
-    for(unsigned int seatCount = 3 ; seatCount <= 6 ; seatCount++)
+    for(unsigned int seatCount = 3; seatCount <= 6; seatCount++)
     {
-        for(unsigned int seat = 0 ; seat < seatCount ; seat++)
+        for(unsigned int seat = 0; seat < seatCount; seat++)
         {
             INFO("seatCount " << seatCount << ", seat " << seat);
 
@@ -419,7 +432,7 @@ TEST_CASE("The winning card rises toward the table's centre", "[trick]")
             // In line with the centre and on its side - your card's too, which sits
             // straight below it.
             const qreal along = (toward.x() * inward.x() + toward.y() * inward.y())
-                                / std::hypot(inward.x(), inward.y());
+                              / std::hypot(inward.x(), inward.y());
             REQUIRE(along == Catch::Approx(cardshadow::winningLift));
         }
     }
@@ -491,10 +504,11 @@ TEST_CASE("The rhombus marks whoever leads the trick", "[trick]")
     {
         // By now the engine's own trick leader has moved on to the winner, which is
         // why the trick's first entry is what is read.
-        GameSnapshot snapshot = tableOf(4, 0, { played(2, romanian_whist::Rank::Two),
-                                                played(3, romanian_whist::Rank::Ace, true),
-                                                played(0, romanian_whist::Rank::Three),
-                                                played(1, romanian_whist::Rank::Four) });
+        GameSnapshot snapshot = tableOf(4, 0,
+                                        { played(2, romanian_whist::Rank::Two),
+                                          played(3, romanian_whist::Rank::Ace, true),
+                                          played(0, romanian_whist::Rank::Three),
+                                          played(1, romanian_whist::Rank::Four) });
         snapshot.leadSeat = 3;
 
         REQUIRE(trickitem::leadSeat(snapshot) == 2u);
@@ -534,13 +548,14 @@ TEST_CASE("The rhombus marks nobody once the round's play is over", "[trick]")
 
 TEST_CASE("The rhombus sits on the gold circle, or between your card and your hand", "[trick]")
 {
-    for(unsigned int seatCount = 2 ; seatCount <= 6 ; seatCount++)
+    for(unsigned int seatCount = 2; seatCount <= 6; seatCount++)
     {
-        for(unsigned int seat = 1 ; seat < seatCount ; seat++)
+        for(unsigned int seat = 1; seat < seatCount; seat++)
         {
             INFO("seatCount " << seatCount << ", seat " << seat);
 
-            const std::optional<tablespace::Placement> mark = trickitem::leadMarkPlacement(seatCount, 0, seat);
+            const std::optional<tablespace::Placement> mark =
+                trickitem::leadMarkPlacement(seatCount, 0, seat);
             REQUIRE(mark);
 
             const qreal rack = seatlayout::place(seatCount, 0, seat)->angle.value();
@@ -550,8 +565,9 @@ TEST_CASE("The rhombus sits on the gold circle, or between your card and your ha
             REQUIRE(mark->rotation == rackitem::frameRotation(rack));
 
             // Between the rack and the card, clear of both.
-            const qreal card = distanceFromCentre(trickitem::cardPlacement(seatCount, 0, seat)->centre)
-                               + tablespace::playedCardHeight(seatCount) / 2.0;
+            const qreal card =
+                distanceFromCentre(trickitem::cardPlacement(seatCount, 0, seat)->centre)
+                + tablespace::playedCardHeight(seatCount) / 2.0;
             REQUIRE(card < tablespace::goldLineRadius);
             REQUIRE(tablespace::goldLineRadius < tablespace::rackRadius);
         }
@@ -559,7 +575,8 @@ TEST_CASE("The rhombus sits on the gold circle, or between your card and your ha
         // Yours, half way between your card's bottom edge and your hand's top, and
         // clear of both: the rhombus is 11 turned 45 degrees and stretched 1.45, so
         // it reaches about 11.3 either way along its long axis.
-        const std::optional<tablespace::Placement> yours = trickitem::leadMarkPlacement(seatCount, 0, 0);
+        const std::optional<tablespace::Placement> yours = trickitem::leadMarkPlacement(seatCount,
+                                                                                        0, 0);
         REQUIRE(yours);
 
         const qreal cardBottom = trickitem::cardPlacement(seatCount, 0, 0)->centre.y()
@@ -610,13 +627,14 @@ TEST_CASE("The rhombus is drawn long along the radius", "[trick]")
 
         std::vector<QPointF> lit;
 
-        for(int y = 0 ; y < image.height() ; y++)
+        for(int y = 0; y < image.height(); y++)
         {
-            for(int x = 0 ; x < image.width() ; x++)
+            for(int x = 0; x < image.width(); x++)
             {
                 const QColor colour = image.pixelColor(x, y);
 
-                if(colour.alpha() == 255 && std::abs(colour.red() - theme.table.goldBright.red()) < 8
+                if(colour.alpha() == 255
+                   && std::abs(colour.red() - theme.table.goldBright.red()) < 8
                    && std::abs(colour.blue() - theme.table.goldBright.blue()) < 8)
                 {
                     lit.emplace_back(x + 0.5, y + 0.5);
@@ -640,7 +658,8 @@ TEST_CASE("The rhombus is drawn long along the radius", "[trick]")
 
         // Long along the item's y: the scene's y unturned, the scene's x a quarter
         // turn on.
-        const qreal ratio = rotation == 0.0 ? std::sqrt(spreadY / spreadX) : std::sqrt(spreadX / spreadY);
+        const qreal ratio = rotation == 0.0 ? std::sqrt(spreadY / spreadX)
+                                            : std::sqrt(spreadX / spreadY);
 
         REQUIRE(ratio == Catch::Approx(1.45).margin(0.08));
 
@@ -695,8 +714,8 @@ TEST_CASE("Played cards share their shadow pictures", "[trick]")
 
     const QSizeF size(141.0, 205.0);
 
-    const cardshadow::Picture first =
-        shadows.picture(size, cardshadow::Look::Played, cardshadow::colours(theme.table), 1.0);
+    const cardshadow::Picture first = shadows.picture(size, cardshadow::Look::Played,
+                                                      cardshadow::colours(theme.table), 1.0);
 
     REQUIRE_FALSE(first.pixmap.isNull());
     REQUIRE(shadows.renders() == 1);
@@ -707,7 +726,8 @@ TEST_CASE("Played cards share their shadow pictures", "[trick]")
 
     // The winner's is its own, and a second size is too.
     shadows.picture(size, cardshadow::Look::Winning, cardshadow::colours(theme.table), 1.0);
-    shadows.picture(QSizeF(125.0, 181.0), cardshadow::Look::Played, cardshadow::colours(theme.table), 1.0);
+    shadows.picture(QSizeF(125.0, 181.0), cardshadow::Look::Played,
+                    cardshadow::colours(theme.table), 1.0);
     REQUIRE(shadows.renders() == 3);
 
     // A new ratio starts again.
@@ -725,7 +745,8 @@ TEST_CASE("The shadow picture reaches past the card, furthest below it", "[trick
         const bool winning = look == cardshadow::Look::Winning;
         INFO("winning " << winning);
 
-        const cardshadow::Picture picture = cardshadow::render(size, look, cardshadow::colours(theme.table), 1.0);
+        const cardshadow::Picture picture =
+            cardshadow::render(size, look, cardshadow::colours(theme.table), 1.0);
         REQUIRE_FALSE(picture.pixmap.isNull());
 
         const QRectF card = cardshadow::cardRect(size);
@@ -755,8 +776,8 @@ TEST_CASE("The winner's ring has no inner edge for the felt to show through", "[
     const QSizeF size(141.0, 205.0);
     const qreal ratio = 0.78;
 
-    const cardshadow::Picture picture =
-        cardshadow::render(size, cardshadow::Look::Winning, cardshadow::colours(theme.table), ratio);
+    const cardshadow::Picture picture = cardshadow::render(size, cardshadow::Look::Winning,
+                                                           cardshadow::colours(theme.table), ratio);
     const QImage image = picture.pixmap.toImage();
 
     const QRectF card = cardshadow::cardRect(size);
@@ -765,7 +786,7 @@ TEST_CASE("The winner's ring has no inner edge for the felt to show through", "[
     // whose outer edge is anti-aliased over the glow - to a few units inside it.
     const auto opaqueAcross = [&](QPointF from, QPointF to)
     {
-        for(int step = 0 ; step <= 10 ; step++)
+        for(int step = 0; step <= 10; step++)
         {
             const QPointF at = from + (to - from) * (step / 10.0);
             const QPoint pixel(qFloor((at.x() - picture.offset.x()) * ratio),

@@ -1,5 +1,5 @@
-#include <catch2/catch_test_macros.hpp>
 #include <catch2/catch_approx.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include "paint/Avatars.h"
 #include "paint/Theme.h"
@@ -214,7 +214,8 @@ TEST_CASE("The theme's caches are keyed on the device pixel ratio", "[theme]")
     const QSize box(48, 48);
 
     REQUIRE(theme.background(view, 1.0).cacheKey() != theme.background(view, 2.0).cacheKey());
-    REQUIRE(theme.avatar(firstAvatar, box, 1.0).cacheKey() != theme.avatar(firstAvatar, box, 2.0).cacheKey());
+    REQUIRE(theme.avatar(firstAvatar, box, 1.0).cacheKey()
+            != theme.avatar(firstAvatar, box, 2.0).cacheKey());
 
     // A ratio of zero or less is not a screen; it is a caller with an
     // uninitialised value, and it must not divide the layout by it or paint a
@@ -248,13 +249,13 @@ TEST_CASE("The table's good and bad are a green and a red", "[theme]")
 // a comment rather than a constraint.
 static double relativeLuminance(const QColor& colour)
 {
-    auto channel = [](double srgb) {
-        return srgb <= 0.03928 ? srgb / 12.92
-                               : std::pow((srgb + 0.055) / 1.055, 2.4);
+    auto channel = [](double srgb)
+    {
+        return srgb <= 0.03928 ? srgb / 12.92 : std::pow((srgb + 0.055) / 1.055, 2.4);
     };
 
     return 0.2126 * channel(colour.redF()) + 0.7152 * channel(colour.greenF())
-           + 0.0722 * channel(colour.blueF());
+         + 0.0722 * channel(colour.blueF());
 }
 
 static double contrastRatio(const QColor& text, const QColor& background)
@@ -445,7 +446,8 @@ TEST_CASE("The room is section 2.2's gradient", "[theme]")
 static QColor over(const QColor& top, const QColor& backdrop)
 {
     const float alpha = top.alphaF();
-    auto blend = [alpha](float source, float destination) {
+    auto blend = [alpha](float source, float destination)
+    {
         return alpha * source + (1.0f - alpha) * destination;
     };
 

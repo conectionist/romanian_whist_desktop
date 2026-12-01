@@ -315,7 +315,8 @@ bar and the log dock stay in the window.
 ### 3. Enforce style and warnings in CI
 
 - Add a `.clang-format` matching the current style (Allman braces, `if(` with no space, 4-space
-  indent, about 100 columns) and check it in CI.
+  indent, about 100 columns) and check it in CI. **Done** (#116). `tools/format.py` pins
+  the clang-format version. The reformat is listed in `.git-blame-ignore-revs`.
 - Add a `.clang-tidy` with `bugprone-*`, `modernize-*` and `readability-*` (minus the noisy ones)
   and run it on `desktop_core` in the Linux job.
 - Add an option such as `WHIST_DESKTOP_WERROR` that appends `-Werror` / `/WX` to

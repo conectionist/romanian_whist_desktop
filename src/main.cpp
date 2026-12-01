@@ -12,7 +12,7 @@
 
 #include <optional>
 
-int main(int argc, char *argv[])
+int main(int argc, char* argv[])
 {
     QApplication a(argc, argv);
 
@@ -37,10 +37,11 @@ int main(int argc, char *argv[])
     parser.setApplicationDescription(QStringLiteral("Romanian Whist, the desktop client."));
     const QCommandLineOption helpOption = parser.addHelpOption();
 
-    const QCommandLineOption languageOption(QStringLiteral("language"),
-                                            QStringLiteral("Start in this language without asking: en (English) "
-                                                           "or ro (Romanian)."),
-                                            QStringLiteral("code"));
+    const QCommandLineOption languageOption(
+        QStringLiteral("language"),
+        QStringLiteral("Start in this language without asking: en (English) "
+                       "or ro (Romanian)."),
+        QStringLiteral("code"));
     parser.addOption(languageOption);
 
     // parse() and not process(), which ends the app on any option it does not know:
@@ -89,7 +90,8 @@ int main(int argc, char *argv[])
         }
         else
         {
-            qWarning("Could not load the translation %s: starting in English.", qPrintable(resource));
+            qWarning("Could not load the translation %s: starting in English.",
+                     qPrintable(resource));
             running = language::Language::English;
         }
     }

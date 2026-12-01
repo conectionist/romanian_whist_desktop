@@ -76,7 +76,8 @@ class JoinGuard
 public:
     JoinGuard(QtMoveProvider& _provider, std::thread _worker)
         : provider(_provider), worker(std::move(_worker))
-    {}
+    {
+    }
 
     ~JoinGuard()
     {
@@ -110,24 +111,23 @@ public:
     ParkedPlay(GameBridge& bridge, QtMoveProvider& _provider, const std::vector<Card>& hand)
         : provider(_provider), context{ hand, played, std::nullopt, std::nullopt, 0, 0 }
     {
-        QObject::connect(&bridge, &GameBridge::cardRequested,
-                         [this](PlayPrompt prompt)
-                         {
-                             // ORDER MATTERS, and getting it backwards is a data
-                             // race ThreadSanitizer catches: `raised` is written
-                             // here on the worker thread and read on the test
-                             // thread, with nothing but this atomic between them.
-                             //
-                             // Storing the id LAST makes it a release, and the
-                             // acquiring load in waitForPrompt() the other half -
-                             // so a reader that has seen the id has also seen
-                             // everything written before it. Store the id first
-                             // and the reader is free to observe a half-written
-                             // prompt.
-                             const unsigned int id = prompt.promptId;
-                             raised = std::move(prompt);
-                             lastPrompt.store(id);
-                         });
+        QObject::connect(&bridge, &GameBridge::cardRequested, [this](PlayPrompt prompt)
+        {
+            // ORDER MATTERS, and getting it backwards is a data
+            // race ThreadSanitizer catches: `raised` is written
+            // here on the worker thread and read on the test
+            // thread, with nothing but this atomic between them.
+            //
+            // Storing the id LAST makes it a release, and the
+            // acquiring load in waitForPrompt() the other half -
+            // so a reader that has seen the id has also seen
+            // everything written before it. Store the id first
+            // and the reader is free to observe a half-written
+            // prompt.
+            const unsigned int id = prompt.promptId;
+            raised = std::move(prompt);
+            lastPrompt.store(id);
+        });
 
         worker = std::thread([this]
         {
@@ -170,9 +170,9 @@ public:
     // have. Never used to wait for progress.
     void settle() const { std::this_thread::sleep_for(kSettle); }
 
-    std::atomic<bool> done{false};
-    std::atomic<bool> threw{false};
-    std::atomic<unsigned int> lastPrompt{0};
+    std::atomic<bool> done{ false };
+    std::atomic<bool> threw{ false };
+    std::atomic<unsigned int> lastPrompt{ 0 };
     std::optional<std::size_t> result;
     PlayPrompt raised;
 
@@ -186,13 +186,13 @@ private:
 
 TEST_CASE("A submission for the live prompt is accepted", "[provider]")
 {
-    GameBridge bridge(Seat{0}, Pacing{});
+    GameBridge bridge(Seat{ 0 }, Pacing{});
     QtMoveProvider provider(&bridge);
 
     ParkedPlay parked(bridge, provider, Hand);
     const unsigned int prompt = parked.awaitPrompt();
 
-    REQUIRE(prompt == 1);            // the first prompt this provider ever raised
+    REQUIRE(prompt == 1); // the first prompt this provider ever raised
     REQUIRE_FALSE(parked.done);
 
     provider.submit(prompt, 0);
@@ -205,7 +205,7 @@ TEST_CASE("A submission for the live prompt is accepted", "[provider]")
 
 TEST_CASE("A submission for a stale generation is dropped", "[provider]")
 {
-    GameBridge bridge(Seat{0}, Pacing{});
+    GameBridge bridge(Seat{ 0 }, Pacing{});
     QtMoveProvider provider(&bridge);
 
     ParkedPlay parked(bridge, provider, Hand);
@@ -227,14 +227,14 @@ TEST_CASE("A submission for a stale generation is dropped", "[provider]")
 
 TEST_CASE("A second submission for the same prompt is dropped", "[provider]")
 {
-    GameBridge bridge(Seat{0}, Pacing{});
+    GameBridge bridge(Seat{ 0 }, Pacing{});
     QtMoveProvider provider(&bridge);
 
     ParkedPlay parked(bridge, provider, Hand);
     const unsigned int prompt = parked.awaitPrompt();
 
     provider.submit(prompt, 2);
-    provider.submit(prompt, 0);   // a double click; must not overwrite the first
+    provider.submit(prompt, 0); // a double click; must not overwrite the first
     parked.join();
 
     REQUIRE(*parked.result == 2);
@@ -246,7 +246,7 @@ TEST_CASE("A submission with nothing parked does not answer the next prompt", "[
     // bot's turn sets the answer, and the next prompt returns from cv.wait()
     // immediately with a choice made for a different hand - which reaches a
     // player as "it played a card I did not click".
-    GameBridge bridge(Seat{0}, Pacing{});
+    GameBridge bridge(Seat{ 0 }, Pacing{});
     QtMoveProvider provider(&bridge);
 
     // Nothing is parked: no prompt has been raised, so the generation is 0 and
@@ -274,17 +274,17 @@ TEST_CASE("An illegal choice re-prompts rather than reaching the engine", "[prov
     // unplayable and the widget is meant to refuse them; this is what runs when
     // it does not. Handing the engine an illegal play throws out of run() and
     // ends the game.
-    GameBridge bridge(Seat{0}, Pacing{});
+    GameBridge bridge(Seat{ 0 }, Pacing{});
     QtMoveProvider provider(&bridge);
 
     std::vector<Card> played{ Card(Rank::Two, Suit::Spades) };
     PlayContext context{ Hand, played, std::nullopt, Suit::Spades, 0, 0 };
 
-    std::atomic<unsigned int> lastPrompt{0};
+    std::atomic<unsigned int> lastPrompt{ 0 };
     QObject::connect(&bridge, &GameBridge::cardRequested,
-                     [&lastPrompt](PlayPrompt prompt){ lastPrompt = prompt.promptId; });
+                     [&lastPrompt](PlayPrompt prompt) { lastPrompt = prompt.promptId; });
 
-    std::atomic<bool> done{false};
+    std::atomic<bool> done{ false };
     std::optional<std::size_t> result;
 
     JoinGuard worker(provider, std::thread([&]
@@ -322,7 +322,7 @@ TEST_CASE("A choice past the end of the hand re-prompts", "[provider]")
 {
     // handIndex is the only sanctioned way to produce this number, and a widget
     // indexing it with a stale display slot produces one out of range.
-    GameBridge bridge(Seat{0}, Pacing{});
+    GameBridge bridge(Seat{ 0 }, Pacing{});
     QtMoveProvider provider(&bridge);
 
     ParkedPlay parked(bridge, provider, Hand);
@@ -343,7 +343,7 @@ TEST_CASE("A choice past the end of the hand re-prompts", "[provider]")
 
 TEST_CASE("abandon() throws out of a parked provider", "[provider]")
 {
-    GameBridge bridge(Seat{0}, Pacing{});
+    GameBridge bridge(Seat{ 0 }, Pacing{});
     QtMoveProvider provider(&bridge);
 
     ParkedPlay parked(bridge, provider, Hand);
@@ -375,17 +375,17 @@ TEST_CASE("abandon() throws out of a provider parked on a BET", "[provider]")
     // NO ParkedBet CLASS FOR THIS. ParkedPlay exists because the play prompt is
     // read back in several cases and needs its release/acquire handoff;
     // this needs a thread and a join, which JoinGuard already is.
-    GameBridge bridge(Seat{0}, Pacing{});
+    GameBridge bridge(Seat{ 0 }, Pacing{});
     QtMoveProvider provider(&bridge);
 
     BetContext context{ Hand, std::nullopt, false, std::nullopt, RoundType::Normal };
 
-    std::atomic<unsigned int> lastPrompt{0};
+    std::atomic<unsigned int> lastPrompt{ 0 };
     QObject::connect(&bridge, &GameBridge::betRequested,
-                     [&lastPrompt](BetPrompt prompt){ lastPrompt = prompt.promptId; });
+                     [&lastPrompt](BetPrompt prompt) { lastPrompt = prompt.promptId; });
 
-    std::atomic<bool> done{false};
-    std::atomic<bool> threw{false};
+    std::atomic<bool> done{ false };
+    std::atomic<bool> threw{ false };
 
     JoinGuard worker(provider, std::thread([&]
     {
@@ -419,15 +419,14 @@ TEST_CASE("abandon() before the provider parks still throws, rather than hanging
     // flag, so the next wait sees it already set and never blocks - if it did
     // not, this test would hang rather than fail, which is why it is worth
     // having.
-    GameBridge bridge(Seat{0}, Pacing{});
+    GameBridge bridge(Seat{ 0 }, Pacing{});
     QtMoveProvider provider(&bridge);
 
     // Counted on the way past, and the count is the point: a provider that
     // raises before it checks the flag tells a GUI that is tearing down to ask
     // for a card, then throws out from under the prompt it just sent.
-    std::atomic<int> prompts{0};
-    QObject::connect(&bridge, &GameBridge::cardRequested,
-                     [&prompts](PlayPrompt){ prompts++; });
+    std::atomic<int> prompts{ 0 };
+    QObject::connect(&bridge, &GameBridge::cardRequested, [&prompts](PlayPrompt) { prompts++; });
 
     provider.abandon();
 
@@ -440,18 +439,18 @@ TEST_CASE("abandon() before the provider parks still throws, rather than hanging
 
 TEST_CASE("A bet outside the legal range re-prompts", "[provider]")
 {
-    GameBridge bridge(Seat{0}, Pacing{});
+    GameBridge bridge(Seat{ 0 }, Pacing{});
     QtMoveProvider provider(&bridge);
 
     // Bidding last, with 2 forbidden: the two rules GameEngine::isBetLegal()
     // applies, restated here because the provider holds no engine reference.
     BetContext context{ Hand, std::nullopt, false, 2u, RoundType::Normal };
 
-    std::atomic<unsigned int> lastPrompt{0};
+    std::atomic<unsigned int> lastPrompt{ 0 };
     QObject::connect(&bridge, &GameBridge::betRequested,
-                     [&lastPrompt](BetPrompt prompt){ lastPrompt = prompt.promptId; });
+                     [&lastPrompt](BetPrompt prompt) { lastPrompt = prompt.promptId; });
 
-    std::atomic<bool> done{false};
+    std::atomic<bool> done{ false };
     unsigned int result = 0;
 
     JoinGuard worker(provider, std::thread([&]
@@ -469,11 +468,11 @@ TEST_CASE("A bet outside the legal range re-prompts", "[provider]")
     }));
 
     const unsigned int first = waitForPrompt(lastPrompt, 0);
-    provider.submit(first, 9);      // more tricks than there are cards
+    provider.submit(first, 9); // more tricks than there are cards
 
     const unsigned int second = waitForPrompt(lastPrompt, first);
     REQUIRE_FALSE(done);
-    provider.submit(second, 2);     // the forbidden bet
+    provider.submit(second, 2); // the forbidden bet
 
     const unsigned int third = waitForPrompt(lastPrompt, second);
     REQUIRE_FALSE(done);
@@ -496,16 +495,16 @@ TEST_CASE("A bet that wraps on the way to unsigned int re-prompts", "[provider]"
     // number from the same submit(), so both have to apply the same rule.
     if constexpr(sizeof(std::size_t) > sizeof(unsigned int))
     {
-        GameBridge bridge(Seat{0}, Pacing{});
+        GameBridge bridge(Seat{ 0 }, Pacing{});
         QtMoveProvider provider(&bridge);
 
         BetContext context{ Hand, std::nullopt, false, std::nullopt, RoundType::Normal };
 
-        std::atomic<unsigned int> lastPrompt{0};
+        std::atomic<unsigned int> lastPrompt{ 0 };
         QObject::connect(&bridge, &GameBridge::betRequested,
-                         [&lastPrompt](BetPrompt prompt){ lastPrompt = prompt.promptId; });
+                         [&lastPrompt](BetPrompt prompt) { lastPrompt = prompt.promptId; });
 
-        std::atomic<bool> done{false};
+        std::atomic<bool> done{ false };
         unsigned int result = 0;
 
         JoinGuard worker(provider, std::thread([&]
@@ -526,7 +525,7 @@ TEST_CASE("A bet that wraps on the way to unsigned int re-prompts", "[provider]"
 
         // Low 32 bits are 1 - a bet this hand can legally make, and the value
         // the old code returned. The whole number is far past three cards.
-        provider.submit(first, (std::size_t{1} << 32) + 1);
+        provider.submit(first, (std::size_t{ 1 } << 32) + 1);
 
         const unsigned int second = waitForPrompt(lastPrompt, first);
         REQUIRE_FALSE(done);
@@ -543,7 +542,7 @@ TEST_CASE("A bet that wraps on the way to unsigned int re-prompts", "[provider]"
 
 TEST_CASE("A normal round's prompt carries the cards and the way back", "[provider]")
 {
-    GameBridge bridge(Seat{0}, Pacing{});
+    GameBridge bridge(Seat{ 0 }, Pacing{});
     QtMoveProvider provider(&bridge);
 
     ParkedPlay parked(bridge, provider, Hand);
@@ -556,7 +555,7 @@ TEST_CASE("A normal round's prompt carries the cards and the way back", "[provid
     REQUIRE(seen.handIndex.size() == Hand.size());
 
     // Every display slot names the card it is drawing, over the whole hand.
-    for(std::size_t i = 0 ; i < seen.entries.size() ; i++)
+    for(std::size_t i = 0; i < seen.entries.size(); i++)
         REQUIRE(Hand[seen.handIndex[i]] == seen.entries[i].card);
 
     provider.submit(seen.promptId, seen.handIndex[0]);
@@ -580,10 +579,10 @@ TEST_CASE("A blind round's prompt carries no cards but still carries the way bac
     GameEngine engine;
 
     GameSetup setup;
-    setup.seats.push_back(SeatSetup{ "Ana",
-        std::make_unique<AiMoveProvider>(std::make_unique<LowRiskStrategy>()) });
-    setup.seats.push_back(SeatSetup{ "Bogdan",
-        std::make_unique<AiMoveProvider>(std::make_unique<LowRiskStrategy>()) });
+    setup.seats.push_back(SeatSetup{
+        "Ana", std::make_unique<AiMoveProvider>(std::make_unique<LowRiskStrategy>()) });
+    setup.seats.push_back(SeatSetup{
+        "Bogdan", std::make_unique<AiMoveProvider>(std::make_unique<LowRiskStrategy>()) });
     setup.structure = GameStructure::S_181;
     setup.all1GamesAreForehead = true;
     setup.shuffleSeed = 42u;
@@ -592,7 +591,7 @@ TEST_CASE("A blind round's prompt carries no cards but still carries the way bac
 
     REQUIRE(engine.getCurrentRoundType() == RoundType::Forehead);
 
-    GameBridge bridge(Seat{0}, Pacing{});
+    GameBridge bridge(Seat{ 0 }, Pacing{});
     QtMoveProvider provider(&bridge);
 
     // What the engine does on its way into a round, and the only route by which
@@ -630,7 +629,7 @@ TEST_CASE("A blind round's prompt carries no cards but still carries the way bac
 // here - abandon() would need the same mutex - so it is left to hang loudly.
 TEST_CASE("A play prompt may be answered inline, on the emitting thread", "[provider]")
 {
-    GameBridge bridge(Seat{0}, Pacing{});
+    GameBridge bridge(Seat{ 0 }, Pacing{});
     QtMoveProvider provider(&bridge);
 
     std::vector<Card> played;
@@ -639,16 +638,15 @@ TEST_CASE("A play prompt may be answered inline, on the emitting thread", "[prov
     // Three arguments, so Qt makes this a direct connection by definition: the
     // lambda runs on the thread that emits, which here is this one.
     unsigned int prompts = 0;
-    QObject::connect(&bridge, &GameBridge::cardRequested,
-                     [&](PlayPrompt prompt)
-                     {
-                         ++prompts;
+    QObject::connect(&bridge, &GameBridge::cardRequested, [&](PlayPrompt prompt)
+    {
+        ++prompts;
 
-                         // Out of range the first time, so the re-prompt runs
-                         // inline too - the loop raises its second prompt from
-                         // inside the first one's handler.
-                         provider.submit(prompt.promptId, prompts == 1 ? 99 : 2);
-                     });
+        // Out of range the first time, so the re-prompt runs
+        // inline too - the loop raises its second prompt from
+        // inside the first one's handler.
+        provider.submit(prompt.promptId, prompts == 1 ? 99 : 2);
+    });
 
     const std::optional<std::size_t> chosen = provider.playCard(context);
 
@@ -659,20 +657,19 @@ TEST_CASE("A play prompt may be answered inline, on the emitting thread", "[prov
 
 TEST_CASE("A bet prompt may be answered inline, on the emitting thread", "[provider]")
 {
-    GameBridge bridge(Seat{0}, Pacing{});
+    GameBridge bridge(Seat{ 0 }, Pacing{});
     QtMoveProvider provider(&bridge);
 
     BetContext context{ Hand, std::nullopt, false, 2u, RoundType::Normal };
 
     unsigned int prompts = 0;
-    QObject::connect(&bridge, &GameBridge::betRequested,
-                     [&](BetPrompt prompt)
-                     {
-                         ++prompts;
+    QObject::connect(&bridge, &GameBridge::betRequested, [&](BetPrompt prompt)
+    {
+        ++prompts;
 
-                         // The forbidden bet first, for the reason above.
-                         provider.submit(prompt.promptId, prompts == 1 ? 2 : 1);
-                     });
+        // The forbidden bet first, for the reason above.
+        provider.submit(prompt.promptId, prompts == 1 ? 2 : 1);
+    });
 
     REQUIRE(provider.makeBet(context) == 1);
     REQUIRE(prompts == 2);

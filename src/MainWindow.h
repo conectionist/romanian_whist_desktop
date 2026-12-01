@@ -18,7 +18,8 @@
 #include <vector>
 
 QT_BEGIN_NAMESPACE
-namespace Ui {
+namespace Ui
+{
 class MainWindow;
 }
 QT_END_NAMESPACE
@@ -45,7 +46,7 @@ class MainWindow : public QMainWindow
     Q_OBJECT
 
 public:
-    explicit MainWindow(QWidget *parent = nullptr);
+    explicit MainWindow(QWidget* parent = nullptr);
     ~MainWindow() override;
 
 protected:
@@ -133,11 +134,9 @@ private:
     // Prepares the controller and starts a game. The window is reused whole, so it
     // first clears what belongs to the game that ended: the elapsed origin, the two
     // cached prompts, the bid strip, the fan, and every sheet and hold.
-    void startGame(GameDeal deal,
-                   std::optional<romanian_whist::Seat> humanSeat,
-                   Pacing pacing);
+    void startGame(GameDeal deal, std::optional<romanian_whist::Seat> humanSeat, Pacing pacing);
 
-    Ui::MainWindow *ui;
+    Ui::MainWindow* ui;
 
     // One palette, owned here and handed to everything, so no widget resolves the
     // system scheme for itself.

@@ -33,7 +33,8 @@ constexpr persontext::Gendered youBidLast{
     QT_TRANSLATE_NOOP3("bidstrip",
                        "You bid last. %1 would make the bids add up to %2, "
                        "and somebody has to be wrong.",
-                       "about you, a woman") };
+                       "about you, a woman")
+};
 
 // page.html's .bidstrip, in table units, border-box: a border of 1, padding of 16
 // above, 22 either side and 18 below, and everything centred.
@@ -152,7 +153,8 @@ void paintCentred(QPainter& painter, const std::vector<textruns::Line>& lines,
     {
         const qreal left = (tablespace::bidStripWidth - textruns::width(text, style)) / 2.0;
 
-        textruns::paint(painter, QPointF(left, textruns::baselineIn(style, top, line)), text, style);
+        textruns::paint(painter, QPointF(left, textruns::baselineIn(style, top, line)), text,
+                        style);
         top += line;
     }
 }
@@ -174,13 +176,15 @@ void paintBid(QPainter& painter, const QRectF& rect, unsigned int bet, Look look
     // The outer shadows, the last listed lowest: .opt:hover's ring over its glow,
     // both in place of the plain shadow. A refused bid has none at all.
     if(look == Look::Plain)
-        shadows::drawShapeShadow(painter, outline, optShadowOffset, optShadowBlur, palette.bidShadow);
+        shadows::drawShapeShadow(painter, outline, optShadowOffset, optShadowBlur,
+                                 palette.bidShadow);
 
     if(look == Look::Lit)
     {
         shadows::drawShapeShadow(painter, outline, QPointF(), glowBlur, palette.bidGlow);
 
-        painter.fillPath(paths::roundedBand(rect.adjusted(-ringWidth, -ringWidth, ringWidth, ringWidth),
+        painter.fillPath(paths::roundedBand(rect.adjusted(-ringWidth, -ringWidth, ringWidth,
+                                                          ringWidth),
                                             optRadius + ringWidth, rect, optRadius),
                          palette.goldBright);
     }
@@ -241,8 +245,9 @@ bidstrip::Fields bidstrip::fieldsFor(const BetPrompt& prompt, const GameSnapshot
     // placeholder still standing, including one inside a string it just substituted.
     if(prompt.forbiddenBet)
     {
-        fields.note = persontext::translate("bidstrip", youBidLast, persontext::yourGender(snapshot))
-                          .arg(QString::number(*prompt.forbiddenBet), QString::number(fields.highest));
+        fields.note =
+            persontext::translate("bidstrip", youBidLast, persontext::yourGender(snapshot))
+                .arg(QString::number(*prompt.forbiddenBet), QString::number(fields.highest));
 
         return fields;
     }
@@ -254,10 +259,11 @@ bidstrip::Fields bidstrip::fieldsFor(const BetPrompt& prompt, const GameSnapshot
     const QString total = QString::number(snapshot.betSum);
     const QString tricks = QString::number(fields.highest);
 
-    fields.note = (fields.highest == 1
-                       ? QCoreApplication::translate("bidstrip", "%1 bid so far, totalling %2 of %3 trick.")
-                       : QCoreApplication::translate("bidstrip", "%1 bid so far, totalling %2 of %3 tricks."))
-                      .arg(placed, total, tricks);
+    fields.note =
+        (fields.highest == 1
+             ? QCoreApplication::translate("bidstrip", "%1 bid so far, totalling %2 of %3 trick.")
+             : QCoreApplication::translate("bidstrip", "%1 bid so far, totalling %2 of %3 tricks."))
+            .arg(placed, total, tricks);
 
     return fields;
 }
@@ -270,7 +276,8 @@ bool bidstrip::offers(const Fields& fields, unsigned int bet)
     return bet <= fields.highest && !(fields.forbidden && *fields.forbidden == bet);
 }
 
-bidstrip::KeyAnswer bidstrip::answerKey(int key, Qt::KeyboardModifiers modifiers, const Fields& fields)
+bidstrip::KeyAnswer bidstrip::answerKey(int key, Qt::KeyboardModifiers modifiers,
+                                        const Fields& fields)
 {
     if((modifiers & ~Qt::KeypadModifier) != Qt::NoModifier)
         return {};
@@ -328,7 +335,7 @@ QRectF nthButton(const QRectF& first, unsigned int bet)
 // The bid whose button is under `point`, in a row of 0..highest from `first`.
 std::optional<unsigned int> bidUnder(const QRectF& first, unsigned int highest, QPointF point)
 {
-    for(unsigned int bet = 0 ; bet <= highest ; bet++)
+    for(unsigned int bet = 0; bet <= highest; bet++)
     {
         if(nthButton(first, bet).contains(point))
             return bet;
@@ -507,8 +514,9 @@ void BidStripItem::hoverAt(std::optional<QPointF> point)
 {
     // page.html's .opt `cursor: pointer`, and .opt:disabled's `not-allowed` over the
     // struck-out bid; the plain arrow anywhere else on the strip.
-    const std::optional<unsigned int> under =
-        prompt && point ? bidUnder(firstBid, showing.highest, *point) : std::nullopt;
+    const std::optional<unsigned int> under = prompt && point
+                                                ? bidUnder(firstBid, showing.highest, *point)
+                                                : std::nullopt;
 
     if(!under)
         itemcursor::show(*this, std::nullopt);
@@ -606,7 +614,8 @@ const panel::Picture& BidStripItem::picture(qreal ratio) const
 {
     return memo.picture(ratio, [&]() -> panel::Picture
     {
-        const panel::Picture frame = panels->picture(stripSize, theme.table, panel::State::Plain, ratio);
+        const panel::Picture frame = panels->picture(stripSize, theme.table, panel::State::Plain,
+                                                     ratio);
 
         if(frame.pixmap.isNull())
             return {};
@@ -628,13 +637,14 @@ const panel::Picture& BidStripItem::picture(qreal ratio) const
         const Styles styles = stylesFor(palette);
         const Layout layout = layOut(showing, styles);
 
-        paintCentred(painter, layout.question, styles.title, layout.questionTop, layout.questionLine);
+        paintCentred(painter, layout.question, styles.title, layout.questionTop,
+                     layout.questionLine);
 
         // The row the hit test reads, so what is drawn and what takes the cursor
         // are one rectangle.
         const QRectF first = firstBid;
 
-        for(unsigned int bet = 0 ; bet <= showing.highest ; bet++)
+        for(unsigned int bet = 0; bet <= showing.highest; bet++)
         {
             Look look = Look::Plain;
 

@@ -25,20 +25,20 @@ using namespace romanian_whist;
 
 OverlayStack::OverlayStack(QStackedWidget* pages, MainMenuPage* menuPage, TableView* table,
                            TableScene* scene, const Theme& theme, QObject* parent)
-    : QObject(parent)
-    , pages(pages)
-    , menuPage(menuPage)
-    , table(table)
-    , scene(scene)
-    , bidStrip(scene->bidStripItem())
+    : QObject(parent),
+      pages(pages),
+      menuPage(menuPage),
+      table(table),
+      scene(scene),
+      bidStrip(scene->bidStripItem())
 {
     // Hidden until a game is paused.
     pauseOverlay = new PauseOverlay(pages);
     pauseOverlay->setTheme(theme);
     pauseOverlay->hide();
 
-    connect(pauseOverlay, &PauseOverlay::resumeRequested,
-            this, [this]{ setPauseMenuVisible(false); });
+    connect(pauseOverlay, &PauseOverlay::resumeRequested, this,
+            [this] { setPauseMenuVisible(false); });
 
     connect(pauseOverlay, &PauseOverlay::mainMenuRequested, this, &OverlayStack::mainMenuRequested);
 
@@ -91,8 +91,8 @@ OverlayStack::OverlayStack(QStackedWidget* pages, MainMenuPage* menuPage, TableV
     menuSheets = { rulesSheet, settingsSheet, historySheet, lastTrickSheet };
 
     // Every sheet, as it comes up, lets the table's lit things go out under it.
-    sheets = { pauseOverlay, roundSheet, gameOverPanel, rulesSheet, settingsSheet, historySheet,
-               lastTrickSheet };
+    sheets = { pauseOverlay,  roundSheet,   gameOverPanel, rulesSheet,
+               settingsSheet, historySheet, lastTrickSheet };
 
     for(Overlay* sheet : sheets)
         sheet->installEventFilter(this);
@@ -103,9 +103,11 @@ OverlayStack::OverlayStack(QStackedWidget* pages, MainMenuPage* menuPage, TableV
     connect(roundSheet, &RoundSheet::historyRequested, this, &OverlayStack::showHistory);
     connect(gameOverPanel, &GameOverPanel::historyRequested, this, &OverlayStack::showHistory);
 
-    connect(gameOverPanel, &GameOverPanel::mainMenuRequested, this, &OverlayStack::mainMenuRequested);
+    connect(gameOverPanel, &GameOverPanel::mainMenuRequested, this,
+            &OverlayStack::mainMenuRequested);
 
-    connect(gameOverPanel, &GameOverPanel::playAgainRequested, this, &OverlayStack::playAgainRequested);
+    connect(gameOverPanel, &GameOverPanel::playAgainRequested, this,
+            &OverlayStack::playAgainRequested);
 }
 
 void OverlayStack::setTableState(TableState next)
@@ -165,7 +167,7 @@ void OverlayStack::clearForNewGame()
 bool OverlayStack::hasKeyboard() const
 {
     return holdsKeyboard(pauseOverlay) || holdsKeyboard(gameOverPanel)
-           || holdsKeyboard(openMenuSheet()) || holdsKeyboard(pages->currentWidget());
+        || holdsKeyboard(openMenuSheet()) || holdsKeyboard(pages->currentWidget());
 }
 
 void OverlayStack::closeForMenu()
@@ -450,10 +452,9 @@ bool OverlayStack::eventFilter(QObject* watched, QEvent* event)
 
     if(shown)
     {
-        const bool alreadyCovered = std::any_of(sheets.begin(), sheets.end(), [shown](const Overlay* sheet)
-        {
-            return sheet != shown && sheet->isVisible();
-        });
+        const bool alreadyCovered = std::any_of(sheets.begin(), sheets.end(),
+                                                [shown](const Overlay* sheet)
+        { return sheet != shown && sheet->isVisible(); });
 
         if(!alreadyCovered)
         {

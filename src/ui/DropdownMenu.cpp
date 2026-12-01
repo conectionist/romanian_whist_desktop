@@ -34,7 +34,8 @@ class DropdownStyle : public QProxyStyle
 public:
     explicit DropdownStyle(const QString& base) : QProxyStyle(base) {}
 
-    int pixelMetric(PixelMetric metric, const QStyleOption* option, const QWidget* widget) const override
+    int pixelMetric(PixelMetric metric, const QStyleOption* option,
+                    const QWidget* widget) const override
     {
         // The menu's contents margins place the rows, and nothing else does.
         switch(metric)
@@ -42,11 +43,9 @@ public:
         case PM_MenuPanelWidth:
         case PM_MenuHMargin:
         case PM_MenuVMargin:
-        case PM_MenuDesktopFrameWidth:
-            return 0;
+        case PM_MenuDesktopFrameWidth: return 0;
 
-        default:
-            return QProxyStyle::pixelMetric(metric, option, widget);
+        default: return QProxyStyle::pixelMetric(metric, option, widget);
         }
     }
 
@@ -59,7 +58,8 @@ public:
         if(type == CT_MenuItem && menu && item)
         {
             const bool separator = item->menuItemType == QStyleOptionMenuItem::Separator;
-            return QSize(menu->rowWidth(), separator ? dropdown::separatorHeight : dropdown::rowHeight);
+            return QSize(menu->rowWidth(),
+                         separator ? dropdown::separatorHeight : dropdown::rowHeight);
         }
 
         if(type == CT_Menu && menu)
@@ -77,11 +77,9 @@ public:
         case SH_Menu_AllowActiveAndDisabled:
         case SH_Menu_Mask:
         case SH_Menu_FlashTriggeredItem:
-        case SH_Menu_FadeOutOnHide:
-            return 0;
+        case SH_Menu_FadeOutOnHide:          return 0;
 
-        default:
-            return QProxyStyle::styleHint(hint, option, widget, returned);
+        default: return QProxyStyle::styleHint(hint, option, widget, returned);
         }
     }
 
@@ -127,11 +125,12 @@ bool composited()
     using SelectionOwner = unsigned long (*)(Display*, unsigned long);
     using DefaultScreen = int (*)(Display*);
 
-    static const auto internAtom = reinterpret_cast<InternAtom>(QLibrary::resolve(QStringLiteral("X11"), 6, "XInternAtom"));
-    static const auto selectionOwner =
-        reinterpret_cast<SelectionOwner>(QLibrary::resolve(QStringLiteral("X11"), 6, "XGetSelectionOwner"));
-    static const auto defaultScreen =
-        reinterpret_cast<DefaultScreen>(QLibrary::resolve(QStringLiteral("X11"), 6, "XDefaultScreen"));
+    static const auto internAtom =
+        reinterpret_cast<InternAtom>(QLibrary::resolve(QStringLiteral("X11"), 6, "XInternAtom"));
+    static const auto selectionOwner = reinterpret_cast<SelectionOwner>(
+        QLibrary::resolve(QStringLiteral("X11"), 6, "XGetSelectionOwner"));
+    static const auto defaultScreen = reinterpret_cast<DefaultScreen>(
+        QLibrary::resolve(QStringLiteral("X11"), 6, "XDefaultScreen"));
 
     if(!internAtom || !selectionOwner || !defaultScreen)
         return true;
@@ -151,7 +150,8 @@ bool composited()
 QMargins dropdown::shadowMargins()
 {
     const int reach = static_cast<int>(std::ceil(shadows::reach(menubar::shadowBlur)));
-    const int below = static_cast<int>(std::ceil(menubar::shadowOffset + shadows::reach(menubar::shadowBlur)));
+    const int below =
+        static_cast<int>(std::ceil(menubar::shadowOffset + shadows::reach(menubar::shadowBlur)));
 
     return QMargins(reach, drop, reach, below);
 }
@@ -206,8 +206,10 @@ void DropdownMenu::setShadowRoom(const QMargins& _room)
 {
     const QMargins most = dropdown::shadowMargins();
 
-    room = QMargins(std::clamp(_room.left(), 0, most.left()), std::clamp(_room.top(), 0, most.top()),
-                    std::clamp(_room.right(), 0, most.right()), std::clamp(_room.bottom(), 0, most.bottom()));
+    room = QMargins(std::clamp(_room.left(), 0, most.left()),
+                    std::clamp(_room.top(), 0, most.top()),
+                    std::clamp(_room.right(), 0, most.right()),
+                    std::clamp(_room.bottom(), 0, most.bottom()));
 
     const int inside = insideOfPanel();
     setContentsMargins(room + QMargins(inside, inside, inside, inside));
@@ -255,7 +257,7 @@ int DropdownMenu::rowWidth() const
             continue;
 
         qreal width = 2.0 * dropdown::rowPadding + dropdown::iconSize + dropdown::iconGap
-                      + labels.horizontalAdvance(menubar::labelOf(action->text()));
+                    + labels.horizontalAdvance(menubar::labelOf(action->text()));
 
         const QString shortcut = shortcutOf(action);
 
@@ -322,7 +324,8 @@ const QPixmap& DropdownMenu::frame()
     const QSize pixels(static_cast<int>(std::ceil(width() * ratio)),
                        static_cast<int>(std::ceil(height() * ratio)));
 
-    if(!framePicture.isNull() && framePicture.size() == pixels && framePicture.devicePixelRatio() == ratio)
+    if(!framePicture.isNull() && framePicture.size() == pixels
+       && framePicture.devicePixelRatio() == ratio)
         return framePicture;
 
     framePicture = QPixmap(pixels);
@@ -340,8 +343,8 @@ const QPixmap& DropdownMenu::frame()
     outer.addRoundedRect(panel, dropdown::radius, dropdown::radius);
 
     if(isTranslucent())
-        shadows::drawShapeShadow(painter, outer, QPointF(0.0, menubar::shadowOffset), menubar::shadowBlur,
-                                 palette.menuShadow, shadows::Side::Beneath);
+        shadows::drawShapeShadow(painter, outer, QPointF(0.0, menubar::shadowOffset),
+                                 menubar::shadowBlur, palette.menuShadow, shadows::Side::Beneath);
 
     // The border as the outer shape filled and the inside laid over it, so the hairline
     // stays one pixel wide round the corners.
@@ -402,8 +405,9 @@ void DropdownMenu::paintRow(QPainter& painter, const QAction* action)
 
     const menubar::Colours colours = menubar::coloursFor(palette, enabled, lit);
 
-    const QRectF iconBox(row.left() + dropdown::rowPadding, row.top() + (row.height() - dropdown::iconSize) / 2.0,
-                         dropdown::iconSize, dropdown::iconSize);
+    const QRectF iconBox(row.left() + dropdown::rowPadding,
+                         row.top() + (row.height() - dropdown::iconSize) / 2.0, dropdown::iconSize,
+                         dropdown::iconSize);
 
     if(const std::optional<icons::Icon> icon = iconOf(action))
     {
@@ -414,14 +418,16 @@ void DropdownMenu::paintRow(QPainter& painter, const QAction* action)
         // The icons' 24-unit grid.
         const auto at = [&iconBox](qreal x, qreal y)
         {
-            return QPointF(iconBox.left() + x * iconBox.width() / 24.0, iconBox.top() + y * iconBox.height() / 24.0);
+            return QPointF(iconBox.left() + x * iconBox.width() / 24.0,
+                           iconBox.top() + y * iconBox.height() / 24.0);
         };
 
         QPainterPath tick(at(4.5, 12.5));
         tick.lineTo(at(9.5, 17.5));
         tick.lineTo(at(19.5, 6.5));
 
-        painter.setPen(QPen(colours.icon, dropdown::tickWidth, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+        painter.setPen(QPen(colours.icon, dropdown::tickWidth, Qt::SolidLine, Qt::RoundCap,
+                            Qt::RoundJoin));
         painter.setBrush(Qt::NoBrush);
         painter.drawPath(tick);
     }
@@ -433,7 +439,8 @@ void DropdownMenu::paintRow(QPainter& painter, const QAction* action)
     painter.setFont(labelFont);
     painter.setPen(colours.label);
     painter.drawText(QPointF(iconBox.right() + dropdown::iconGap,
-                             fonts::baselineIn(labels, row.top() + (row.height() - labelLine) / 2.0, labelLine)),
+                             fonts::baselineIn(labels, row.top() + (row.height() - labelLine) / 2.0,
+                                               labelLine)),
                      menubar::labelOf(action->text()));
 
     const QString shortcut = shortcutOf(action);
@@ -447,8 +454,11 @@ void DropdownMenu::paintRow(QPainter& painter, const QAction* action)
 
     painter.setFont(shortcutFont);
     painter.setPen(lit ? palette.goldBright : palette.muted);
-    painter.drawText(QPointF(row.left() + row.width() - dropdown::rowPadding - shortcuts.horizontalAdvance(shortcut),
-                             fonts::baselineIn(shortcuts, row.top() + (row.height() - shortcutLine) / 2.0, shortcutLine)),
+    painter.drawText(QPointF(row.left() + row.width() - dropdown::rowPadding
+                                 - shortcuts.horizontalAdvance(shortcut),
+                             fonts::baselineIn(shortcuts,
+                                               row.top() + (row.height() - shortcutLine) / 2.0,
+                                               shortcutLine)),
                      shortcut);
 }
 

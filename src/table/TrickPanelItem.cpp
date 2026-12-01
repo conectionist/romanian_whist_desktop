@@ -28,14 +28,16 @@ constexpr persontext::Sentence leaderSentence{
     { QT_TRANSLATE_NOOP3("trickpanel", "Leader: %1", "about a man"),
       QT_TRANSLATE_NOOP3("trickpanel", "Leader: %1", "about a woman") },
     { QT_TRANSLATE_NOOP3("trickpanel", "Leader: %1", "about you, a man"),
-      QT_TRANSLATE_NOOP3("trickpanel", "Leader: %1", "about you, a woman") } };
+      QT_TRANSLATE_NOOP3("trickpanel", "Leader: %1", "about you, a woman") }
+};
 
 constexpr persontext::Sentence firstToBidSentence{
     "trickpanel",
     { QT_TRANSLATE_NOOP3("trickpanel", "First to bid: %1", "about a man"),
       QT_TRANSLATE_NOOP3("trickpanel", "First to bid: %1", "about a woman") },
     { QT_TRANSLATE_NOOP3("trickpanel", "First to bid: %1", "about you, a man"),
-      QT_TRANSLATE_NOOP3("trickpanel", "First to bid: %1", "about you, a woman") } };
+      QT_TRANSLATE_NOOP3("trickpanel", "First to bid: %1", "about you, a woman") }
+};
 
 // page.html's .trickinfo, in the panel's own units: a border of 1, padding of 12
 // above and below and 16 either side, and its text 17 on lines 1.45 tall.
@@ -102,7 +104,8 @@ qreal layOut(const trickpanel::Fields& fields, const Styles& styles, QPainter* p
         for(const textruns::Line& one : wrapped)
         {
             if(painter)
-                textruns::paint(*painter, QPointF(left, textruns::baselineIn(style, y, line)), one, style);
+                textruns::paint(*painter, QPointF(left, textruns::baselineIn(style, y, line)), one,
+                                style);
 
             y += line;
         }
@@ -151,13 +154,15 @@ textruns::Line onOneLine(const QString& name, const textruns::Style& style,
     if(textruns::width(build(name), style) <= contentWidth)
         return build(name);
 
-    const QFontMetricsF metrics(emphasis == textruns::Emphasis::Strong ? style.strong : style.plain);
+    const QFontMetricsF metrics(emphasis == textruns::Emphasis::Strong ? style.strong
+                                                                       : style.plain);
 
     qreal room = contentWidth - textruns::width(build(QString()), style);
 
     for(;;)
     {
-        const QString elided = metrics.elidedText(name, Qt::ElideRight, std::max(0.0, room) * style.scale);
+        const QString elided = metrics.elidedText(name, Qt::ElideRight,
+                                                  std::max(0.0, room) * style.scale);
         const textruns::Line line = build(elided);
         const qreal over = textruns::width(line, style) - contentWidth;
 
@@ -187,7 +192,7 @@ QString trickpanel::yourTurn(const PlayPrompt& prompt, const GameSnapshot& snaps
     // than inferred from the lead suit. A player void in the lead suit with no
     // trump may play anything, so there is a lead suit and nothing to follow.
     const bool restricted = std::any_of(prompt.entries.begin(), prompt.entries.end(),
-                                        [](const HandEntry& entry){ return !entry.legal; });
+                                        [](const HandEntry& entry) { return !entry.legal; });
 
     if(!restricted)
         return QCoreApplication::translate("trickpanel", "Your turn. Any card.");
@@ -198,12 +203,11 @@ QString trickpanel::yourTurn(const PlayPrompt& prompt, const GameSnapshot& snaps
     // makes a player play when they cannot follow. The legal cards say which.
     const bool following = std::any_of(prompt.entries.begin(), prompt.entries.end(),
                                        [&](const HandEntry& entry)
-                                       {
-                                           return entry.legal && entry.card.suit == snapshot.leadSuit;
-                                       });
+    { return entry.legal && entry.card.suit == snapshot.leadSuit; });
 
     if(following)
-        return QCoreApplication::translate("trickpanel", "Your turn. You must follow %1.").arg(lead);
+        return QCoreApplication::translate("trickpanel", "Your turn. You must follow %1.")
+            .arg(lead);
 
     return QCoreApplication::translate("trickpanel", "Your turn. No %1, you must trump.").arg(lead);
 }
@@ -231,10 +235,10 @@ trickpanel::Fields trickpanel::fieldsFor(const GameSnapshot& snapshot, const Pla
     {
         return onOneLine(nameOf(static_cast<unsigned int>(snapshot.activeSeat)), styles.prompt,
                          textruns::Emphasis::Plain, [](const QString& name)
-                         {
-                             return textruns::Line{ textruns::Run{
-                                 QCoreApplication::translate("trickpanel", "%1 is thinking…").arg(name) } };
-                         });
+        {
+            return textruns::Line{ textruns::Run{
+                QCoreApplication::translate("trickpanel", "%1 is thinking…").arg(name) } };
+        });
     };
 
     Fields fields;
@@ -242,14 +246,16 @@ trickpanel::Fields trickpanel::fieldsFor(const GameSnapshot& snapshot, const Pla
     if(snapshot.phase == GamePhase::RoundScored)
     {
         fields.title = QCoreApplication::translate("trickpanel", "Round over");
-        fields.prompt = { textruns::Run{ QCoreApplication::translate("trickpanel", "Scores are in.") } };
+        fields.prompt = { textruns::Run{
+            QCoreApplication::translate("trickpanel", "Scores are in.") } };
         return fields;
     }
 
     if(snapshot.phase == GamePhase::GameOver)
     {
         fields.title = QCoreApplication::translate("trickpanel", "Game over");
-        fields.prompt = { textruns::Run{ QCoreApplication::translate("trickpanel", "Final scores are in.") } };
+        fields.prompt = { textruns::Run{
+            QCoreApplication::translate("trickpanel", "Final scores are in.") } };
         return fields;
     }
 
@@ -257,24 +263,27 @@ trickpanel::Fields trickpanel::fieldsFor(const GameSnapshot& snapshot, const Pla
     {
         fields.title = QCoreApplication::translate("trickpanel", "Bidding");
 
-        for(std::size_t seat = 0 ; seat < snapshot.seats.size() ; seat++)
+        for(std::size_t seat = 0; seat < snapshot.seats.size(); seat++)
         {
             if(snapshot.seats[seat].bidOrder == 1)
             {
                 const unsigned int first = static_cast<unsigned int>(seat);
 
-                fields.rows.push_back(onOneLine(nameOf(first), styles.row, textruns::Emphasis::Strong,
+                fields.rows.push_back(onOneLine(nameOf(first), styles.row,
+                                                textruns::Emphasis::Strong,
                                                 [&snapshot, first](const QString& name)
-                                                {
-                                                    return textruns::emphasised(
-                                                        persontext::translate(firstToBidSentence, snapshot, first), name);
-                                                }));
+                {
+                    return textruns::emphasised(persontext::translate(firstToBidSentence, snapshot,
+                                                                      first),
+                                                name);
+                }));
                 break;
             }
         }
 
         if(yoursActive)
-            fields.prompt = { textruns::Run{ QCoreApplication::translate("trickpanel", "Your bid. How many tricks?") } };
+            fields.prompt = { textruns::Run{
+                QCoreApplication::translate("trickpanel", "Your bid. How many tricks?") } };
         else if(anotherActive)
             fields.prompt = thinking();
 
@@ -283,10 +292,11 @@ trickpanel::Fields trickpanel::fieldsFor(const GameSnapshot& snapshot, const Pla
 
     // The play. Trick 0 is "dealt and bid, nothing played yet", which the engine
     // reports between the last bid and the first trick: that trick is the first.
-    const unsigned int trick = std::clamp(snapshot.trickNumber, 1u, std::max(snapshot.trickCount, 1u));
+    const unsigned int trick = std::clamp(snapshot.trickNumber, 1u,
+                                          std::max(snapshot.trickCount, 1u));
 
-    fields.title = QCoreApplication::translate("trickpanel", "Trick %1 of %2").arg(QString::number(trick),
-                                                    QString::number(snapshot.trickCount));
+    fields.title = QCoreApplication::translate("trickpanel", "Trick %1 of %2")
+                       .arg(QString::number(trick), QString::number(snapshot.trickCount));
 
     // Who leads, by the rhombus's own rule (trickitem::leadSeat()): the first card's
     // owner once it is down, the engine's leader before.
@@ -294,25 +304,30 @@ trickpanel::Fields trickpanel::fieldsFor(const GameSnapshot& snapshot, const Pla
     {
         const auto leaderLine = [&](const QString& name)
         {
-            textruns::Line row = textruns::emphasised(persontext::translate(leaderSentence, snapshot, *leader), name);
+            textruns::Line row = textruns::emphasised(persontext::translate(leaderSentence,
+                                                                            snapshot, *leader),
+                                                      name);
 
             if(snapshot.hasLeadSuit)
             {
                 row.push_back(textruns::Run{ QStringLiteral(" · ")
-                                             + QCoreApplication::translate("trickpanel", "Led %1").arg(cardtext::symbol(snapshot.leadSuit)) });
+                                             + QCoreApplication::translate("trickpanel", "Led %1")
+                                                   .arg(cardtext::symbol(snapshot.leadSuit)) });
             }
 
             return row;
         };
 
-        fields.rows.push_back(onOneLine(nameOf(*leader), styles.row, textruns::Emphasis::Strong, leaderLine));
+        fields.rows.push_back(onOneLine(nameOf(*leader), styles.row, textruns::Emphasis::Strong,
+                                        leaderLine));
     }
 
     // Who is winning: the engine's ranking, never recomputed, from the first card
     // on, as the mock-up writes it, though the felt rings the winner only from the
     // second.
     const auto winning = std::find_if(snapshot.table.begin(), snapshot.table.end(),
-                                      [](const PlayedCardView& played) { return played.isWinning; });
+                                      [](const PlayedCardView& played)
+    { return played.isWinning; });
 
     const auto winningLine = [](const QString& who)
     {
@@ -327,14 +342,13 @@ trickpanel::Fields trickpanel::fieldsFor(const GameSnapshot& snapshot, const Pla
     {
         const QString card = cardtext::label(winning->card);
 
-        fields.rows.push_back(onOneLine(nameOf(winning->seatIndex), styles.row, textruns::Emphasis::Strong,
-                                        [&](const QString& name)
-                                        {
-                                            return winningLine(name + QStringLiteral(", ") + card);
-                                        }));
+        fields.rows.push_back(onOneLine(nameOf(winning->seatIndex), styles.row,
+                                        textruns::Emphasis::Strong, [&](const QString& name)
+        { return winningLine(name + QStringLiteral(", ") + card); }));
     }
 
-    const bool trickFull = !snapshot.seats.empty() && snapshot.table.size() >= snapshot.seats.size();
+    const bool trickFull = !snapshot.seats.empty()
+                        && snapshot.table.size() >= snapshot.seats.size();
 
     if(trickFull && winning != snapshot.table.end())
     {
@@ -342,16 +356,17 @@ trickpanel::Fields trickpanel::fieldsFor(const GameSnapshot& snapshot, const Pla
 
         if(yours)
         {
-            fields.prompt = { textruns::Run{ QCoreApplication::translate("trickpanel", "You win the trick.") } };
+            fields.prompt = { textruns::Run{
+                QCoreApplication::translate("trickpanel", "You win the trick.") } };
         }
         else
         {
-            fields.prompt = onOneLine(nameOf(winning->seatIndex), styles.prompt, textruns::Emphasis::Plain,
-                                      [](const QString& name)
-                                      {
-                                          return textruns::Line{ textruns::Run{
-                                              QCoreApplication::translate("trickpanel", "%1 wins the trick.").arg(name) } };
-                                      });
+            fields.prompt = onOneLine(nameOf(winning->seatIndex), styles.prompt,
+                                      textruns::Emphasis::Plain, [](const QString& name)
+            {
+                return textruns::Line{ textruns::Run{
+                    QCoreApplication::translate("trickpanel", "%1 wins the trick.").arg(name) } };
+            });
         }
     }
     else if(yourPrompt)
@@ -362,7 +377,8 @@ trickpanel::Fields trickpanel::fieldsFor(const GameSnapshot& snapshot, const Pla
     {
         // Asked, and the prompt not here yet: it arrives a moment after the frame
         // that names your seat.
-        fields.prompt = { textruns::Run{ QCoreApplication::translate("trickpanel", "Your turn.") } };
+        fields.prompt = { textruns::Run{
+            QCoreApplication::translate("trickpanel", "Your turn.") } };
     }
     else if(anotherActive)
     {
@@ -414,7 +430,8 @@ void TrickPanelItem::refresh()
     // reads an empty table.
     static const GameSnapshot none;
 
-    trickpanel::Fields now = trickpanel::fieldsFor(snapshot ? *snapshot : none, prompt ? &*prompt : nullptr);
+    trickpanel::Fields now = trickpanel::fieldsFor(snapshot ? *snapshot : none,
+                                                   prompt ? &*prompt : nullptr);
 
     // Redrawn only when what it says changes: this runs on every snapshot, and an
     // update() repaints the panel and what lies beneath it.
@@ -472,7 +489,8 @@ const panel::Picture& TrickPanelItem::picture(qreal ratio) const
 {
     return memo.picture(ratio, [&]() -> panel::Picture
     {
-        const panel::Picture frame = panels->picture(panelSize, theme.table, panel::State::Plain, ratio);
+        const panel::Picture frame = panels->picture(panelSize, theme.table, panel::State::Plain,
+                                                     ratio);
 
         if(frame.pixmap.isNull())
             return {};

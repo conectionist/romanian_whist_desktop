@@ -1,5 +1,5 @@
-#include <catch2/catch_test_macros.hpp>
 #include <catch2/catch_approx.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include "table/SeatLayout.h"
 #include "table/TableSpace.h"
@@ -74,7 +74,7 @@ std::vector<QRectF> panelsFor(unsigned int seatCount, int humanSeat)
 {
     std::vector<QRectF> panels;
 
-    for(unsigned int seat = 0 ; seat < seatCount ; seat++)
+    for(unsigned int seat = 0; seat < seatCount; seat++)
         panels.push_back(seatlayout::panelRect(seatCount, humanSeat, seat));
 
     return panels;
@@ -146,9 +146,9 @@ TEST_CASE("Section 14's seat table, row by row", "[seat-layout]")
 // pass the row above, where the human happens to be seat 0.
 TEST_CASE("The human seat is at bottom-centre whichever seat it is", "[seat-layout]")
 {
-    for(unsigned int seatCount = 2 ; seatCount <= 6 ; seatCount++)
+    for(unsigned int seatCount = 2; seatCount <= 6; seatCount++)
     {
-        for(unsigned int human = 0 ; human < seatCount ; human++)
+        for(unsigned int human = 0; human < seatCount; human++)
         {
             INFO("seatCount " << seatCount << ", human " << human);
 
@@ -168,7 +168,7 @@ TEST_CASE("Seats run clockwise from the human", "[seat-layout]")
 {
     // The seat that plays after the human is on the LEFT of the table, because
     // bottom -> left is clockwise on a screen whose y runs downward.
-    for(unsigned int seatCount = 3 ; seatCount <= 6 ; seatCount++)
+    for(unsigned int seatCount = 3; seatCount <= 6; seatCount++)
     {
         INFO("seatCount " << seatCount);
 
@@ -193,16 +193,16 @@ TEST_CASE("Seats run clockwise from the human", "[seat-layout]")
 // in a spectator game.
 TEST_CASE("The panels keep section 14's rows whoever is at the bottom", "[seat-layout]")
 {
-    for(unsigned int seatCount = 2 ; seatCount <= 6 ; seatCount++)
+    for(unsigned int seatCount = 2; seatCount <= 6; seatCount++)
     {
-        for(int humanSeat = -1 ; humanSeat < static_cast<int>(seatCount) ; humanSeat++)
+        for(int humanSeat = -1; humanSeat < static_cast<int>(seatCount); humanSeat++)
         {
             INFO("seatCount " << seatCount << ", humanSeat " << humanSeat);
 
             const std::vector<Side> sides = sidesFor(seatCount, humanSeat);
             const unsigned int bottom = humanSeat < 0 ? 0 : static_cast<unsigned int>(humanSeat);
 
-            for(unsigned int step = 0 ; step < seatCount ; step++)
+            for(unsigned int step = 0; step < seatCount; step++)
             {
                 INFO("step " << step);
                 REQUIRE(sides[(bottom + step) % seatCount] == rows[seatCount - 2][step]);
@@ -215,7 +215,7 @@ TEST_CASE("The panels keep section 14's rows whoever is at the bottom", "[seat-l
 // 0 were the human. One code path, and this is what says so.
 TEST_CASE("A spectator game lays seats out as though seat 0 were the human", "[seat-layout]")
 {
-    for(unsigned int seatCount = 2 ; seatCount <= 6 ; seatCount++)
+    for(unsigned int seatCount = 2; seatCount <= 6; seatCount++)
     {
         INFO("seatCount " << seatCount);
         REQUIRE(panelsFor(seatCount, -1) == panelsFor(seatCount, 0));
@@ -247,7 +247,7 @@ TEST_CASE("The panels are section 2.5's table", "[seat-layout]")
         { { 1, 700 }, { 96, 49 }, { 628, -140 }, { 1160, 49 }, { 1255, 700 } }
     };
 
-    for(unsigned int seatCount = 2 ; seatCount <= 6 ; seatCount++)
+    for(unsigned int seatCount = 2; seatCount <= 6; seatCount++)
     {
         INFO("seatCount " << seatCount);
 
@@ -258,7 +258,7 @@ TEST_CASE("The panels are section 2.5's table", "[seat-layout]")
         REQUIRE(panels.front().center() == QPointF(768, 1105));
 
         // Each centred on the mock-up's 280 x 118 at its corner.
-        for(unsigned int seat = 1 ; seat < seatCount ; seat++)
+        for(unsigned int seat = 1; seat < seatCount; seat++)
         {
             INFO("seat " << seat);
             REQUIRE(panels[seat].size() == tablespace::panelSize);
@@ -274,7 +274,7 @@ TEST_CASE("Every panel sits outside the wooden rim", "[seat-layout]")
     // section 4 says 522; the five-player bottom panels' square corners come to
     // 521.5, and only their rounded ones clear 522 - so this asserts what the
     // mock-up's numbers actually give.
-    for(unsigned int seatCount = 2 ; seatCount <= 6 ; seatCount++)
+    for(unsigned int seatCount = 2; seatCount <= 6; seatCount++)
     {
         for(const QRectF& panel : panelsFor(seatCount, 0))
         {
@@ -286,16 +286,16 @@ TEST_CASE("Every panel sits outside the wooden rim", "[seat-layout]")
 
 TEST_CASE("No two panels overlap and all fit the box", "[seat-layout]")
 {
-    for(unsigned int seatCount = 2 ; seatCount <= 6 ; seatCount++)
+    for(unsigned int seatCount = 2; seatCount <= 6; seatCount++)
     {
         const std::vector<QRectF> panels = panelsFor(seatCount, 0);
 
-        for(std::size_t left = 0 ; left < panels.size() ; left++)
+        for(std::size_t left = 0; left < panels.size(); left++)
         {
             INFO("seatCount " << seatCount << ", seat " << left);
             REQUIRE(tablespace::fitBox.contains(panels[left]));
 
-            for(std::size_t right = left + 1 ; right < panels.size() ; right++)
+            for(std::size_t right = left + 1; right < panels.size(); right++)
             {
                 INFO("and seat " << right);
                 REQUIRE_FALSE(panels[left].intersects(panels[right]));
@@ -326,14 +326,14 @@ TEST_CASE("Somebody is seated only at a seat that is at the table", "[seat-layou
 
 TEST_CASE("A seat's place is its panel, and its rack's angle unless it is yours", "[seat-layout]")
 {
-    for(unsigned int seatCount = 2 ; seatCount <= 6 ; seatCount++)
+    for(unsigned int seatCount = 2; seatCount <= 6; seatCount++)
     {
         for(const int humanSeat : { -1, 0, 1 })
         {
             const seatlayout::Places all = seatlayout::places(seatCount, humanSeat);
             REQUIRE(all.size() == seatCount);
 
-            for(unsigned int seat = 0 ; seat < seatCount ; seat++)
+            for(unsigned int seat = 0; seat < seatCount; seat++)
             {
                 INFO("seatCount " << seatCount << ", humanSeat " << humanSeat << ", seat " << seat);
 

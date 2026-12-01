@@ -23,8 +23,7 @@ QString roundsheet::titleFor(const RoundResult& result)
     // sheet and the scoreboard spell them the same. One arg() taking three, not
     // three chained: arg() also fills a placeholder inside what it just put in.
     return QCoreApplication::translate("roundsheet", "Round %1 · %2 · %3")
-        .arg(QString::number(result.roundNumber),
-             infostrip::cardsText(result.trickCount),
+        .arg(QString::number(result.roundNumber), infostrip::cardsText(result.trickCount),
              infostrip::roundTypeText(result.roundType));
 }
 
@@ -33,10 +32,9 @@ QString roundsheet::metaFor(const RoundResult& result)
     // hasTrump is false in an eight-card round, where `trump` is Card's default -
     // a real two of clubs. Read unguarded, the sheet would name a trump the round
     // never had.
-    const QString trump =
-        result.hasTrump
-            ? QCoreApplication::translate("roundsheet", "Trump %1").arg(cardtext::label(result.trump))
-            : QCoreApplication::translate("roundsheet", "No trump");
+    const QString trump = result.hasTrump ? QCoreApplication::translate("roundsheet", "Trump %1")
+                                                .arg(cardtext::label(result.trump))
+                                          : QCoreApplication::translate("roundsheet", "No trump");
 
     return QCoreApplication::translate("roundsheet",
                                        "%1 · exact bid scores 5 + bid, a miss loses the difference")
@@ -48,8 +46,7 @@ QString roundsheet::arrowFor(const RoundSeatResult& seat)
     // Added here, not upstream: the engine reports the two numbers apart inside
     // onRoundScored(), and the arrow shows a before and an after.
     return QCoreApplication::translate("roundsheet", "%1 \xE2\x86\x92 %2")
-        .arg(sheet::number(seat.totalScore),
-             sheet::number(seat.totalScore + seat.roundScore));
+        .arg(sheet::number(seat.totalScore), sheet::number(seat.totalScore + seat.roundScore));
 }
 
 QString roundsheet::roundScoreFor(const RoundSeatResult& seat)

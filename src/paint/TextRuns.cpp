@@ -41,7 +41,7 @@ void walk(const textruns::Run& run, const textruns::Style& style, Visit&& visit)
 
     qsizetype start = 0;
 
-    for(qsizetype i = 0 ; i < run.text.size() ; i++)
+    for(qsizetype i = 0; i < run.text.size(); i++)
     {
         const QChar c = run.text.at(i);
 
@@ -65,10 +65,8 @@ qreal runAdvance(const textruns::Run& run, const textruns::Style& style)
     const QFontMetricsF metrics(fontOf(run, style));
     qreal advance = 0.0;
 
-    walk(run, style, [&](const QString& piece, const QColor&)
-    {
-        advance += metrics.horizontalAdvance(piece);
-    });
+    walk(run, style,
+         [&](const QString& piece, const QColor&) { advance += metrics.horizontalAdvance(piece); });
 
     return advance;
 }

@@ -17,8 +17,8 @@
 #include <romanian_whist/GameEngine.h>
 
 #include <QCloseEvent>
-#include <QKeyEvent>
 #include <QGuiApplication>
+#include <QKeyEvent>
 #include <QStackedWidget>
 #include <QStyleHints>
 
@@ -42,9 +42,7 @@ Pacing pacingOf(const newgame::Config& config)
 }
 }
 
-MainWindow::MainWindow(QWidget *parent)
-    : QMainWindow(parent)
-    , ui(new Ui::MainWindow)
+MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWindow)
 {
     ui->setupUi(this);
 
@@ -52,16 +50,16 @@ MainWindow::MainWindow(QWidget *parent)
     // it. Once, before any game: the first snapshot is published from inside
     // GameEngine::start(), before run() is entered.
     connect(&controller, &GameController::stateChanged, this, &MainWindow::render);
-    connect(&controller, &GameController::gameStopped,  this, &MainWindow::onGameStopped);
-    connect(&controller, &GameController::gameOver,     this, &MainWindow::onGameOver);
-    connect(&controller, &GameController::gameFailed,   this, &MainWindow::showFailure);
+    connect(&controller, &GameController::gameStopped, this, &MainWindow::onGameStopped);
+    connect(&controller, &GameController::gameOver, this, &MainWindow::onGameOver);
+    connect(&controller, &GameController::gameFailed, this, &MainWindow::showFailure);
 
-    connect(&controller, &GameController::roundScored,   this, &MainWindow::onRoundScored);
+    connect(&controller, &GameController::roundScored, this, &MainWindow::onRoundScored);
 
     // The two prompts. They and the round's result carry types main() registered
     // as metatypes: an unregistered one is dropped with a line on stderr and no
     // crash, which reads as the game hanging on your turn.
-    connect(&controller, &GameController::betRequested,  this, &MainWindow::onBetRequested);
+    connect(&controller, &GameController::betRequested, this, &MainWindow::onBetRequested);
     connect(&controller, &GameController::cardRequested, this, &MainWindow::onCardRequested);
 
     // The title lives in MainWindow.ui, not here. Setting it in both puts a
@@ -90,7 +88,8 @@ MainWindow::MainWindow(QWidget *parent)
     connect(menus, &WindowMenus::settingsRequested, this, &MainWindow::showSettings);
     connect(menus, &WindowMenus::rulesRequested, this, &MainWindow::showRules);
 
-    connect(menus, &WindowMenus::keyboardLeftBehind, this, [this]{ overlays->restoreFocus(true); });
+    connect(menus, &WindowMenus::keyboardLeftBehind, this,
+            [this] { overlays->restoreFocus(true); });
 
     menus->setPauseEnabled(overlays->canPause());
 
@@ -140,8 +139,10 @@ void MainWindow::buildTable()
 
     overlays = new OverlayStack(pages, menuPage, table, scene, theme, this);
 
-    connect(scene->historyButton(), &TableButtonItem::clicked, overlays, &OverlayStack::showHistory);
-    connect(scene->lastTrickButton(), &TableButtonItem::clicked, overlays, &OverlayStack::showLastTrick);
+    connect(scene->historyButton(), &TableButtonItem::clicked, overlays,
+            &OverlayStack::showHistory);
+    connect(scene->lastTrickButton(), &TableButtonItem::clicked, overlays,
+            &OverlayStack::showLastTrick);
 
     connect(overlays, &OverlayStack::holdChanged, &controller, &GameController::setPaused);
     connect(overlays, &OverlayStack::settingsChanged, this, &MainWindow::applySettings);
@@ -187,8 +188,7 @@ void MainWindow::showNewGameDialog()
 
     // A fresh deal every time, never a stashed one: it is move-only and spent by
     // the move into start().
-    startGame(newgame::buildDeal(lastConfig),
-              newgame::humanSeatOf(lastConfig),
+    startGame(newgame::buildDeal(lastConfig), newgame::humanSeatOf(lastConfig),
               pacingOf(lastConfig));
 }
 
@@ -387,8 +387,8 @@ void MainWindow::onCardPicked(std::size_t slot)
     // The window refuses an illegal slot too, though HandItem already does, so a new
     // road to onCardPicked() cannot skip the rule. `entries` is empty in a blind round,
     // where every slot is playable.
-    if(!activePrompt.entries.empty() &&
-       (slot >= activePrompt.entries.size() || !activePrompt.entries[slot].legal))
+    if(!activePrompt.entries.empty()
+       && (slot >= activePrompt.entries.size() || !activePrompt.entries[slot].legal))
     {
         return;
     }
@@ -443,21 +443,17 @@ void MainWindow::keyPressEvent(QKeyEvent* event)
     // modifiers included. The fan is never playable while the strip is up.
     if(bidStrip->isVisible())
     {
-        const bidstrip::KeyAnswer answer =
-            bidstrip::answerKey(event->key(), event->modifiers(), bidStrip->fields());
+        const bidstrip::KeyAnswer answer = bidstrip::answerKey(event->key(), event->modifiers(),
+                                                               bidStrip->fields());
 
         switch(answer.kind)
         {
-        case bidstrip::KeyAnswer::Kind::Bid:
-            bidStrip->activate(answer.bet);
-            return;
+        case bidstrip::KeyAnswer::Kind::Bid: bidStrip->activate(answer.bet); return;
 
         // The struck-out bid's digit: ignored.
-        case bidstrip::KeyAnswer::Kind::Refuse:
-            return;
+        case bidstrip::KeyAnswer::Kind::Refuse: return;
 
-        case bidstrip::KeyAnswer::Kind::Pass:
-            break;
+        case bidstrip::KeyAnswer::Kind::Pass: break;
         }
     }
 
@@ -508,16 +504,13 @@ void MainWindow::onGameStopped()
     {
     // The close this window started: closeEvent() has already accepted, and
     // calling close() again from here would re-enter it.
-    case StopReason::WindowClosing:
-        return;
+    case StopReason::WindowClosing: return;
 
     // The second stop this window causes. A backstop: abandonToMenu() purges its
     // gameStopped, and one that got through would otherwise close the application.
-    case StopReason::ReturningToMenu:
-        return;
+    case StopReason::ReturningToMenu: return;
 
-    case StopReason::None:
-        break;
+    case StopReason::None: break;
     }
 
     // A stop from somewhere else. No such stop reaches here today, prepare()'s being

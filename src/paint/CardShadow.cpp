@@ -111,7 +111,7 @@ QMarginsF cardshadow::reach(Look look)
 cardshadow::Colours cardshadow::colours(const Theme::TablePalette& palette)
 {
     return { palette.playedShadow, palette.winningShadow, palette.winningGlow, palette.goldBright,
-             palette.heldShadow, palette.raisedShadow, palette.raisedGlow };
+             palette.heldShadow,   palette.raisedShadow,  palette.raisedGlow };
 }
 
 cardshadow::Picture cardshadow::render(QSizeF size, Look look, const Colours& colours, qreal ratio)
@@ -125,7 +125,8 @@ cardshadow::Picture cardshadow::render(QSizeF size, Look look, const Colours& co
     // Anchored on the card's corner, not the origin: CardItem snaps that corner to
     // a device pixel and lays this picture whole pixels from it, so the shadow's
     // cut-out and the ring land on the art's own edge.
-    devicepixels::Canvas canvas = devicepixels::canvas(card.marginsAdded(reach(look)), ratio, card.topLeft());
+    devicepixels::Canvas canvas = devicepixels::canvas(card.marginsAdded(reach(look)), ratio,
+                                                       card.topLeft());
 
     if(canvas.pixmap.isNull())
         return {};
@@ -159,7 +160,8 @@ cardshadow::Picture cardshadow::render(QSizeF size, Look look, const Colours& co
     return { canvas.pixmap, canvas.offset };
 }
 
-cardshadow::Picture cardshadow::Cache::picture(QSizeF size, Look look, const Colours& wanted, qreal ratio)
+cardshadow::Picture cardshadow::Cache::picture(QSizeF size, Look look, const Colours& wanted,
+                                               qreal ratio)
 {
     if(size.isEmpty() || ratio <= 0.0)
         return {};

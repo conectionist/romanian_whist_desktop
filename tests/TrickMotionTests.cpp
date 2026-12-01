@@ -46,7 +46,7 @@ GameSnapshot tableOf(unsigned int seatCount, int humanSeat, std::vector<PlayedCa
     GameSnapshot snapshot;
     snapshot.seats.resize(seatCount);
 
-    for(unsigned int i = 0 ; i < seatCount ; i++)
+    for(unsigned int i = 0; i < seatCount; i++)
     {
         snapshot.seats[i].seatIndex = i;
         snapshot.seats[i].isHuman = static_cast<int>(i) == humanSeat;
@@ -79,10 +79,12 @@ PlayedCardView playedBy(unsigned int seat, Rank rank)
     return playedBy(seat, Card(rank, Suit::Hearts));
 }
 
-void setTrickOf(TrickItem& trick, const GameSnapshot& snapshot, const TrickItem::HandPlace& fromHand = {})
+void setTrickOf(TrickItem& trick, const GameSnapshot& snapshot,
+                const TrickItem::HandPlace& fromHand = {})
 {
     trick.setTrick(snapshot,
-                   seatlayout::places(static_cast<unsigned int>(snapshot.seats.size()), snapshot.humanSeat),
+                   seatlayout::places(static_cast<unsigned int>(snapshot.seats.size()),
+                                      snapshot.humanSeat),
                    Theme::dark(), fromHand);
 }
 
@@ -309,12 +311,14 @@ TEST_CASE("Your card flies from where it stood in your fan", "[trick-motion]")
     const Card nine(Rank::Nine, Suit::Spades);
     const Card king(Rank::King, Suit::Clubs);
 
-    scene.setSnapshot(std::make_shared<const GameSnapshot>(tableOf(4, 0, {}, { seven, nine, king })));
+    scene.setSnapshot(std::make_shared<const GameSnapshot>(tableOf(4, 0, {},
+                                                                   { seven, nine, king })));
 
     const std::optional<tablespace::Placement> stood = scene.handItem()->restingPlacement(nine);
     REQUIRE(stood.has_value());
 
-    scene.setSnapshot(std::make_shared<const GameSnapshot>(tableOf(4, 0, { playedBy(0, nine) }, { seven, king })));
+    scene.setSnapshot(std::make_shared<const GameSnapshot>(tableOf(4, 0, { playedBy(0, nine) },
+                                                                   { seven, king })));
 
     const TrickItem* trick = scene.trickItem();
     QVariantAnimation* flight = held(*trick, 0);
@@ -415,7 +419,8 @@ TEST_CASE("A resize mid-flight lands the card in the right place", "[trick-motio
     view.show();
 
     scene.setSnapshot(std::make_shared<const GameSnapshot>(tableOf(4, 0)));
-    scene.setSnapshot(std::make_shared<const GameSnapshot>(tableOf(4, 0, { playedBy(2, Rank::Seven) })));
+    scene.setSnapshot(std::make_shared<const GameSnapshot>(tableOf(4, 0,
+                                                                   { playedBy(2, Rank::Seven) })));
 
     QVariantAnimation* flight = held(*scene.trickItem(), 0);
     REQUIRE(flight != nullptr);
@@ -444,7 +449,7 @@ std::vector<PlayedCardView> fullTrick(unsigned int winner)
 {
     std::vector<PlayedCardView> trick;
 
-    for(unsigned int seat = 0 ; seat < 4 ; seat++)
+    for(unsigned int seat = 0; seat < 4; seat++)
     {
         PlayedCardView card = playedBy(seat, Card(static_cast<Rank>(seat + 2), Suit::Clubs));
         card.isWinning = seat == winner;
@@ -481,7 +486,7 @@ TEST_CASE("A cleared trick sweeps to its winner's panel and goes", "[trick-motio
 
     std::vector<QVariantAnimation*> sweeps;
 
-    for(std::size_t i = 0 ; i < 4 ; i++)
+    for(std::size_t i = 0; i < 4; i++)
     {
         QVariantAnimation* sweep = held(trick, i);
         REQUIRE(sweep != nullptr);
@@ -524,7 +529,7 @@ TEST_CASE("The next trick's first card ends the sweep", "[trick-motion]")
     dealtFull(trick, 2);
     setTrickOf(trick, tableOf(4, 0, {}, {}, 5));
 
-    for(std::size_t i = 0 ; i < 4 ; i++)
+    for(std::size_t i = 0; i < 4; i++)
         REQUIRE(held(trick, i) != nullptr);
 
     // The winner leads, and its card reuses the first item, which was being swept.
@@ -535,7 +540,7 @@ TEST_CASE("The next trick's first card ends the sweep", "[trick-motion]")
     REQUIRE(trick.flight(0) != nullptr);
     REQUIRE(cards.at(0)->isVisible());
 
-    for(std::size_t i = 1 ; i < 4 ; i++)
+    for(std::size_t i = 1; i < 4; i++)
     {
         INFO("card " << i);
         REQUIRE(trick.flight(i) == nullptr);

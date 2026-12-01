@@ -22,8 +22,7 @@ constexpr int settleDelayMs = 150;
 
 }
 
-TableView::TableView(TableScene* scene, QWidget* parent)
-    : QGraphicsView(scene, parent)
+TableView::TableView(TableScene* scene, QWidget* parent) : QGraphicsView(scene, parent)
 {
     // Nothing scrolls: the scaled table always fits inside the viewport. Scrollbars
     // would also change the viewport size when they appeared, which is a resize
@@ -87,9 +86,10 @@ void TableView::fitTable()
 
     // Where the box's top-left corner lands, in viewport pixels - fractional, and
     // kept that way.
-    const QPointF corner(
-        tablespace::marginX + (padded.width() - tablespace::fitBox.width() * scale) / 2.0,
-        tablespace::marginTop + (padded.height() - tablespace::fitBox.height() * scale) / 2.0);
+    const QPointF corner(tablespace::marginX
+                             + (padded.width() - tablespace::fitBox.width() * scale) / 2.0,
+                         tablespace::marginTop
+                             + (padded.height() - tablespace::fitBox.height() * scale) / 2.0);
 
     QTransform transform = QTransform::fromTranslate(corner.x(), corner.y());
     transform.scale(scale, scale);

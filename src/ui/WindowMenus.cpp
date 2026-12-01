@@ -10,8 +10,7 @@
 #include <QShortcut>
 
 WindowMenus::WindowMenus(QMainWindow* window, QAction* logAction, const Theme& theme)
-    : QObject(window)
-    , window(window)
+    : QObject(window), window(window)
 {
     // A QAction each, so a row's trigger, greyed state and shortcut are Qt's. Alt and a
     // letter is the shortcut: a painted label has no underline to show a mnemonic with.
@@ -79,7 +78,7 @@ WindowMenus::WindowMenus(QMainWindow* window, QAction* logAction, const Theme& t
     const auto opener = [window, bar](Qt::Key key, MenuBar::Menu which)
     {
         QShortcut* shortcut = new QShortcut(QKeySequence(Qt::ALT | key), window);
-        connect(shortcut, &QShortcut::activated, bar, [bar, which]{ bar->showMenu(which); });
+        connect(shortcut, &QShortcut::activated, bar, [bar, which] { bar->showMenu(which); });
     };
 
     opener(Qt::Key_F, MenuBar::Menu::File);

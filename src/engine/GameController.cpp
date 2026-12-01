@@ -15,7 +15,8 @@ using romanian_whist::GameEngine;
 using romanian_whist::Seat;
 
 GameController::GameController(QObject* parent) : QObject(parent)
-{}
+{
+}
 
 GameController::~GameController()
 {
@@ -48,22 +49,21 @@ void GameController::prepare(std::optional<Seat> humanSeat, Pacing pacing)
     // The relay: every signal the game thread raises crosses into this object,
     // which outlives the game and so can purge what it left queued. Never
     // disconnected: the bridge is the sender, and the next prepare() destroys it.
-    connect(gameBridge.get(), &GameBridge::stateChanged,  this, &GameController::stateChanged);
-    connect(gameBridge.get(), &GameBridge::turnChanged,   this, &GameController::turnChanged);
-    connect(gameBridge.get(), &GameBridge::betPlaced,     this, &GameController::betPlaced);
-    connect(gameBridge.get(), &GameBridge::trickStarted,  this, &GameController::trickStarted);
-    connect(gameBridge.get(), &GameBridge::cardPlayed,    this, &GameController::cardPlayed);
-    connect(gameBridge.get(), &GameBridge::trickWon,      this, &GameController::trickWon);
-    connect(gameBridge.get(), &GameBridge::roundScored,   this, &GameController::roundScored);
-    connect(gameBridge.get(), &GameBridge::gameOver,      this, &GameController::gameOver);
-    connect(gameBridge.get(), &GameBridge::gameStopped,   this, &GameController::gameStopped);
-    connect(gameBridge.get(), &GameBridge::betRequested,  this, &GameController::betRequested);
+    connect(gameBridge.get(), &GameBridge::stateChanged, this, &GameController::stateChanged);
+    connect(gameBridge.get(), &GameBridge::turnChanged, this, &GameController::turnChanged);
+    connect(gameBridge.get(), &GameBridge::betPlaced, this, &GameController::betPlaced);
+    connect(gameBridge.get(), &GameBridge::trickStarted, this, &GameController::trickStarted);
+    connect(gameBridge.get(), &GameBridge::cardPlayed, this, &GameController::cardPlayed);
+    connect(gameBridge.get(), &GameBridge::trickWon, this, &GameController::trickWon);
+    connect(gameBridge.get(), &GameBridge::roundScored, this, &GameController::roundScored);
+    connect(gameBridge.get(), &GameBridge::gameOver, this, &GameController::gameOver);
+    connect(gameBridge.get(), &GameBridge::gameStopped, this, &GameController::gameStopped);
+    connect(gameBridge.get(), &GameBridge::betRequested, this, &GameController::betRequested);
     connect(gameBridge.get(), &GameBridge::cardRequested, this, &GameController::cardRequested);
-    connect(gameBridge.get(), &GameBridge::gameFailed,    this, &GameController::gameFailed);
+    connect(gameBridge.get(), &GameBridge::gameFailed, this, &GameController::gameFailed);
 
     // A spectator game has no human seat, so it gets no provider.
-    movePlayer = humanSeat ? std::make_unique<QtMoveProvider>(gameBridge.get())
-                           : nullptr;
+    movePlayer = humanSeat ? std::make_unique<QtMoveProvider>(gameBridge.get()) : nullptr;
 }
 
 void GameController::start(GameDeal deal)
@@ -103,7 +103,7 @@ void GameController::start(GameDeal deal)
     // deal is move-only, so it travels in the captures, not as a signal's argument.
     runConnection = QObject::connect(&thread, &QThread::started,
                                      [this, deal = std::move(deal)]() mutable
-                                     { runGame(std::move(deal)); });
+    { runGame(std::move(deal)); });
 
     thread.start();
 }
@@ -138,7 +138,7 @@ void GameController::runGame(GameDeal deal)
             engine = &game;
 
             if(stopRequested)
-                game.requestStop();   // honoured at the first boundary run() reaches
+                game.requestStop(); // honoured at the first boundary run() reaches
         }
 
         game.run();
@@ -192,21 +192,21 @@ void GameController::stop()
         stopRequested = true;
 
         if(engine != nullptr)
-            engine->requestStop();   // ends cleanly at the next round, bid or trick boundary
+            engine->requestStop(); // ends cleanly at the next round, bid or trick boundary
     }
 
     // Null in a spectator game.
     if(movePlayer)
-        movePlayer->abandon();       // unblocks a provider parked mid-prompt
+        movePlayer->abandon(); // unblocks a provider parked mid-prompt
 
     // Null before the first prepare().
     if(gameBridge)
-        gameBridge->cancelPacing();  // unblocks pace(), which returns
+        gameBridge->cancelPacing(); // unblocks pace(), which returns
 
     // quit() cannot interrupt the run slot: the calls above end the game, and this
     // pair joins the thread once the slot has returned.
     thread.quit();
-    thread.wait();                   // join before anything else is destroyed
+    thread.wait(); // join before anything else is destroyed
 
     // No `stopped` guard: every call above is safe to repeat.
 }

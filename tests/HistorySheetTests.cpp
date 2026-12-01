@@ -1,9 +1,9 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include "WindowDriving.h"
 #include "paint/Theme.h"
 #include "ui/HistorySheet.h"
 #include "ui/NewGameDialog.h"
-#include "WindowDriving.h"
 
 #include <QCoreApplication>
 #include <QLabel>
@@ -49,17 +49,15 @@ RoundResult roundOf(unsigned int number, unsigned int cards, std::vector<RoundSe
 // the engine's own total can say.
 std::vector<RoundResult> threeRounds()
 {
-    return {
-        roundOf(1, 1, { seatResult("Ana", 0, 0, 5, 0),
-                        seatResult("Bogdan", 1, 1, 6, 0),
-                        seatResult("Cristina", 1, 0, -1, 0) }),
-        roundOf(2, 1, { seatResult("Ana", 1, 1, 6, 5),
-                        seatResult("Bogdan", 0, 1, -1, 6),
-                        seatResult("Cristina", 0, 0, 5, -1) }),
-        roundOf(3, 2, { seatResult("Ana", 0, 0, 5, 11),
-                        seatResult("Bogdan", 1, 1, 6, 5),
-                        seatResult("Cristina", 1, 1, 16, 4) })
-    };
+    return { roundOf(1, 1,
+                     { seatResult("Ana", 0, 0, 5, 0), seatResult("Bogdan", 1, 1, 6, 0),
+                       seatResult("Cristina", 1, 0, -1, 0) }),
+             roundOf(2, 1,
+                     { seatResult("Ana", 1, 1, 6, 5), seatResult("Bogdan", 0, 1, -1, 6),
+                       seatResult("Cristina", 0, 0, 5, -1) }),
+             roundOf(3, 2,
+                     { seatResult("Ana", 0, 0, 5, 11), seatResult("Bogdan", 1, 1, 6, 5),
+                       seatResult("Cristina", 1, 1, 16, 4) }) };
 }
 
 const std::vector<QString> threeNames = { QStringLiteral("Ana"), QStringLiteral("Bogdan"),
@@ -214,7 +212,7 @@ TEST_CASE("Six of the longest names fit the history's sheet", "[history]")
     std::vector<RoundResult> rounds = { roundOf(30, 1, {}) };
     std::vector<QString> names;
 
-    for(int i = 0 ; i < 6 ; i++)
+    for(int i = 0; i < 6; i++)
     {
         // The widest a cell gets: a miss of eight and a streak's ten.
         rounds.back().seats.push_back(seatResult(longest.toStdString(), 8, 0, -18, -100));
@@ -242,7 +240,7 @@ TEST_CASE("A long history opens at its foot with Close in view", "[history]")
     // a 1080 window: the sheet opens on the latest round and the totals.
     std::vector<RoundResult> rounds;
 
-    for(unsigned int r = 1 ; r <= 32 ; r++)
+    for(unsigned int r = 1; r <= 32; r++)
         rounds.push_back(roundOf(r, 1, threeRounds().front().seats));
 
     QWidget page;
@@ -282,7 +280,7 @@ TEST_CASE("Six of the longest names fit a long history beside its scroll bar", "
     std::vector<RoundSeatResult> seats;
     std::vector<QString> names;
 
-    for(int i = 0 ; i < 6 ; i++)
+    for(int i = 0; i < 6; i++)
     {
         seats.push_back(seatResult(longest.toStdString(), 8, 0, -18, -100));
         names.push_back(longest);
@@ -290,7 +288,7 @@ TEST_CASE("Six of the longest names fit a long history beside its scroll bar", "
 
     std::vector<RoundResult> rounds;
 
-    for(unsigned int r = 1 ; r <= 32 ; r++)
+    for(unsigned int r = 1; r <= 32; r++)
         rounds.push_back(roundOf(r, 1, seats));
 
     QWidget page;
@@ -330,7 +328,7 @@ TEST_CASE("An open history keeps the reader's place as a round is added", "[hist
 {
     std::vector<RoundResult> rounds;
 
-    for(unsigned int r = 1 ; r <= 32 ; r++)
+    for(unsigned int r = 1; r <= 32; r++)
         rounds.push_back(roundOf(r, 1, threeRounds().front().seats));
 
     QWidget page;

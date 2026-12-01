@@ -559,6 +559,20 @@ jobs:
       - name: Check src/ for words in capitals that are not acronyms
         run: python3 tools/check_comment_caps.py src
 
+  # Versions of clang-format lay code out differently, so the one tools/format.py names is
+  # installed. Not in release's needs, as above: it checks layout only.
+  clang-format:
+    name: Formatted with clang-format
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install the pinned clang-format
+        run: pipx install "clang-format==$(python3 tools/format.py --pinned-version)"
+
+      - name: Check src/ and tests/ against .clang-format
+        run: python3 tools/format.py --check
+
   release:
     needs: [build-linux, smoke-test-linux, build-windows, build-macos]
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'

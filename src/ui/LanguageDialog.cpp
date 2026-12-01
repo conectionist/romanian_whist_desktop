@@ -67,14 +67,11 @@ std::optional<Language> language::fromCode(const QString& code)
     // the C locale's "any language".
     switch(QLocale(trimmed).language())
     {
-    case QLocale::English:
-        return Language::English;
+    case QLocale::English: return Language::English;
 
-    case QLocale::Romanian:
-        return Language::Romanian;
+    case QLocale::Romanian: return Language::Romanian;
 
-    default:
-        return std::nullopt;
+    default: return std::nullopt;
     }
 }
 
@@ -127,7 +124,9 @@ void language::paintFlag(QPainter& painter, const QRectF& box, Language language
 
         painter.fillRect(QRectF(box.left(), box.top(), third, box.height()), blue);
         painter.fillRect(QRectF(box.left() + third, box.top(), third, box.height()), yellow);
-        painter.fillRect(QRectF(box.left() + 2.0 * third, box.top(), box.width() - 2.0 * third, box.height()), red);
+        painter.fillRect(QRectF(box.left() + 2.0 * third, box.top(), box.width() - 2.0 * third,
+                                box.height()),
+                         red);
     }
     else
     {
@@ -168,10 +167,13 @@ void language::paintFlag(QPainter& painter, const QRectF& box, Language language
 
         // The four triangles round the centre that hold the red's half of each arm.
         QPainterPath sides;
-        sides.addPolygon(QPolygonF({ QPointF(30.0, 15.0), QPointF(60.0, 15.0), QPointF(60.0, 30.0) }));
-        sides.addPolygon(QPolygonF({ QPointF(30.0, 15.0), QPointF(30.0, 30.0), QPointF(0.0, 30.0) }));
+        sides.addPolygon(QPolygonF({ QPointF(30.0, 15.0), QPointF(60.0, 15.0),
+                                     QPointF(60.0, 30.0) }));
+        sides.addPolygon(QPolygonF({ QPointF(30.0, 15.0), QPointF(30.0, 30.0),
+                                     QPointF(0.0, 30.0) }));
         sides.addPolygon(QPolygonF({ QPointF(30.0, 15.0), QPointF(0.0, 15.0), QPointF(0.0, 0.0) }));
-        sides.addPolygon(QPolygonF({ QPointF(30.0, 15.0), QPointF(30.0, 0.0), QPointF(60.0, 0.0) }));
+        sides.addPolygon(QPolygonF({ QPointF(30.0, 15.0), QPointF(30.0, 0.0),
+                                     QPointF(60.0, 0.0) }));
 
         painter.fillPath(stroke(4.0).intersected(sides), red);
 
@@ -215,7 +217,8 @@ void FlagButton::paintEvent(QPaintEvent*)
     // The face only: the dialog paints the panel behind it, as the menu page does.
     QPainter painter(this);
 
-    const QRectF flag(QPointF((width() - flagSize.width()) / 2.0, (height() - flagSize.height()) / 2.0),
+    const QRectF flag(QPointF((width() - flagSize.width()) / 2.0,
+                              (height() - flagSize.height()) / 2.0),
                       flagSize);
 
     language::paintFlag(painter, flag, shown);
@@ -238,8 +241,8 @@ LanguageDialog::LanguageDialog(QWidget* parent) : QDialog(parent)
         button->setGeometry(QRect(QPoint(left, buttonsTop), buttonSize));
         left += buttonSize.width() + buttonGap;
 
-        connect(button, &QPushButton::pressed, this, [this]{ update(); });
-        connect(button, &QPushButton::released, this, [this]{ update(); });
+        connect(button, &QPushButton::pressed, this, [this] { update(); });
+        connect(button, &QPushButton::released, this, [this] { update(); });
         connect(button, &QPushButton::clicked, this, [this, language]
         {
             chosen = language;
@@ -261,7 +264,8 @@ QRectF LanguageDialog::nameRect(const FlagButton* button) const
 {
     const QFontMetricsF metrics(nameFont());
 
-    return QRectF(button->x(), button->y() + button->height() + nameGap, button->width(), metrics.lineSpacing());
+    return QRectF(button->x(), button->y() + button->height() + nameGap, button->width(),
+                  metrics.lineSpacing());
 }
 
 bool LanguageDialog::event(QEvent* event)
@@ -301,10 +305,12 @@ void LanguageDialog::paintEvent(QPaintEvent* event)
     painter.drawPixmap(0, 0, theme.room(size(), ratio));
 
     const QRectF bounds = tabletop::logoBounds();
-    const qreal plaqueHalfHeight = tablespace::logoBox.height() * tablespace::logoScale * logoScale / 2.0;
+    const qreal plaqueHalfHeight = tablespace::logoBox.height() * tablespace::logoScale * logoScale
+                                 / 2.0;
     const QPointF centre(width() / 2.0, logoTop + plaqueHalfHeight);
 
-    painter.drawPixmap(devicepixels::snapped(painter, centre + bounds.topLeft() * logoScale), logo(ratio));
+    painter.drawPixmap(devicepixels::snapped(painter, centre + bounds.topLeft() * logoScale),
+                       logo(ratio));
 
     // Each button's panel, lit as the button is, under the flag it paints; and its
     // name under it, gold-bright when lit, as a button's label is.
@@ -329,7 +335,8 @@ void LanguageDialog::paintEvent(QPaintEvent* event)
         const QString text = button->text();
 
         painter.setPen(lit ? palette.goldBright : palette.cream);
-        painter.drawText(QPointF(name.left() + (name.width() - metrics.horizontalAdvance(text)) / 2.0,
+        painter.drawText(QPointF(name.left()
+                                     + (name.width() - metrics.horizontalAdvance(text)) / 2.0,
                                  fonts::baselineIn(metrics, name.top(), name.height())),
                          text);
     }
@@ -346,12 +353,9 @@ bool LanguageDialog::eventFilter(QObject* watched, QEvent* event)
     case QEvent::HoverEnter:
     case QEvent::HoverLeave:
     case QEvent::FocusIn:
-    case QEvent::FocusOut:
-        update();
-        break;
+    case QEvent::FocusOut:   update(); break;
 
-    default:
-        break;
+    default: break;
     }
 
     return QDialog::eventFilter(watched, event);

@@ -69,14 +69,10 @@ enum class BotLevel
 
 // Every option in menu order, so the combo and the factory below cannot drift
 // apart - the terminal's `AiLevels` array, and its reason for existing.
-inline constexpr BotLevel BotLevels[] = { BotLevel::Random,
-                                          BotLevel::FirstCard,
-                                          BotLevel::LowRisk,
-                                          BotLevel::Ducking,
-                                          BotLevel::Cyborg,
-                                          BotLevel::ReckonerAlpha,
-                                          BotLevel::ReckonerBeta,
-                                          BotLevel::ReckonerGamma,
+inline constexpr BotLevel BotLevels[] = { BotLevel::Random,       BotLevel::FirstCard,
+                                          BotLevel::LowRisk,      BotLevel::Ducking,
+                                          BotLevel::Cyborg,       BotLevel::ReckonerAlpha,
+                                          BotLevel::ReckonerBeta, BotLevel::ReckonerGamma,
                                           BotLevel::ReckonerDelta };
 
 // The combo's index is the enum's value: rebuildOpponentRows() writes the row with
@@ -84,16 +80,15 @@ inline constexpr BotLevel BotLevels[] = { BotLevel::Random,
 // BotLevels[currentIndex()]. Out of step, a row would play another strategy.
 inline constexpr bool botLevelsAreIndexedByValue()
 {
-    for(std::size_t i = 0 ; i < std::size(BotLevels) ; i++)
+    for(std::size_t i = 0; i < std::size(BotLevels); i++)
         if(static_cast<std::size_t>(BotLevels[i]) != i)
             return false;
 
     return true;
 }
 
-static_assert(botLevelsAreIndexedByValue(),
-              "BotLevels is indexed by the enum's own value: "
-              "add a level to both, at the same place");
+static_assert(botLevelsAreIndexedByValue(), "BotLevels is indexed by the enum's own value: "
+                                            "add a level to both, at the same place");
 
 // Which of the levels think by sampling imagined deals. Named because the tests ask
 // it to keep the suite fast: they play whole games only at the cheapest preset.
@@ -221,8 +216,8 @@ struct SliderRow
     QSlider* slider = nullptr;
 };
 
-SliderRow buildSliderRow(QWidget* parent, const QString& name, const QString& low, const QString& high,
-                         int lowest, int highest, int labelGap = 0);
+SliderRow buildSliderRow(QWidget* parent, const QString& name, const QString& low,
+                         const QString& high, int lowest, int highest, int labelGap = 0);
 
 // The bot speed's: "Bot speed", "Slow", the slider, "Instant".
 SliderRow buildSpeedRow(QWidget* parent, int labelGap = 0);

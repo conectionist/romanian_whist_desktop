@@ -10,8 +10,7 @@ QString infostrip::cardsText(unsigned int trickCount)
     // English build, %n would show "1 card(s)". Romanian's third plural form starts
     // at 20 and a hand is never more than 8 cards, so two strings serve it too.
     return trickCount == 1 ? QCoreApplication::translate("infostrip", "1 card")
-                           : QCoreApplication::translate("infostrip", "%1 cards")
-                                 .arg(trickCount);
+                           : QCoreApplication::translate("infostrip", "%1 cards").arg(trickCount);
 }
 
 QString infostrip::roundTypeText(RoundType type)
@@ -21,9 +20,9 @@ QString infostrip::roundTypeText(RoundType type)
     // which is what Card::toString() and SnapshotLog both do.
     switch(type)
     {
-        case RoundType::Normal:   return QCoreApplication::translate("infostrip", "Normal");
-        case RoundType::Forehead: return QCoreApplication::translate("infostrip", "Forehead");
-        case RoundType::Hidden:   return QCoreApplication::translate("infostrip", "Hidden");
+    case RoundType::Normal:   return QCoreApplication::translate("infostrip", "Normal");
+    case RoundType::Forehead: return QCoreApplication::translate("infostrip", "Forehead");
+    case RoundType::Hidden:   return QCoreApplication::translate("infostrip", "Hidden");
     }
 
     return QCoreApplication::translate("infostrip", "Unknown");

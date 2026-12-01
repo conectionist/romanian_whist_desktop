@@ -40,8 +40,7 @@ namespace fixtures
 // several minutes per test case.
 inline Pacing instant()
 {
-    return Pacing{ std::chrono::milliseconds(0),
-                   std::chrono::milliseconds(0),
+    return Pacing{ std::chrono::milliseconds(0), std::chrono::milliseconds(0),
                    std::chrono::milliseconds(0) };
 }
 
@@ -71,15 +70,14 @@ inline romanian_whist::GameSetup buildSetup(std::size_t seatCount = 2,
     // is a test bug, and the fallback is what lets the ENGINE say so: indexing
     // past the end here would be undefined behaviour reached before
     // GameEngine::start() ever gets to validate the count.
-    static const std::array<std::string, 6> names =
-        { "Ana", "Bogdan", "Cristina", "Dan", "Elena", "Florin" };
+    static const std::array<std::string, 6> names = { "Ana", "Bogdan", "Cristina",
+                                                      "Dan", "Elena",  "Florin" };
 
     GameSetup setup;
 
-    for(std::size_t i = 0 ; i < seatCount ; i++)
+    for(std::size_t i = 0; i < seatCount; i++)
     {
-        const std::string name = i < names.size() ? names[i]
-                                                  : "Seat " + std::to_string(i + 1);
+        const std::string name = i < names.size() ? names[i] : "Seat " + std::to_string(i + 1);
 
         if(humanSeat && *humanSeat == i)
         {
@@ -91,9 +89,9 @@ inline romanian_whist::GameSetup buildSetup(std::size_t seatCount = 2,
 
         switch(i % 3)
         {
-            case 0:  strategy = std::make_unique<LowRiskStrategy>();    break;
-            case 1:  strategy = std::make_unique<DuckingStrategy>();    break;
-            default: strategy = std::make_unique<FirstCardStrategy>();  break;
+        case 0:  strategy = std::make_unique<LowRiskStrategy>(); break;
+        case 1:  strategy = std::make_unique<DuckingStrategy>(); break;
+        default: strategy = std::make_unique<FirstCardStrategy>(); break;
         }
 
         setup.seats.push_back(SeatSetup{ name,
@@ -129,7 +127,7 @@ inline romanian_whist::GameSetup buildSetup(std::size_t seatCount = 2,
 // 0-card round would have that bid 1 against a hand of none.
 inline unsigned int lowestLegalBid(const BetPrompt& prompt)
 {
-    for(std::size_t bet = 0 ; bet <= prompt.handSize ; bet++)
+    for(std::size_t bet = 0; bet <= prompt.handSize; bet++)
     {
         const unsigned int candidate = static_cast<unsigned int>(bet);
 
@@ -156,7 +154,7 @@ inline unsigned int lowestLegalBid(const BetPrompt& prompt)
 // That is the hazard kPromptCeiling in HumanSeatTests exists for.
 inline std::size_t firstLegalSlot(const PlayPrompt& prompt)
 {
-    for(std::size_t slot = 0 ; slot < prompt.entries.size() ; slot++)
+    for(std::size_t slot = 0; slot < prompt.entries.size(); slot++)
     {
         if(prompt.entries[slot].legal)
             return slot;
@@ -199,36 +197,33 @@ public:
     {
         QObject::connect(controller.bridge(), &GameBridge::gameOver, &context,
                          [this](std::vector<romanian_whist::Standing>,
-                                std::vector<romanian_whist::Standing>)
-                         { record(overCount); },
+                                std::vector<romanian_whist::Standing>) { record(overCount); },
                          Qt::DirectConnection);
 
         QObject::connect(controller.bridge(), &GameBridge::gameStopped, &context,
-                         [this]{ record(stoppedCount); },
-                         Qt::DirectConnection);
+                         [this] { record(stoppedCount); }, Qt::DirectConnection);
 
         QObject::connect(controller.bridge(), &GameBridge::gameFailed, &context,
                          [this](QString what)
-                         {
-                             {
-                                 std::lock_guard lock(mutex);
-                                 failure = what.toStdString();
-                             }
-                             record(failedCount);
-                         },
-                         Qt::DirectConnection);
+        {
+            {
+                std::lock_guard lock(mutex);
+                failure = what.toStdString();
+            }
+            record(failedCount);
+        }, Qt::DirectConnection);
     }
 
     // Returns false on timeout rather than hanging.
     bool await(std::chrono::milliseconds within = std::chrono::seconds(10))
     {
         std::unique_lock lock(mutex);
-        return cv.wait_for(lock, within, [this]{ return finished; });
+        return cv.wait_for(lock, within, [this] { return finished; });
     }
 
-    std::atomic<int> overCount{0};
-    std::atomic<int> stoppedCount{0};
-    std::atomic<int> failedCount{0};
+    std::atomic<int> overCount{ 0 };
+    std::atomic<int> stoppedCount{ 0 };
+    std::atomic<int> failedCount{ 0 };
 
     std::string failureMessage()
     {

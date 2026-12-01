@@ -79,7 +79,8 @@ TEST_CASE("The menu page is the room with the logo over its two buttons", "[menu
     REQUIRE(near(border, palette.panelBorder, 12));
 }
 
-TEST_CASE("A menu page button lights under the cursor and when Tab brings the keyboard", "[menu-page]")
+TEST_CASE("A menu page button lights under the cursor and when Tab brings the keyboard",
+          "[menu-page]")
 {
     MainMenuPage page;
     page.resize(1280, 800);

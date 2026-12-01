@@ -1,9 +1,9 @@
-#include <catch2/catch_test_macros.hpp>
 #include <catch2/catch_approx.hpp>
+#include <catch2/catch_test_macros.hpp>
 
+#include "paint/Theme.h"
 #include "table/TableSpace.h"
 #include "table/TableTopItem.h"
-#include "paint/Theme.h"
 
 #include <QColor>
 #include <QCoreApplication>
@@ -190,8 +190,9 @@ TEST_CASE("The table's shadow fades outward from the rim", "[table-top]")
     REQUIRE(further > furthest);
 
     // Half of 0.75 on the rim, near enough five units out.
-    REQUIRE(nearRim == Catch::Approx(0.75 * 255 * 0.5 * std::erfc(5.0 / (35.0 * std::sqrt(2.0))))
-                           .margin(4.0));
+    REQUIRE(
+        nearRim
+        == Catch::Approx(0.75 * 255 * 0.5 * std::erfc(5.0 / (35.0 * std::sqrt(2.0)))).margin(4.0));
 
     REQUIRE(at(picture(), up(tablespace::tableReach - 1.0)).alpha() <= 1);
 }
@@ -211,7 +212,8 @@ TEST_CASE("The table's logo is a round medallion on its centre", "[table-top]")
     // circle, where the plaque's border was 64 above the centre and 121 beside it.
     const qreal middle = radius - border / 2.0;
 
-    for(const QPointF direction : { QPointF(0.0, -1.0), QPointF(0.0, 1.0), QPointF(-1.0, 0.0), QPointF(1.0, 0.0) })
+    for(const QPointF direction :
+        { QPointF(0.0, -1.0), QPointF(0.0, 1.0), QPointF(-1.0, 0.0), QPointF(1.0, 0.0) })
     {
         INFO("direction " << direction.x() << ", " << direction.y());
         REQUIRE(same(at(picture(), tablespace::centre + direction * middle), table.logoBorder));
@@ -262,7 +264,8 @@ TEST_CASE("The medallion's lettering fits inside it and never outgrows the plaqu
     {
         QPainter painter(&image);
         painter.setRenderHint(QPainter::Antialiasing);
-        tabletop::paintLogo(painter, Theme::dark(), QPointF(200.0, 200.0), tabletop::logoLines(), round);
+        tabletop::paintLogo(painter, Theme::dark(), QPointF(200.0, 200.0), tabletop::logoLines(),
+                            round);
     }
 
     const qreal lineRadius = (round.innerLineRadius - 1.0) * tablespace::logoScale;
@@ -290,10 +293,13 @@ TEST_CASE("The medallion's lettering fits inside it and never outgrows the plaqu
 TEST_CASE("The logo is a line of lettering per line of its phrase", "[table-top]")
 {
     // Untranslated, the English the mock-up has.
-    REQUIRE(tabletop::logoLines() == QStringList{ QStringLiteral("Romanian"), QStringLiteral("Whist") });
+    REQUIRE(tabletop::logoLines()
+            == QStringList{ QStringLiteral("Romanian"), QStringLiteral("Whist") });
 
-    REQUIRE(tabletop::logoLinesFrom(QStringLiteral("Whist")) == QStringList{ QStringLiteral("Whist") });
-    REQUIRE(tabletop::logoLinesFrom(QStringLiteral("Whist\n")) == QStringList{ QStringLiteral("Whist") });
+    REQUIRE(tabletop::logoLinesFrom(QStringLiteral("Whist"))
+            == QStringList{ QStringLiteral("Whist") });
+    REQUIRE(tabletop::logoLinesFrom(QStringLiteral("Whist\n"))
+            == QStringList{ QStringLiteral("Whist") });
     REQUIRE(tabletop::logoLinesFrom(QStringLiteral(" Romanian \n\nWhist"))
             == QStringList{ QStringLiteral("Romanian"), QStringLiteral("Whist") });
 }
@@ -320,12 +326,13 @@ TEST_CASE("A one-line logo sits in the middle of its plaque", "[table-top]")
     {
         QPainter painter(&image);
         painter.setRenderHint(QPainter::Antialiasing);
-        tabletop::paintLogo(painter, Theme::dark(), QPointF(200.0, 130.0), { QStringLiteral("Whist") });
+        tabletop::paintLogo(painter, Theme::dark(), QPointF(200.0, 130.0),
+                            { QStringLiteral("Whist") });
     }
 
     int gold = 0;
 
-    for(int x = 150 ; x < 250 ; x++)
+    for(int x = 150; x < 250; x++)
     {
         const QColor pixel = image.pixelColor(x, 130);
         if(pixel.red() > 170 && pixel.green() > 120 && pixel.blue() < 120)

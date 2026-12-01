@@ -1,5 +1,5 @@
-#include <catch2/catch_test_macros.hpp>
 #include <catch2/catch_approx.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include "CardStringMaker.h"
 #include "RomanianTranslation.h"
@@ -59,7 +59,7 @@ GameSnapshot fourSeats()
     snapshot.seats.push_back(seatWith("Cristina", 3));
     snapshot.seats.push_back(seatWith("Dan", 4));
 
-    for(unsigned int i = 0 ; i < 4 ; i++)
+    for(unsigned int i = 0; i < 4; i++)
         snapshot.seats[i].seatIndex = i;
 
     return snapshot;
@@ -88,10 +88,7 @@ public:
         QCoreApplication::installTranslator(this);
     }
 
-    ~Wording() override
-    {
-        QCoreApplication::removeTranslator(this);
-    }
+    ~Wording() override { QCoreApplication::removeTranslator(this); }
 
     Wording(const Wording&) = delete;
     Wording& operator=(const Wording&) = delete;
@@ -104,10 +101,7 @@ public:
         return sentences.value(QString::fromUtf8(source));
     }
 
-    bool isEmpty() const override
-    {
-        return false;
-    }
+    bool isEmpty() const override { return false; }
 
 private:
     QHash<QString, QString> sentences;
@@ -312,7 +306,8 @@ TEST_CASE("A translation may leave the trick count out of the bid line", "[score
     REQUIRE(textruns::text(over) == QStringLiteral("Total 18 (over by 10)"));
     REQUIRE(over[1] == textruns::Run{ QStringLiteral("18"), textruns::Emphasis::Strong });
 
-    REQUIRE(textruns::text(scoreboard::tensionFor(bidsIn(4, 6, 8))) == QStringLiteral("Total 6 (under by 2)"));
+    REQUIRE(textruns::text(scoreboard::tensionFor(bidsIn(4, 6, 8)))
+            == QStringLiteral("Total 6 (under by 2)"));
 }
 
 TEST_CASE("The bid line is measured again when its wording changes", "[scoreboard]")
@@ -329,9 +324,10 @@ TEST_CASE("The bid line is measured again when its wording changes", "[scoreboar
     const qreal english = width();
 
     {
-        const Wording longer({ { QStringLiteral("Bids total %1 for %2 tricks: over by %3"),
-                                 QStringLiteral("Every bid at this table adds up to %1, for %2 tricks, "
-                                                "which is over by %3") } });
+        const Wording longer(
+            { { QStringLiteral("Bids total %1 for %2 tricks: over by %3"),
+                QStringLiteral("Every bid at this table adds up to %1, for %2 tricks, "
+                               "which is over by %3") } });
 
         REQUIRE(width() > english + 50.0);
     }
@@ -351,8 +347,10 @@ TEST_CASE("In Romanian the bid line names the total and how far over or under", 
     REQUIRE(textruns::text(over) == QStringLiteral("S-a licitat 18 (cu 10 peste)"));
     REQUIRE(over[1] == textruns::Run{ QStringLiteral("18"), textruns::Emphasis::Strong });
 
-    REQUIRE(textruns::text(scoreboard::tensionFor(bidsIn(4, 6, 8))) == QStringLiteral("S-a licitat 6 (cu 2 sub)"));
-    REQUIRE(textruns::text(scoreboard::tensionFor(bidsIn(4, 2, 1))) == QStringLiteral("S-a licitat 2 (cu 1 peste)"));
+    REQUIRE(textruns::text(scoreboard::tensionFor(bidsIn(4, 6, 8)))
+            == QStringLiteral("S-a licitat 6 (cu 2 sub)"));
+    REQUIRE(textruns::text(scoreboard::tensionFor(bidsIn(4, 2, 1)))
+            == QStringLiteral("S-a licitat 2 (cu 1 peste)"));
 
     // "Bids so far" keeps its wording (the owner's call).
     REQUIRE(textruns::text(scoreboard::tensionFor(bidsIn(2, 3, 6)))
@@ -640,9 +638,9 @@ TEST_CASE("No total a game can reach wraps the tension", "[scoreboard]")
 
     const qreal bidding = heightFor(2, 3, 6);
 
-    for(unsigned int tricks = 1 ; tricks <= 8 ; tricks++)
+    for(unsigned int tricks = 1; tricks <= 8; tricks++)
     {
-        for(unsigned int sum = 0 ; sum <= 6 * tricks ; sum++)
+        for(unsigned int sum = 0; sum <= 6 * tricks; sum++)
         {
             INFO(sum << " bid for " << tricks << " tricks");
 

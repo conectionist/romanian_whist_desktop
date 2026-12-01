@@ -75,7 +75,9 @@ QRectF bidbubble::rectOver(const QRectF& panel, const QString& text)
 {
     const QSizeF size = sizeFor(text);
 
-    return QRectF(QPointF(panel.center().x() - size.width() / 2.0, panel.top() + panelBorder - above), size);
+    return QRectF(QPointF(panel.center().x() - size.width() / 2.0,
+                          panel.top() + panelBorder - above),
+                  size);
 }
 
 bidbubble::Frame bidbubble::frameAt(qreal progress)
@@ -92,8 +94,7 @@ bidbubble::Frame bidbubble::frameAt(qreal progress)
     return { 1.0 - easeOut((progress - outStarts) / (1.0 - outStarts)), 0.0 };
 }
 
-BidBubbleItem::BidBubbleItem(QGraphicsItem* parent)
-    : QGraphicsObject(parent)
+BidBubbleItem::BidBubbleItem(QGraphicsItem* parent) : QGraphicsObject(parent)
 {
     // pointer-events: none. It floats over the panel and takes nothing from it.
     setAcceptedMouseButtons(Qt::NoButton);

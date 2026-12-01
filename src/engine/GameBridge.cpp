@@ -10,7 +10,8 @@ using romanian_whist::Seat;
 
 GameBridge::GameBridge(std::optional<Seat> _humanSeat, Pacing _pacing)
     : humanSeat(_humanSeat), pacing(_pacing)
-{}
+{
+}
 
 void GameBridge::setProfiles(std::vector<PlayerProfile> seatProfiles)
 {
@@ -35,7 +36,7 @@ void GameBridge::publish(const GameEngine& engine)
 
     // After the refresh, which builds the seats. Outside it, so refreshFromEngine()
     // stays a pure function of the engine.
-    for(std::size_t seat = 0 ; seat < snapshot.seats.size() && seat < profiles.size() ; seat++)
+    for(std::size_t seat = 0; seat < snapshot.seats.size() && seat < profiles.size(); seat++)
     {
         snapshot.seats[seat].gender = profiles[seat].gender;
         snapshot.seats[seat].avatar = profiles[seat].avatar;
@@ -125,7 +126,7 @@ RoundResult GameBridge::buildRoundResult(const GameEngine& engine) const
 
     const unsigned int index = engine.getCurrentRoundIndex();
 
-    result.roundNumber = index + 1;          // getCurrentRoundIndex() is 0-based
+    result.roundNumber = index + 1; // getCurrentRoundIndex() is 0-based
     result.roundCount = engine.getRoundCount();
     result.trickCount = engine.getCurrentRoundTrickCount();
     result.roundType = engine.getCurrentRoundType();
@@ -145,7 +146,7 @@ RoundResult GameBridge::buildRoundResult(const GameEngine& engine) const
 
     result.seats.resize(playerCount);
 
-    for(unsigned int i = 0 ; i < playerCount ; i++)
+    for(unsigned int i = 0; i < playerCount; i++)
     {
         const romanian_whist::Player& player = players.at(i);
         RoundSeatResult& seat = result.seats[i];
@@ -272,7 +273,7 @@ void GameBridge::pace(Beat beat)
     // Then holds while the game is paused. A second wait, so a pause that lands
     // mid-beat waits the beat out first. cancelPacing() ends both waits, which is
     // how a close on a paused game gets out.
-    pacingCv.wait(lock, [this]{ return pacingCancelled || !pacingPaused; });
+    pacingCv.wait(lock, [this] { return pacingCancelled || !pacingPaused; });
 }
 
 void GameBridge::cancelPacing()

@@ -6,9 +6,7 @@
 
 using namespace romanian_whist;
 
-LogDock::LogDock(QPlainTextEdit* text, QWidget* parent)
-    : QDockWidget(tr("Log"), parent)
-    , text(text)
+LogDock::LogDock(QPlainTextEdit* text, QWidget* parent) : QDockWidget(tr("Log"), parent), text(text)
 {
     // No undo history: the log is read-only, and a full game appends over a thousand
     // lines, each recorded as an undo command nothing can replay. Not a block cap,
@@ -75,8 +73,7 @@ void LogDock::gameOver(const std::vector<Standing>& standings)
         // themselves "%3" would otherwise have their own name swallow the score
         // that follows it. Same reason as SnapshotLog.cpp's table entries.
         appendLine(tr("   %1. %2  %3")
-                       .arg(QString::number(row.place),
-                            QString::fromStdString(row.name),
+                       .arg(QString::number(row.place), QString::fromStdString(row.name),
                             QString::number(row.score)));
     }
 }

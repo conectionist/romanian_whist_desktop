@@ -113,8 +113,8 @@ struct RestingMouse
         // Set here rather than left to that enter, which needs the view exposed.
         view.setAttribute(Qt::WA_UnderMouse, true);
 
-        QMouseEvent move(QEvent::MouseMove, QPointF(local), QPointF(global), Qt::NoButton, Qt::NoButton,
-                         Qt::NoModifier);
+        QMouseEvent move(QEvent::MouseMove, QPointF(local), QPointF(global), Qt::NoButton,
+                         Qt::NoButton, Qt::NoModifier);
         QCoreApplication::sendEvent(view.viewport(), &move);
     }
 

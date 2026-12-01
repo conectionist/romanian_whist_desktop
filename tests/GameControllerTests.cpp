@@ -62,10 +62,7 @@ GameSetup buildSetup(std::optional<std::uint32_t> seed = 42u)
 class ThrowingProvider : public IMoveProvider
 {
 public:
-    unsigned int makeBet(const BetContext&) override
-    {
-        throw std::runtime_error("bot exploded");
-    }
+    unsigned int makeBet(const BetContext&) override { throw std::runtime_error("bot exploded"); }
 
     std::optional<std::size_t> playCard(const PlayContext&) override
     {
@@ -101,9 +98,9 @@ using fixtures::Outcome;
 // are the same question asked of two strategies.
 struct Latches
 {
-    std::atomic<unsigned int> mySeat{99};
-    std::atomic<unsigned int> playerCount{99};
-    std::atomic<unsigned int> mostCompletedTricks{0};
+    std::atomic<unsigned int> mySeat{ 99 };
+    std::atomic<unsigned int> playerCount{ 99 };
+    std::atomic<unsigned int> mostCompletedTricks{ 0 };
 };
 
 void latch(Latches& into, const common::RoundMemory& memory)
@@ -111,7 +108,7 @@ void latch(Latches& into, const common::RoundMemory& memory)
     into.mySeat = memory.mySeat;
     into.playerCount = memory.playerCount;
     into.mostCompletedTricks = std::max(into.mostCompletedTricks.load(),
-                                       static_cast<unsigned int>(memory.completedTricks.size()));
+                                        static_cast<unsigned int>(memory.completedTricks.size()));
 }
 }
 
@@ -167,8 +164,11 @@ TEST_CASE("A game dealt from New Game publishes the genders and faces it was dea
     // answer a prompt.
     newgame::Config config;
     config.spectator = true;
-    config.bots = { { "Ana", Gender::Female }, { "Bogdan", Gender::Male }, { "Elena", Gender::Female } };
-    config.botLevels = { newgame::BotLevel::LowRisk, newgame::BotLevel::Ducking, newgame::BotLevel::LowRisk };
+    config.bots = { { "Ana", Gender::Female },
+                    { "Bogdan", Gender::Male },
+                    { "Elena", Gender::Female } };
+    config.botLevels = { newgame::BotLevel::LowRisk, newgame::BotLevel::Ducking,
+                         newgame::BotLevel::LowRisk };
     config.shuffleSeed = 42u;
 
     GameController controller;
@@ -181,28 +181,27 @@ TEST_CASE("A game dealt from New Game publishes the genders and faces it was dea
     QObject context;
     QObject::connect(controller.bridge(), &GameBridge::stateChanged, &context,
                      [&](std::shared_ptr<const GameSnapshot> snapshot)
-                     {
-                         const std::vector<Gender> dealt = { Gender::Female, Gender::Male, Gender::Female };
-                         std::vector<Gender> seats;
-                         bool faces = true;
+    {
+        const std::vector<Gender> dealt = { Gender::Female, Gender::Male, Gender::Female };
+        std::vector<Gender> seats;
+        bool faces = true;
 
-                         // AND A FACE OF THAT GENDER on every seat: buildDeal()
-                         // chose them, the bridge carried them.
-                         for(const SeatView& seat : snapshot->seats)
-                         {
-                             seats.push_back(seat.gender);
+        // AND A FACE OF THAT GENDER on every seat: buildDeal()
+        // chose them, the bridge carried them.
+        for(const SeatView& seat : snapshot->seats)
+        {
+            seats.push_back(seat.gender);
 
-                             const avatars::Avatar* avatar = avatars::find(seat.avatar);
-                             faces = faces && avatar != nullptr && avatars::suits(*avatar, seat.gender);
-                         }
+            const avatars::Avatar* avatar = avatars::find(seat.avatar);
+            faces = faces && avatar != nullptr && avatars::suits(*avatar, seat.gender);
+        }
 
-                         std::lock_guard lock(mutex);
-                         snapshots++;
+        std::lock_guard lock(mutex);
+        snapshots++;
 
-                         if(seats != dealt || !faces)
-                             wrong++;
-                     },
-                     Qt::DirectConnection);
+        if(seats != dealt || !faces)
+            wrong++;
+    }, Qt::DirectConnection);
 
     Outcome outcome(controller);
 
@@ -233,17 +232,18 @@ TEST_CASE("A Reckoner seat is registered with the engine before it starts", "[co
     // onGameStarted() resolves it, and completedTricks is empty until onTrickWon()
     // appends to it. An unregistered Reckoner reports all three defaults while
     // playing perfectly legal cards, which is exactly why this case exists.
-    static_assert(reckoner::ReckonerKnobs::alpha().K_play == 0 &&
-                      reckoner::ReckonerKnobs::alpha().K_bid == 0,
+    static_assert(reckoner::ReckonerKnobs::alpha().K_play == 0
+                      && reckoner::ReckonerKnobs::alpha().K_bid == 0,
                   "the seat below relies on Alpha sampling nothing");
 
     const auto reckonerConfig = []
     {
         newgame::Config config;
-        config.spectator = true;   // so bot i is seat i, with no human seat shifting them
-        config.bots = { { "Ana", Gender::Female }, { "Bogdan", Gender::Male }, { "Reckoner", Gender::Male } };
-        config.botLevels = { newgame::BotLevel::LowRisk,
-                             newgame::BotLevel::Ducking,
+        config.spectator = true; // so bot i is seat i, with no human seat shifting them
+        config.bots = { { "Ana", Gender::Female },
+                        { "Bogdan", Gender::Male },
+                        { "Reckoner", Gender::Male } };
+        config.botLevels = { newgame::BotLevel::LowRisk, newgame::BotLevel::Ducking,
                              // ALPHA, whose K_play and K_bid are 0 - the rollout
                              // engine short-circuits, so this is a whole 23-round
                              // game at the cost of the base policy. Registration is
@@ -273,8 +273,7 @@ TEST_CASE("A Reckoner seat is registered with the engine before it starts", "[co
 
         QObject::connect(controller.bridge(), &GameBridge::trickWon, &latchContext,
                          [&latches, reckoner](unsigned int, unsigned int)
-                         { latch(latches, reckoner->getTracker()); },
-                         Qt::DirectConnection);
+        { latch(latches, reckoner->getTracker()); }, Qt::DirectConnection);
 
         Outcome outcome(controller);
 
@@ -367,10 +366,11 @@ TEST_CASE("A Cyborg seat is registered with the engine before it starts", "[cont
     const auto cyborgConfig = []
     {
         newgame::Config config;
-        config.spectator = true;   // so bot i is seat i, with no human seat shifting them
-        config.bots = { { "Ana", Gender::Female }, { "Bogdan", Gender::Male }, { "Cyborg", Gender::Male } };
-        config.botLevels = { newgame::BotLevel::LowRisk,
-                             newgame::BotLevel::Ducking,
+        config.spectator = true; // so bot i is seat i, with no human seat shifting them
+        config.bots = { { "Ana", Gender::Female },
+                        { "Bogdan", Gender::Male },
+                        { "Cyborg", Gender::Male } };
+        config.botLevels = { newgame::BotLevel::LowRisk, newgame::BotLevel::Ducking,
                              newgame::BotLevel::Cyborg };
         config.shuffleSeed = 42u;
 
@@ -392,8 +392,8 @@ TEST_CASE("A Cyborg seat is registered with the engine before it starts", "[cont
         Latches latches;
 
         // Both start where a healthy game cannot leave them, as the latches do.
-        std::atomic<bool> seated{false};
-        std::atomic<std::size_t> fallbacks{99};
+        std::atomic<bool> seated{ false };
+        std::atomic<std::size_t> fallbacks{ 99 };
 
         QObject latchContext;
 
@@ -402,12 +402,11 @@ TEST_CASE("A Cyborg seat is registered with the engine before it starts", "[cont
         // last decision there is.
         QObject::connect(controller.bridge(), &GameBridge::trickWon, &latchContext,
                          [&latches, &seated, &fallbacks, cyborg](unsigned int, unsigned int)
-                         {
-                             latch(latches, cyborg->getMemory());
-                             seated = cyborg->isSeated();
-                             fallbacks = cyborg->getFallbacksTaken();
-                         },
-                         Qt::DirectConnection);
+        {
+            latch(latches, cyborg->getMemory());
+            seated = cyborg->isSeated();
+            fallbacks = cyborg->getFallbacksTaken();
+        }, Qt::DirectConnection);
 
         Outcome outcome(controller);
 
@@ -519,8 +518,8 @@ TEST_CASE("The default table registers every one of its watching seats", "[contr
     // the presets change is the contents of a knobs struct; what this case is
     // about is the registration, which is the same code at every level. The
     // Cyborg and LowRisk cost nothing and are left as dealt.
-    static_assert(reckoner::ReckonerKnobs::alpha().K_play == 0 &&
-                      reckoner::ReckonerKnobs::alpha().K_bid == 0,
+    static_assert(reckoner::ReckonerKnobs::alpha().K_play == 0
+                      && reckoner::ReckonerKnobs::alpha().K_bid == 0,
                   "the override below relies on Alpha sampling nothing");
 
     newgame::Config config = newgame::defaults();
@@ -560,8 +559,8 @@ TEST_CASE("The default table registers every one of its watching seats", "[contr
     // EVERY SEAT SEPARATELY, because one observer registered twice would satisfy
     // a count and nothing else - and the seat each one resolves is the thing that
     // tells them apart. Seats 1 and 2, since the human holds seat 0.
-    std::atomic<unsigned int> seatsSeen{0};
-    std::atomic<unsigned int> tableSize{0};
+    std::atomic<unsigned int> seatsSeen{ 0 };
+    std::atomic<unsigned int> tableSize{ 0 };
 
     QObject latchContext;
 
@@ -572,34 +571,28 @@ TEST_CASE("The default table registers every one of its watching seats", "[contr
     // HumanSeatTests does, and with the fixtures' lowest-legal helpers - an illegal
     // answer is re-prompted rather than rejected, which is a prompt LOOP rather
     // than a red test.
-    QObject::connect(controller.bridge(), &GameBridge::betRequested, &latchContext,
-                     [&controller](BetPrompt prompt)
-                     {
-                         controller.provider()->submit(prompt.promptId,
-                                                       fixtures::lowestLegalBid(prompt));
-                     },
-                     Qt::DirectConnection);
+    QObject::connect(controller.bridge(), &GameBridge::betRequested,
+                     &latchContext, [&controller](BetPrompt prompt) {
+        controller.provider()->submit(prompt.promptId, fixtures::lowestLegalBid(prompt));
+    }, Qt::DirectConnection);
 
     QObject::connect(controller.bridge(), &GameBridge::cardRequested, &latchContext,
                      [&controller](PlayPrompt prompt)
-                     {
-                         const std::size_t slot = fixtures::firstLegalSlot(prompt);
-                         controller.provider()->submit(prompt.promptId,
-                                                       prompt.handIndex[slot]);
-                     },
-                     Qt::DirectConnection);
+    {
+        const std::size_t slot = fixtures::firstLegalSlot(prompt);
+        controller.provider()->submit(prompt.promptId, prompt.handIndex[slot]);
+    }, Qt::DirectConnection);
 
     QObject::connect(controller.bridge(), &GameBridge::trickWon, &latchContext,
                      [&memories, &seatsSeen, &tableSize](unsigned int, unsigned int)
-                     {
-                         unsigned int mask = 0;
-                         for(const common::RoundMemory* memory : memories)
-                             mask |= 1u << memory->mySeat;
+    {
+        unsigned int mask = 0;
+        for(const common::RoundMemory* memory : memories)
+            mask |= 1u << memory->mySeat;
 
-                         seatsSeen = mask;
-                         tableSize = memories.front()->playerCount;
-                     },
-                     Qt::DirectConnection);
+        seatsSeen = mask;
+        tableSize = memories.front()->playerCount;
+    }, Qt::DirectConnection);
 
     Outcome outcome(controller);
 
@@ -640,7 +633,7 @@ TEST_CASE("stop() after the game finished on its own is safe", "[controller]")
     REQUIRE(outcome.overCount == 1);
 
     controller.stop();
-    controller.stop();      // and again, because a window close is followed by ~GameController
+    controller.stop(); // and again, because a window close is followed by ~GameController
 
     REQUIRE(outcome.overCount == 1);
     REQUIRE(outcome.stoppedCount == 0);
@@ -668,13 +661,12 @@ TEST_CASE("A stop while the game is parked on a prompt ends it", "[controller]")
     // Answers nothing, which is the point - it only reports that the engine has
     // actually reached the prompt. Stopping before it gets there would exercise
     // the latch instead, which the case below already covers.
-    std::atomic<bool> parked{false};
+    std::atomic<bool> parked{ false };
 
     QObject prompts;
 
     QObject::connect(controller.bridge(), &GameBridge::betRequested, &prompts,
-                     [&parked](BetPrompt){ parked = true; },
-                     Qt::DirectConnection);
+                     [&parked](BetPrompt) { parked = true; }, Qt::DirectConnection);
 
     Outcome outcome(controller);
 
@@ -722,13 +714,13 @@ TEST_CASE("A stop while the game is parked on a prompt ends it", "[controller]")
     // So the wait gets a deadline like every other in this file, and the rescue
     // below turns the hang into a message. Same shape as kPromptCeiling in
     // HumanSeatTests, from the other side of the same seam.
-    std::atomic<bool> returned{false};
+    std::atomic<bool> returned{ false };
 
     std::thread stopper([&controller, &returned]
-                        {
-                            controller.stop();
-                            returned = true;
-                        });
+    {
+        controller.stop();
+        returned = true;
+    });
 
     const auto stopDeadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
 
@@ -798,22 +790,18 @@ TEST_CASE("A stop while the game is parked on a CARD ends it", "[controller]")
     // condition variable, so it does not care which thread calls it.
     QObject prompts;
 
-    QObject::connect(controller.bridge(), &GameBridge::betRequested, &prompts,
-                     [&controller](BetPrompt prompt)
-                     {
-                         controller.provider()->submit(prompt.promptId,
-                                                       fixtures::lowestLegalBid(prompt));
-                     },
-                     Qt::DirectConnection);
+    QObject::connect(controller.bridge(), &GameBridge::betRequested,
+                     &prompts, [&controller](BetPrompt prompt) {
+        controller.provider()->submit(prompt.promptId, fixtures::lowestLegalBid(prompt));
+    }, Qt::DirectConnection);
 
     // AND THE CARD IS NOT. This only reports that the engine has reached the
     // prompt; leaving it unanswered is what parks the game thread inside
     // playCard() for the stop below to land on.
-    std::atomic<bool> parked{false};
+    std::atomic<bool> parked{ false };
 
     QObject::connect(controller.bridge(), &GameBridge::cardRequested, &prompts,
-                     [&parked](PlayPrompt){ parked = true; },
-                     Qt::DirectConnection);
+                     [&parked](PlayPrompt) { parked = true; }, Qt::DirectConnection);
 
     Outcome outcome(controller);
 
@@ -842,13 +830,13 @@ TEST_CASE("A stop while the game is parked on a CARD ends it", "[controller]")
     // THE JOIN IS THE ASSERTION, and it is made on another thread for the reason
     // the sibling case states at length: stop() fails here by NEVER RETURNING,
     // and a test that called it inline would hang rather than fail.
-    std::atomic<bool> returned{false};
+    std::atomic<bool> returned{ false };
 
     std::thread stopper([&controller, &returned]
-                        {
-                            controller.stop();
-                            returned = true;
-                        });
+    {
+        controller.stop();
+        returned = true;
+    });
 
     const auto stopDeadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
 
@@ -939,37 +927,37 @@ TEST_CASE("A stop landing before the engine is published still ends the game", "
 
     // Counted at the TOP, before the released check, so it counts every
     // published snapshot rather than only the parked one.
-    std::atomic<int> snapshots{0};
+    std::atomic<int> snapshots{ 0 };
 
     QObject::connect(controller.bridge(), &GameBridge::stateChanged,
                      [&](std::shared_ptr<const GameSnapshot>)
-                     {
-                         snapshots++;
+    {
+        snapshots++;
 
-                         std::unique_lock lock(mutex);
+        std::unique_lock lock(mutex);
 
-                         if(released)
-                             return;      // only the first snapshot, onGameStarted's
+        if(released)
+            return; // only the first snapshot, onGameStarted's
 
-                         inTheGap = true;
-                         cv.notify_all();
+        inTheGap = true;
+        cv.notify_all();
 
-                         // Bounded, so a lost handshake fails the assertions
-                         // below rather than hanging the suite.
-                         cv.wait_for(lock, std::chrono::seconds(10), [&]{ return released; });
-                     });
+        // Bounded, so a lost handshake fails the assertions
+        // below rather than hanging the suite.
+        cv.wait_for(lock, std::chrono::seconds(10), [&] { return released; });
+    });
 
     Outcome outcome(controller);
     controller.start(buildSetup());
 
     {
         std::unique_lock lock(mutex);
-        REQUIRE(cv.wait_for(lock, std::chrono::seconds(10), [&]{ return inTheGap; }));
+        REQUIRE(cv.wait_for(lock, std::chrono::seconds(10), [&] { return inTheGap; }));
     }
 
     // The engine exists but its pointer is not published, so this can only land
     // in the latch. It blocks in thread.wait() until the handler lets go.
-    std::thread stopper([&]{ controller.stop(); });
+    std::thread stopper([&] { controller.stop(); });
 
     // SPUN ON THE LATCH, not on a flag beside it. Deadlined like every other
     // wait in this file: a broken handshake fails the REQUIRE below rather than
@@ -1031,9 +1019,9 @@ TEST_CASE("A stop while the game is paused still ends it", "[controller]")
     // in await() rather than passing quickly for the wrong reason.
     GameController controller;
 
-    controller.prepare(std::nullopt, Pacing{ std::chrono::milliseconds(30000),
-                                             std::chrono::milliseconds(30000),
-                                             std::chrono::milliseconds(30000) });
+    controller.prepare(std::nullopt,
+                       Pacing{ std::chrono::milliseconds(30000), std::chrono::milliseconds(30000),
+                               std::chrono::milliseconds(30000) });
 
     Outcome outcome(controller);
     controller.start(buildSetup());
@@ -1057,7 +1045,7 @@ TEST_CASE("A stop while the game is paused still ends it", "[controller]")
     // past the controller to the bridge and cancel the pacing by hand. That
     // releases the game thread, lets stop() finish and the worker join, and
     // turns the hang into an ordinary failed assertion.
-    std::atomic<bool> stopped{false};
+    std::atomic<bool> stopped{ false };
     std::thread stopper([&]
     {
         controller.stop();
@@ -1089,7 +1077,8 @@ TEST_CASE("A stop while the game is paused still ends it", "[controller]")
     REQUIRE(outcome.overCount == 0);
 }
 
-TEST_CASE("prepare() clears the latch, so a second game is not stopped by the first", "[controller]")
+TEST_CASE("prepare() clears the latch, so a second game is not stopped by the first",
+          "[controller]")
 {
     // The same flag from the other side. Between this and the test above, the
     // pair pin a latch that is wrong when it is missing and wrong when it is
@@ -1100,7 +1089,7 @@ TEST_CASE("prepare() clears the latch, so a second game is not stopped by the fi
     {
         Outcome first(controller);
         controller.start(buildSetup());
-        controller.stop();                  // sets stopRequested
+        controller.stop(); // sets stopRequested
         REQUIRE(first.await());
     }
 
@@ -1151,13 +1140,12 @@ TEST_CASE("A controller is reused after a game that ended on its own", "[control
 
         QObject::connect(controller.bridge(), &GameBridge::gameOver, &holder,
                          [&](std::vector<Standing>, std::vector<Standing>)
-                         {
-                             // Bounded, so a lost handshake fails the assertions
-                             // below rather than hanging the suite.
-                             std::unique_lock lock(mutex);
-                             cv.wait_for(lock, std::chrono::seconds(10), [&]{ return released; });
-                         },
-                         Qt::DirectConnection);
+        {
+            // Bounded, so a lost handshake fails the assertions
+            // below rather than hanging the suite.
+            std::unique_lock lock(mutex);
+            cv.wait_for(lock, std::chrono::seconds(10), [&] { return released; });
+        }, Qt::DirectConnection);
 
         controller.start(buildSetup());
 
@@ -1217,8 +1205,8 @@ TEST_CASE("The provider is attached to the human's seat and no other", "[control
     Outcome outcome(controller);
 
     GameSetup setup;
-    setup.seats.push_back(SeatSetup{ "Ana",
-        std::make_unique<AiMoveProvider>(std::make_unique<LowRiskStrategy>()) });
+    setup.seats.push_back(SeatSetup{
+        "Ana", std::make_unique<AiMoveProvider>(std::make_unique<LowRiskStrategy>()) });
     setup.seats.push_back(SeatSetup{ "Bogdan", nullptr });   // the human
     setup.seats.push_back(SeatSetup{ "Cristina", nullptr }); // the caller's mistake
     setup.structure = GameStructure::S_181;
@@ -1233,8 +1221,7 @@ TEST_CASE("The provider is attached to the human's seat and no other", "[control
     // NAMING THE SEAT IS THE TEST. "It failed" would also be true of a game that
     // rejected the human's own seat; this pins that seat 1 was filled and seat 2
     // was left exactly as the caller left it.
-    REQUIRE(outcome.failureMessage() ==
-            "GameEngine::start: seat 'Cristina' has no move provider");
+    REQUIRE(outcome.failureMessage() == "GameEngine::start: seat 'Cristina' has no move provider");
 
     controller.stop();
 }
@@ -1285,7 +1272,7 @@ TEST_CASE("Snapshots cross the thread boundary as queued events", "[controller]"
     std::vector<std::shared_ptr<const GameSnapshot>> seen;
     QObject::connect(controller.bridge(), &GameBridge::stateChanged, &receiver,
                      [&seen](std::shared_ptr<const GameSnapshot> snapshot)
-                     { seen.push_back(std::move(snapshot)); });
+    { seen.push_back(std::move(snapshot)); });
 
     Outcome outcome(controller);
     controller.start(buildSetup());
@@ -1341,11 +1328,10 @@ TEST_CASE("A second game is not handed the first game's undelivered events", "[c
 
     QObject::connect(&controller, &GameController::stateChanged, &receiver,
                      [&delivered](std::shared_ptr<const GameSnapshot> snapshot)
-                     { delivered.push_back(std::move(snapshot)); });
+    { delivered.push_back(std::move(snapshot)); });
 
     QObject::connect(&controller, &GameController::gameOver, &receiver,
-                     [&overCount](std::vector<Standing>, std::vector<Standing>)
-                     { overCount++; });
+                     [&overCount](std::vector<Standing>, std::vector<Standing>) { overCount++; });
 
     controller.prepare(std::nullopt, instant());
 
@@ -1358,7 +1344,7 @@ TEST_CASE("A second game is not handed the first game's undelivered events", "[c
     std::vector<std::shared_ptr<const GameSnapshot>> gameOne;
     QObject::connect(controller.bridge(), &GameBridge::stateChanged,
                      [&gameOne](std::shared_ptr<const GameSnapshot> snapshot)
-                     { gameOne.push_back(std::move(snapshot)); });
+    { gameOne.push_back(std::move(snapshot)); });
 
     {
         // Direct, so this knows the game ended without the loop being pumped -
@@ -1373,7 +1359,7 @@ TEST_CASE("A second game is not handed the first game's undelivered events", "[c
     REQUIRE(delivered.empty());
     REQUIRE(gameOne.size() > 1);
 
-    controller.prepare(std::nullopt, instant());   // joins, then purges
+    controller.prepare(std::nullopt, instant()); // joins, then purges
 
     // THE ASSERTION THE PURGE EXISTS FOR. Without it the entirety of game one
     // arrives here, before game two has emitted a single frame.
@@ -1412,7 +1398,7 @@ TEST_CASE("A second game is not handed the first game's failure", "[controller]"
     int failedCount = 0;
 
     QObject::connect(&controller, &GameController::gameFailed, &receiver,
-                     [&failedCount](QString){ failedCount++; });
+                     [&failedCount](QString) { failedCount++; });
 
     controller.prepare(std::nullopt, instant());
 
