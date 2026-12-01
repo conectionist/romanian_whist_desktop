@@ -50,8 +50,8 @@ QStringList rulessheet::linesFor(const newgame::Config& config)
                  .arg(QString::number(seats), rankName(lowestRank(seats)), QString::number(8 * seats));
 
     // Four whole sentences, not a schedule with a clause added: Romanian may want
-    // the appended rounds somewhere other than at the end. The count is never 1, so
-    // it needs no plural forms.
+    // the appended rounds somewhere other than at the end. The count is never 1, so the
+    // English needs no singular, and %n still gives Romanian its forms.
     const bool appended = config.endWithForeheadAndHidden;
 
     if(config.structure == GameStructure::S_818)

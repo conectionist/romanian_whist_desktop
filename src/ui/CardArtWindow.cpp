@@ -118,8 +118,8 @@ void CardArtCanvas::paintEvent(QPaintEvent*)
                      Qt::AlignLeft | Qt::AlignVCenter, tr("Dimmed"));
     x += full.width() + gap;
 
-    // Beside the cards, at the size a seat's panel gives it: what matters about the
-    // portrait is whether it reads there.
+    // Beside the cards and scaled as they are: the size a seat's panel gives it beside
+    // a hand card. What matters about the portrait is whether it reads there.
     const QSize box = (seatitem::portraitPicture() * (unit / tablespace::handCardHeight)).toSize();
 
     // The catalogue's first avatar, or the bare box if there is none.

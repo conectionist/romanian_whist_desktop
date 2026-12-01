@@ -258,7 +258,7 @@ QString format(const BetPrompt& prompt)
     parts << describe(prompt.roundType).leftJustified(8);
     parts << (prompt.isFirstPlayer ? QStringLiteral("first") : QStringLiteral("-")).leftJustified(5);
 
-    // Empty in a forehead or hidden round: the bidder may not see their own hand, so
+    // Empty in a Forehead or Hidden round: the bidder may not see their own hand, so
     // the prompt never carried it. Cards on this line in a blind round would be a
     // leak.
     parts << QStringLiteral("hand=[%1]").arg(describeEntries(prompt.hand));

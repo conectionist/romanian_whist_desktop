@@ -24,9 +24,9 @@ namespace historysheet
 // bid/taken. A dash for a seat that never bid.
 QString noteFor(const RoundSeatResult& seat);
 
-// Every seat's total after the last round scored, in seat order: that round's
-// committed total plus what it was worth, the engine's two numbers, not a sum of
-// the rows here. Zeros, `seats` of them, before any round is scored.
+// Every seat's total after the last round scored, in seat order: that round's committed
+// total plus what it was worth, the engine's two numbers, not a sum of the rows here,
+// which a lost row would change. Zeros, `seats` of them, before any round is scored.
 std::vector<int> totalsFor(const std::vector<RoundResult>& rounds, std::size_t seats);
 
 } // namespace historysheet
