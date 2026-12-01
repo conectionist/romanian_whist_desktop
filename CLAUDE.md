@@ -42,6 +42,12 @@ The second passes acronyms in its `ACRONYMS` list, a word that is part of an ide
 name, and anything in double quotes or backticks. Put a bare macro name such as `NDEBUG` in
 backticks, add a real acronym to the list, and reword anything else.
 
+## Formatting
+
+CI checks the C++ in `src/` and `tests/` against `.clang-format`. Before committing a change
+there, run `python3 tools/format.py`. It accepts only the clang-format version it pins; install
+that one with `pipx install clang-format==$(python3 tools/format.py --pinned-version)`.
+
 ## Branch workflow
 
 Branches are stacked: `master` -> `claude/<name>` -> `redesign/phase-N-*`.
