@@ -21,8 +21,7 @@ unsigned int suitPosition(romanian_whist::Suit suit,
 // A strict weak ordering: trump suit first, then the fixed suit order, high rank
 // before low. No two cards of a hand compare equivalent, so std::sort gives one
 // fixed order.
-bool inDisplayOrder(const romanian_whist::Card& left,
-                    const romanian_whist::Card& right,
+bool inDisplayOrder(const romanian_whist::Card& left, const romanian_whist::Card& right,
                     const std::optional<romanian_whist::Card>& trump);
 
 void sortForDisplay(std::vector<romanian_whist::Card>& cards,

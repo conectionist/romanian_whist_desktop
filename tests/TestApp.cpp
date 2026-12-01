@@ -133,10 +133,7 @@ public:
 #endif
     }
 
-    void testRunEnded(const Catch::TestRunStats&) override
-    {
-        app.reset();
-    }
+    void testRunEnded(const Catch::TestRunStats&) override { app.reset(); }
 
 private:
     int argc = 1;

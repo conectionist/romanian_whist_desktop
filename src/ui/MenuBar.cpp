@@ -8,10 +8,10 @@
 #include <QApplication>
 #include <QBoxLayout>
 #include <QFontMetricsF>
+#include <QGuiApplication>
 #include <QKeyEvent>
 #include <QLinearGradient>
 #include <QMouseEvent>
-#include <QGuiApplication>
 #include <QPainter>
 #include <QScreen>
 #include <QTimer>
@@ -46,7 +46,7 @@ QString menubar::labelOf(const QString& text)
     QString label;
     label.reserve(text.size());
 
-    for(qsizetype i = 0 ; i < text.size() ; i++)
+    for(qsizetype i = 0; i < text.size(); i++)
     {
         if(text.at(i) == QLatin1Char('&'))
         {
@@ -71,7 +71,7 @@ QString menubar::withoutMnemonic(const QString& text)
     QString plain;
     plain.reserve(text.size());
 
-    for(qsizetype i = 0 ; i < text.size() ; i++)
+    for(qsizetype i = 0; i < text.size(); i++)
     {
         if(text.at(i) != QLatin1Char('&'))
         {
@@ -195,7 +195,8 @@ void MenuBarButton::paintEvent(QPaintEvent*)
 
     painter.setFont(font);
     painter.setPen(colours.label);
-    painter.drawText(QPointF(menubar::itemPadding, fonts::baselineIn(metrics, (height() - line) / 2.0, line)),
+    painter.drawText(QPointF(menubar::itemPadding,
+                             fonts::baselineIn(metrics, (height() - line) / 2.0, line)),
                      label());
 }
 
@@ -226,7 +227,7 @@ void MenuBarShadow::paintEvent(QPaintEvent*)
     const qreal depth = menubar::shadowHeight();
     QLinearGradient fall(0.0, 0.0, 0.0, depth);
 
-    for(int i = 0 ; i <= stops ; i++)
+    for(int i = 0; i <= stops; i++)
     {
         const qreal at = static_cast<qreal>(i) / stops;
 
@@ -291,10 +292,8 @@ void MenuBar::addMenu(DropdownMenu* menu, const QString& name)
 
     // On the press, as a menu bar opens its menus, so a press, a drag and a release on a
     // row choose it.
-    connect(button, &QAbstractButton::pressed, this, [this, index, button]
-    {
-        open(index, button->pressedByKeyboard());
-    });
+    connect(button, &QAbstractButton::pressed, this,
+            [this, index, button] { open(index, button->pressedByKeyboard()); });
 
     connect(menu, &QMenu::aboutToHide, this, [this, button]
     {
@@ -440,9 +439,7 @@ void MenuBar::open(std::size_t index, bool fromKeyboard)
 
     const QList<QAction*> actions = menu->actions();
     const auto first = std::find_if(actions.begin(), actions.end(), [](const QAction* action)
-    {
-        return action->isVisible() && action->isEnabled() && !action->isSeparator();
-    });
+    { return action->isVisible() && action->isEnabled() && !action->isSeparator(); });
 
     if(first != actions.end())
         menu->setActiveAction(*first);
@@ -491,7 +488,7 @@ bool MenuBar::eventFilter(QObject* watched, QEvent* event)
         if(menus.at(index)->panelRect().contains(mouse->position().toPoint()))
             return QWidget::eventFilter(watched, event);
 
-        for(std::size_t i = 0 ; i < items.size() ; i++)
+        for(std::size_t i = 0; i < items.size(); i++)
         {
             MenuBarButton* button = items.at(i);
 
@@ -510,7 +507,8 @@ bool MenuBar::eventFilter(QObject* watched, QEvent* event)
 
             // A tap reaches Qt as a made-up move and then a press: switching on that move,
             // the press would land on the new menu's own button and close it.
-            const bool realMove = mouse->source() == Qt::MouseEventNotSynthesized || mouse->buttons() != Qt::NoButton;
+            const bool realMove = mouse->source() == Qt::MouseEventNotSynthesized
+                               || mouse->buttons() != Qt::NoButton;
 
             if(button->isEnabled() && (press || realMove))
             {

@@ -15,7 +15,8 @@ using romanian_whist::PlayContext;
 using romanian_whist::RoundType;
 
 QtMoveProvider::QtMoveProvider(GameBridge* _bridge) : bridge(_bridge)
-{}
+{
+}
 
 unsigned int QtMoveProvider::makeBet(const BetContext& context)
 {
@@ -48,16 +49,12 @@ unsigned int QtMoveProvider::makeBet(const BetContext& context)
         lock.unlock();
 
         // Copied, not moved: the loop may raise this prompt again.
-        bridge->raiseBetRequested(BetPrompt{ prompt,
-                                             context.hand.size(),
-                                             context.forbiddenBet,
-                                             context.roundType,
-                                             context.isFirstPlayer,
-                                             shown });
+        bridge->raiseBetRequested(BetPrompt{ prompt, context.hand.size(), context.forbiddenBet,
+                                             context.roundType, context.isFirstPlayer, shown });
 
         lock.lock();
 
-        cv.wait(lock, [this, prompt]{ return answeredPrompt == prompt || abandoned; });
+        cv.wait(lock, [this, prompt] { return answeredPrompt == prompt || abandoned; });
 
         // The wait also returns on an abandon, with `answer` empty: never read it
         // after one. No test fails without this line: the garbage read fails the
@@ -71,16 +68,16 @@ unsigned int QtMoveProvider::makeBet(const BetContext& context)
 
         // GameEngine::isBetLegal()'s two rules, restated because this holds no
         // engine reference. Past them the value fits an unsigned int.
-        if(submitted <= context.hand.size() &&
-           (!context.forbiddenBet || submitted != *context.forbiddenBet))
+        if(submitted <= context.hand.size()
+           && (!context.forbiddenBet || submitted != *context.forbiddenBet))
             return static_cast<unsigned int>(submitted);
     }
 }
 
 std::optional<std::size_t> QtMoveProvider::playCard(const PlayContext& context)
 {
-    const std::vector<Card> legal =
-        validator.getLegalCards(context.hand, context.trump, context.leadSuit);
+    const std::vector<Card> legal = validator.getLegalCards(context.hand, context.trump,
+                                                            context.leadSuit);
 
     // No legal play, so nothing to prompt for. The engine's own strategies return
     // the same.
@@ -110,15 +107,12 @@ std::optional<std::size_t> QtMoveProvider::playCard(const PlayContext& context)
         // submit(), which takes this mutex.
         lock.unlock();
 
-        bridge->raiseCardRequested(PlayPrompt{ prompt,
-                                               blind ? std::vector<HandEntry>{}
-                                                     : layout.entries,
-                                               layout.positions,
-                                               blind });
+        bridge->raiseCardRequested(PlayPrompt{
+            prompt, blind ? std::vector<HandEntry>{} : layout.entries, layout.positions, blind });
 
         lock.lock();
 
-        cv.wait(lock, [this, prompt]{ return answeredPrompt == prompt || abandoned; });
+        cv.wait(lock, [this, prompt] { return answeredPrompt == prompt || abandoned; });
 
         // The wait also returns on an abandon, with `answer` empty: reading it then
         // is undefined behaviour. No test fails without this line.
@@ -131,8 +125,8 @@ std::optional<std::size_t> QtMoveProvider::playCard(const PlayContext& context)
 
         // The widget is meant to refuse an illegal card, and this runs when it does
         // not. A stale display slot can also give an index past the end.
-        if(chosen < context.hand.size() &&
-           std::find(legal.begin(), legal.end(), context.hand[chosen]) != legal.end())
+        if(chosen < context.hand.size()
+           && std::find(legal.begin(), legal.end(), context.hand[chosen]) != legal.end())
             return chosen;
     }
 }
@@ -143,7 +137,7 @@ void QtMoveProvider::submit(unsigned int forPrompt, std::size_t choice)
         std::lock_guard lock(mutex);
 
         if(forPrompt != generation || answeredPrompt == generation)
-            return;                      // stale, or already answered
+            return; // stale, or already answered
 
         answer = choice;
         answeredPrompt = forPrompt;

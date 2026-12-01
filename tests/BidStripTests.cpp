@@ -17,8 +17,8 @@
 #include "table/TableView.h"
 #include "table/TrickPanelItem.h"
 
-#include <QCursor>
 #include <QCoreApplication>
+#include <QCursor>
 #include <QGraphicsRectItem>
 #include <QGraphicsScene>
 #include <QGraphicsSceneHoverEvent>
@@ -74,7 +74,7 @@ GameSnapshot biddingTable(unsigned int seats, unsigned int placed = 0, unsigned 
     snapshot.betSum = sum;
     snapshot.seats.resize(seats);
 
-    for(unsigned int i = 0 ; i < seats ; i++)
+    for(unsigned int i = 0; i < seats; i++)
     {
         snapshot.seats[i].seatIndex = i;
         snapshot.seats[i].isHuman = i == 0;
@@ -83,7 +83,8 @@ GameSnapshot biddingTable(unsigned int seats, unsigned int placed = 0, unsigned 
     return snapshot;
 }
 
-bidstrip::Fields fieldsOf(std::size_t handSize, std::optional<unsigned int> forbidden = std::nullopt)
+bidstrip::Fields fieldsOf(std::size_t handSize,
+                          std::optional<unsigned int> forbidden = std::nullopt)
 {
     return bidstrip::fieldsFor(promptFor(handSize, forbidden), biddingTable(4));
 }
@@ -155,7 +156,7 @@ TEST_CASE("The strip offers every bid from zero to the hand size", "[bid-strip]"
     REQUIRE(fields.highest == 8);
     REQUIRE_FALSE(fields.forbidden.has_value());
 
-    for(unsigned int bet = 0 ; bet <= 8 ; bet++)
+    for(unsigned int bet = 0; bet <= 8; bet++)
         REQUIRE(bidstrip::offers(fields, bet));
 
     REQUIRE_FALSE(bidstrip::offers(fields, 9));
@@ -173,8 +174,9 @@ TEST_CASE("A forbidden bid is carried with the reason for it", "[bid-strip]")
 
     // BOTH NUMBERS, because either alone is unreadable: "3 is not allowed" does
     // not say why, and "the bids would add up to 6" does not say which bid.
-    REQUIRE(fields.note == QStringLiteral("You bid last. 3 would make the bids add up to 6, "
-                                          "and somebody has to be wrong."));
+    REQUIRE(fields.note
+            == QStringLiteral("You bid last. 3 would make the bids add up to 6, "
+                              "and somebody has to be wrong."));
 }
 
 TEST_CASE("You bid last is said as a man or as a woman", "[bid-strip]")
@@ -187,15 +189,18 @@ TEST_CASE("You bid last is said as a man or as a woman", "[bid-strip]")
     const QString rest = QStringLiteral("You bid last. 3 would make the bids add up to 6, "
                                         "and somebody has to be wrong.");
 
-    REQUIRE(bidstrip::fieldsFor(promptFor(6, 3u), snapshot).note == QStringLiteral("[you man] ") + rest);
+    REQUIRE(bidstrip::fieldsFor(promptFor(6, 3u), snapshot).note
+            == QStringLiteral("[you man] ") + rest);
 
     snapshot.seats[0].gender = Gender::Female;
-    REQUIRE(bidstrip::fieldsFor(promptFor(6, 3u), snapshot).note == QStringLiteral("[you woman] ") + rest);
+    REQUIRE(bidstrip::fieldsFor(promptFor(6, 3u), snapshot).note
+            == QStringLiteral("[you woman] ") + rest);
 
     // Somebody else's gender is not yours.
     snapshot.seats[0].gender = Gender::Male;
     snapshot.seats[1].gender = Gender::Female;
-    REQUIRE(bidstrip::fieldsFor(promptFor(6, 3u), snapshot).note == QStringLiteral("[you man] ") + rest);
+    REQUIRE(bidstrip::fieldsFor(promptFor(6, 3u), snapshot).note
+            == QStringLiteral("[you man] ") + rest);
 }
 
 TEST_CASE("You bid last is in Romanian as a man and as a woman", "[bid-strip]")
@@ -318,9 +323,12 @@ TEST_CASE("A digit the strip does not offer is passed on", "[bid-strip]")
     // a key the window binds still reaches it.
     const bidstrip::Fields one = fieldsOf(1);
 
-    REQUIRE(bidstrip::answerKey(Qt::Key_5, Qt::NoModifier, one).kind == bidstrip::KeyAnswer::Kind::Pass);
-    REQUIRE(bidstrip::answerKey(Qt::Key_A, Qt::NoModifier, one).kind == bidstrip::KeyAnswer::Kind::Pass);
-    REQUIRE(bidstrip::answerKey(Qt::Key_Space, Qt::NoModifier, one).kind == bidstrip::KeyAnswer::Kind::Pass);
+    REQUIRE(bidstrip::answerKey(Qt::Key_5, Qt::NoModifier, one).kind
+            == bidstrip::KeyAnswer::Kind::Pass);
+    REQUIRE(bidstrip::answerKey(Qt::Key_A, Qt::NoModifier, one).kind
+            == bidstrip::KeyAnswer::Kind::Pass);
+    REQUIRE(bidstrip::answerKey(Qt::Key_Space, Qt::NoModifier, one).kind
+            == bidstrip::KeyAnswer::Kind::Pass);
 }
 
 // ---- the strip on the table ----
@@ -336,7 +344,7 @@ TEST_CASE("The strip builds one button per bid", "[bid-strip]")
     // none overlaps the next.
     const QRectF content(23.0, 0.0, 634.0, lone.strip->size().height());
 
-    for(unsigned int bet = 0 ; bet <= 8 ; bet++)
+    for(unsigned int bet = 0; bet <= 8; bet++)
     {
         INFO("bid " << bet);
 
@@ -367,7 +375,7 @@ TEST_CASE("Only the forbidden bid refuses a click", "[bid-strip]")
     LoneStrip lone;
     lone.strip->setPrompt(promptFor(6, 3u));
 
-    for(unsigned int bet = 0 ; bet <= 6 ; bet++)
+    for(unsigned int bet = 0; bet <= 6; bet++)
         pressAndRelease(lone.scene, lone.on(bet), lone.on(bet));
 
     REQUIRE(lone.chosen == std::vector<unsigned int>{ 0, 1, 2, 4, 5, 6 });
@@ -471,7 +479,8 @@ TEST_CASE("A press on the strip between its bids goes no further", "[bid-strip]"
     lone.scene.addItem(beneath);
 
     // On the question, and in the gap between two bids.
-    const QPointF question = lone.strip->mapToScene(QPointF(lone.strip->size().width() / 2.0, 20.0));
+    const QPointF question = lone.strip->mapToScene(QPointF(lone.strip->size().width() / 2.0,
+                                                            20.0));
     const QPointF gap = (lone.on(0) + lone.on(1)) / 2.0;
 
     pressAndRelease(lone.scene, question, question);
@@ -487,7 +496,7 @@ TEST_CASE("The strip lies on the felt clear of your hand and your panel", "[bid-
     // above your hand, which C2's first run drew straight through your plaque; on
     // the felt it clears both by construction, and this holds it to that for every
     // table and for the taller strip a forbidden bid's note makes.
-    for(unsigned int seats = 2 ; seats <= 6 ; seats++)
+    for(unsigned int seats = 2; seats <= 6; seats++)
     {
         TableScene scene;
         scene.setTheme(Theme::dark());
@@ -496,7 +505,8 @@ TEST_CASE("The strip lies on the felt clear of your hand and your panel", "[bid-
         BidStripItem* strip = scene.bidStripItem();
         REQUIRE(strip != nullptr);
 
-        for(const std::optional<unsigned int> forbidden : { std::optional<unsigned int>(), std::optional<unsigned int>(2u) })
+        for(const std::optional<unsigned int> forbidden :
+            { std::optional<unsigned int>(), std::optional<unsigned int>(2u) })
         {
             INFO(seats << " seats, " << (forbidden ? "a" : "no") << " forbidden bid");
 
@@ -508,8 +518,8 @@ TEST_CASE("The strip lies on the felt clear of your hand and your panel", "[bid-
             REQUIRE(placed.width() == tablespace::bidStripWidth);
 
             // ON THE FELT: every corner inside its circle.
-            for(const QPointF corner : { placed.topLeft(), placed.topRight(),
-                                         placed.bottomLeft(), placed.bottomRight() })
+            for(const QPointF corner :
+                { placed.topLeft(), placed.topRight(), placed.bottomLeft(), placed.bottomRight() })
             {
                 REQUIRE(QLineF(tablespace::centre, corner).length() < tablespace::feltRadius);
             }
@@ -536,7 +546,7 @@ TEST_CASE("The strip clears the corner panels at the sizes people play at", "[bi
     const QSize windows[] = { QSize(1920, 1080), QSize(2560, 1440), QSize(1920, 1200),
                               QSize(1440, 900) };
 
-    for(unsigned int seats = 2 ; seats <= 6 ; seats++)
+    for(unsigned int seats = 2; seats <= 6; seats++)
     {
         TableScene scene;
         scene.setTheme(Theme::dark());
@@ -565,7 +575,8 @@ TEST_CASE("The strip clears the corner panels at the sizes people play at", "[bi
             const auto clear = [&placed](const auto& corner)
             {
                 REQUIRE(corner.isVisible());
-                REQUIRE_FALSE(placed.intersects(corner.mapRectToScene(QRectF(QPointF(), corner.size()))));
+                REQUIRE_FALSE(placed.intersects(corner.mapRectToScene(QRectF(QPointF(),
+                                                                             corner.size()))));
             };
 
             clear(*scene.scoreboardItem());
@@ -583,8 +594,8 @@ TEST_CASE("A long note wraps and the strip grows to hold it", "[bid-strip]")
     bidstrip::Fields shortNote = fieldsOf(6);
     bidstrip::Fields longNote = shortNote;
 
-    longNote.note = shortNote.note + QLatin1Char(' ') + shortNote.note + QLatin1Char(' ') + shortNote.note
-                  + QLatin1Char(' ') + shortNote.note;
+    longNote.note = shortNote.note + QLatin1Char(' ') + shortNote.note + QLatin1Char(' ')
+                  + shortNote.note + QLatin1Char(' ') + shortNote.note;
 
     REQUIRE(bidstrip::sizeFor(longNote).width() == tablespace::bidStripWidth);
     REQUIRE(bidstrip::sizeFor(longNote).height() > bidstrip::sizeFor(shortNote).height());

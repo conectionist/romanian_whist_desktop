@@ -77,9 +77,7 @@ void icons::paint(QPainter& painter, Icon icon, const QRectF& box, const QColor&
 
     // Parsed on every call, which is only ever while a picture is composed: a
     // button's is composed once per state and ratio and blitted after that.
-    QSvgRenderer renderer(markup.arg(colour.name(QColor::HexRgb))
-                                .arg(colour.alphaF())
-                                .toUtf8());
+    QSvgRenderer renderer(markup.arg(colour.name(QColor::HexRgb)).arg(colour.alphaF()).toUtf8());
 
     painter.save();
     painter.setRenderHint(QPainter::Antialiasing);

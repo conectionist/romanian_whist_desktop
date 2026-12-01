@@ -5,6 +5,8 @@
 #include "WindowDriving.h"
 #include "core/GameSnapshot.h"
 #include "engine/Prompts.h"
+#include "paint/Avatars.h"
+#include "paint/Theme.h"
 #include "table/BidBubbleItem.h"
 #include "table/BidStripItem.h"
 #include "table/CardItem.h"
@@ -12,13 +14,11 @@
 #include "table/TableScene.h"
 #include "table/TableView.h"
 #include "table/TrickPanelItem.h"
-#include "paint/Avatars.h"
-#include "paint/Theme.h"
+#include "ui/DropdownMenu.h"
 #include "ui/GameOverPanel.h"
 #include "ui/HistorySheet.h"
 #include "ui/LanguageDialog.h"
 #include "ui/LastTrickSheet.h"
-#include "ui/DropdownMenu.h"
 #include "ui/MenuBar.h"
 #include "ui/NewGameDialog.h"
 #include "ui/PauseOverlay.h"
@@ -94,10 +94,10 @@ using driving::pumpUntil;
 // What a picture is expected to show, read back off the scene's snapshot.
 struct Moment
 {
-    unsigned int round;     // 1-based
-    unsigned int trick;     // 1-based; 0 while the round is still bidding
-    std::size_t onTable;    // cards already played to this trick
-    std::size_t inHand;     // the human's
+    unsigned int round;  // 1-based
+    unsigned int trick;  // 1-based; 0 while the round is still bidding
+    std::size_t onTable; // cards already played to this trick
+    std::size_t inHand;  // the human's
 };
 
 struct Capture
@@ -135,8 +135,7 @@ const std::vector<Game> games = {
     { 3, { { "table-3-players.png", 26, { 8, 2, 2, 5 } } } },
     { 4, { { "table-4-players.png", 22, { 8, 2, 3, 4 } } } },
     { 5, { { "table-5-players.png", 24, { 9, 2, 4, 4 } } } },
-    { 6, { { "bidding.png",          0, { 1, 0, 0, 1 } },
-           { "table-6-players.png", 26, { 10, 2, 5, 4 } } } },
+    { 6, { { "bidding.png", 0, { 1, 0, 0, 1 } }, { "table-6-players.png", 26, { 10, 2, 5, 4 } } } },
 };
 
 // EVERY SETTING THE DIALOG OFFERS, spelled out rather than taken from
@@ -162,7 +161,7 @@ newgame::Config shotConfig(int players)
     // NewGameDialog's default for the same reason.
     config.human = PlayerProfile{ "Player", Gender::Male };
 
-    for(int i = 0 ; i < players - 1 ; i++)
+    for(int i = 0; i < players - 1; i++)
     {
         config.bots.push_back(opponents.at(static_cast<std::size_t>(i)));
         config.botLevels.push_back(i % 2 == 0 ? newgame::BotLevel::LowRisk
@@ -197,7 +196,8 @@ QStringList differences(const newgame::Config& want, const newgame::Config& got)
     compare(want.bots == got.bots, "bots");
     compare(want.botLevels == got.botLevels, "botLevels");
     compare(want.structure == got.structure, "structure");
-    compare(want.endWithForeheadAndHidden == got.endWithForeheadAndHidden, "endWithForeheadAndHidden");
+    compare(want.endWithForeheadAndHidden == got.endWithForeheadAndHidden,
+            "endWithForeheadAndHidden");
     compare(want.all1GamesAreForehead == got.all1GamesAreForehead, "all1GamesAreForehead");
     compare(want.shuffleSeed == got.shuffleSeed, "shuffleSeed");
     compare(want.botSpeed == got.botSpeed, "botSpeed");
@@ -234,9 +234,10 @@ void fillShotDialog(NewGameDialog& dialog, DialogAnswer& answer, const newgame::
 
     // THE NAME LAST: a new gender or level draws a new name for a row that still
     // shows the one drawn for it, which could be the very name wanted here.
-    for(std::size_t i = 0 ; i < want.bots.size() ; i++)
+    for(std::size_t i = 0; i < want.bots.size(); i++)
     {
-        if(QComboBox* gender = need<QComboBox>(dialog, QStringLiteral("botGender%1").arg(i), answer))
+        if(QComboBox* gender = need<QComboBox>(dialog, QStringLiteral("botGender%1").arg(i),
+                                               answer))
             gender->setCurrentIndex(static_cast<int>(want.bots.at(i).gender));
 
         // The index is the enum's own value, which is what BotLevels is ordered by.
@@ -248,8 +249,8 @@ void fillShotDialog(NewGameDialog& dialog, DialogAnswer& answer, const newgame::
     }
 
     const QString structure = want.structure == romanian_whist::GameStructure::S_181
-                                  ? QStringLiteral("structure181")
-                                  : QStringLiteral("structure818");
+                                ? QStringLiteral("structure181")
+                                : QStringLiteral("structure818");
 
     if(QRadioButton* button = need<QRadioButton>(dialog, structure, answer))
         button->setChecked(true);
@@ -269,7 +270,8 @@ void fillShotDialog(NewGameDialog& dialog, DialogAnswer& answer, const newgame::
     if(QCheckBox* fixedDeal = need<QCheckBox>(dialog, QStringLiteral("fixedDeal"), answer))
         fixedDeal->setChecked(want.shuffleSeed.has_value());
 
-    if(QSpinBox* seed = need<QSpinBox>(dialog, QStringLiteral("seed"), answer); seed && want.shuffleSeed)
+    if(QSpinBox* seed = need<QSpinBox>(dialog, QStringLiteral("seed"), answer);
+       seed && want.shuffleSeed)
         seed->setValue(static_cast<int>(*want.shuffleSeed));
 
     for(const QString& field : differences(want, dialog.config()))
@@ -286,7 +288,8 @@ void fillShotDialog(NewGameDialog& dialog, DialogAnswer& answer, const newgame::
     if(!deal->isEnabled())
     {
         answer.problems << QStringLiteral("Deal is disabled: %1")
-                               .arg(newgame::firstError(dialog.config()).value_or(QStringLiteral("no reason given")));
+                               .arg(newgame::firstError(dialog.config())
+                                        .value_or(QStringLiteral("no reason given")));
         dialog.reject();
         return;
     }
@@ -297,7 +300,7 @@ void fillShotDialog(NewGameDialog& dialog, DialogAnswer& answer, const newgame::
 // The first slot a click would play, or nothing when the hand is not asking.
 std::optional<std::size_t> firstPlayableSlot(const HandItem& hand)
 {
-    for(std::size_t slot = 0 ; slot < hand.slotCount() ; slot++)
+    for(std::size_t slot = 0; slot < hand.slotCount(); slot++)
     {
         if(hand.isPlayable(slot))
             return slot;
@@ -312,7 +315,7 @@ std::optional<std::size_t> firstPlayableSlot(const HandItem& hand)
 // lowest legal bid.
 bool clickLowestBid(BidStripItem& strip)
 {
-    for(unsigned int bet = 0 ; bet <= strip.fields().highest ; bet++)
+    for(unsigned int bet = 0; bet <= strip.fields().highest; bet++)
     {
         if(bidstrip::offers(strip.fields(), bet))
             return clickBid(strip, bet);
@@ -346,7 +349,7 @@ void capture(MainWindow& window, const TableScene& scene, const Capture& shot, c
     // round's bids are a few milliseconds old and still being said - 1.5 s even with
     // motion off. A player at that speed sees them too; the pictures compare against
     // the mock-up's, which show the table between bids.
-    for(std::size_t seat = 0 ; seat < s->seats.size() ; seat++)
+    for(std::size_t seat = 0; seat < s->seats.size(); seat++)
     {
         if(BidBubbleItem* bubble = scene.bidBubble(seat))
             bubble->dismiss();
@@ -443,7 +446,7 @@ TEST_CASE("Screenshots of the table for the redesign", "[.screenshot]")
     {
         DYNAMIC_SECTION(game.players << " players")
         {
-            for(std::size_t i = 1 ; i < game.captures.size() ; i++)
+            for(std::size_t i = 1; i < game.captures.size(); i++)
                 REQUIRE(game.captures[i - 1].decisions < game.captures[i].decisions);
 
             MainWindow window;
@@ -461,12 +464,13 @@ TEST_CASE("Screenshots of the table for the redesign", "[.screenshot]")
 
             answerModalStrictly<NewGameDialog>(poll, answer,
                                                [&want](NewGameDialog& dialog, DialogAnswer& found)
-                                               { fillShotDialog(dialog, found, want); });
+            { fillShotDialog(dialog, found, want); });
             newGame->click();
             poll.stop();
 
             {
-                INFO("the setup dialog: " << answer.problems.join(QStringLiteral("; ")).toStdString());
+                INFO("the setup dialog: "
+                     << answer.problems.join(QStringLiteral("; ")).toStdString());
                 REQUIRE(answer.found);
                 REQUIRE(answer.problems.isEmpty());
             }
@@ -487,12 +491,10 @@ TEST_CASE("Screenshots of the table for the redesign", "[.screenshot]")
 
             std::size_t next = 0;
 
-            for(int decision = 0 ; ; decision++)
+            for(int decision = 0;; decision++)
             {
                 const bool asked = pumpUntil(20000, [&]
-                {
-                    return bidStrip->isVisible() || firstPlayableSlot(*hand).has_value();
-                });
+                { return bidStrip->isVisible() || firstPlayableSlot(*hand).has_value(); });
 
                 // A target past the end of the game lands here, with the last
                 // moment the table showed, rather than hanging.
@@ -519,15 +521,16 @@ TEST_CASE("Screenshots of the table for the redesign", "[.screenshot]")
                 if(bidStrip->isVisible())
                 {
                     REQUIRE(clickLowestBid(*bidStrip));
-                    taken = pumpUntil(5000, [&]{ return !bidStrip->isVisible(); });
+                    taken = pumpUntil(5000, [&] { return !bidStrip->isVisible(); });
                 }
                 else
                 {
                     hand->activate(*firstPlayableSlot(*hand));
-                    taken = pumpUntil(5000, [&]{ return !firstPlayableSlot(*hand).has_value(); });
+                    taken = pumpUntil(5000, [&] { return !firstPlayableSlot(*hand).has_value(); });
                 }
 
-                INFO("decision " << decision << " was not taken: " << describe(scene->lastSnapshot()));
+                INFO("decision " << decision
+                                 << " was not taken: " << describe(scene->lastSnapshot()));
                 REQUIRE(taken);
             }
 
@@ -615,18 +618,31 @@ std::vector<HandShot> handShots()
     const Card sevenOfClubs(Rank::Seven, Suit::Clubs);
 
     return {
-        { "hand-1-card.png", 1, sevenOfClubs,
+        { "hand-1-card.png",
+          1,
+          sevenOfClubs,
           { Card(Rank::Jack, Suit::Diamonds) },
-          { true }, std::nullopt, { 0, 1, 0, 0 } },
-        { "hand-4-cards.png", 7, sevenOfClubs,
+          { true },
+          std::nullopt,
+          { 0, 1, 0, 0 } },
+        { "hand-4-cards.png",
+          7,
+          sevenOfClubs,
           { Card(Rank::Nine, Suit::Clubs), Card(Rank::Ace, Suit::Spades),
             Card(Rank::Ten, Suit::Hearts), Card(Rank::Eight, Suit::Hearts) },
-          { false, false, true, true }, std::nullopt, { 1, 2, 0, 1 } },
-        { "hand-8-cards.png", 11, std::nullopt,
-          { Card(Rank::Ace, Suit::Spades), Card(Rank::Jack, Suit::Spades), Card(Rank::Eight, Suit::Spades),
-            Card(Rank::Queen, Suit::Hearts), Card(Rank::Nine, Suit::Hearts), Card(Rank::Seven, Suit::Hearts),
+          { false, false, true, true },
+          std::nullopt,
+          { 1, 2, 0, 1 } },
+        { "hand-8-cards.png",
+          11,
+          std::nullopt,
+          { Card(Rank::Ace, Suit::Spades), Card(Rank::Jack, Suit::Spades),
+            Card(Rank::Eight, Suit::Spades), Card(Rank::Queen, Suit::Hearts),
+            Card(Rank::Nine, Suit::Hearts), Card(Rank::Seven, Suit::Hearts),
             Card(Rank::Ten, Suit::Clubs), Card(Rank::Queen, Suit::Diamonds) },
-          { false, false, false, true, true, true, false, false }, 3, { 2, 3, 1, 1 } },
+          { false, false, false, true, true, true, false, false },
+          3,
+          { 2, 3, 1, 1 } },
     };
 }
 
@@ -658,7 +674,7 @@ GameSnapshot handMoment(const HandShot& shot)
     snapshot.table = { PlayedCardView{ 1, Card(Rank::King, Suit::Hearts), true } };
     snapshot.seats.resize(4);
 
-    for(unsigned int i = 0 ; i < 4 ; i++)
+    for(unsigned int i = 0; i < 4; i++)
     {
         SeatView& seat = snapshot.seats[i];
 
@@ -714,7 +730,7 @@ TEST_CASE("Screenshots of the hand at the mock-up's own scale", "[.screenshot]")
             PlayPrompt prompt;
             prompt.promptId = 1;
 
-            for(std::size_t i = 0 ; i < shot.hand.size() ; i++)
+            for(std::size_t i = 0; i < shot.hand.size(); i++)
             {
                 prompt.entries.push_back(HandEntry{ shot.hand[i], shot.legal[i] });
                 prompt.handIndex.push_back(i);
@@ -765,7 +781,7 @@ TEST_CASE("Screenshots of the hand at the mock-up's own scale", "[.screenshot]")
             CHECK(picture.deviceIndependentSize().toSize() == QSize(1920, 1034));
             CHECK(hand->slotCount() == shot.hand.size());
 
-            for(std::size_t i = 0 ; i < shot.hand.size() ; i++)
+            for(std::size_t i = 0; i < shot.hand.size(); i++)
                 CHECK(hand->isPlayable(i) == shot.legal[i]);
         }
     }
@@ -790,18 +806,17 @@ const char* const sheetNames[] = { "Player", "Ana", "Bogdan", "Cristina", "Dan",
 
 // A face of each player's own gender, as a dealt game gives them. Two women's
 // faces for three women, until there is more art: Elena wears Ana's.
-const PlayerProfile sheetFaces[] = { { "", Gender::Male, "man-dark-hair-beard" },
-                                     { "", Gender::Female, "woman-long-brown-hair" },
-                                     { "", Gender::Male, "man-hat-mustache" },
-                                     { "", Gender::Female, "woman-long-red-hair" },
-                                     { "", Gender::Male, "man-white-hair-hat" },
-                                     { "", Gender::Female, "woman-long-brown-hair" } };
+const PlayerProfile sheetFaces[] = {
+    { "", Gender::Male, "man-dark-hair-beard" }, { "", Gender::Female, "woman-long-brown-hair" },
+    { "", Gender::Male, "man-hat-mustache" },    { "", Gender::Female, "woman-long-red-hair" },
+    { "", Gender::Male, "man-white-hair-hat" },  { "", Gender::Female, "woman-long-brown-hair" }
+};
 
 GameSnapshot sheetTable()
 {
     GameSnapshot snapshot = fullTable();
 
-    for(std::size_t i = 0 ; i < snapshot.seats.size() ; i++)
+    for(std::size_t i = 0; i < snapshot.seats.size(); i++)
     {
         snapshot.seats[i].name = sheetNames[i];
         snapshot.seats[i].gender = sheetFaces[i].gender;
@@ -826,7 +841,7 @@ RoundResult sheetRound()
     const int taken[] = { 1, 1, 0, 2, 1, 0 };
     const int totals[] = { 34, 41, 28, 19, 37, 30 };
 
-    for(std::size_t i = 0 ; i < 6 ; i++)
+    for(std::size_t i = 0; i < 6; i++)
     {
         RoundSeatResult seat;
         seat.name = sheetNames[i];
@@ -868,14 +883,14 @@ std::vector<RoundResult> sheetHistory()
     int hits[6] = {};
     int misses[6] = {};
 
-    for(unsigned int r = 0 ; r < 12 ; r++)
+    for(unsigned int r = 0; r < 12; r++)
     {
         RoundResult round;
         round.roundNumber = r + 1;
         round.roundCount = 32;
         round.trickCount = cards[r];
 
-        for(std::size_t i = 0 ; i < 6 ; i++)
+        for(std::size_t i = 0; i < 6; i++)
         {
             const int bet = bets[r][i];
             const int won = taken[r][i];
@@ -929,12 +944,9 @@ lasttrick::Trick sheetTrick()
     trick.humanSeat = 0;
 
     const std::pair<unsigned int, Card> played[] = {
-        { 2, Card(Rank::Nine, Suit::Hearts) },
-        { 3, Card(Rank::King, Suit::Hearts) },
-        { 4, Card(Rank::Ace, Suit::Hearts) },
-        { 5, Card(Rank::Seven, Suit::Hearts) },
-        { 0, Card(Rank::Ten, Suit::Hearts) },
-        { 1, Card(Rank::Queen, Suit::Spades) }
+        { 2, Card(Rank::Nine, Suit::Hearts) }, { 3, Card(Rank::King, Suit::Hearts) },
+        { 4, Card(Rank::Ace, Suit::Hearts) },  { 5, Card(Rank::Seven, Suit::Hearts) },
+        { 0, Card(Rank::Ten, Suit::Hearts) },  { 1, Card(Rank::Queen, Suit::Spades) }
     };
 
     for(const auto& [seat, card] : played)
@@ -975,7 +987,7 @@ TEST_CASE("Screenshots of the sheets", "[.screenshot]")
     const unsigned int places[] = { 1, 1, 3, 4, 5, 6 };
     const std::size_t order[] = { 1, 4, 0, 5, 2, 3 };
 
-    for(std::size_t i = 0 ; i < 6 ; i++)
+    for(std::size_t i = 0; i < 6; i++)
         standings.push_back({ romanian_whist::Seat{ static_cast<unsigned int>(order[i]) },
                               sheetNames[order[i]], finals[i], places[i] });
 
@@ -1001,12 +1013,9 @@ TEST_CASE("Screenshots of the sheets", "[.screenshot]")
     last->showTrick(sheetTrick(), 10);
 
     const std::vector<std::pair<const char*, Overlay*>> shots = {
-        { "sheet-pause.png", pause },
-        { "sheet-round.png", round },
-        { "sheet-game-over.png", over },
-        { "sheet-rules.png", rules },
-        { "sheet-settings.png", settings },
-        { "sheet-history.png", history },
+        { "sheet-pause.png", pause },       { "sheet-round.png", round },
+        { "sheet-game-over.png", over },    { "sheet-rules.png", rules },
+        { "sheet-settings.png", settings }, { "sheet-history.png", history },
         { "sheet-last-trick.png", last }
     };
 
@@ -1077,9 +1086,11 @@ TEST_CASE("Screenshots of the menu bar's menus", "[.screenshot]")
     MenuBar* bar = window.findChild<MenuBar*>();
     REQUIRE(bar != nullptr);
 
-    const std::pair<const char*, MenuBar::Menu> shots[] = { { "menu-file-open.png", MenuBar::Menu::File },
-                                                            { "menu-game-open.png", MenuBar::Menu::Game },
-                                                            { "menu-view-open.png", MenuBar::Menu::View } };
+    const std::pair<const char*, MenuBar::Menu> shots[] = {
+        { "menu-file-open.png", MenuBar::Menu::File },
+        { "menu-game-open.png", MenuBar::Menu::Game },
+        { "menu-view-open.png", MenuBar::Menu::View }
+    };
 
     for(const auto& [file, which] : shots)
     {
@@ -1155,7 +1166,7 @@ TEST_CASE("A screenshot of the new game dialog", "[.screenshot]")
     const newgame::Config config = shotConfig(4);
     NewGameDialog dialog(config);
 
-    for(std::size_t seat = 0 ; seat < config.bots.size() ; seat++)
+    for(std::size_t seat = 0; seat < config.bots.size(); seat++)
     {
         QLineEdit* name = dialog.findChild<QLineEdit*>(QStringLiteral("botName%1").arg(seat));
         REQUIRE(name != nullptr);

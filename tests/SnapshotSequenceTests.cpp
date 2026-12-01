@@ -62,7 +62,7 @@ std::vector<GameSnapshot> playAndCollect(std::optional<Seat> humanSeat = std::nu
 
     QObject::connect(&bridge, &GameBridge::stateChanged,
                      [&frames](std::shared_ptr<const GameSnapshot> snapshot)
-                     { frames.push_back(*snapshot); });
+    { frames.push_back(*snapshot); });
 
     GameEngine engine;
     engine.addObserver(&bridge);
@@ -77,8 +77,7 @@ std::vector<GameSnapshot> playAndCollect(std::optional<Seat> humanSeat = std::nu
     // gone first to notice.
     REQUIRE(frames.size() > 500);
     REQUIRE(std::all_of(frames.begin(), frames.end(),
-                        [](const GameSnapshot& frame)
-                        { return frame.seats.size() == kSeats; }));
+                        [](const GameSnapshot& frame) { return frame.seats.size() == kSeats; }));
 
     return frames;
 }
@@ -97,10 +96,10 @@ std::vector<GameSnapshot> lastFrameOfEachRound(const std::vector<GameSnapshot>& 
 {
     std::vector<GameSnapshot> ends;
 
-    for(std::size_t i = 0 ; i < frames.size() ; i++)
+    for(std::size_t i = 0; i < frames.size(); i++)
     {
-        const bool last = (i + 1 == frames.size()) ||
-                          frames[i + 1].roundNumber != frames[i].roundNumber;
+        const bool last = (i + 1 == frames.size())
+                       || frames[i + 1].roundNumber != frames[i].roundNumber;
 
         if(last)
             ends.push_back(frames[i]);
@@ -245,7 +244,7 @@ TEST_CASE("Exactly one card on the table is winning", "[sequence]")
             continue;
 
         const auto winners = std::count_if(frame.table.begin(), frame.table.end(),
-                                           [](const PlayedCardView& c){ return c.isWinning; });
+                                           [](const PlayedCardView& c) { return c.isWinning; });
 
         REQUIRE(winners == 1);
         tablesChecked++;
@@ -278,7 +277,7 @@ TEST_CASE("A completed trick holds one card per seat, each seat once", "[sequenc
         // Every seat exactly once: a set of the same size as the table.
         REQUIRE(seatsOnTable.size() == frame.table.size());
 
-        for(unsigned int seat = 0 ; seat < kSeats ; seat++)
+        for(unsigned int seat = 0; seat < kSeats; seat++)
             REQUIRE(seatsOnTable.count(seat) == 1);
 
         completed++;
@@ -330,15 +329,15 @@ TEST_CASE("Totals accumulate across the round boundary", "[sequence]")
 
     unsigned int comparisons = 0;
 
-    for(std::size_t i = 1 ; i < scored.size() ; i++)
+    for(std::size_t i = 1; i < scored.size(); i++)
     {
         const GameSnapshot& previous = scored[i - 1];
         const GameSnapshot& current = scored[i];
 
-        for(std::size_t seat = 0 ; seat < kSeats ; seat++)
+        for(std::size_t seat = 0; seat < kSeats; seat++)
         {
-            REQUIRE(current.seats[seat].totalScore ==
-                    previous.seats[seat].totalScore + previous.seats[seat].roundScore);
+            REQUIRE(current.seats[seat].totalScore
+                    == previous.seats[seat].totalScore + previous.seats[seat].roundScore);
             comparisons++;
         }
     }
@@ -368,15 +367,15 @@ TEST_CASE("The final round is committed by the time the game is over", "[sequenc
 
     REQUIRE(last.roundNumber == last.roundCount);
 
-    for(std::size_t seat = 0 ; seat < kSeats ; seat++)
+    for(std::size_t seat = 0; seat < kSeats; seat++)
     {
         // Committed: nothing left uncounted.
         REQUIRE(last.seats[seat].roundScore == 0);
 
         // And the final round's points are IN the total, which is what
         // distinguishes "committed" from "never scored".
-        REQUIRE(last.seats[seat].totalScore ==
-                scored.back().seats[seat].totalScore + scored.back().seats[seat].roundScore);
+        REQUIRE(last.seats[seat].totalScore
+                == scored.back().seats[seat].totalScore + scored.back().seats[seat].roundScore);
     }
 }
 
@@ -399,14 +398,14 @@ TEST_CASE("Cards leave a hand exactly as they reach the table", "[sequence]")
     // maybe-uninitialized in optimised builds, though every read is guarded.
     unsigned int dealt = 0;
     bool dealtKnown = false;
-    std::set<std::pair<unsigned int, unsigned int>> countedThisRound;   // (trick, seat)
+    std::set<std::pair<unsigned int, unsigned int>> countedThisRound; // (trick, seat)
 
     const auto closeRound = [&](const GameSnapshot& last)
     {
         if(!dealtKnown)
             return;
 
-        for(std::size_t seat = 0 ; seat < kSeats ; seat++)
+        for(std::size_t seat = 0; seat < kSeats; seat++)
         {
             REQUIRE(last.seats[seat].cardsLeft == 0);
             REQUIRE(playedBySeat[seat] == dealt);
@@ -449,7 +448,7 @@ TEST_CASE("Cards leave a hand exactly as they reach the table", "[sequence]")
 
         if(dealtKnown)
         {
-            for(std::size_t seat = 0 ; seat < kSeats ; seat++)
+            for(std::size_t seat = 0; seat < kSeats; seat++)
                 REQUIRE(frame.seats[seat].cardsLeft + playedBySeat[seat] == dealt);
         }
 
@@ -472,7 +471,7 @@ TEST_CASE("The schedule runs 1..roundCount and ends Forehead then Hidden", "[seq
     REQUIRE(count == 26);
     REQUIRE(ends.size() == count);
 
-    for(std::size_t i = 0 ; i < ends.size() ; i++)
+    for(std::size_t i = 0; i < ends.size(); i++)
         REQUIRE(ends[i].roundNumber == static_cast<unsigned int>(i) + 1);
 
     // endWithForeheadAndHidden appends one of each, in that order, and those
@@ -482,7 +481,7 @@ TEST_CASE("The schedule runs 1..roundCount and ends Forehead then Hidden", "[seq
 
     // Every other round is Normal, so the two above are not just the tail of a
     // schedule that is Forehead throughout.
-    for(std::size_t i = 0 ; i + 2 < ends.size() ; i++)
+    for(std::size_t i = 0; i + 2 < ends.size(); i++)
         REQUIRE(ends[i].roundType == RoundType::Normal);
 }
 
@@ -536,7 +535,7 @@ TEST_CASE("A seated player's hand and their played cards partition the deal", "[
     //
     // Seat 0 is still driven by an AiMoveProvider; humanSeat only decides whose
     // hand the snapshot is built for.
-    const std::vector<GameSnapshot> frames = playAndCollect(Seat{0});
+    const std::vector<GameSnapshot> frames = playAndCollect(Seat{ 0 });
 
     unsigned int roundsChecked = 0;
     unsigned int currentRound = 0;
@@ -607,8 +606,8 @@ TEST_CASE("A seated player's hand and their played cards partition the deal", "[
 
         for(const PlayedCardView& played : frame.table)
         {
-            if(played.seatIndex == 0 &&
-               counted.insert({ frame.trickNumber, played.seatIndex }).second)
+            if(played.seatIndex == 0
+               && counted.insert({ frame.trickNumber, played.seatIndex }).second)
                 playedBySeatZero.insert(played.card.toString());
         }
 
@@ -639,4 +638,3 @@ TEST_CASE("A seated player's hand and their played cards partition the deal", "[
     // a lower bound here would pass on a projection that broke 23 of the 24.
     REQUIRE(roundsChecked == 24);
 }
-

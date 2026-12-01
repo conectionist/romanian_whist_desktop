@@ -59,8 +59,8 @@ public:
 
     // The sheets are children of `pages`, which they cover, and start hidden. The table is
     // where the keyboard goes back to, and the last trick is drawn from the scene's card art.
-    OverlayStack(QStackedWidget* pages, MainMenuPage* menuPage, TableView* table,
-                 TableScene* scene, const Theme& theme, QObject* parent);
+    OverlayStack(QStackedWidget* pages, MainMenuPage* menuPage, TableView* table, TableScene* scene,
+                 const Theme& theme, QObject* parent);
 
     // Moves the table's state, and with it whether Pause may be used.
     void setTableState(TableState next);

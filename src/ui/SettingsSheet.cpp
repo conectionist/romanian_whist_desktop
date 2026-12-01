@@ -17,7 +17,7 @@ std::vector<QLabel*> labelsOf(const QHBoxLayout* row)
 {
     std::vector<QLabel*> labels;
 
-    for(int i = 0 ; i < row->count() ; i++)
+    for(int i = 0; i < row->count(); i++)
     {
         if(QLabel* words = qobject_cast<QLabel*>(row->itemAt(i)->widget()))
             labels.push_back(words);
@@ -56,8 +56,9 @@ SettingsSheet::SettingsSheet(QWidget* parent) : Overlay(parent)
     // The animations' row, in the same shape and under it: "Card animations", Off,
     // the slider, Slow, with the four stops of motion::Pace. Only the two ends are
     // named, as the speed row's are; the default sits at the third stop.
-    const newgame::SliderRow animationRow = newgame::buildSliderRow(panel, tr("Card animations"), tr("Off"),
-                                                                    tr("Slow"), 0, motion::stopCount - 1, 12);
+    const newgame::SliderRow animationRow = newgame::buildSliderRow(panel, tr("Card animations"),
+                                                                    tr("Off"), tr("Slow"), 0,
+                                                                    motion::stopCount - 1, 12);
     animations = animationRow.slider;
     animations->setObjectName(QStringLiteral("settingsAnimations"));
     animations->setMinimumWidth(240);
@@ -80,7 +81,7 @@ SettingsSheet::SettingsSheet(QWidget* parent) : Overlay(parent)
     const std::vector<QLabel*> speedWords = labelsOf(speedRow.row);
     const std::vector<QLabel*> animationWords = labelsOf(animationRow.row);
 
-    for(std::size_t word = 0 ; word < std::min(speedWords.size(), animationWords.size()) ; word++)
+    for(std::size_t word = 0; word < std::min(speedWords.size(), animationWords.size()); word++)
     {
         const int width = std::max(speedWords[word]->sizeHint().width(),
                                    animationWords[word]->sizeHint().width());
@@ -138,5 +139,6 @@ void SettingsSheet::focusDefault()
 
 void SettingsSheet::announce()
 {
-    emit settingsChanged(speed->value(), waitEachRound->isChecked(), motion::paceAt(animations->value()));
+    emit settingsChanged(speed->value(), waitEachRound->isChecked(),
+                         motion::paceAt(animations->value()));
 }

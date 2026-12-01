@@ -5,9 +5,9 @@
 #include <QBrush>
 #include <QPainter>
 #include <QPolygonF>
-#include <QTransform>
 #include <QString>
 #include <QSvgRenderer>
+#include <QTransform>
 
 #include <algorithm>
 #include <cmath>
@@ -56,8 +56,7 @@ quint64 cacheKey(unsigned int cardIndex, bool isBack, CardRenderer::State state,
     // width@0-15.
     return (static_cast<quint64>(isBack ? 1 : 0) << backBit)
          | (static_cast<quint64>(state == CardRenderer::State::Dimmed ? 1 : 0) << 59)
-         | (static_cast<quint64>(cardIndex & 0x7F) << 52)
-         | (dprKey << 32)
+         | (static_cast<quint64>(cardIndex & 0x7F) << 52) | (dprKey << 32)
          | (static_cast<quint64>(size.height() & 0xFFFF) << 16)
          | (static_cast<quint64>(size.width() & 0xFFFF));
 }
@@ -128,11 +127,11 @@ QImage dimmed(const QImage& source)
     // no constant term. The alpha is left alone, so the card stays opaque.
     QImage image = source.convertToFormat(QImage::Format_ARGB32_Premultiplied);
 
-    for(int y = 0 ; y < image.height() ; y++)
+    for(int y = 0; y < image.height(); y++)
     {
         QRgb* line = reinterpret_cast<QRgb*>(image.scanLine(y));
 
-        for(int x = 0 ; x < image.width() ; x++)
+        for(int x = 0; x < image.width(); x++)
         {
             const QRgb pixel = line[x];
 
@@ -147,8 +146,7 @@ QImage dimmed(const QImage& source)
 
             line[x] = qRgba(saturated(red, luminance, dimmedSaturation),
                             saturated(green, luminance, dimmedSaturation),
-                            saturated(blue, luminance, dimmedSaturation),
-                            qAlpha(pixel));
+                            saturated(blue, luminance, dimmedSaturation), qAlpha(pixel));
         }
     }
 
@@ -157,8 +155,7 @@ QImage dimmed(const QImage& source)
 
 QSize physicalSize(QSize size, qreal dpr)
 {
-    return QSize(std::max(1, qRound(size.width() * dpr)),
-                 std::max(1, qRound(size.height() * dpr)));
+    return QSize(std::max(1, qRound(size.width() * dpr)), std::max(1, qRound(size.height() * dpr)));
 }
 
 }
@@ -227,8 +224,8 @@ QPixmap CardRenderer::finish(const QImage& image, quint64 key, qreal dpr) const
     // is drawn dpr times too large. Both halves are on this one path.
     pixmap.setDevicePixelRatio(dpr);
 
-    const int costKb = std::max<int>(1, static_cast<int>(
-        (static_cast<qint64>(image.width()) * image.height() * 4) / 1024));
+    const int costKb = std::max<int>(
+        1, static_cast<int>((static_cast<qint64>(image.width()) * image.height() * 4) / 1024));
 
     // insert() deletes the object if it does not fit the budget, so there is nothing
     // to clean up: such a card is rendered again next time.
@@ -286,7 +283,7 @@ QImage CardRenderer::paintBack(QSize physical) const
     // made.
     const QColor cream(0xF2, 0xE8, 0xD2);
     const QColor burgundy(0x7A, 0x1C, 0x1C);
-    const QColor lattice(0xD2, 0xAC, 0x63, 140);   // opacity .55
+    const QColor lattice(0xD2, 0xAC, 0x63, 140); // opacity .55
     const QColor dot(0xA8, 0x39, 0x2B);
     const QColor gold(0xD8, 0xB5, 0x6A);
 
@@ -348,7 +345,8 @@ QImage CardRenderer::paintBack(QSize physical) const
     painter.setBrush(Qt::NoBrush);
     painter.setPen(QPen(QColor(0, 0, 0, 90), hairline));
     painter.drawRoundedRect(QRectF(QPointF(0.0, 0.0), QSizeF(physical))
-                                .adjusted(hairline / 2.0, hairline / 2.0, -hairline / 2.0, -hairline / 2.0),
+                                .adjusted(hairline / 2.0, hairline / 2.0, -hairline / 2.0,
+                                          -hairline / 2.0),
                             7.0 * pixelsAcross - hairline / 2.0, 7.0 * pixelsDown - hairline / 2.0);
 
     return image;

@@ -70,8 +70,8 @@ qreal letteringScale(const LogoShape& shape, const QStringList& lines);
 // The logo alone (.panel.logo), centred on `centre` in the painter's units: part of
 // render()'s picture, and the main-menu page's title. Drawn at 0.9 of its frame,
 // its drop shadow included. `lines` are its words, one line of lettering each.
-void paintLogo(QPainter& painter, const Theme& theme, QPointF centre, const QStringList& lines = logoLines(),
-               const LogoShape& shape = plaque());
+void paintLogo(QPainter& painter, const Theme& theme, QPointF centre,
+               const QStringList& lines = logoLines(), const LogoShape& shape = plaque());
 
 // Where the lettering goes for `lineCount` lines, in the logo's own frame and
 // before letteringScale(): its two ornaments above and below it, and the three

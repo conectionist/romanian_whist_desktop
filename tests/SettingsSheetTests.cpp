@@ -6,12 +6,12 @@
 #include "ui/SettingsSheet.h"
 
 #include <QCheckBox>
+#include <QCoreApplication>
 #include <QLabel>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QSlider>
 #include <QStringList>
-#include <QCoreApplication>
 #include <QWidget>
 
 #include <vector>
@@ -37,9 +37,7 @@ TEST_CASE("Settings opens on the values it is given without announcing them", "[
     std::vector<Announced> announced;
     QObject::connect(&sheet, &SettingsSheet::settingsChanged,
                      [&announced](int speed, bool wait, motion::Pace animations)
-    {
-        announced.push_back({ speed, wait, animations });
-    });
+    { announced.push_back({ speed, wait, animations }); });
 
     sheet.setValues(1, true, motion::Pace::Quick);
 
@@ -74,12 +72,10 @@ TEST_CASE("Each change to Settings is announced at once", "[settings]")
     std::vector<Announced> announced;
     QObject::connect(&sheet, &SettingsSheet::settingsChanged,
                      [&announced](int speed, bool wait, motion::Pace animations)
-    {
-        announced.push_back({ speed, wait, animations });
-    });
+    { announced.push_back({ speed, wait, animations }); });
 
     int closed = 0;
-    QObject::connect(&sheet, &SettingsSheet::closeRequested, [&closed]{ closed++; });
+    QObject::connect(&sheet, &SettingsSheet::closeRequested, [&closed] { closed++; });
 
     sheet.findChild<QSlider*>(QStringLiteral("settingsSpeed"))->setValue(newgame::FastestSpeed);
 
@@ -95,7 +91,8 @@ TEST_CASE("Each change to Settings is announced at once", "[settings]")
 
     // AND THE ANIMATIONS' SLIDER, announced as the pace its stop is, the other two
     // settings carried along as they stand.
-    sheet.findChild<QSlider*>(QStringLiteral("settingsAnimations"))->setValue(motion::stopOf(motion::Pace::Off));
+    sheet.findChild<QSlider*>(QStringLiteral("settingsAnimations"))
+        ->setValue(motion::stopOf(motion::Pace::Off));
 
     REQUIRE(announced.size() == 3);
     REQUIRE(announced.back().animations == motion::Pace::Off);
@@ -137,7 +134,8 @@ TEST_CASE("Settings and the setup dialog build the same pace controls", "[settin
         return texts;
     };
 
-    for(const QString& word : { QStringLiteral("Bot speed"), QStringLiteral("Slow"), QStringLiteral("Instant") })
+    for(const QString& word :
+        { QStringLiteral("Bot speed"), QStringLiteral("Slow"), QStringLiteral("Instant") })
     {
         INFO(word.toStdString());
         REQUIRE(labels(sheet).contains(word));
@@ -224,7 +222,8 @@ TEST_CASE("In Romanian the sliders line up and nothing is cut off", "[settings]"
 
         const int right = widget->mapTo(viewport, QPoint(widget->width(), 0)).x();
 
-        INFO(widget->metaObject()->className() << " " << widget->objectName().toStdString() << " ends at " << right
+        INFO(widget->metaObject()->className()
+             << " " << widget->objectName().toStdString() << " ends at " << right
              << ", the body at " << viewport->width());
         REQUIRE(right <= viewport->width());
     }

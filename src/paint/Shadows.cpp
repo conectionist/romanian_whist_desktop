@@ -41,12 +41,12 @@ std::array<int, 3> boxWidths(qreal sigma)
     const int upper = lower + 2;
     const qreal lowerCount = (12.0 * sigma * sigma - passes * lower * lower - 4.0 * passes * lower
                               - 3.0 * passes)
-                             / (-4.0 * lower - 4.0);
+                           / (-4.0 * lower - 4.0);
     const int count = qRound(lowerCount);
 
     std::array<int, 3> widths{};
 
-    for(int i = 0 ; i < passes ; i++)
+    for(int i = 0; i < passes; i++)
         widths[i] = i < count ? lower : upper;
 
     return widths;
@@ -65,20 +65,21 @@ void boxBlur(std::vector<float>& samples, int length, int lines, int lineStride,
 
     std::vector<float> line(static_cast<std::size_t>(length));
 
-    for(int l = 0 ; l < lines ; l++)
+    for(int l = 0; l < lines; l++)
     {
         float* first = samples.data() + static_cast<std::ptrdiff_t>(l) * lineStride;
 
-        for(int i = 0 ; i < length ; i++)
-            line[static_cast<std::size_t>(i)] = first[static_cast<std::ptrdiff_t>(i) * sampleStride];
+        for(int i = 0; i < length; i++)
+            line[static_cast<std::size_t>(i)] =
+                first[static_cast<std::ptrdiff_t>(i) * sampleStride];
 
         // A running sum over the window [i - radius, i + radius].
         float sum = 0.0f;
 
-        for(int i = 0 ; i <= std::min(radius, length - 1) ; i++)
+        for(int i = 0; i <= std::min(radius, length - 1); i++)
             sum += line[static_cast<std::size_t>(i)];
 
-        for(int i = 0 ; i < length ; i++)
+        for(int i = 0; i < length; i++)
         {
             first[static_cast<std::ptrdiff_t>(i) * sampleStride] = sum / static_cast<float>(width);
 
@@ -112,11 +113,11 @@ std::vector<float> coverage(const QPainterPath& shape, QPointF offset, const QRe
 
     std::vector<float> samples(static_cast<std::size_t>(pixels.width()) * pixels.height());
 
-    for(int y = 0 ; y < pixels.height() ; y++)
+    for(int y = 0; y < pixels.height(); y++)
     {
         const uchar* row = mask.constScanLine(y);
 
-        for(int x = 0 ; x < pixels.width() ; x++)
+        for(int x = 0; x < pixels.width(); x++)
             samples[static_cast<std::size_t>(y) * pixels.width() + x] = row[x] / 255.0f;
     }
 
@@ -141,7 +142,7 @@ void shadows::drawCircleShadow(QPainter& painter, QPointF centre, qreal radius, 
 
     QGradientStops stops;
 
-    for(int i = 0 ; i <= profileSteps ; i++)
+    for(int i = 0; i <= profileSteps; i++)
     {
         const qreal at = inner + (outer - inner) * i / profileSteps;
         const qreal fromEdge = outside ? at - radius : radius - at;
@@ -187,8 +188,8 @@ void shadows::drawShapeShadow(QPainter& painter, const QPainterPath& shape, QPoi
 
     // Where the shadow can fall, in the painter's units: the moved shape, grown by
     // the blur's reach.
-    const QRectF reached =
-        shape.boundingRect().translated(offset).adjusted(-reach, -reach, reach, reach);
+    const QRectF reached = shape.boundingRect().translated(offset).adjusted(-reach, -reach, reach,
+                                                                            reach);
 
     // Its corner on a whole device pixel, so the picture is blitted 1:1: laid at a
     // fraction, the blit rounds it and the shadow slides up to half a pixel off its
@@ -211,16 +212,16 @@ void shadows::drawShapeShadow(QPainter& painter, const QPainterPath& shape, QPoi
     // what the unmoved shape leaves uncovered. Its own anti-aliased coverage, not a
     // clip path, which the raster engine draws aliased. Beneath, nothing is cut.
     const std::vector<float> hole = side == Side::Beneath
-                                        ? std::vector<float>()
-                                        : coverage(shape, QPointF(), bounds, pixels, ratio);
+                                      ? std::vector<float>()
+                                      : coverage(shape, QPointF(), bounds, pixels, ratio);
 
     QImage picture(pixels, QImage::Format_ARGB32_Premultiplied);
 
-    for(int y = 0 ; y < pixels.height() ; y++)
+    for(int y = 0; y < pixels.height(); y++)
     {
         QRgb* row = reinterpret_cast<QRgb*>(picture.scanLine(y));
 
-        for(int x = 0 ; x < pixels.width() ; x++)
+        for(int x = 0; x < pixels.width(); x++)
         {
             const std::size_t at = static_cast<std::size_t>(y) * pixels.width() + x;
             const float cut = hole.empty() ? 0.0f : hole[at];

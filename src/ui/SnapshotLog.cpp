@@ -46,8 +46,7 @@ int activeWidth(const GameSnapshot& snapshot)
 // says a seat scored nothing this round where a bare "0" reads as no data.
 QString signedScore(int score)
 {
-    return score < 0 ? QString::number(score)
-                     : QStringLiteral("+%1").arg(score);
+    return score < 0 ? QString::number(score) : QStringLiteral("+%1").arg(score);
 }
 
 // The card as this log spells it - rank then suit, no separator, matching
@@ -63,9 +62,9 @@ QString describe(RoundType type)
 {
     switch(type)
     {
-        case RoundType::Normal:   return QStringLiteral("Normal");
-        case RoundType::Forehead: return QStringLiteral("Forehead");
-        case RoundType::Hidden:   return QStringLiteral("Hidden");
+    case RoundType::Normal:   return QStringLiteral("Normal");
+    case RoundType::Forehead: return QStringLiteral("Forehead");
+    case RoundType::Hidden:   return QStringLiteral("Hidden");
     }
 
     return QStringLiteral("?");
@@ -123,30 +122,37 @@ QString format(const GameSnapshot& snapshot, std::chrono::milliseconds elapsed)
     // Both 1-based, as the snapshot holds them; trickNumber is 0 between the deal and
     // the first trick. Padded, like every field that can change width: the log is
     // read by comparing a column down the page.
-    parts << QStringLiteral("R%1/%2").arg(snapshot.roundNumber)
-                                     .arg(snapshot.roundCount).leftJustified(6);
-    parts << QStringLiteral("T%1/%2").arg(snapshot.trickNumber)
-                                     .arg(snapshot.trickCount).leftJustified(5);
+    parts << QStringLiteral("R%1/%2")
+                 .arg(snapshot.roundNumber)
+                 .arg(snapshot.roundCount)
+                 .leftJustified(6);
+    parts << QStringLiteral("T%1/%2")
+                 .arg(snapshot.trickNumber)
+                 .arg(snapshot.trickCount)
+                 .leftJustified(5);
 
     parts << describe(snapshot.roundType).leftJustified(8);
 
     // No trump in an 8-card round, and none at all before the deal - hasTrump
     // is what says so, and printing snapshot.trump regardless would show the
     // two of clubs, which is Card's default and a real card.
-    parts << QStringLiteral("trump=%1").arg(snapshot.hasTrump ? describe(snapshot.trump)
-                                                              : QStringLiteral("-")).leftJustified(11);
+    parts << QStringLiteral("trump=%1")
+                 .arg(snapshot.hasTrump ? describe(snapshot.trump) : QStringLiteral("-"))
+                 .leftJustified(11);
 
     // The name is padded, not the whole field: "active=" is fixed width already,
     // and padding inside makes the width above the only number in play.
-    parts << QStringLiteral("active=%1").arg(seatName(snapshot, snapshot.activeSeat)
-                                                 .leftJustified(activeWidth(snapshot)));
+    parts << QStringLiteral("active=%1")
+                 .arg(seatName(snapshot, snapshot.activeSeat).leftJustified(activeWidth(snapshot)));
 
     // Padded as one field rather than per number: the sum runs from 0 to past
     // ten within a game, and it is the group's total width that decides where
     // lead=, table=, won[] and scores[] sit on the line.
-    parts << QStringLiteral("bets %1/%2 sum %3").arg(snapshot.betsPlaced)
-                                                .arg(snapshot.seats.size())
-                                                .arg(snapshot.betSum).leftJustified(15);
+    parts << QStringLiteral("bets %1/%2 sum %3")
+                 .arg(snapshot.betsPlaced)
+                 .arg(snapshot.seats.size())
+                 .arg(snapshot.betSum)
+                 .leftJustified(15);
 
     if(!snapshot.table.empty())
     {
@@ -157,13 +163,13 @@ QString format(const GameSnapshot& snapshot, std::chrono::milliseconds elapsed)
         // arg() taking three, not three chained: a player may be named "50%2".
         for(const PlayedCardView& entry : snapshot.table)
         {
-            played << QStringLiteral("%1 %2%3")
-                          .arg(seatName(snapshot, static_cast<int>(entry.seatIndex)),
-                               describe(entry.card),
-                               entry.isWinning ? QStringLiteral("*") : QString());
+            played << QStringLiteral("%1 %2%3").arg(
+                seatName(snapshot, static_cast<int>(entry.seatIndex)), describe(entry.card),
+                entry.isWinning ? QStringLiteral("*") : QString());
         }
 
-        parts << QStringLiteral("lead=%1").arg(seatName(snapshot, static_cast<int>(snapshot.leadSeat)));
+        parts << QStringLiteral("lead=%1").arg(seatName(snapshot,
+                                                        static_cast<int>(snapshot.leadSeat)));
         parts << QStringLiteral("table=[%1]").arg(played.join(QStringLiteral(", ")));
     }
 
@@ -216,9 +222,9 @@ QString format(const GameSnapshot& snapshot, std::chrono::milliseconds elapsed)
             // included, so the columns compare down the log.
             if(anyRoundScore)
             {
-                scores << QStringLiteral("%1:%2=%3").arg(name,
-                                                         signedScore(seat.roundScore),
-                                                         QString::number(seat.totalScore));
+                scores << QStringLiteral("%1:%2=%3")
+                              .arg(name, signedScore(seat.roundScore),
+                                   QString::number(seat.totalScore));
             }
             else
             {
@@ -253,10 +259,12 @@ QString format(const BetPrompt& prompt)
     // bids already exceed the trick count.
     parts << QStringLiteral("forbidden=%1")
                  .arg(prompt.forbiddenBet ? QString::number(*prompt.forbiddenBet)
-                                          : QStringLiteral("-")).leftJustified(13);
+                                          : QStringLiteral("-"))
+                 .leftJustified(13);
 
     parts << describe(prompt.roundType).leftJustified(8);
-    parts << (prompt.isFirstPlayer ? QStringLiteral("first") : QStringLiteral("-")).leftJustified(5);
+    parts
+        << (prompt.isFirstPlayer ? QStringLiteral("first") : QStringLiteral("-")).leftJustified(5);
 
     // Empty in a Forehead or Hidden round: the bidder may not see their own hand, so
     // the prompt never carried it. Cards on this line in a blind round would be a

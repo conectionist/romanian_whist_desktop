@@ -64,8 +64,8 @@ void panel::paint(QPainter& painter, const QRectF& rect, const Theme::TablePalet
 
         // A spread shadow, 0 0 0 3px: the border box grown by 3, its corners
         // grown with it, and outside the box only - so a band.
-        painter.fillPath(paths::roundedBand(rect.adjusted(-ringWidth, -ringWidth,
-                                                          ringWidth, ringWidth),
+        painter.fillPath(paths::roundedBand(rect.adjusted(-ringWidth, -ringWidth, ringWidth,
+                                                          ringWidth),
                                             radius + ringWidth, rect, radius),
                          palette.goldBright);
     }
@@ -83,14 +83,15 @@ void panel::paint(QPainter& painter, const QRectF& rect, const Theme::TablePalet
     // The inset rings, the last listed lowest again: 4 units of faint gold under 3
     // of near-black, which leaves one fine gold line 3 units inside the border.
     painter.fillPath(paths::roundedBand(padding, paddingRadius,
-                                        padding.adjusted(insetLine, insetLine,
-                                                         -insetLine, -insetLine),
+                                        padding.adjusted(insetLine, insetLine, -insetLine,
+                                                         -insetLine),
                                         paddingRadius - insetLine),
-                     state == State::Hovered ? palette.panelInnerLineHover : palette.panelInnerLine);
+                     state == State::Hovered ? palette.panelInnerLineHover
+                                             : palette.panelInnerLine);
 
     painter.fillPath(paths::roundedBand(padding, paddingRadius,
-                                        padding.adjusted(insetDark, insetDark,
-                                                         -insetDark, -insetDark),
+                                        padding.adjusted(insetDark, insetDark, -insetDark,
+                                                         -insetDark),
                                         paddingRadius - insetDark),
                      palette.panelInnerShadow);
 
@@ -108,10 +109,13 @@ panel::Picture panel::render(QSizeF size, const Theme::TablePalette& palette, St
     // The reach in whole pixels at this ratio, so the panel starts on a pixel of
     // the picture rather than between two.
     const QMarginsF margins = reach();
-    const auto whole = [ratio](qreal units) { return std::ceil(units * ratio) / ratio; };
+    const auto whole = [ratio](qreal units)
+    {
+        return std::ceil(units * ratio) / ratio;
+    };
 
-    const QMarginsF snapped(whole(margins.left()), whole(margins.top()),
-                            whole(margins.right()), whole(margins.bottom()));
+    const QMarginsF snapped(whole(margins.left()), whole(margins.top()), whole(margins.right()),
+                            whole(margins.bottom()));
 
     const QSizeF logical(size.width() + snapped.left() + snapped.right(),
                          size.height() + snapped.top() + snapped.bottom());

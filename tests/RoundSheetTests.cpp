@@ -18,11 +18,8 @@
 // right answer tested without a window, the widget after it.
 namespace
 {
-RoundSeatResult seatResult(const std::string& name,
-                           int roundScore,
-                           int totalScore,
-                           unsigned int winStreak = 0,
-                           unsigned int lossStreak = 0)
+RoundSeatResult seatResult(const std::string& name, int roundScore, int totalScore,
+                           unsigned int winStreak = 0, unsigned int lossStreak = 0)
 {
     RoundSeatResult seat;
     seat.name = name;
@@ -80,8 +77,8 @@ TEST_CASE("The sheet's title names the round it reports", "[round-sheet]")
     RoundResult forehead = result;
     forehead.roundType = romanian_whist::RoundType::Forehead;
 
-    REQUIRE(roundsheet::titleFor(forehead)
-                .contains(infostrip::roundTypeText(romanian_whist::RoundType::Forehead)));
+    REQUIRE(roundsheet::titleFor(forehead).contains(
+        infostrip::roundTypeText(romanian_whist::RoundType::Forehead)));
 }
 
 TEST_CASE("The arrow shows the total before and after this round", "[round-sheet]")
@@ -184,8 +181,8 @@ TEST_CASE("The streak warning fires on four, and only on four", "[round-sheet]")
     // onRoundScored() fires.
     const auto warnsAtLoss = [](unsigned int streak)
     {
-        return !roundsheet::streakWarnings(
-                    roundResult({ seatResult("Ana", -1, 30, 0, streak) })).isEmpty();
+        return !roundsheet::streakWarnings(roundResult({ seatResult("Ana", -1, 30, 0, streak) }))
+                    .isEmpty();
     };
 
     REQUIRE_FALSE(warnsAtLoss(0));
@@ -229,8 +226,7 @@ TEST_CASE("Every seat on four is warned, not just the first", "[round-sheet]")
     // streak, and a fix that collected the seats but reused one sentence for
     // both would still be wrong.
     const QStringList lines = roundsheet::streakWarnings(
-        roundResult({ seatResult("Ana", 7, 30, 4, 0),
-                      seatResult("Bogdan", 3, 30),        // on neither
+        roundResult({ seatResult("Ana", 7, 30, 4, 0), seatResult("Bogdan", 3, 30), // on neither
                       seatResult("Cristina", -1, 30, 0, 4) }));
 
     REQUIRE(lines.size() == 2);
@@ -263,15 +259,13 @@ TEST_CASE("The streak warning is silent when the next round deals one card", "[r
     REQUIRE(roundsheet::streakWarnings(result).isEmpty());
 }
 
-TEST_CASE("The sheet draws a row for every seat, and rebuilds between rounds",
-          "[round-sheet]")
+TEST_CASE("The sheet draws a row for every seat, and rebuilds between rounds", "[round-sheet]")
 {
     // The widget half, constructible because TestApp is a QApplication on the
     // offscreen platform.
     RoundSheet sheet;
 
-    sheet.showResult(roundResult({ seatResult("Ana", 7, 34),
-                                   seatResult("Bogdan", -1, 34),
+    sheet.showResult(roundResult({ seatResult("Ana", 7, 34), seatResult("Bogdan", -1, 34),
                                    seatResult("Cristina", 5, 23) }));
 
     const auto labelsSaying = [&sheet](const QString& text)
@@ -289,8 +283,7 @@ TEST_CASE("The sheet draws a row for every seat, and rebuilds between rounds",
     // A SECOND ROUND REPLACES THE FIRST rather than appending to it. The grid is
     // reused across every round of a game, and QGridLayout::rowCount() never
     // shrinks - which is the trap clearRows() counts its own rows to avoid.
-    sheet.showResult(roundResult({ seatResult("Ana", 2, 41),
-                                   seatResult("Bogdan", -3, 33),
+    sheet.showResult(roundResult({ seatResult("Ana", 2, 41), seatResult("Bogdan", -3, 33),
                                    seatResult("Cristina", 5, 28) }));
 
     REQUIRE(labelsSaying(QStringLiteral("Ana")) == 1);

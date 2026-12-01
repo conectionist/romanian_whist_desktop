@@ -22,7 +22,8 @@ namespace
 {
 
 // A table of `seats` in round `round`, you at seat 0, with the seats in `bid` bid.
-GameSnapshot bidding(unsigned int seats, std::vector<unsigned int> bid, unsigned int round = 1, int human = 0)
+GameSnapshot bidding(unsigned int seats, std::vector<unsigned int> bid, unsigned int round = 1,
+                     int human = 0)
 {
     GameSnapshot snapshot;
     snapshot.humanSeat = human;
@@ -32,7 +33,7 @@ GameSnapshot bidding(unsigned int seats, std::vector<unsigned int> bid, unsigned
     snapshot.phase = romanian_whist::GamePhase::Betting;
     snapshot.seats.resize(seats);
 
-    for(unsigned int i = 0 ; i < seats ; i++)
+    for(unsigned int i = 0; i < seats; i++)
     {
         snapshot.seats[i].seatIndex = i;
         snapshot.seats[i].isHuman = static_cast<int>(i) == human;
@@ -105,7 +106,7 @@ TEST_CASE("A bot's bid and yours are said over their panels", "[bubble]")
 
     show(scene, bidding(4, {}));
 
-    for(std::size_t i = 0 ; i < 4 ; i++)
+    for(std::size_t i = 0; i < 4; i++)
         REQUIRE_FALSE(scene.bidBubble(i)->isVisible());
 
     show(scene, bidding(4, { 1 }));
@@ -114,7 +115,8 @@ TEST_CASE("A bot's bid and yours are said over their panels", "[bubble]")
     REQUIRE(bot->isVisible());
     REQUIRE(bot->text() == QStringLiteral("Bids 2"));
     REQUIRE(bot->zValue() == tablespace::z::bubbles);
-    REQUIRE(bot->pos() == bidbubble::rectOver(seatlayout::panelRect(4, 0, 1), bot->text()).topLeft());
+    REQUIRE(bot->pos()
+            == bidbubble::rectOver(seatlayout::panelRect(4, 0, 1), bot->text()).topLeft());
 
     // The others say nothing.
     REQUIRE_FALSE(scene.bidBubble(0)->isVisible());

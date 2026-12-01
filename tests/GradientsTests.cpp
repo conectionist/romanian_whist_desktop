@@ -1,5 +1,5 @@
-#include <catch2/catch_test_macros.hpp>
 #include <catch2/catch_approx.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include "paint/Gradients.h"
 
@@ -29,9 +29,9 @@ TEST_CASE("A gradient fades through a transparent stop without turning grey", "[
     // Centred at the left end, so the gradient runs along the row.
     {
         QPainter painter(&image);
-        painter.fillRect(image.rect(), gradients::cssRadial(QRectF(0.0, 0.0, 101.0, 1.0),
-                                                            QPointF(0.0, 0.5),
-                                                            gradients::Shape::Circle, stops));
+        painter.fillRect(image.rect(),
+                         gradients::cssRadial(QRectF(0.0, 0.0, 101.0, 1.0), QPointF(0.0, 0.5),
+                                              gradients::Shape::Circle, stops));
     }
 
     const QColor halfway = image.pixelColor(50, 0);

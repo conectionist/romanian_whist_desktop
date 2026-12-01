@@ -1,5 +1,5 @@
-#include <catch2/catch_test_macros.hpp>
 #include <catch2/catch_approx.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include "CardStringMaker.h"
 
@@ -35,8 +35,9 @@ std::vector<Card> allCards()
 {
     std::vector<Card> cards;
 
-    for(int rank = static_cast<int>(Rank::Two) ; rank <= static_cast<int>(Rank::Ace) ; rank++)
-        for(int suit = static_cast<int>(Suit::Hearts) ; suit <= static_cast<int>(Suit::Clubs) ; suit++)
+    for(int rank = static_cast<int>(Rank::Two); rank <= static_cast<int>(Rank::Ace); rank++)
+        for(int suit = static_cast<int>(Suit::Hearts); suit <= static_cast<int>(Suit::Clubs);
+            suit++)
             cards.push_back(Card(static_cast<Rank>(rank), static_cast<Suit>(suit)));
 
     return cards;
@@ -115,8 +116,7 @@ TEST_CASE("Every one of the 52 cards renders", "[card-renderer]")
 // the filename named a file that exists; every one of the 52 names does. Swap
 // Rank::Jack and Rank::Queen, or Suit::Spades and Suit::Clubs, and every card
 // still loads - two of them just load the same art as each other.
-TEST_CASE("No two cards render the same art, and the back matches none of them",
-          "[card-renderer]")
+TEST_CASE("No two cards render the same art, and the back matches none of them", "[card-renderer]")
 {
     const CardRenderer renderer;
     const QSize size(41, 60);
@@ -267,9 +267,11 @@ TEST_CASE("A dimmed card is darker and duller but still opaque", "[card-renderer
     // The Two of Hearts: white round its two pips, and a pip big enough to land on.
     const Card card(Rank::Two, Suit::Hearts);
 
-    const QImage lit = renderer.face(card, size, 1.0).toImage().convertToFormat(QImage::Format_ARGB32);
+    const QImage lit =
+        renderer.face(card, size, 1.0).toImage().convertToFormat(QImage::Format_ARGB32);
     const QImage dim = renderer.face(card, size, 1.0, CardRenderer::State::Dimmed)
-                           .toImage().convertToFormat(QImage::Format_ARGB32);
+                           .toImage()
+                           .convertToFormat(QImage::Format_ARGB32);
 
     // A point on the card's white, a quarter of the way in from its left edge and
     // half way down, between the pips.
@@ -324,27 +326,29 @@ TEST_CASE("A card's size comes from the art's aspect ratio", "[card-renderer]")
 TEST_CASE("The back is the mock-up's burgundy and gold", "[card-renderer]")
 {
     const CardRenderer renderer;
-    const QImage back = renderer.back(QSize(200, 290), 1.0).toImage().convertToFormat(QImage::Format_ARGB32);
+    const QImage back =
+        renderer.back(QSize(200, 290), 1.0).toImage().convertToFormat(QImage::Format_ARGB32);
 
     const auto near = [&](QPoint at, QRgb wanted)
     {
         const QRgb got = back.pixel(at);
 
-        INFO("at " << at.x() << ", " << at.y() << ": got " << std::hex << got << " wanted " << wanted);
+        INFO("at " << at.x() << ", " << at.y() << ": got " << std::hex << got << " wanted "
+                   << wanted);
 
         return qAlpha(got) == 255 && std::abs(qRed(got) - qRed(wanted)) <= 3
-               && std::abs(qGreen(got) - qGreen(wanted)) <= 3
-               && std::abs(qBlue(got) - qBlue(wanted)) <= 3;
+            && std::abs(qGreen(got) - qGreen(wanted)) <= 3
+            && std::abs(qBlue(got) - qBlue(wanted)) <= 3;
     };
 
-    CHECK(near(QPoint(2, 145), qRgb(0xF2, 0xE8, 0xD2)));      // the border, x 1
-    CHECK(near(QPoint(12, 145), qRgb(0x7A, 0x1C, 0x1C)));     // the field, x 6
-    CHECK(near(QPoint(100, 145), qRgb(0xD8, 0xB5, 0x6A)));    // the diamond, at the centre
-    CHECK(near(QPoint(100, 175), qRgb(0x7A, 0x1C, 0x1C)));    // the oval, below the diamond
+    CHECK(near(QPoint(2, 145), qRgb(0xF2, 0xE8, 0xD2)));   // the border, x 1
+    CHECK(near(QPoint(12, 145), qRgb(0x7A, 0x1C, 0x1C)));  // the field, x 6
+    CHECK(near(QPoint(100, 145), qRgb(0xD8, 0xB5, 0x6A))); // the diamond, at the centre
+    CHECK(near(QPoint(100, 175), qRgb(0x7A, 0x1C, 0x1C))); // the oval, below the diamond
 
     // And the lattice is there at all: its region holds more than one colour.
     QSet<QRgb> colours;
-    for(int x = 20 ; x < 60 ; x++)
+    for(int x = 20; x < 60; x++)
         colours.insert(back.pixel(x, 40));
 
     CHECK(colours.size() > 3);
@@ -369,15 +373,16 @@ TEST_CASE("The back's hairline stays inside the body's corner at any shape", "[c
     {
         INFO("size " << size.width() << " x " << size.height());
 
-        const QImage back = renderer.back(size, 1.0).toImage().convertToFormat(QImage::Format_ARGB32);
+        const QImage back =
+            renderer.back(size, 1.0).toImage().convertToFormat(QImage::Format_ARGB32);
 
         // The body's top-left corner: an ellipse of these radii, in pixels.
         const qreal across = 7.0 * size.width() / 100.0;
         const qreal down = 7.0 * size.height() / 145.0;
 
-        for(int y = 0 ; y < qCeil(down) ; y++)
+        for(int y = 0; y < qCeil(down); y++)
         {
-            for(int x = 0 ; x < qCeil(across) ; x++)
+            for(int x = 0; x < qCeil(across); x++)
             {
                 // Outside the corner's ellipse grown by a pixel, for the edge's
                 // anti-aliasing: nothing of the card may be drawn there.

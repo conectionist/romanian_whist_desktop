@@ -1,5 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include "RestingMouse.h"
+#include "WindowDriving.h"
 #include "paint/CardRenderer.h"
 #include "paint/Theme.h"
 #include "ui/GameOverPanel.h"
@@ -11,17 +13,15 @@
 #include "ui/RoundSheet.h"
 #include "ui/RulesSheet.h"
 #include "ui/SettingsSheet.h"
-#include "RestingMouse.h"
-#include "WindowDriving.h"
 
-#include <QCursor>
 #include <QBoxLayout>
 #include <QCoreApplication>
+#include <QCursor>
 #include <QFocusEvent>
 #include <QImage>
+#include <QKeyEvent>
 #include <QLabel>
 #include <QMouseEvent>
-#include <QKeyEvent>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QScrollBar>
@@ -58,7 +58,8 @@ public:
 bool near(const QColor& a, const QColor& b, int tolerance)
 {
     return std::abs(a.red() - b.red()) <= tolerance && std::abs(a.green() - b.green()) <= tolerance
-        && std::abs(a.blue() - b.blue()) <= tolerance && std::abs(a.alpha() - b.alpha()) <= tolerance;
+        && std::abs(a.blue() - b.blue()) <= tolerance
+        && std::abs(a.alpha() - b.alpha()) <= tolerance;
 }
 
 // What a widget paints itself, and nothing behind it: without the empty flags,
@@ -100,7 +101,8 @@ struct EverySheet
         result.roundCount = 26;
         result.trickCount = 6;
         result.hasTrump = true;
-        result.trump = romanian_whist::Card(romanian_whist::Rank::King, romanian_whist::Suit::Hearts);
+        result.trump = romanian_whist::Card(romanian_whist::Rank::King,
+                                            romanian_whist::Suit::Hearts);
         result.nextRoundCountsForStreaks = true;
 
         for(const char* name : { "Ana", "Bogdan", "Cristina", "Dan", "Elena", "Player" })
@@ -122,8 +124,9 @@ struct EverySheet
         GameOverPanel* over = new GameOverPanel(page());
         std::vector<romanian_whist::Standing> standings;
 
-        for(unsigned int i = 0 ; i < 6 ; i++)
-            standings.push_back({ romanian_whist::Seat{ i }, "Seat " + std::to_string(i), 40 - static_cast<int>(i), i + 1 });
+        for(unsigned int i = 0; i < 6; i++)
+            standings.push_back({ romanian_whist::Seat{ i }, "Seat " + std::to_string(i),
+                                  40 - static_cast<int>(i), i + 1 });
 
         over->showResult(standings, { standings.front() });
         sheets.push_back(over);
@@ -143,7 +146,7 @@ struct EverySheet
         std::vector<RoundResult> rounds;
         std::vector<QString> names;
 
-        for(unsigned int r = 1 ; r <= 3 ; r++)
+        for(unsigned int r = 1; r <= 3; r++)
         {
             RoundResult scored = result;
             scored.roundNumber = r;
@@ -155,7 +158,7 @@ struct EverySheet
             rounds.push_back(scored);
         }
 
-        for(std::size_t i = 0 ; i < 6 ; i++)
+        for(std::size_t i = 0; i < 6; i++)
             names.push_back(QStringLiteral("Bartholomew Fairbank"));
 
         history->showHistory(rounds, names);
@@ -166,8 +169,9 @@ struct EverySheet
         lasttrick::Trick trick;
         trick.roundNumber = 7;
 
-        for(unsigned int i = 0 ; i < 6 ; i++)
-            trick.cards.push_back({ romanian_whist::Card(romanian_whist::Rank::Ace, romanian_whist::Suit::Spades),
+        for(unsigned int i = 0; i < 6; i++)
+            trick.cards.push_back({ romanian_whist::Card(romanian_whist::Rank::Ace,
+                                                         romanian_whist::Suit::Spades),
                                     i, QStringLiteral("Bartholomew Fairbank"), i == 2 });
 
         last->showTrick(trick, 7);
@@ -250,7 +254,8 @@ TEST_CASE("A sheet is section 2.13's 720 wide and centred on the page", "[overla
 // IN A WINDOW TOO SMALL FOR IT, a sheet narrows to the page less its margins, and
 // what does not fit scrolls, as the mock-up's .sheet does past its max-height. The
 // smallest page is the table's minimum viewport, 709 x 495.
-TEST_CASE("Every sheet stays on the page at the smallest window and Rules scrolls there", "[overlay]")
+TEST_CASE("Every sheet stays on the page at the smallest window and Rules scrolls there",
+          "[overlay]")
 {
     EverySheet every(QSize(709, 495));
 
@@ -258,8 +263,10 @@ TEST_CASE("Every sheet stays on the page at the smallest window and Rules scroll
     {
         INFO(sheet->metaObject()->className());
 
-        const QRect page = sheet->parentWidget()->rect().adjusted(sheet::pageMargin, sheet::pageMargin,
-                                                                  -sheet::pageMargin, -sheet::pageMargin);
+        const QRect page = sheet->parentWidget()->rect().adjusted(sheet::pageMargin,
+                                                                  sheet::pageMargin,
+                                                                  -sheet::pageMargin,
+                                                                  -sheet::pageMargin);
 
         REQUIRE(page.contains(sheet->sheetRect()));
     }
@@ -325,9 +332,10 @@ TEST_CASE("An open sheet stops laying itself out once it is laid out", "[overlay
 
         driving::pump(300);
 
-        for(std::size_t i = 0 ; i < every.sheets.size() ; i++)
+        for(std::size_t i = 0; i < every.sheets.size(); i++)
         {
-            INFO(every.sheets[i]->metaObject()->className() << " at " << size.width() << "x" << size.height());
+            INFO(every.sheets[i]->metaObject()->className()
+                 << " at " << size.width() << "x" << size.height());
             REQUIRE(counted[i]->count == 0);
         }
     }
@@ -371,7 +379,8 @@ TEST_CASE("A sheet button lights under the cursor and when Tab brings the keyboa
     page.resize(400, 200);
 
     // Away from the page's corner, where the offscreen platform keeps its cursor.
-    SheetButton* button = new SheetButton(QStringLiteral("Resume"), SheetButton::Kind::Primary, &page);
+    SheetButton* button = new SheetButton(QStringLiteral("Resume"), SheetButton::Kind::Primary,
+                                          &page);
     button->move(150, 60);
 
     QPushButton* other = new QPushButton(QStringLiteral("Other"), &page);
@@ -479,7 +488,7 @@ TEST_CASE("A sheet table rules its headings and every row", "[overlay]")
     // headings and one under each row, the headings' the brighter.
     std::vector<int> ruled;
 
-    for(int y = 0 ; y < image.height() ; y++)
+    for(int y = 0; y < image.height(); y++)
     {
         if(image.pixelColor(image.width() - 1, y).alpha() > 0)
             ruled.push_back(y);
@@ -492,7 +501,8 @@ TEST_CASE("A sheet table rules its headings and every row", "[overlay]")
     const QColor head = image.pixelColor(image.width() - 1, ruled[0]);
     const QColor row = image.pixelColor(image.width() - 1, ruled[1]);
 
-    INFO("head " << head.name(QColor::HexArgb).toStdString() << ", row " << row.name(QColor::HexArgb).toStdString());
+    INFO("head " << head.name(QColor::HexArgb).toStdString() << ", row "
+                 << row.name(QColor::HexArgb).toStdString());
     REQUIRE(std::abs(head.alpha() - palette.sheetHeadRule.alpha()) <= 1);
     REQUIRE(std::abs(row.alpha() - palette.sheetRowRule.alpha()) <= 1);
     REQUIRE(near(head, palette.sheetHeadRule, 4));
@@ -566,7 +576,7 @@ TEST_CASE("A sheet's words are plain text unless the line asks for rich", "[over
         for(const QLabel* label : sheet->findChildren<QLabel*>())
         {
             INFO(sheet->metaObject()->className() << ", " << label->objectName().toStdString()
-                 << ": " << label->text().left(40).toStdString());
+                                                  << ": " << label->text().left(40).toStdString());
 
             const bool rich = label->objectName() == QStringLiteral("roundMeta")
                            || label->objectName() == QStringLiteral("rulesText");
@@ -597,7 +607,8 @@ TEST_CASE("A cell's note follows its text in muted type and both stay plain", "[
     SheetTable table;
     table.setColumns({ { QStringLiteral("Round"), Qt::AlignLeft }, { QStringLiteral("Ana") } });
     table.addRow({ { QStringLiteral("1") },
-                   { QStringLiteral("+6"), SheetTable::Tone::Good, false, QStringLiteral("1/1") } });
+                   { QStringLiteral("+6"), SheetTable::Tone::Good, false,
+                     QStringLiteral("1/1") } });
     table.addRow({ { QStringLiteral("2") }, { QStringLiteral("+6"), SheetTable::Tone::Good } });
 
     QLabel* noted = table.cell(0, 1);
@@ -623,9 +634,9 @@ TEST_CASE("A cell's note follows its text in muted type and both stay plain", "[
     int lastGood = -1;
     int firstMuted = image.width();
 
-    for(int y = 0 ; y < image.height() ; y++)
+    for(int y = 0; y < image.height(); y++)
     {
-        for(int x = 0 ; x < image.width() ; x++)
+        for(int x = 0; x < image.width(); x++)
         {
             // A glyph's strokes are thin at these sizes: the mostly opaque pixels,
             // by their colour alone.
@@ -652,8 +663,10 @@ TEST_CASE("A note row runs across the whole table", "[overlay]")
 {
     // The mock-up's empty history: a line spanning every column.
     SheetTable table;
-    table.setColumns({ { QStringLiteral("Round"), Qt::AlignLeft }, { QStringLiteral("Cards") },
-                       { QStringLiteral("Ana") }, { QStringLiteral("Bogdan") } });
+    table.setColumns({ { QStringLiteral("Round"), Qt::AlignLeft },
+                       { QStringLiteral("Cards") },
+                       { QStringLiteral("Ana") },
+                       { QStringLiteral("Bogdan") } });
     table.addNote(QStringLiteral("No rounds finished yet."));
     table.addRow({ { QStringLiteral("Total"), SheetTable::Tone::Plain, true } });
 
@@ -683,15 +696,17 @@ TEST_CASE("Names give way in their headings for the table to fit its width", "[o
     std::vector<SheetTable::Column> columns = { { QStringLiteral("Round"), Qt::AlignLeft },
                                                 { QStringLiteral("Cards") } };
 
-    for(int i = 0 ; i < 5 ; i++)
+    for(int i = 0; i < 5; i++)
         columns.push_back({ longest, Qt::AlignRight, true });
 
     columns.push_back({ QStringLiteral("Ana"), Qt::AlignRight, true });
 
     SheetTable table;
     table.setColumns(columns);
-    table.addRow({ { QStringLiteral("30") }, { QStringLiteral("1") },
-                   { QStringLiteral("\u221218"), SheetTable::Tone::Bad, false, QStringLiteral("0/8") } });
+    table.addRow({ { QStringLiteral("30") },
+                   { QStringLiteral("1") },
+                   { QStringLiteral("\u221218"), SheetTable::Tone::Bad, false,
+                     QStringLiteral("0/8") } });
 
     REQUIRE(table.sizeHint().width() > sheet::contentWidth);
 
@@ -716,7 +731,8 @@ TEST_CASE("Names give way in their headings for the table to fit its width", "[o
     REQUIRE(table.heading(2)->text() == longest);
 }
 
-TEST_CASE("A column wider than its share keeps its cells and the other names give way more", "[overlay]")
+TEST_CASE("A column wider than its share keeps its cells and the other names give way more",
+          "[overlay]")
 {
     // Six long names over one column whose cell is far wider than an even share.
     // That column keeps its cell's width, and the other five share what is left,
@@ -727,12 +743,13 @@ TEST_CASE("A column wider than its share keeps its cells and the other names giv
     std::vector<SheetTable::Column> columns = { { QStringLiteral("Round"), Qt::AlignLeft },
                                                 { QStringLiteral("Cards") } };
 
-    for(int i = 0 ; i < 6 ; i++)
+    for(int i = 0; i < 6; i++)
         columns.push_back({ longest, Qt::AlignRight, true });
 
     SheetTable table;
     table.setColumns(columns);
-    table.addRow({ { QStringLiteral("1") }, { QStringLiteral("1") },
+    table.addRow({ { QStringLiteral("1") },
+                   { QStringLiteral("1") },
                    { QStringLiteral("+5"), SheetTable::Tone::Good, false,
                      QStringLiteral("0/0 0/0 0/0 0/0 0/0 0/0") } });
 
@@ -860,7 +877,8 @@ TEST_CASE("A sheet button points only while it can be pressed", "[overlay]")
     QWidget page;
     page.resize(320, 120);
 
-    SheetButton& button = *new SheetButton(QStringLiteral("Continue"), SheetButton::Kind::Primary, &page);
+    SheetButton& button = *new SheetButton(QStringLiteral("Continue"), SheetButton::Kind::Primary,
+                                           &page);
     button.resize(button.sizeHint());
 
     page.show();

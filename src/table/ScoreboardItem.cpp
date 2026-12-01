@@ -160,8 +160,8 @@ struct Canvas
 // Lays the panel out from its top-left, painting as it goes if there is a painter,
 // and returns its height. `columns` are columnsFor()'s for the rows, worked out
 // once and handed to both the walk that sizes the panel and the one that paints it.
-qreal layOut(const scoreboard::Shown& shown, const scoreboard::Columns& columns, const Styles& styles,
-             const Canvas& canvas)
+qreal layOut(const scoreboard::Shown& shown, const scoreboard::Columns& columns,
+             const Styles& styles, const Canvas& canvas)
 {
     QPainter* painter = canvas.painter;
 
@@ -169,16 +169,17 @@ qreal layOut(const scoreboard::Shown& shown, const scoreboard::Columns& columns,
     const qreal width = columns.sum();
 
     // One line, centred in the content.
-    const auto centred = [&](const textruns::Line& line, const textruns::Style& style,
-                             qreal top, qreal height, qreal trailing = 0.0)
+    const auto centred = [&](const textruns::Line& line, const textruns::Style& style, qreal top,
+                             qreal height, qreal trailing = 0.0)
     {
         if(!painter)
             return;
 
         const qreal drawn = textruns::width(line, style) - trailing;
 
-        textruns::paint(*painter, QPointF(left + (width - drawn) / 2.0,
-                                          textruns::baselineIn(style, top, height)),
+        textruns::paint(*painter,
+                        QPointF(left + (width - drawn) / 2.0,
+                                textruns::baselineIn(style, top, height)),
                         line, style);
     };
 
@@ -224,13 +225,14 @@ qreal layOut(const scoreboard::Shown& shown, const scoreboard::Columns& columns,
     const qreal pointsRight = takenRight + columns.points;
     const qreal runRight = pointsRight + columns.run;
 
-    const auto rightAligned = [&](const QString& text, const textruns::Style& style, qreal right,
-                                  qreal baseline)
+    const auto rightAligned =
+        [&](const QString& text, const textruns::Style& style, qreal right, qreal baseline)
     {
         if(painter && !text.isEmpty())
         {
             const textruns::Line line{ textruns::Run{ text } };
-            textruns::paint(*painter, QPointF(right - textruns::width(line, style), baseline), line, style);
+            textruns::paint(*painter, QPointF(right - textruns::width(line, style), baseline), line,
+                            style);
         }
     };
 
@@ -328,9 +330,9 @@ qreal layOut(const scoreboard::Shown& shown, const scoreboard::Columns& columns,
         {
             // On a whole pixel of the picture, so the card - asked for at exactly
             // the pixels it covers - is blitted 1:1.
-            const QRectF card(devicepixels::snapped(*painter,
-                                                    QPointF(left + (width - size.width()) / 2.0, y)),
-                              size);
+            const QRectF card(
+                devicepixels::snapped(*painter, QPointF(left + (width - size.width()) / 2.0, y)),
+                size);
 
             // Beneath, not cut out: the card is opaque and laid straight over it,
             // as a rack's cards are.
@@ -340,9 +342,10 @@ qreal layOut(const scoreboard::Shown& shown, const scoreboard::Columns& columns,
 
             // At a hand card's size and ratio, which is the same pixels - so the
             // trump shares its picture with the same card in your hand.
-            const QPixmap face = canvas.cards->face(shown.trump.card,
-                                                    canvas.cards->sizeForHeight(tablespace::handCardHeight),
-                                                    canvas.ratio / tablespace::hudScale);
+            const QPixmap face =
+                canvas.cards->face(shown.trump.card,
+                                   canvas.cards->sizeForHeight(tablespace::handCardHeight),
+                                   canvas.ratio / tablespace::hudScale);
 
             painter->drawPixmap(card, face, QRectF(face.rect()));
         }
@@ -369,9 +372,9 @@ qreal layOut(const scoreboard::Shown& shown, const scoreboard::Columns& columns,
 QString scoreboard::dealtText(unsigned int trickCount)
 {
     // Two strings and not Qt's %n, which shows "1 card(s)" with no translator loaded.
-    return trickCount == 1 ? QCoreApplication::translate("scoreboard", "1 card dealt")
-                           : QCoreApplication::translate("scoreboard", "%1 cards dealt")
-                                 .arg(trickCount);
+    return trickCount == 1
+             ? QCoreApplication::translate("scoreboard", "1 card dealt")
+             : QCoreApplication::translate("scoreboard", "%1 cards dealt").arg(trickCount);
 }
 
 scoreboard::Header scoreboard::headerFor(const GameSnapshot& snapshot)
@@ -386,7 +389,13 @@ namespace
 {
 
 // The tension's four sentences: while the bids come in, then over, under or even.
-enum class Tension { SoFar, Over, Under, Even };
+enum class Tension
+{
+    SoFar,
+    Over,
+    Under,
+    Even
+};
 
 // One of them with its numbers in, the bid total bold. `difference` is the "by" of
 // Over and Under; `oneTrick` picks the singular. The numbers are text, so
@@ -401,23 +410,31 @@ textruns::Line tensionText(Tension form, const QString& bids, const QString& tri
     switch(form)
     {
     case Tension::SoFar:
-        sentence = oneTrick ? QCoreApplication::translate("scoreboard", "Bids so far: %1 of %2 trick")
-                            : QCoreApplication::translate("scoreboard", "Bids so far: %1 of %2 tricks");
+        sentence = oneTrick
+                     ? QCoreApplication::translate("scoreboard", "Bids so far: %1 of %2 trick")
+                     : QCoreApplication::translate("scoreboard", "Bids so far: %1 of %2 tricks");
         break;
 
     case Tension::Over:
-        sentence = oneTrick ? QCoreApplication::translate("scoreboard", "Bids total %1 for %2 trick: over by %3")
-                            : QCoreApplication::translate("scoreboard", "Bids total %1 for %2 tricks: over by %3");
+        sentence = oneTrick
+                     ? QCoreApplication::translate("scoreboard",
+                                                   "Bids total %1 for %2 trick: over by %3")
+                     : QCoreApplication::translate("scoreboard",
+                                                   "Bids total %1 for %2 tricks: over by %3");
         break;
 
     case Tension::Under:
-        sentence = oneTrick ? QCoreApplication::translate("scoreboard", "Bids total %1 for %2 trick: under by %3")
-                            : QCoreApplication::translate("scoreboard", "Bids total %1 for %2 tricks: under by %3");
+        sentence = oneTrick
+                     ? QCoreApplication::translate("scoreboard",
+                                                   "Bids total %1 for %2 trick: under by %3")
+                     : QCoreApplication::translate("scoreboard",
+                                                   "Bids total %1 for %2 tricks: under by %3");
         break;
 
     case Tension::Even:
-        sentence = oneTrick ? QCoreApplication::translate("scoreboard", "Bids total %1 for %2 trick")
-                            : QCoreApplication::translate("scoreboard", "Bids total %1 for %2 tricks");
+        sentence = oneTrick
+                     ? QCoreApplication::translate("scoreboard", "Bids total %1 for %2 trick")
+                     : QCoreApplication::translate("scoreboard", "Bids total %1 for %2 tricks");
         break;
     }
 
@@ -462,7 +479,7 @@ QChar widestDigit(const QFont& font)
     const QFontMetricsF metrics(font);
     QChar widest(u'0');
 
-    for(char16_t digit = u'1' ; digit <= u'9' ; digit++)
+    for(char16_t digit = u'1'; digit <= u'9'; digit++)
     {
         if(metrics.horizontalAdvance(QChar(digit)) > metrics.horizontalAdvance(widest))
             widest = QChar(digit);
@@ -475,10 +492,12 @@ QChar widestDigit(const QFont& font)
 // them: what its measurement depends on.
 QString tensionWording()
 {
-    return QStringList{ QCoreApplication::translate("scoreboard", "Bids so far: %1 of %2 tricks"),
-                        QCoreApplication::translate("scoreboard", "Bids total %1 for %2 tricks: over by %3"),
-                        QCoreApplication::translate("scoreboard", "Bids total %1 for %2 tricks: under by %3"),
-                        QCoreApplication::translate("scoreboard", "Bids total %1 for %2 tricks") }
+    return QStringList{
+        QCoreApplication::translate("scoreboard", "Bids so far: %1 of %2 tricks"),
+        QCoreApplication::translate("scoreboard", "Bids total %1 for %2 tricks: over by %3"),
+        QCoreApplication::translate("scoreboard", "Bids total %1 for %2 tricks: under by %3"),
+        QCoreApplication::translate("scoreboard", "Bids total %1 for %2 tricks")
+    }
         .join(QChar(u'\n'));
 }
 
@@ -492,10 +511,11 @@ qreal widestTension(const textruns::Style& style)
     const QString boldOne(1, widestDigit(style.strong));
     const QString boldTwo(2, widestDigit(style.strong));
 
-    return std::max({ textruns::width(tensionText(Tension::SoFar, boldTwo, one, QString(), false), style),
-                      textruns::width(tensionText(Tension::Over, boldTwo, one, two, false), style),
-                      textruns::width(tensionText(Tension::Under, boldOne, one, one, false), style),
-                      textruns::width(tensionText(Tension::Even, boldOne, one, QString(), false), style) });
+    return std::max(
+        { textruns::width(tensionText(Tension::SoFar, boldTwo, one, QString(), false), style),
+          textruns::width(tensionText(Tension::Over, boldTwo, one, two, false), style),
+          textruns::width(tensionText(Tension::Under, boldOne, one, one, false), style),
+          textruns::width(tensionText(Tension::Even, boldOne, one, QString(), false), style) });
 }
 
 }
@@ -530,7 +550,7 @@ std::vector<scoreboard::Row> scoreboard::rowsFor(const GameSnapshot& snapshot)
 {
     // Nobody has taken a trick while the round is being bid.
     const bool bidding = snapshot.phase == romanian_whist::GamePhase::Betting
-                         || snapshot.phase == romanian_whist::GamePhase::NotStarted;
+                      || snapshot.phase == romanian_whist::GamePhase::NotStarted;
 
     std::vector<std::size_t> order(snapshot.seats.size());
     std::iota(order.begin(), order.end(), std::size_t(0));
@@ -574,7 +594,8 @@ std::vector<scoreboard::Row> scoreboard::rowsFor(const GameSnapshot& snapshot)
             row.streak = Streak::Losing;
         }
 
-        row.turn = snapshot.activeSeat >= 0 && static_cast<std::size_t>(snapshot.activeSeat) == index;
+        row.turn = snapshot.activeSeat >= 0
+                && static_cast<std::size_t>(snapshot.activeSeat) == index;
 
         rows.push_back(row);
     }
@@ -613,7 +634,8 @@ scoreboard::Trump scoreboard::trumpFor(const GameSnapshot& snapshot)
     // Named rather than left blank. The eight-card round having no trump is a rule
     // of the game; an empty space says the client forgot.
     if(!snapshot.hasTrump)
-        return { false, romanian_whist::Card{}, QCoreApplication::translate("scoreboard", "None this round") };
+        return { false, romanian_whist::Card{},
+                 QCoreApplication::translate("scoreboard", "None this round") };
 
     // No words with a card: it is drawn at a hand card's size, and its face says
     // the suit.
@@ -629,8 +651,14 @@ scoreboard::Columns scoreboard::columnsFor(const std::vector<Row>& rows)
 {
     const Styles& styles = measuring();
 
-    const auto head = [&](const QString& text) { return widthOf(text, styles.head); };
-    const auto cell = [&](const QString& text) { return widthOf(text, styles.cell); };
+    const auto head = [&](const QString& text)
+    {
+        return widthOf(text, styles.head);
+    };
+    const auto cell = [&](const QString& text)
+    {
+        return widthOf(text, styles.cell);
+    };
 
     // Each column's widest content, so the columns hold still as the numbers change:
     // one digit for a bid or a trick count, a minus and three digits for a score, two
@@ -639,7 +667,8 @@ scoreboard::Columns scoreboard::columnsFor(const std::vector<Row>& rows)
 
     widest.player = head(headingPlayer());
     widest.bid = std::max({ head(headingBid()), cell(QStringLiteral("8")), cell(hudtext::dash()) });
-    widest.taken = std::max({ head(headingTaken()), cell(QStringLiteral("8")), cell(hudtext::dash()) });
+    widest.taken = std::max({ head(headingTaken()), cell(QStringLiteral("8")),
+                              cell(hudtext::dash()) });
     widest.points = std::max(head(headingPoints()), cell(QStringLiteral("-000")));
     widest.run = std::max({ head(headingRun()),
                             cell(QCoreApplication::translate("scoreboard", "W%1").arg(88)),
@@ -676,7 +705,7 @@ scoreboard::Columns scoreboard::columnsFor(const std::vector<Row>& rows)
     static QString measuredWording;
     static qreal least = 0.0;
 
-    if(const QString wording = tensionWording() ; wording != measuredWording)
+    if(const QString wording = tensionWording(); wording != measuredWording)
     {
         least = widestTension(styles.tension);
         measuredWording = wording;
@@ -689,17 +718,19 @@ scoreboard::Columns scoreboard::columnsFor(const std::vector<Row>& rows)
 
     const qreal share = least / sum;
 
-    return { widest.player * share, widest.bid * share, widest.taken * share,
-             widest.points * share, widest.run * share };
+    return { widest.player * share, widest.bid * share, widest.taken * share, widest.points * share,
+             widest.run * share };
 }
 
 namespace
 {
 
 // sizeFor() for columns already worked out.
-QSizeF sizeWith(const scoreboard::Shown& shown, const scoreboard::Columns& columns, const CardRenderer& cards)
+QSizeF sizeWith(const scoreboard::Shown& shown, const scoreboard::Columns& columns,
+                const CardRenderer& cards)
 {
-    const qreal height = layOut(shown, columns, measuring(), Canvas{ nullptr, nullptr, &cards, 1.0 });
+    const qreal height = layOut(shown, columns, measuring(),
+                                Canvas{ nullptr, nullptr, &cards, 1.0 });
 
     return QSizeF(columns.sum() + 2.0 * (borderWidth + paddingX), height);
 }
@@ -713,7 +744,8 @@ QSizeF scoreboard::sizeFor(const Shown& shown, const CardRenderer& cards)
 
 // ---- the item ----
 
-ScoreboardItem::ScoreboardItem(const CardRenderer* _cards, panel::Cache* _panels, QGraphicsItem* parent)
+ScoreboardItem::ScoreboardItem(const CardRenderer* _cards, panel::Cache* _panels,
+                               QGraphicsItem* parent)
     : QGraphicsObject(parent), cards(_cards), panels(_panels ? _panels : &ownPanels)
 {
 }
@@ -783,7 +815,8 @@ const panel::Picture& ScoreboardItem::picture(qreal ratio) const
 {
     return memo.picture(ratio, [&]() -> panel::Picture
     {
-        const panel::Picture frame = panels->picture(panelSize, theme.table, panel::State::Plain, ratio);
+        const panel::Picture frame = panels->picture(panelSize, theme.table, panel::State::Plain,
+                                                     ratio);
 
         if(frame.pixmap.isNull())
             return {};
@@ -811,5 +844,6 @@ const panel::Picture& ScoreboardItem::picture(qreal ratio) const
 
 void ScoreboardItem::paintContent(QPainter& painter, qreal ratio) const
 {
-    layOut(showing, columns, stylesFor(theme.table), Canvas{ &painter, &theme.table, cards, ratio });
+    layOut(showing, columns, stylesFor(theme.table),
+           Canvas{ &painter, &theme.table, cards, ratio });
 }

@@ -57,8 +57,7 @@ QFont logo()
 
 QFont heading()
 {
-    return chain({ QStringLiteral("Belleza"), QStringLiteral("Cinzel"),
-                   QStringLiteral("Georgia") },
+    return chain({ QStringLiteral("Belleza"), QStringLiteral("Cinzel"), QStringLiteral("Georgia") },
                  QFont::Serif);
 }
 
@@ -67,7 +66,7 @@ Sized sized(QFont font, qreal pixels)
     // Tenths are the finest the mock-up writes, so ten is as far as this looks.
     constexpr int finest = 10;
 
-    for(int multiple = 1 ; multiple < finest ; multiple++)
+    for(int multiple = 1; multiple < finest; multiple++)
     {
         const qreal whole = pixels * multiple;
 

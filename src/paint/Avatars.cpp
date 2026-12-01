@@ -50,10 +50,11 @@ std::vector<avatars::Avatar> avatars::parse(const QByteArray& json)
         const QJsonValue strategy = entry.value(QStringLiteral("strategy"));
 
         const bool known = gender == QStringLiteral("male") || gender == QStringLiteral("female")
-                           || gender == QStringLiteral("any");
+                        || gender == QStringLiteral("any");
         const bool strategyRead = strategy.isUndefined() || strategy.isString();
-        const bool taken = std::any_of(found.begin(), found.end(), [&](const avatars::Avatar& avatar)
-                                       { return avatar.id == id.toStdString(); });
+        const bool taken = std::any_of(found.begin(), found.end(),
+                                       [&](const avatars::Avatar& avatar)
+        { return avatar.id == id.toStdString(); });
 
         if(id.isEmpty() || !known || !strategyRead || file.isEmpty() || taken)
         {
@@ -86,8 +87,8 @@ bool avatars::suits(const Avatar& avatar, Gender gender)
     return !avatar.gender || *avatar.gender == gender;
 }
 
-std::vector<std::string> avatars::assign(const std::vector<Wearer>& wearers, const std::vector<Avatar>& catalogue,
-                                         std::mt19937& random)
+std::vector<std::string> avatars::assign(const std::vector<Wearer>& wearers,
+                                         const std::vector<Avatar>& catalogue, std::mt19937& random)
 {
     // Every avatar dedicated to `strategy` (empty: to none) that suits `gender`, in
     // catalogue order.
@@ -120,8 +121,9 @@ std::vector<std::string> avatars::assign(const std::vector<Wearer>& wearers, con
     {
         // 1. A strategy's own avatars, if it has any of this gender; otherwise the
         //    avatars dedicated to nobody.
-        std::vector<std::string> theirs = wearer.strategy.empty() ? std::vector<std::string>()
-                                                                  : group(wearer.strategy, wearer.gender);
+        std::vector<std::string> theirs = wearer.strategy.empty()
+                                            ? std::vector<std::string>()
+                                            : group(wearer.strategy, wearer.gender);
 
         if(theirs.empty())
             theirs = group(std::string(), wearer.gender);

@@ -76,7 +76,7 @@ GameSnapshot playing()
 
     const char* const names[] = { "Player", "Bogdan", "Ana", "Costel" };
 
-    for(unsigned int i = 0 ; i < 4 ; i++)
+    for(unsigned int i = 0; i < 4; i++)
     {
         SeatView seat;
         seat.name = names[i];
@@ -128,7 +128,8 @@ TEST_CASE("A void hand is not told to follow a suit it does not hold", "[trick-p
     // player is void in it with no trump, so every card is legal and nothing is
     // being restricted. Telling them to follow spades here is telling them to do
     // something they cannot - and they are not leading either.
-    const QString line = trickpanel::yourTurn(promptOf({ true, true, true }), leadingWith(Suit::Spades));
+    const QString line = trickpanel::yourTurn(promptOf({ true, true, true }),
+                                              leadingWith(Suit::Spades));
 
     REQUIRE_FALSE(line.contains(QStringLiteral("follow")));
     REQUIRE(line == QStringLiteral("Your turn. Any card."));
@@ -154,7 +155,8 @@ TEST_CASE("A blind round explains nothing, because there is nothing to choose", 
     prompt.blind = true;
     prompt.handIndex.push_back(0);
 
-    REQUIRE(trickpanel::yourTurn(prompt, leadingWith(Suit::Hearts)) == QStringLiteral("Your turn."));
+    REQUIRE(trickpanel::yourTurn(prompt, leadingWith(Suit::Hearts))
+            == QStringLiteral("Your turn."));
 }
 
 // ---- the panel ----
@@ -168,7 +170,8 @@ TEST_CASE("The play panel names the trick, its leader and its winner", "[trick-p
     REQUIRE(rowOf(fields, 1) == QStringLiteral("Winning: Bogdan, K♥"));
 
     // The names and the card stand out; the labels do not.
-    REQUIRE(fields.rows[0][1] == textruns::Run{ QStringLiteral("Bogdan"), textruns::Emphasis::Strong });
+    REQUIRE(fields.rows[0][1]
+            == textruns::Run{ QStringLiteral("Bogdan"), textruns::Emphasis::Strong });
     REQUIRE(fields.rows[0][0].emphasis == textruns::Emphasis::Plain);
 }
 
@@ -205,7 +208,8 @@ TEST_CASE("The prompt follows whose move it is", "[trick-panel]")
 
     // A bot on turn.
     snapshot.activeSeat = 2;
-    REQUIRE(promptOf(trickpanel::fieldsFor(snapshot, nullptr)) == QStringLiteral("Ana is thinking…"));
+    REQUIRE(promptOf(trickpanel::fieldsFor(snapshot, nullptr))
+            == QStringLiteral("Ana is thinking…"));
 
     // Yours, before the prompt has arrived.
     snapshot.activeSeat = 0;
@@ -232,12 +236,14 @@ TEST_CASE("A full trick says who won it", "[trick-panel]")
                        PlayedCardView{ 3, Card(Rank::Ace, Suit::Hearts), true },
                        PlayedCardView{ 0, Card(Rank::Three, Suit::Hearts) } };
 
-    REQUIRE(promptOf(trickpanel::fieldsFor(snapshot, nullptr)) == QStringLiteral("Costel wins the trick."));
+    REQUIRE(promptOf(trickpanel::fieldsFor(snapshot, nullptr))
+            == QStringLiteral("Costel wins the trick."));
 
     snapshot.table[2].isWinning = false;
     snapshot.table[3].isWinning = true;
 
-    REQUIRE(promptOf(trickpanel::fieldsFor(snapshot, nullptr)) == QStringLiteral("You win the trick."));
+    REQUIRE(promptOf(trickpanel::fieldsFor(snapshot, nullptr))
+            == QStringLiteral("You win the trick."));
 }
 
 TEST_CASE("The bidding panel names the first bidder and who is bidding", "[trick-panel]")
@@ -273,20 +279,25 @@ TEST_CASE("The leader line is said of a man or a woman or of you", "[trick-panel
     snapshot.seats[2].gender = Gender::Female;
 
     snapshot.leadSeat = 1;
-    REQUIRE(rowOf(trickpanel::fieldsFor(snapshot, nullptr), 0) == QStringLiteral("[man] Leader: Bogdan"));
+    REQUIRE(rowOf(trickpanel::fieldsFor(snapshot, nullptr), 0)
+            == QStringLiteral("[man] Leader: Bogdan"));
 
     snapshot.leadSeat = 2;
-    REQUIRE(rowOf(trickpanel::fieldsFor(snapshot, nullptr), 0) == QStringLiteral("[woman] Leader: Ana"));
+    REQUIRE(rowOf(trickpanel::fieldsFor(snapshot, nullptr), 0)
+            == QStringLiteral("[woman] Leader: Ana"));
 
     snapshot.leadSeat = 0;
-    REQUIRE(rowOf(trickpanel::fieldsFor(snapshot, nullptr), 0) == QStringLiteral("[you man] Leader: You"));
+    REQUIRE(rowOf(trickpanel::fieldsFor(snapshot, nullptr), 0)
+            == QStringLiteral("[you man] Leader: You"));
 
     snapshot.seats[0].gender = Gender::Female;
-    REQUIRE(rowOf(trickpanel::fieldsFor(snapshot, nullptr), 0) == QStringLiteral("[you woman] Leader: You"));
+    REQUIRE(rowOf(trickpanel::fieldsFor(snapshot, nullptr), 0)
+            == QStringLiteral("[you woman] Leader: You"));
 
     // A WATCHED GAME HAS NO YOU: seat 0 is somebody else, named.
     snapshot.humanSeat = -1;
-    REQUIRE(rowOf(trickpanel::fieldsFor(snapshot, nullptr), 0) == QStringLiteral("[woman] Leader: Player"));
+    REQUIRE(rowOf(trickpanel::fieldsFor(snapshot, nullptr), 0)
+            == QStringLiteral("[woman] Leader: Player"));
 }
 
 TEST_CASE("The first bidder is said of a man or a woman or of you", "[trick-panel]")
@@ -494,7 +505,8 @@ TEST_CASE("A long name gives way, and the rest of its line stays", "[trick-panel
     REQUIRE(promptOf(fields).endsWith(ellipsis + QStringLiteral(" wins the trick.")));
 
     // A name that fits is left whole.
-    REQUIRE(rowOf(trickpanel::fieldsFor(playing(), nullptr), 0) == QStringLiteral("Leader: Bogdan · Led ♥"));
+    REQUIRE(rowOf(trickpanel::fieldsFor(playing(), nullptr), 0)
+            == QStringLiteral("Leader: Bogdan · Led ♥"));
 }
 
 TEST_CASE("The panel keeps your prompt through a redraw", "[trick-panel]")

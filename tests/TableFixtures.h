@@ -47,7 +47,7 @@ inline GameSnapshot fullTable()
                                     { "", Gender::Female, "woman-long-red-hair" },
                                     { "", Gender::Male, "man-black-hair-beard" } };
 
-    for(unsigned int i = 0 ; i < 6 ; i++)
+    for(unsigned int i = 0; i < 6; i++)
     {
         snapshot.seats[i].seatIndex = i;
         snapshot.seats[i].gender = faces[i].gender;

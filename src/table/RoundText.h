@@ -18,9 +18,9 @@ namespace infostrip
 // as text: this struct is the seam between "which card" and "how it is drawn".
 struct Fields
 {
-    QString round;      // "Round 7 of 24"
-    QString cards;      // "6 cards"
-    QString roundType;  // "Normal", through tr()
+    QString round;     // "Round 7 of 24"
+    QString cards;     // "6 cards"
+    QString roundType; // "Normal", through tr()
 
     // False in the eight-card round, which has no trump: `trump` is then Card's
     // default, a real two of clubs, so it is never drawn unguarded.

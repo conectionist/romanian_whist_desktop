@@ -8,10 +8,10 @@
 #include "ui/NewGameDialog.h"
 #include "ui/PlayerNames.h"
 
-#include <romanian_whist/GameEngine.h>
 #include <romanian_whist/AiMoveProvider.h>
-#include <romanian_whist/IMoveProvider.h>
+#include <romanian_whist/GameEngine.h>
 #include <romanian_whist/IGameObserver.h>
+#include <romanian_whist/IMoveProvider.h>
 #include <romanian_whist/RoundType.h>
 #include <romanian_whist/strategies/CyborgStrategy.h>
 #include <romanian_whist/strategies/FirstCardStrategy.h>
@@ -100,7 +100,7 @@ newgame::Config playingConfig(int opponents = 3)
 
     static const char* names[] = { "Ana", "Bogdan", "Cristina", "Elena", "Florin" };
 
-    for(int i = 0 ; i < opponents ; i++)
+    for(int i = 0; i < opponents; i++)
     {
         config.bots.push_back(PlayerProfile{ names[i], Gender::Male });
         config.botLevels.push_back(newgame::BotLevel::LowRisk);
@@ -177,7 +177,7 @@ TEST_CASE("The round count is the engine's own schedule", "[new-game]")
     // SECTION 13's MOCKUP SAYS 24 for the four-seat game with the box ticked,
     // and this is what settles that it is 26: the engine is the authority and
     // the mockup is stale.
-    for(int opponents = 1 ; opponents <= 5 ; opponents++)
+    for(int opponents = 1; opponents <= 5; opponents++)
     {
         for(const bool appended : { true, false })
         {
@@ -259,7 +259,7 @@ TEST_CASE("buildDeal() leaves the human's provider null and no other", "[new-gam
     REQUIRE(setup.seats.at(0).name == "Dan");
     REQUIRE(setup.seats.at(0).moveProvider == nullptr);
 
-    for(std::size_t i = 1 ; i < setup.seats.size() ; i++)
+    for(std::size_t i = 1; i < setup.seats.size(); i++)
     {
         INFO("seat " << i << " (" << setup.seats.at(i).name << ")");
         REQUIRE(setup.seats.at(i).moveProvider != nullptr);
@@ -307,12 +307,12 @@ TEST_CASE("The deal carries a profile per seat in seat order", "[new-game]")
         REQUIRE(deal.profiles.at(0).name == config.human.name);
         REQUIRE(deal.profiles.at(0).gender == config.human.gender);
 
-        for(std::size_t seat = 0 ; seat < deal.setup.seats.size() ; seat++)
+        for(std::size_t seat = 0; seat < deal.setup.seats.size(); seat++)
             REQUIRE(deal.profiles.at(seat).name == deal.setup.seats.at(seat).name);
 
         // Name and gender as the config has them; the avatar is the deal's own
         // (the next case).
-        for(std::size_t bot = 0 ; bot < config.bots.size() ; bot++)
+        for(std::size_t bot = 0; bot < config.bots.size(); bot++)
         {
             REQUIRE(deal.profiles.at(bot + 1).name == config.bots.at(bot).name);
             REQUIRE(deal.profiles.at(bot + 1).gender == config.bots.at(bot).gender);
@@ -328,7 +328,7 @@ TEST_CASE("The deal carries a profile per seat in seat order", "[new-game]")
 
         REQUIRE(deal.profiles.size() == config.bots.size());
 
-        for(std::size_t bot = 0 ; bot < config.bots.size() ; bot++)
+        for(std::size_t bot = 0; bot < config.bots.size(); bot++)
         {
             REQUIRE(deal.profiles.at(bot).name == config.bots.at(bot).name);
             REQUIRE(deal.profiles.at(bot).gender == config.bots.at(bot).gender);
@@ -354,7 +354,7 @@ TEST_CASE("Every seat of a dealt game wears a face of its own gender", "[new-gam
     config.bots.at(0).gender = Gender::Female;
     config.bots.at(1).gender = Gender::Male;
     config.bots.at(2).gender = Gender::Female;
-    for(int deal = 0 ; deal < 20 ; deal++)
+    for(int deal = 0; deal < 20; deal++)
     {
         const GameDeal dealt = newgame::buildDeal(config);
         std::set<std::string> faces;
@@ -362,7 +362,7 @@ TEST_CASE("Every seat of a dealt game wears a face of its own gender", "[new-gam
         // You at seat 0, with no strategy; then the bots with their levels'.
         const std::vector<avatars::Wearer> seated = newgame::wearersOf(config);
 
-        for(std::size_t seat = 0 ; seat < dealt.profiles.size() ; seat++)
+        for(std::size_t seat = 0; seat < dealt.profiles.size(); seat++)
         {
             const PlayerProfile& profile = dealt.profiles[seat];
 
@@ -399,7 +399,8 @@ TEST_CASE("Each level has its own name in the avatar catalogue", "[new-game]")
     }
 
     REQUIRE(std::string(newgame::avatarStrategyOf(newgame::BotLevel::Cyborg)) == "cyborg");
-    REQUIRE(std::string(newgame::avatarStrategyOf(newgame::BotLevel::ReckonerAlpha)) == "reckoner-alpha");
+    REQUIRE(std::string(newgame::avatarStrategyOf(newgame::BotLevel::ReckonerAlpha))
+            == "reckoner-alpha");
 }
 
 TEST_CASE("The avatar rule sees every seat's gender and strategy in seat order", "[new-game]")
@@ -409,7 +410,8 @@ TEST_CASE("The avatar rule sees every seat's gender and strategy in seat order",
     newgame::Config config = playingConfig(3);
     config.human.gender = Gender::Female;
     config.bots[1].gender = Gender::Female;
-    config.botLevels = { newgame::BotLevel::Cyborg, newgame::BotLevel::ReckonerBeta, newgame::BotLevel::Random };
+    config.botLevels = { newgame::BotLevel::Cyborg, newgame::BotLevel::ReckonerBeta,
+                         newgame::BotLevel::Random };
 
     const std::vector<avatars::Wearer> seated = newgame::wearersOf(config);
 
@@ -441,11 +443,11 @@ TEST_CASE("A Cyborg bot wears a cyborg face and nobody else does", "[new-game]")
     config.botLevels = { newgame::BotLevel::Cyborg, newgame::BotLevel::LowRisk,
                          newgame::BotLevel::Cyborg, newgame::BotLevel::Ducking };
 
-    for(int deal = 0 ; deal < 20 ; deal++)
+    for(int deal = 0; deal < 20; deal++)
     {
         const GameDeal dealt = newgame::buildDeal(config);
 
-        for(std::size_t seat = 0 ; seat < dealt.profiles.size() ; seat++)
+        for(std::size_t seat = 0; seat < dealt.profiles.size(); seat++)
         {
             const avatars::Avatar* avatar = avatars::find(dealt.profiles[seat].avatar);
             REQUIRE(avatar != nullptr);
@@ -485,7 +487,7 @@ TEST_CASE("A setup the dialog would produce is one the engine accepts", "[new-ga
     // GameEngine::start() throws five ways by name - already started, seat count
     // out of range, an empty name, a null provider, a duplicate name - and every
     // one of them reaches the GUI thread as an exception rather than a message.
-    for(int opponents = 1 ; opponents <= 5 ; opponents++)
+    for(int opponents = 1; opponents <= 5; opponents++)
     {
         newgame::Config config = playingConfig(opponents);
 
@@ -515,7 +517,7 @@ TEST_CASE("A seated game from the dialog reaches game over", "[new-game]")
     // Synchronous, with the human's seat filled by a bot: which prompt carried
     // what is HumanSeatTests' question, and this one is about the schedule
     // completing from a setup this dialog built.
-    for(int opponents = 1 ; opponents <= 5 ; opponents++)
+    for(int opponents = 1; opponents <= 5; opponents++)
     {
         newgame::Config config = playingConfig(opponents);
         config.shuffleSeed = 42u;
@@ -629,7 +631,7 @@ TEST_CASE("The bot-speed slider runs from slow to instant", "[new-game]")
     REQUIRE(middle.trickDwell == defaults.trickDwell);
 
     // Monotonic across every position, not only at the ends.
-    for(int i = newgame::SlowestSpeed ; i < newgame::FastestSpeed ; i++)
+    for(int i = newgame::SlowestSpeed; i < newgame::FastestSpeed; i++)
     {
         INFO("position " << i);
         REQUIRE(newgame::pacingFor(i).beat >= newgame::pacingFor(i + 1).beat);
@@ -649,14 +651,12 @@ TEST_CASE("The summary line names the round count it computed", "[new-game]")
     // something other than roundCount().
     newgame::Config config = playingConfig(3);
 
-    REQUIRE(newgame::summaryText(config)
-                .contains(QString::number(newgame::roundCount(config))));
+    REQUIRE(newgame::summaryText(config).contains(QString::number(newgame::roundCount(config))));
 
     // It MOVES with the thing it reports, so it cannot be a fixed string that
     // happens to contain the right number today.
     config.endWithForeheadAndHidden = false;
-    REQUIRE(newgame::summaryText(config)
-                .contains(QString::number(newgame::roundCount(config))));
+    REQUIRE(newgame::summaryText(config).contains(QString::number(newgame::roundCount(config))));
 
     // And a watched game at the instant end of the slider - the one estimate that
     // rounds to nothing - still says something, rather than promising a game of
@@ -680,7 +680,7 @@ TEST_CASE("The summary line names the round count it computed", "[new-game]")
 // is, it came out at a few minutes.
 TEST_CASE("A game you play in is about 30 minutes for two and 5 more a player", "[new-game]")
 {
-    for(int opponents = 1 ; opponents <= 5 ; opponents++)
+    for(int opponents = 1; opponents <= 5; opponents++)
     {
         newgame::Config config = playingConfig(opponents);
         config.botSpeed = newgame::DefaultSpeed;
@@ -689,7 +689,8 @@ TEST_CASE("A game you play in is about 30 minutes for two and 5 more a player", 
 
         INFO(opponents << " opponents");
         REQUIRE(newgame::estimatedMinutes(config) == expected);
-        REQUIRE(newgame::summaryText(config).contains(QStringLiteral("about %1 minutes").arg(expected)));
+        REQUIRE(newgame::summaryText(config).contains(
+            QStringLiteral("about %1 minutes").arg(expected)));
     }
 }
 
@@ -699,13 +700,13 @@ TEST_CASE("A game you play in is about 30 minutes for two and 5 more a player", 
 // the spread.
 TEST_CASE("A game you play in is longer with slower bots", "[new-game]")
 {
-    for(int opponents = 1 ; opponents <= 5 ; opponents++)
+    for(int opponents = 1; opponents <= 5; opponents++)
     {
         newgame::Config config = playingConfig(opponents);
 
         INFO(opponents << " opponents");
 
-        for(int speed = newgame::SlowestSpeed ; speed < newgame::FastestSpeed ; speed++)
+        for(int speed = newgame::SlowestSpeed; speed < newgame::FastestSpeed; speed++)
         {
             config.botSpeed = speed;
             const int slower = newgame::estimatedMinutes(config);
@@ -774,7 +775,7 @@ TEST_CASE("A watched game's estimate follows the bot speed", "[new-game]")
     newgame::Config config = watchingConfig(5);
 
     // Never longer at a faster position, and nothing at the instant end.
-    for(int speed = newgame::SlowestSpeed ; speed < newgame::FastestSpeed ; speed++)
+    for(int speed = newgame::SlowestSpeed; speed < newgame::FastestSpeed; speed++)
     {
         config.botSpeed = speed;
         const int slower = newgame::estimatedMinutes(config);
@@ -880,8 +881,8 @@ TEST_CASE("Every bot level names a strategy that can be built", "[new-game]")
     // ALPHA'S ZEROES ARE CHECKED, not only stated: a retune that gives it a search
     // fails the build here, rather than quietly running rollouts in this case
     // under three sanitizers.
-    static_assert(reckoner::ReckonerKnobs::alpha().K_play == 0 &&
-                      reckoner::ReckonerKnobs::alpha().K_bid == 0,
+    static_assert(reckoner::ReckonerKnobs::alpha().K_play == 0
+                      && reckoner::ReckonerKnobs::alpha().K_bid == 0,
                   "the comment above relies on Alpha sampling nothing");
 
     for(const newgame::BotLevel level : newgame::BotLevels)
@@ -1055,10 +1056,8 @@ TEST_CASE("A Reckoner or Cyborg seat comes with an observer and the others come 
     // watching seat would pass all nine. Both kinds that watch sit at it, each
     // right after a seat that does not.
     newgame::Config mixed = watchingConfig(4);
-    mixed.botLevels = { newgame::BotLevel::LowRisk,
-                        newgame::BotLevel::ReckonerGamma,
-                        newgame::BotLevel::Ducking,
-                        newgame::BotLevel::Cyborg };
+    mixed.botLevels = { newgame::BotLevel::LowRisk, newgame::BotLevel::ReckonerGamma,
+                        newgame::BotLevel::Ducking, newgame::BotLevel::Cyborg };
 
     const GameDeal deal = newgame::buildDeal(mixed);
 
@@ -1076,7 +1075,7 @@ TEST_CASE("Every combo row is the level its index names", "[new-game]")
     // BotLevels[currentIndex()], so the enum's value, the array's order and the
     // combo's rows are one fact in three places. A level appended to the enum but
     // not to the array builds fine and offers a shorter menu than it has levels.
-    for(std::size_t i = 0 ; i < std::size(newgame::BotLevels) ; i++)
+    for(std::size_t i = 0; i < std::size(newgame::BotLevels); i++)
         REQUIRE(static_cast<std::size_t>(newgame::BotLevels[i]) == i);
 
     NewGameDialog dialog(newgame::defaults());
@@ -1087,7 +1086,7 @@ TEST_CASE("Every combo row is the level its index names", "[new-game]")
 
     // Every row reads back as the level whose name it shows, which is the drift
     // the index arithmetic above cannot catch on its own.
-    for(int i = 0 ; i < level->count() ; i++)
+    for(int i = 0; i < level->count(); i++)
     {
         INFO("row " << i);
         REQUIRE(level->itemText(i) == newgame::nameOf(newgame::BotLevels[i]));
@@ -1104,9 +1103,10 @@ TEST_CASE("The dialog opens on a Reckoner at Beta, the Cyborg and LowRisk", "[ne
     const newgame::Config config = newgame::defaults();
 
     REQUIRE_FALSE(config.spectator);
-    REQUIRE(config.botLevels == std::vector<newgame::BotLevel>{ newgame::BotLevel::ReckonerBeta,
-                                                                newgame::BotLevel::Cyborg,
-                                                                newgame::BotLevel::LowRisk });
+    REQUIRE(config.botLevels
+            == std::vector<newgame::BotLevel>{ newgame::BotLevel::ReckonerBeta,
+                                               newgame::BotLevel::Cyborg,
+                                               newgame::BotLevel::LowRisk });
     REQUIRE(newgame::roundCount(config) == 26);
 
     // AND A FOURTH ROW MAKES THE DEMO'S FOUR BOTS, the Reckoner there at Gamma
@@ -1155,7 +1155,7 @@ TEST_CASE("The dialog's rows follow the opponent count", "[new-game]")
     const QStringList after = namesOf(dialog.config().bots);
 
     REQUIRE(after.size() == 4);
-    for(int i = 0 ; i < after.size() ; i++)
+    for(int i = 0; i < after.size(); i++)
         REQUIRE(after.at(i) == before.at(i));
 
     // No row is left blank, which would disable Deal for a reason the player did
@@ -1223,7 +1223,7 @@ TEST_CASE("Reopening on a config offers back the game it describes", "[new-game]
     REQUIRE(offered.botLevels == config.botLevels);
     REQUIRE(offered.bots.size() == 2);
 
-    for(std::size_t i = 0 ; i < offered.bots.size() ; i++)
+    for(std::size_t i = 0; i < offered.bots.size(); i++)
     {
         INFO("row " << i << ": " << offered.bots[i].name);
         REQUIRE(offered.bots[i].gender == config.bots[i].gender);
@@ -1259,7 +1259,7 @@ TEST_CASE("The default table's bots are named to match their genders", "[new-gam
     // CHOSEN, NEVER READ OFF THE NAME: each bot is a man or a woman at random,
     // and its name is drawn to match. You start as Male, as "Player" ("Jucător")
     // is masculine.
-    for(int open = 0 ; open < 20 ; open++)
+    for(int open = 0; open < 20; open++)
     {
         const newgame::Config config = newgame::defaults();
 
@@ -1268,7 +1268,7 @@ TEST_CASE("The default table's bots are named to match their genders", "[new-gam
 
         QStringList names;
 
-        for(std::size_t i = 0 ; i < config.bots.size() ; i++)
+        for(std::size_t i = 0; i < config.bots.size(); i++)
         {
             INFO(config.bots[i].name);
             REQUIRE(drawnFor(config, i));
@@ -1287,13 +1287,14 @@ TEST_CASE("A Romanian game draws Romanian names and an English one English", "[n
     const auto listedIn = [](const PlayerProfile& bot, language::Language language)
     {
         for(const playernames::Name& entry : playernames::catalogue())
-            if(entry.name == QString::fromStdString(bot.name) && (!entry.language || *entry.language == language))
+            if(entry.name == QString::fromStdString(bot.name)
+               && (!entry.language || *entry.language == language))
                 return true;
 
         return false;
     };
 
-    for(int open = 0 ; open < 10 ; open++)
+    for(int open = 0; open < 10; open++)
     {
         {
             const RunningIn romanian(language::Language::Romanian);
@@ -1348,7 +1349,8 @@ TEST_CASE("The dialog shows and returns every seat's gender", "[new-game]")
     REQUIRE(dialog.config().human.gender == Gender::Male);
 }
 
-TEST_CASE("A row's gender outlives the count changing and new rows are named to match", "[new-game]")
+TEST_CASE("A row's gender outlives the count changing and new rows are named to match",
+          "[new-game]")
 {
     newgame::Config config = newgame::defaults();
     config.bots = { { "A", Gender::Female }, { "B", Gender::Male }, { "C", Gender::Female } };
@@ -1361,7 +1363,7 @@ TEST_CASE("A row's gender outlives the count changing and new rows are named to 
     // A ROW ADDED PAST THE CONFIG is a man or a woman at random, named to match.
     count->setValue(5);
 
-    for(std::size_t i = 0 ; i < 5 ; i++)
+    for(std::size_t i = 0; i < 5; i++)
     {
         INFO("row " << i << ": " << dialog.config().bots.at(i).name);
         REQUIRE(drawnFor(dialog.config(), i));
@@ -1420,20 +1422,22 @@ TEST_CASE("Every time New Game opens its bots get fresh names that never repeat"
 
     std::set<std::string> everDrawn;
 
-    for(int open = 0 ; open < 10 ; open++)
+    for(int open = 0; open < 10; open++)
     {
         NewGameDialog dialog(config);
         const newgame::Config drawn = dialog.config();
 
         QStringList names;
 
-        for(std::size_t i = 0 ; i < drawn.bots.size() ; i++)
+        for(std::size_t i = 0; i < drawn.bots.size(); i++)
         {
             const PlayerProfile& bot = drawn.bots[i];
 
             INFO("open " << open << ": " << bot.name);
             REQUIRE(drawnFor(drawn, i));
-            REQUIRE(QString::fromStdString(bot.name).compare(QStringLiteral("Emma"), Qt::CaseInsensitive) != 0);
+            REQUIRE(QString::fromStdString(bot.name).compare(QStringLiteral("Emma"),
+                                                             Qt::CaseInsensitive)
+                    != 0);
 
             names.push_back(QString::fromStdString(bot.name));
             everDrawn.insert(bot.name);
@@ -1591,7 +1595,8 @@ TEST_CASE("Watching removes the human's seat from the dialog's answer", "[new-ga
 // The speed row's label is longer in Romanian, and the slider beside it takes
 // whatever the row has left. A watched game of six bots is the tallest the
 // dialog gets.
-TEST_CASE("In Romanian the setup dialog's speed row keeps its slider and fits a small screen", "[new-game]")
+TEST_CASE("In Romanian the setup dialog's speed row keeps its slider and fits a small screen",
+          "[new-game]")
 {
     const RomanianTranslation romanian;
 
@@ -1608,7 +1613,8 @@ TEST_CASE("In Romanian the setup dialog's speed row keeps its slider and fits a 
     dialog.show();
     QCoreApplication::processEvents();
 
-    REQUIRE(dialog.findChild<QLineEdit*>(QStringLiteral("botName%1").arg(newgame::MaximumSeats - 1)) != nullptr);
+    REQUIRE(dialog.findChild<QLineEdit*>(QStringLiteral("botName%1").arg(newgame::MaximumSeats - 1))
+            != nullptr);
 
     bool found = false;
 
@@ -1633,10 +1639,13 @@ TEST_CASE("In Romanian the setup dialog's speed row keeps its slider and fits a 
     {
         option.sliderPosition = value;
         option.sliderValue = value;
-        return speed->style()->subControlRect(QStyle::CC_Slider, &option, QStyle::SC_SliderHandle, speed).center().x();
+        return speed->style()
+            ->subControlRect(QStyle::CC_Slider, &option, QStyle::SC_SliderHandle, speed)
+            .center()
+            .x();
     };
 
-    for(int value = speed->minimum() ; value < speed->maximum() ; value++)
+    for(int value = speed->minimum(); value < speed->maximum(); value++)
     {
         INFO("from stop " << value << ", slider " << speed->width() << " px");
         REQUIRE(handleAt(value + 1) - handleAt(value) >= 40);

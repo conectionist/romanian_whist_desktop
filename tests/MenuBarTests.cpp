@@ -99,8 +99,8 @@ struct Fixture
 
 bool near(QColor a, QColor b, int tolerance)
 {
-    return std::abs(a.red() - b.red()) <= tolerance && std::abs(a.green() - b.green()) <= tolerance &&
-           std::abs(a.blue() - b.blue()) <= tolerance;
+    return std::abs(a.red() - b.red()) <= tolerance && std::abs(a.green() - b.green()) <= tolerance
+        && std::abs(a.blue() - b.blue()) <= tolerance;
 }
 
 // `over` drawn on `under` at its alpha, as an opaque pixel shows it.
@@ -108,29 +108,30 @@ QColor over(QColor over, QColor under)
 {
     const qreal a = over.alphaF();
 
-    return QColor::fromRgbF(over.redF() * a + under.redF() * (1.0 - a), over.greenF() * a + under.greenF() * (1.0 - a),
+    return QColor::fromRgbF(over.redF() * a + under.redF() * (1.0 - a),
+                            over.greenF() * a + under.greenF() * (1.0 - a),
                             over.blueF() * a + under.blueF() * (1.0 - a));
 }
 
 void press(QWidget* widget, QPoint at)
 {
-    QMouseEvent event(QEvent::MouseButtonPress, QPointF(at), QPointF(widget->mapToGlobal(at)), Qt::LeftButton,
-                      Qt::LeftButton, Qt::NoModifier);
+    QMouseEvent event(QEvent::MouseButtonPress, QPointF(at), QPointF(widget->mapToGlobal(at)),
+                      Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
     QCoreApplication::sendEvent(widget, &event);
 }
 
 void release(QWidget* widget, QPoint at)
 {
-    QMouseEvent event(QEvent::MouseButtonRelease, QPointF(at), QPointF(widget->mapToGlobal(at)), Qt::LeftButton,
-                      Qt::NoButton, Qt::NoModifier);
+    QMouseEvent event(QEvent::MouseButtonRelease, QPointF(at), QPointF(widget->mapToGlobal(at)),
+                      Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
     QCoreApplication::sendEvent(widget, &event);
 }
 
 // A move as the open menu sees it: wherever the cursor is, the popup has the mouse.
 void moveOver(QWidget* menu, QPoint global)
 {
-    QMouseEvent event(QEvent::MouseMove, QPointF(menu->mapFromGlobal(global)), QPointF(global), Qt::NoButton,
-                      Qt::NoButton, Qt::NoModifier);
+    QMouseEvent event(QEvent::MouseMove, QPointF(menu->mapFromGlobal(global)), QPointF(global),
+                      Qt::NoButton, Qt::NoButton, Qt::NoModifier);
     QCoreApplication::sendEvent(menu, &event);
 }
 
@@ -158,9 +159,9 @@ int pixelsNear(const QImage& image, const QRect& area, QColor colour, int tolera
 {
     int count = 0;
 
-    for(int y = area.top() ; y <= area.bottom() ; y++)
+    for(int y = area.top(); y <= area.bottom(); y++)
     {
-        for(int x = area.left() ; x <= area.right() ; x++)
+        for(int x = area.left(); x <= area.right(); x++)
         {
             const QColor pixel = image.pixelColor(x, y);
 
@@ -179,14 +180,14 @@ QColor brightestIn(const QImage& image, const QRect& area)
 {
     QColor brightest(Qt::black);
 
-    for(int y = area.top() ; y <= area.bottom() ; y++)
+    for(int y = area.top(); y <= area.bottom(); y++)
     {
-        for(int x = area.left() ; x <= area.right() ; x++)
+        for(int x = area.left(); x <= area.right(); x++)
         {
             const QColor pixel = image.pixelColor(x, y);
 
-            if(pixel.red() + pixel.green() + pixel.blue() >
-               brightest.red() + brightest.green() + brightest.blue())
+            if(pixel.red() + pixel.green() + pixel.blue()
+               > brightest.red() + brightest.green() + brightest.blue())
                 brightest = pixel;
         }
     }
@@ -201,9 +202,9 @@ int firstInkColumn(const QImage& image, const QRect& area, int background)
 {
     constexpr int clearStep = 80;
 
-    for(int x = area.left() ; x <= area.right() ; x++)
+    for(int x = area.left(); x <= area.right(); x++)
     {
-        for(int y = area.top() ; y <= area.bottom() ; y++)
+        for(int y = area.top(); y <= area.bottom(); y++)
         {
             if(!near(image.pixelColor(x, y), image.pixelColor(background, y), clearStep))
                 return x;
@@ -262,7 +263,9 @@ TEST_CASE("A bar button is as wide as its padding and label", "[menu-bar]")
     for(MenuBarButton* item : fixture.bar->buttons())
     {
         CAPTURE(item->label());
-        REQUIRE(item->width() == static_cast<int>(std::ceil(12.0 + metrics.horizontalAdvance(item->label()) + 12.0)));
+        REQUIRE(item->width()
+                == static_cast<int>(std::ceil(12.0 + metrics.horizontalAdvance(item->label())
+                                              + 12.0)));
     }
 
     // Belleza 17, page.html's Marcellus 17, through the headings' fallback chain.
@@ -276,7 +279,8 @@ TEST_CASE("A label reads mnemonics the way Qt does", "[menu-bar]")
     REQUIRE(menubar::labelOf(QStringLiteral("New Game")) == QStringLiteral("New Game"));
     REQUIRE(menubar::labelOf(QStringLiteral("&View")) == QStringLiteral("View"));
     REQUIRE(menubar::labelOf(QStringLiteral("Joc && nou")) == QStringLiteral("Joc & nou"));
-    REQUIRE(menubar::labelOf(QStringLiteral("&Vedere && jurnal")) == QStringLiteral("Vedere & jurnal"));
+    REQUIRE(menubar::labelOf(QStringLiteral("&Vedere && jurnal"))
+            == QStringLiteral("Vedere & jurnal"));
     REQUIRE(menubar::labelOf(QStringLiteral("&&&A")) == QStringLiteral("&A"));
     REQUIRE(menubar::labelOf(QStringLiteral("Trailing&")) == QStringLiteral("Trailing"));
     REQUIRE(menubar::labelOf(QString()).isEmpty());
@@ -287,7 +291,8 @@ TEST_CASE("A bar button claims no mnemonic of its own", "[menu-bar]")
     // A button registers a mnemonic in its text as a shortcut of its own, and beside the
     // window's Alt+F, Alt+G or Alt+V that is two claims, so neither would fire.
     REQUIRE(menubar::withoutMnemonic(QStringLiteral("&View")) == QStringLiteral("View"));
-    REQUIRE(menubar::withoutMnemonic(QStringLiteral("&Vedere && jurnal")) == QStringLiteral("Vedere && jurnal"));
+    REQUIRE(menubar::withoutMnemonic(QStringLiteral("&Vedere && jurnal"))
+            == QStringLiteral("Vedere && jurnal"));
     REQUIRE(menubar::withoutMnemonic(QStringLiteral("Pause")) == QStringLiteral("Pause"));
 
     Fixture fixture;
@@ -307,8 +312,9 @@ TEST_CASE("An ampersand in a bar label is drawn and sized as one", "[menu-bar]")
 
     MenuBarButton* file = fixture.button("menuFile");
     REQUIRE(file->label() == QStringLiteral("Fișier & joc"));
-    REQUIRE(file->sizeHint().width() ==
-            static_cast<int>(std::ceil(24.0 + metrics.horizontalAdvance(QStringLiteral("Fișier & joc")))));
+    REQUIRE(file->sizeHint().width()
+            == static_cast<int>(
+                std::ceil(24.0 + metrics.horizontalAdvance(QStringLiteral("Fișier & joc")))));
 }
 
 TEST_CASE("A menu item's colours follow page.html's btn", "[menu-bar]")
@@ -347,7 +353,10 @@ TEST_CASE("The menu bar paints its gradient and border", "[menu-bar]")
     MenuBarButton* view = fixture.button("menuView");
     const int x = static_cast<int>((view->x() + view->width() + 40) * ratio);
 
-    const auto at = [&](int y){ return image.pixelColor(x, static_cast<int>(y * ratio)); };
+    const auto at = [&](int y)
+    {
+        return image.pixelColor(x, static_cast<int>(y * ratio));
+    };
 
     // linear-gradient(180deg, #2e1c10, #1a1009) over the 45 above the border.
     REQUIRE(near(at(0), palette.menuTop, 1));
@@ -367,7 +376,8 @@ TEST_CASE("The menu bar's shadow lies under it and lets the mouse through", "[me
     // A child of the window, not of the bar, so it can lie over the page: the whole width,
     // from the bar's bottom edge down as far as the blur reaches.
     REQUIRE(shadow->parentWidget() == &fixture.window);
-    REQUIRE(shadow->geometry() == QRect(0, menubar::height, fixture.window.width(), menubar::shadowHeight()));
+    REQUIRE(shadow->geometry()
+            == QRect(0, menubar::height, fixture.window.width(), menubar::shadowHeight()));
     REQUIRE(shadow->isVisible());
     REQUIRE(shadow->testAttribute(Qt::WA_TransparentForMouseEvents));
 
@@ -415,7 +425,8 @@ TEST_CASE("The menu bar's shadow paints the glint over the shadow", "[menu-bar]"
     const qreal middle = image.pixelColor(100, 12).alphaF();
     const qreal bottom = image.pixelColor(100, 29).alphaF();
 
-    REQUIRE(top == Catch::Approx(palette.menuShadow.alphaF() * menubar::shadowAt(1.5)).margin(0.02));
+    REQUIRE(top
+            == Catch::Approx(palette.menuShadow.alphaF() * menubar::shadowAt(1.5)).margin(0.02));
     REQUIRE(top > middle);
     REQUIRE(middle > bottom);
     REQUIRE(bottom < 0.01);
@@ -450,7 +461,7 @@ TEST_CASE("A press on a bar button opens its menu with the panel under the butto
     Fixture fixture;
 
     int closed = 0;
-    QObject::connect(fixture.bar, &MenuBar::menuClosed, [&closed]{ closed++; });
+    QObject::connect(fixture.bar, &MenuBar::menuClosed, [&closed] { closed++; });
 
     MenuBarButton* game = fixture.button("menuGame");
     press(game, game->rect().center());
@@ -471,7 +482,8 @@ TEST_CASE("A press on a bar button opens its menu with the panel under the butto
     // Its panel's left edge under the button's, a little below the bar; the popup itself
     // stops at the bar's edge, so it never covers a button.
     const QRect panel = fixture.game->panelRect().translated(fixture.game->pos());
-    REQUIRE(panel.topLeft() == fixture.bar->mapToGlobal(QPoint(game->x(), menubar::height + dropdown::drop)));
+    REQUIRE(panel.topLeft()
+            == fixture.bar->mapToGlobal(QPoint(game->x(), menubar::height + dropdown::drop)));
     REQUIRE(fixture.game->y() == fixture.bar->mapToGlobal(QPoint(0, menubar::height)).y());
 
     // Esc closes it, and the bar says so once.
@@ -489,7 +501,7 @@ TEST_CASE("Moving onto another bar button switches to its menu", "[menu-bar]")
     Fixture fixture;
 
     int closed = 0;
-    QObject::connect(fixture.bar, &MenuBar::menuClosed, [&closed]{ closed++; });
+    QObject::connect(fixture.bar, &MenuBar::menuClosed, [&closed] { closed++; });
 
     MenuBarButton* file = fixture.button("menuFile");
     MenuBarButton* game = fixture.button("menuGame");
@@ -572,7 +584,7 @@ TEST_CASE("A greyed row is passed over and never lit", "[menu-bar]")
 
     // Under the cursor, still not chosen, and a click on it does nothing.
     int paused = 0;
-    QObject::connect(fixture.pause, &QAction::triggered, [&paused]{ paused++; });
+    QObject::connect(fixture.pause, &QAction::triggered, [&paused] { paused++; });
 
     const QPoint row = fixture.game->rowRect(fixture.pause).center();
     moveOver(fixture.game, fixture.game->mapToGlobal(row));
@@ -591,7 +603,7 @@ TEST_CASE("A click on a row triggers it and closes the menu", "[menu-bar]")
     Fixture fixture;
 
     int triggered = 0;
-    QObject::connect(fixture.newGame, &QAction::triggered, [&triggered]{ triggered++; });
+    QObject::connect(fixture.newGame, &QAction::triggered, [&triggered] { triggered++; });
 
     fixture.bar->showMenu(MenuBar::Menu::File);
     pump(20);
@@ -619,7 +631,8 @@ TEST_CASE("A press on a menu's shadow closes it", "[menu-bar]")
     pump(20);
 
     // Beside the panel, level with Settings: in the popup, outside the panel.
-    const QPoint beside(fixture.game->panelRect().right() + 8, fixture.game->rowRect(fixture.settings).center().y());
+    const QPoint beside(fixture.game->panelRect().right() + 8,
+                        fixture.game->rowRect(fixture.settings).center().y());
     REQUIRE(fixture.game->rect().contains(beside));
 
     moveOver(fixture.game, fixture.game->mapToGlobal(beside));
@@ -669,10 +682,11 @@ TEST_CASE("A menu lays its rows out to the panel's numbers", "[menu-bar]")
     const QFontMetricsF shortcuts(dropdown::shortcutFont());
     const QString shortcut = fixture.settings->shortcut().toString(QKeySequence::NativeText);
 
-    const qreal settings = 12.0 + 18.0 + 8.0 + labels.horizontalAdvance(QStringLiteral("Settings")) + 32.0
-                           + shortcuts.horizontalAdvance(shortcut) + 12.0;
+    const qreal settings = 12.0 + 18.0 + 8.0 + labels.horizontalAdvance(QStringLiteral("Settings"))
+                         + 32.0 + shortcuts.horizontalAdvance(shortcut) + 12.0;
     REQUIRE(fixture.game->rowWidth() >= static_cast<int>(std::ceil(settings)));
-    REQUIRE(fixture.game->sizeHint().width() == margins.left() + 14 + fixture.game->rowWidth() + margins.right());
+    REQUIRE(fixture.game->sizeHint().width()
+            == margins.left() + 14 + fixture.game->rowWidth() + margins.right());
 }
 
 TEST_CASE("A menu paints the theme's colours and not the system's", "[menu-bar]")
@@ -681,9 +695,9 @@ TEST_CASE("A menu paints the theme's colours and not the system's", "[menu-bar]"
 
     // A system palette nothing of the menu's should show.
     QPalette garish;
-    for(const QPalette::ColorRole role : { QPalette::Window, QPalette::Base, QPalette::Button, QPalette::Highlight,
-                                           QPalette::Text, QPalette::WindowText, QPalette::ButtonText,
-                                           QPalette::HighlightedText })
+    for(const QPalette::ColorRole role :
+        { QPalette::Window, QPalette::Base, QPalette::Button, QPalette::Highlight, QPalette::Text,
+          QPalette::WindowText, QPalette::ButtonText, QPalette::HighlightedText })
         garish.setColor(role, QColor(0xFF, 0x00, 0xFF));
 
     fixture.game->setPalette(garish);
@@ -701,8 +715,14 @@ TEST_CASE("A menu paints the theme's colours and not the system's", "[menu-bar]"
     const QRect panel = fixture.game->panelRect();
 
     // A row's icon column, and its label without the shortcut.
-    const auto iconOf = [](const QRect& row) { return row.adjusted(12, 0, -(row.width() - 30), 0); };
-    const auto labelOf = [](const QRect& row) { return row.adjusted(38, 0, -80, 0); };
+    const auto iconOf = [](const QRect& row)
+    {
+        return row.adjusted(12, 0, -(row.width() - 30), 0);
+    };
+    const auto labelOf = [](const QRect& row)
+    {
+        return row.adjusted(38, 0, -80, 0);
+    };
 
     // Nothing magenta anywhere.
     REQUIRE(pixelsNear(image, image.rect(), QColor(0xFF, 0x00, 0xFF), 60) == 0);
@@ -760,7 +780,8 @@ TEST_CASE("A checked row shows a gold tick and an unchecked one none", "[menu-ba
     fixture.view->setActiveAction(fixture.cardArt);
 
     const QRect log = fixture.view->rowRect(fixture.log);
-    const QRect column(log.left() + dropdown::rowPadding, log.top(), dropdown::iconSize, log.height());
+    const QRect column(log.left() + dropdown::rowPadding, log.top(), dropdown::iconSize,
+                       log.height());
 
     fixture.log->setChecked(false);
     pump(20);
@@ -836,7 +857,8 @@ TEST_CASE("Every menu's panel lies under its button where Qt puts it", "[menu-ba
 {
     Fixture fixture;
 
-    for(const MenuBar::Menu which : { MenuBar::Menu::File, MenuBar::Menu::Game, MenuBar::Menu::View })
+    for(const MenuBar::Menu which :
+        { MenuBar::Menu::File, MenuBar::Menu::Game, MenuBar::Menu::View })
     {
         CAPTURE(static_cast<int>(which));
 
@@ -846,14 +868,16 @@ TEST_CASE("Every menu's panel lies under its button where Qt puts it", "[menu-ba
         DropdownMenu* menu = fixture.bar->menu(which);
         REQUIRE(menu->pos() == fixture.bar->menuPosition(which));
         REQUIRE(placedPanel(menu).left() == buttonLeft(fixture.bar->button(which)));
-        REQUIRE(placedPanel(menu).top() == fixture.bar->mapToGlobal(QPoint(0, menubar::height + dropdown::drop)).y());
+        REQUIRE(placedPanel(menu).top()
+                == fixture.bar->mapToGlobal(QPoint(0, menubar::height + dropdown::drop)).y());
 
         menu->hide();
         pump(20);
     }
 }
 
-TEST_CASE("A menu at a screen's edge gives up its shadow there and stays under its button", "[menu-bar]")
+TEST_CASE("A menu at a screen's edge gives up its shadow there and stays under its button",
+          "[menu-bar]")
 {
     Fixture fixture;
 
@@ -873,7 +897,8 @@ TEST_CASE("A menu at a screen's edge gives up its shadow there and stays under i
 
     REQUIRE(fixture.file->x() == area.left());
     REQUIRE(fixture.file->shadowRoom().left() == room);
-    REQUIRE(placedPanel(fixture.file).left() == buttonLeft(fixture.bar->button(MenuBar::Menu::File)));
+    REQUIRE(placedPanel(fixture.file).left()
+            == buttonLeft(fixture.bar->button(MenuBar::Menu::File)));
     REQUIRE(fixture.file->shadowRoom().right() == dropdown::shadowMargins().right());
 
     fixture.file->hide();
@@ -903,7 +928,8 @@ TEST_CASE("A menu at a screen's edge gives up its shadow there and stays under i
     fixture.bar->showMenu(MenuBar::Menu::File);
     pump(20);
     REQUIRE(fixture.file->shadowRoom() == dropdown::shadowMargins());
-    REQUIRE(placedPanel(fixture.file).left() == buttonLeft(fixture.bar->button(MenuBar::Menu::File)));
+    REQUIRE(placedPanel(fixture.file).left()
+            == buttonLeft(fixture.bar->button(MenuBar::Menu::File)));
 }
 
 TEST_CASE("A menu Qt moves up over the bar keeps the mouse on its rows", "[menu-bar]")
@@ -911,7 +937,7 @@ TEST_CASE("A menu Qt moves up over the bar keeps the mouse on its rows", "[menu-
     Fixture fixture;
 
     int triggered = 0;
-    QObject::connect(fixture.newGame, &QAction::triggered, [&triggered]{ triggered++; });
+    QObject::connect(fixture.newGame, &QAction::triggered, [&triggered] { triggered++; });
 
     // The bar 30 above the screen's bottom edge: no menu fits below it.
     const QRect area = fixture.window.screen()->availableGeometry();
@@ -944,7 +970,8 @@ TEST_CASE("A menu Qt moves up over the bar keeps the mouse on its rows", "[menu-
     REQUIRE(fixture.bar->openMenu() == nullptr);
 }
 
-TEST_CASE("A button the cursor rests on is repainted as another's menu opens and closes", "[menu-bar]")
+TEST_CASE("A button the cursor rests on is repainted as another's menu opens and closes",
+          "[menu-bar]")
 {
     Fixture fixture;
 
@@ -1065,12 +1092,14 @@ TEST_CASE("A menu closed other than by a press asks that no later press be repla
     REQUIRE(fixture.game->testAttribute(Qt::WA_NoMouseReplay));
 }
 
-TEST_CASE("Space on a bar button Tab reached opens its menu with the first row chosen", "[menu-bar]")
+TEST_CASE("Space on a bar button Tab reached opens its menu with the first row chosen",
+          "[menu-bar]")
 {
     Fixture fixture;
 
     int keyboardOnBar = -1;
-    QObject::connect(fixture.bar, &MenuBar::menuClosed, [&keyboardOnBar](bool onBar){ keyboardOnBar = onBar; });
+    QObject::connect(fixture.bar, &MenuBar::menuClosed,
+                     [&keyboardOnBar](bool onBar) { keyboardOnBar = onBar; });
 
     MenuBarButton* game = fixture.button("menuGame");
     game->setFocus(Qt::TabFocusReason);

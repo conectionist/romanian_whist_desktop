@@ -1,9 +1,11 @@
-#include <catch2/catch_test_macros.hpp>
 #include <catch2/catch_approx.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include "TableFixtures.h"
 
-#include "table/TableScene.h"
+#include "engine/Prompts.h"
+#include "paint/CardRenderer.h"
+#include "paint/Theme.h"
 #include "table/BidStripItem.h"
 #include "table/CardItem.h"
 #include "table/HandItem.h"
@@ -12,22 +14,20 @@
 #include "table/ScoreboardItem.h"
 #include "table/SeatItem.h"
 #include "table/SeatLayout.h"
+#include "table/TableScene.h"
 #include "table/TableSpace.h"
 #include "table/TableTopItem.h"
 #include "table/TrickItem.h"
-#include "engine/Prompts.h"
-#include "paint/CardRenderer.h"
-#include "paint/Theme.h"
 
 #include <romanian_whist/Card.h>
 
 #include <QCoreApplication>
 #include <QGraphicsItem>
-#include <QList>
 #include <QGraphicsSceneHoverEvent>
 #include <QGraphicsSceneMouseEvent>
 #include <QImage>
 #include <QLineF>
+#include <QList>
 #include <QPainter>
 #include <QPixmap>
 #include <QPointF>
@@ -66,7 +66,7 @@ GameSnapshot seatedTable(unsigned int seats, int humanSeat)
     snapshot.trickCount = 8;
     snapshot.seats.resize(seats);
 
-    for(unsigned int i = 0 ; i < seats ; i++)
+    for(unsigned int i = 0; i < seats; i++)
     {
         snapshot.seats[i].seatIndex = i;
         snapshot.seats[i].isHuman = static_cast<int>(i) == humanSeat;
@@ -175,7 +175,7 @@ TEST_CASE("A seated table holds the hand where section 2.8 puts it", "[table]")
     std::sort(cards.begin(), cards.end(),
               [](const CardItem* a, const CardItem* b) { return a->zValue() < b->zValue(); });
 
-    for(std::size_t i = 0 ; i < cards.size() ; i++)
+    for(std::size_t i = 0; i < cards.size(); i++)
     {
         INFO("slot " << i);
 
@@ -230,7 +230,7 @@ TEST_CASE("Every opponent has a rack on the rim and you have none", "[table]")
 {
     // Section 2.6: your hand is the fan at the bottom, so a rack of your own would
     // show your cards twice - as backs.
-    for(unsigned int count = 2 ; count <= 6 ; count++)
+    for(unsigned int count = 2; count <= 6; count++)
     {
         TableScene scene;
 
@@ -247,7 +247,8 @@ TEST_CASE("Every opponent has a rack on the rim and you have none", "[table]")
 
         for(RackItem* rack : racks)
         {
-            REQUIRE(QLineF(tablespace::centre, rack->pos()).length() == Approx(tablespace::rackRadius));
+            REQUIRE(QLineF(tablespace::centre, rack->pos()).length()
+                    == Approx(tablespace::rackRadius));
             REQUIRE(rack->shown().count == 3);
 
             // None at the bottom, where your hand is.
@@ -301,7 +302,8 @@ TEST_CASE("A seat wears its own player's face wherever it sits", "[table]")
     const seatitem::Layout layout = bottom->layoutFor();
     const QRectF inner = layout.portrait.adjusted(1.0, 1.0, -1.0, -1.0);
 
-    QImage image(qCeil(layout.panel.width()), qCeil(layout.panel.height()), QImage::Format_ARGB32_Premultiplied);
+    QImage image(qCeil(layout.panel.width()), qCeil(layout.panel.height()),
+                 QImage::Format_ARGB32_Premultiplied);
     image.fill(Qt::black);
     {
         QPainter painter(&image);
@@ -309,8 +311,10 @@ TEST_CASE("A seat wears its own player's face wherever it sits", "[table]")
         bottom->paint(&painter, nullptr, nullptr);
     }
 
-    const QPoint probe = (QPointF(inner.left() + inner.width() / 2.0, inner.top() + inner.height() * 3.0 / 4.0)
-                          - layout.panel.topLeft()).toPoint();
+    const QPoint probe = (QPointF(inner.left() + inner.width() / 2.0,
+                                  inner.top() + inner.height() * 3.0 / 4.0)
+                          - layout.panel.topLeft())
+                             .toPoint();
 
     const auto middle = [&](const std::string& id)
     {
@@ -336,7 +340,7 @@ TEST_CASE("Your own seat shows no face in a Forehead round", "[table]")
     const Card cards[] = { Card(Rank::Ace, Suit::Hearts), Card(Rank::Two, Suit::Clubs),
                            Card(Rank::King, Suit::Spades), Card(Rank::Ten, Suit::Diamonds) };
 
-    for(unsigned int i = 0 ; i < 4 ; i++)
+    for(unsigned int i = 0; i < 4; i++)
     {
         snapshot.seats[i].cardsLeft = 1;
 
@@ -358,7 +362,7 @@ TEST_CASE("Your own seat shows no face in a Forehead round", "[table]")
         faces.push_back(rack->shown().faces.front());
     }
 
-    for(unsigned int i = 0 ; i < 4 ; i++)
+    for(unsigned int i = 0; i < 4; i++)
     {
         const bool shown = std::find(faces.begin(), faces.end(), cards[i]) != faces.end();
 
@@ -397,7 +401,9 @@ TEST_CASE("Your own plaque is drawn over your hand", "[table]")
 // against the next, so a rung put in the wrong place fails here by name rather
 // than as a card drawn under the felt.
 
-TEST_CASE("The scene stacks the table then the racks then the cards then the rhombus then your hand then the plaques", "[table]")
+TEST_CASE(
+    "The scene stacks the table then the racks then the cards then the rhombus then your hand then the plaques",
+    "[table]")
 {
     GameSnapshot snapshot = holdingThree(4, 1);
     snapshot.betsPlaced = 4;
@@ -754,8 +760,7 @@ TEST_CASE("Played cards are section 2.7's size and ring the logo", "[table]")
 
     for(CardItem* card : playedCards(scene))
     {
-        REQUIRE(card->cardSize().height()
-                == Approx(std::round(tablespace::playedCardHeight(5))));
+        REQUIRE(card->cardSize().height() == Approx(std::round(tablespace::playedCardHeight(5))));
     }
 }
 
@@ -804,7 +809,8 @@ TEST_CASE("The rhombus is on the felt only while a trick is played", "[table]")
     snapshot.table = { PlayedCardView{ 1, Card(Rank::Ten, Suit::Hearts) } };
     scene.setSnapshot(std::make_shared<const GameSnapshot>(snapshot));
 
-    const qreal cardBottom = tablespace::centre.y() + tablespace::playedFromCentre + tablespace::playedCardHeight(4);
+    const qreal cardBottom = tablespace::centre.y() + tablespace::playedFromCentre
+                           + tablespace::playedCardHeight(4);
 
     REQUIRE(mark()->isVisible());
     REQUIRE(mark()->pos().x() == tablespace::centre.x());

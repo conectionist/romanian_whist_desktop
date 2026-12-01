@@ -127,8 +127,8 @@ private:
     // appends, so a second game would otherwise run two slots on one bridge.
     QMetaObject::Connection runConnection;
 
-    std::unique_ptr<GameBridge> gameBridge;       // built on the GUI thread, then moveToThread()
-    std::unique_ptr<QtMoveProvider> movePlayer;   // null in a spectator game
+    std::unique_ptr<GameBridge> gameBridge;     // built on the GUI thread, then moveToThread()
+    std::unique_ptr<QtMoveProvider> movePlayer; // null in a spectator game
 
     // The seat that provider serves: the same optional GameBridge was handed, so the
     // seat the player drives and the seat a snapshot marks as theirs cannot differ.

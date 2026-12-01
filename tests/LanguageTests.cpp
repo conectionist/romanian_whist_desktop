@@ -21,7 +21,8 @@ namespace
 
 bool near(const QColor& got, const QColor& want, int tolerance = 6)
 {
-    return std::abs(got.red() - want.red()) <= tolerance && std::abs(got.green() - want.green()) <= tolerance
+    return std::abs(got.red() - want.red()) <= tolerance
+        && std::abs(got.green() - want.green()) <= tolerance
         && std::abs(got.blue() - want.blue()) <= tolerance;
 }
 
@@ -72,7 +73,8 @@ TEST_CASE("Each language has its code its own name and its translation", "[langu
 
     // English is the source language: nothing to load.
     REQUIRE(language::translationResource(Language::English).isEmpty());
-    REQUIRE(language::translationResource(Language::Romanian) == QStringLiteral(":/i18n/romanian_whist_desktop_ro_RO"));
+    REQUIRE(language::translationResource(Language::Romanian)
+            == QStringLiteral(":/i18n/romanian_whist_desktop_ro_RO"));
 }
 
 TEST_CASE("Romania's flag is blue yellow and red in three even bands", "[language]")
@@ -92,7 +94,10 @@ TEST_CASE("The Union Flag has its blue field its white and red crosses", "[langu
 {
     // Read on its 60 x 30 grid, stretched 1.5 across and 2 down into 90 x 60.
     const QImage flag = flagOf(Language::English);
-    const auto at = [&](qreal x, qreal y) { return flag.pixelColor(qRound(x * 1.5), qRound(y * 2.0)); };
+    const auto at = [&](qreal x, qreal y)
+    {
+        return flag.pixelColor(qRound(x * 1.5), qRound(y * 2.0));
+    };
 
     const QColor blue(0x01, 0x21, 0x69);
     const QColor red(0xC8, 0x10, 0x2E);
@@ -114,7 +119,8 @@ TEST_CASE("The Union Flag has its blue field its white and red crosses", "[langu
     REQUIRE(near(at(50.0, 6.5), Qt::white));
 }
 
-TEST_CASE("The language dialog offers a flag per language with Romanian first and lit to start", "[language]")
+TEST_CASE("The language dialog offers a flag per language with Romanian first and lit to start",
+          "[language]")
 {
     LanguageDialog dialog;
 

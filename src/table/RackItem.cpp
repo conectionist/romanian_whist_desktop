@@ -100,7 +100,9 @@ QPolygonF rackitem::cardQuad(std::size_t count, std::size_t index)
 
     // The flat card's corners about its top-centre, which is the transform origin:
     // top-left, top-right, bottom-right, bottom-left.
-    const QPointF flat[] = { { -half, 0.0 }, { half, 0.0 }, { half, size.height() }, { -half, size.height() } };
+    const QPointF flat[] = {
+        { -half, 0.0 }, { half, 0.0 }, { half, size.height() }, { -half, size.height() }
+    };
 
     QPolygonF quad;
 
@@ -144,7 +146,8 @@ QTransform rackitem::artTransform(QSizeF art, bool face)
         return QTransform();
 
     const QSizeF size = cardSize();
-    const QTransform scale = QTransform::fromScale(size.width() / art.width(), size.height() / art.height());
+    const QTransform scale = QTransform::fromScale(size.width() / art.width(),
+                                                   size.height() / art.height());
 
     if(!face)
         return scale;
@@ -163,7 +166,8 @@ QRectF rackitem::railRect(std::size_t count)
     if(count == 0)
         return QRectF();
 
-    const qreal width = (static_cast<qreal>(count) - 1.0) * cardSpacing + cardSize().width() + railOverhang;
+    const qreal width = (static_cast<qreal>(count) - 1.0) * cardSpacing + cardSize().width()
+                      + railOverhang;
 
     return QRectF(project(-width / 2.0, railTop, railRaise),
                   project(width / 2.0, railTop + railHeight, railRaise));
@@ -173,7 +177,7 @@ QRectF rackitem::extent(std::size_t count)
 {
     QRectF all = railRect(count);
 
-    for(std::size_t i = 0 ; i < count ; i++)
+    for(std::size_t i = 0; i < count; i++)
         all = all.united(cardQuad(count, i).boundingRect());
 
     return all;
@@ -218,8 +222,8 @@ rackitem::Shown rackitem::shownFor(const SeatView& seat)
     return shown;
 }
 
-rackitem::Picture rackitem::render(const Shown& shown, const Theme::TablePalette& palette, qreal ratio,
-                                   const CardRenderer& renderer)
+rackitem::Picture rackitem::render(const Shown& shown, const Theme::TablePalette& palette,
+                                   qreal ratio, const CardRenderer& renderer)
 {
     const std::size_t count = shown.count;
 
@@ -229,7 +233,8 @@ rackitem::Picture rackitem::render(const Shown& shown, const Theme::TablePalette
 
     // The picture's corner on a whole pixel at this ratio, so the cards and the rail
     // are laid on its grid as they were drawn.
-    devicepixels::Canvas canvas = devicepixels::canvas(extent(count).marginsAdded(shadowMargins), ratio);
+    devicepixels::Canvas canvas = devicepixels::canvas(extent(count).marginsAdded(shadowMargins),
+                                                       ratio);
     const QPointF corner = canvas.offset;
 
     if(canvas.pixmap.isNull())
@@ -265,10 +270,11 @@ rackitem::Picture rackitem::render(const Shown& shown, const Theme::TablePalette
     std::vector<Art> arts;
     arts.reserve(count);
 
-    for(std::size_t i = 0 ; i < count ; i++)
+    for(std::size_t i = 0; i < count; i++)
     {
         Art art;
-        art.pixmap = i < shown.faces.size() ? renderer.face(shown.faces[i], artSize, 1.0) : QPixmap();
+        art.pixmap = i < shown.faces.size() ? renderer.face(shown.faces[i], artSize, 1.0)
+                                            : QPixmap();
         art.face = !art.pixmap.isNull();
 
         if(!art.face)
@@ -281,7 +287,7 @@ rackitem::Picture rackitem::render(const Shown& shown, const Theme::TablePalette
     // the cards and the rail as one silhouette.
     QPainterPath silhouette;
 
-    for(std::size_t i = 0 ; i < count ; i++)
+    for(std::size_t i = 0; i < count; i++)
     {
         if(!arts[i].pixmap.isNull())
             silhouette.addPath(cardTransform(count, i).map(body));
@@ -293,8 +299,8 @@ rackitem::Picture rackitem::render(const Shown& shown, const Theme::TablePalette
     // Beneath, not cut away: CSS's drop-shadow filter composites the row's shadow
     // under it, and the opaque cards and rail are painted over it. Cut out, it
     // leaves a light seam round every card. The rail's own box-shadow is cut.
-    shadows::drawShapeShadow(painter, silhouette, rowShadowOffset, rowShadowBlur, palette.rackShadow,
-                             shadows::Side::Beneath);
+    shadows::drawShapeShadow(painter, silhouette, rowShadowOffset, rowShadowBlur,
+                             palette.rackShadow, shadows::Side::Beneath);
 
     // Each card, later ones over earlier, as the mock-up's DOM order stacks them.
 
@@ -306,10 +312,11 @@ rackitem::Picture rackitem::render(const Shown& shown, const Theme::TablePalette
     light.setColorAt(1.0, palette.rackCardDark);
 
     const QPainterPath edge = paths::roundedBand(flat, cardRadius,
-                                                 flat.adjusted(cardEdge, cardEdge, -cardEdge, -cardEdge),
+                                                 flat.adjusted(cardEdge, cardEdge, -cardEdge,
+                                                               -cardEdge),
                                                  cardRadius - cardEdge);
 
-    for(std::size_t i = 0 ; i < count ; i++)
+    for(std::size_t i = 0; i < count; i++)
     {
         const QPixmap& art = arts[i].pixmap;
 
@@ -331,8 +338,8 @@ rackitem::Picture rackitem::render(const Shown& shown, const Theme::TablePalette
 
     // The rail, over the cards' near edges: raised 8 toward the viewer, so it is in
     // front of them, and its own shadow falls on them.
-    shadows::drawShapeShadow(painter, railBody, railShadowOffset * railScale, railShadowBlur * railScale,
-                             palette.railShadow);
+    shadows::drawShapeShadow(painter, railBody, railShadowOffset * railScale,
+                             railShadowBlur * railScale, palette.railShadow);
 
     painter.fillPath(railBody, palette.railBase);
 
@@ -359,11 +366,14 @@ rackitem::Picture rackitem::Cache::picture(const Shown& shown, const Theme::Tabl
     if(shown.count == 0 || ratio <= 0.0)
         return {};
 
-    return pictures.picture(shown, wanted, ratio, [&] { return render(shown, wanted, ratio, renderer); });
+    return pictures.picture(shown, wanted, ratio,
+                            [&] { return render(shown, wanted, ratio, renderer); });
 }
 
 RackItem::RackItem(const CardRenderer* _renderer, rackitem::Cache* _racks, QGraphicsItem* parent)
-    : QGraphicsObject(parent), renderer(_renderer), racks(_racks ? _racks : &ownRacks),
+    : QGraphicsObject(parent),
+      renderer(_renderer),
+      racks(_racks ? _racks : &ownRacks),
       bounds(rackBounds(0))
 {
     // Nothing here takes the mouse. A rack stands on the rim, where nothing beneath

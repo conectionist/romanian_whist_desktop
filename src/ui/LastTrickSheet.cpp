@@ -43,7 +43,8 @@ QString lasttrick::metaFor(const std::optional<Trick>& trick, unsigned int curre
             return QCoreApplication::translate("lasttrick", "You won it · round %1").arg(round);
 
         // One arg() taking both, so a name with a %2 in it is not filled in.
-        return QCoreApplication::translate("lasttrick", "%1 won it · round %2").arg(winner->name, round);
+        return QCoreApplication::translate("lasttrick", "%1 won it · round %2")
+            .arg(winner->name, round);
     }
 
     if(yours)
@@ -122,7 +123,8 @@ void LastTrickSheet::setCards(const CardRenderer* cards)
     panel()->update();
 }
 
-void LastTrickSheet::showTrick(const std::optional<lasttrick::Trick>& trick, unsigned int currentRound)
+void LastTrickSheet::showTrick(const std::optional<lasttrick::Trick>& trick,
+                               unsigned int currentRound)
 {
     shown = trick;
 
@@ -152,8 +154,8 @@ int LastTrickSheet::preferredWidth() const
     if(!title || !meta || !closeButton)
         return sheet::width;
 
-    const int widest = std::max({ rowSize().width(), title->sizeHint().width(), meta->sizeHint().width(),
-                                  closeButton->sizeHint().width() });
+    const int widest = std::max({ rowSize().width(), title->sizeHint().width(),
+                                  meta->sizeHint().width(), closeButton->sizeHint().width() });
 
     return std::min(sheet::width, widest + 2 * (sheet::border + sheet::paddingX));
 }
@@ -205,7 +207,7 @@ void LastTrickSheet::paintCards(QPainter& painter) const
     painter.setRenderHint(QPainter::Antialiasing);
     painter.setRenderHint(QPainter::SmoothPixmapTransform);
 
-    for(std::size_t i = 0 ; i < shown->cards.size() ; i++)
+    for(std::size_t i = 0; i < shown->cards.size(); i++)
     {
         const lasttrick::Played& played = shown->cards[i];
         const QRectF card = lasttrick::cardRect(i, size).translated(origin);
@@ -246,7 +248,8 @@ void LastTrickSheet::paintCards(QPainter& painter) const
 
         painter.setFont(font);
         painter.setPen(colours.muted);
-        painter.drawText(QPointF(line.left() + (line.width() - metrics.horizontalAdvance(name)) / 2.0,
+        painter.drawText(QPointF(line.left()
+                                     + (line.width() - metrics.horizontalAdvance(name)) / 2.0,
                                  fonts::baselineIn(metrics, line.top(), line.height())),
                          name);
     }

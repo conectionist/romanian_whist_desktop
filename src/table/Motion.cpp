@@ -13,10 +13,10 @@ qreal motion::factorFor(Pace pace)
 {
     switch(pace)
     {
-        case Pace::Off:    return 0.0;
-        case Pace::Quick:  return 0.5;
-        case Pace::Normal: return 1.0;
-        case Pace::Slow:   return 1.6;
+    case Pace::Off:    return 0.0;
+    case Pace::Quick:  return 0.5;
+    case Pace::Normal: return 1.0;
+    case Pace::Slow:   return 1.6;
     }
 
     // Not reached with an enumerator, and a value cast from nowhere moves as

@@ -33,8 +33,7 @@ QString rulessheet::rankName(Rank rank)
     case Rank::Ace:   return QCoreApplication::translate("rulessheet", "Ace");
 
     // Two is 0 in the engine's enum, so a pip card's number is its value plus 2.
-    default:
-        return QString::number(static_cast<int>(rank) + 2);
+    default: return QString::number(static_cast<int>(rank) + 2);
     }
 }
 
@@ -45,9 +44,10 @@ QStringList rulessheet::linesFor(const newgame::Config& config)
 
     QStringList lines;
 
-    lines << QCoreApplication::translate("rulessheet",
-                                         "%1 players use Ace down to %2: eight cards each, %3 in all.")
-                 .arg(QString::number(seats), rankName(lowestRank(seats)), QString::number(8 * seats));
+    lines << QCoreApplication::translate(
+                 "rulessheet", "%1 players use Ace down to %2: eight cards each, %3 in all.")
+                 .arg(QString::number(seats), rankName(lowestRank(seats)),
+                      QString::number(8 * seats));
 
     // Four whole sentences, not a schedule with a clause added: Romanian may want
     // the appended rounds somewhere other than at the end. The count is never 1, so the
@@ -56,27 +56,33 @@ QStringList rulessheet::linesFor(const newgame::Config& config)
 
     if(config.structure == GameStructure::S_818)
     {
-        lines << (appended
-                      ? QCoreApplication::translate("rulessheet",
-                                                    "Rounds go 8 (×%1), 7 … 3, 2, 1 (×%1), 2, 3 … 7, "
-                                                    "8 (×%1), then a Forehead and a Hidden round: "
-                                                    "%n rounds.", nullptr, static_cast<int>(rounds))
-                      : QCoreApplication::translate("rulessheet",
-                                                    "Rounds go 8 (×%1), 7 … 3, 2, 1 (×%1), 2, 3 … 7, "
-                                                    "8 (×%1): %n rounds.", nullptr, static_cast<int>(rounds)))
-                     .arg(QString::number(seats));
+        lines
+            << (appended
+                    ? QCoreApplication::translate("rulessheet",
+                                                  "Rounds go 8 (×%1), 7 … 3, 2, 1 (×%1), 2, 3 … 7, "
+                                                  "8 (×%1), then a Forehead and a Hidden round: "
+                                                  "%n rounds.",
+                                                  nullptr, static_cast<int>(rounds))
+                    : QCoreApplication::translate("rulessheet",
+                                                  "Rounds go 8 (×%1), 7 … 3, 2, 1 (×%1), 2, 3 … 7, "
+                                                  "8 (×%1): %n rounds.",
+                                                  nullptr, static_cast<int>(rounds)))
+                   .arg(QString::number(seats));
     }
     else
     {
-        lines << (appended
-                      ? QCoreApplication::translate("rulessheet",
-                                                    "Rounds go 1 (×%1), 2, 3 … 7, 8 (×%1), 7 … 3, 2, "
-                                                    "1 (×%1), then a Forehead and a Hidden round: "
-                                                    "%n rounds.", nullptr, static_cast<int>(rounds))
-                      : QCoreApplication::translate("rulessheet",
-                                                    "Rounds go 1 (×%1), 2, 3 … 7, 8 (×%1), 7 … 3, 2, "
-                                                    "1 (×%1): %n rounds.", nullptr, static_cast<int>(rounds)))
-                     .arg(QString::number(seats));
+        lines
+            << (appended
+                    ? QCoreApplication::translate("rulessheet",
+                                                  "Rounds go 1 (×%1), 2, 3 … 7, 8 (×%1), 7 … 3, 2, "
+                                                  "1 (×%1), then a Forehead and a Hidden round: "
+                                                  "%n rounds.",
+                                                  nullptr, static_cast<int>(rounds))
+                    : QCoreApplication::translate("rulessheet",
+                                                  "Rounds go 1 (×%1), 2, 3 … 7, 8 (×%1), 7 … 3, 2, "
+                                                  "1 (×%1): %n rounds.",
+                                                  nullptr, static_cast<int>(rounds)))
+                   .arg(QString::number(seats));
     }
 
     // RULES.md rule 9, said only for a game that deals them. With the appended
@@ -85,9 +91,9 @@ QStringList rulessheet::linesFor(const newgame::Config& config)
     if(config.all1GamesAreForehead)
     {
         lines << (appended
-                      ? QCoreApplication::translate("rulessheet",
-                                                    "Every 1-card round is a Forehead round, except "
-                                                    "the Hidden round at the end.")
+                      ? QCoreApplication::translate(
+                            "rulessheet", "Every 1-card round is a Forehead round, except "
+                                          "the Hidden round at the end.")
                       : QCoreApplication::translate("rulessheet",
                                                     "Every 1-card round is a Forehead round."));
     }
@@ -132,7 +138,8 @@ RulesSheet::RulesSheet(QWidget* parent) : Overlay(parent)
     QWidget* panel = this->panel();
     QVBoxLayout* inside = panelLayout();
 
-    QLabel* title = new QLabel(QCoreApplication::translate("rulessheet", "Rules at a glance"), panel);
+    QLabel* title = new QLabel(QCoreApplication::translate("rulessheet", "Rules at a glance"),
+                               panel);
     title->setObjectName(QStringLiteral("rulesTitle"));
     dress(title, sheet::Role::Title);
 
@@ -177,11 +184,12 @@ void RulesSheet::showRules(const newgame::Config& config)
 {
     // .sheet ul: lines 1.5 tall. Qt's list indent is the document's, which leaves
     // the bullets where Qt puts them rather than the mock-up's 20 in.
-    QString list = QStringLiteral("<ul style=\"margin-left: 0px; margin-top: 0px; -qt-list-indent: 1;\">");
+    QString list =
+        QStringLiteral("<ul style=\"margin-left: 0px; margin-top: 0px; -qt-list-indent: 1;\">");
 
     for(const QString& line : rulessheet::linesFor(config))
-        list += QStringLiteral("<li style=\"line-height: 150%;\">") + line.toHtmlEscaped() +
-                QStringLiteral("</li>");
+        list += QStringLiteral("<li style=\"line-height: 150%;\">") + line.toHtmlEscaped()
+              + QStringLiteral("</li>");
 
     list += QStringLiteral("</ul>");
 

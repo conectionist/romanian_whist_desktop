@@ -29,7 +29,8 @@ QSize MenuPageButton::sizeHint() const
 {
     const QSizeF size = tablebutton::sizeFor(text());
 
-    return QSize(static_cast<int>(std::ceil(size.width())), static_cast<int>(std::ceil(size.height())));
+    return QSize(static_cast<int>(std::ceil(size.width())),
+                 static_cast<int>(std::ceil(size.height())));
 }
 
 QSize MenuPageButton::minimumSizeHint() const
@@ -66,8 +67,8 @@ MainMenuPage::MainMenuPage(QWidget* parent) : QWidget(parent), logoPalette(theme
         // Down and up, by the mouse or by Space, and by a press dragged off the
         // button and back: isLit() counts a button held down, and no event the
         // filter sees says so, so the glow would not repaint.
-        connect(button, &QPushButton::pressed, this, [this]{ update(); });
-        connect(button, &QPushButton::released, this, [this]{ update(); });
+        connect(button, &QPushButton::pressed, this, [this] { update(); });
+        connect(button, &QPushButton::released, this, [this] { update(); });
     }
 
     connect(newGame, &QPushButton::clicked, this, &MainMenuPage::newGameRequested);
@@ -97,7 +98,8 @@ QRect MainMenuPage::logoRect() const
     // this page's own scale.
     const QSizeF plaque = tablespace::logoBox * (tablespace::logoScale * menupage::logoScale);
 
-    return QRectF(logoCentre - QPointF(plaque.width() / 2.0, plaque.height() / 2.0), plaque).toRect();
+    return QRectF(logoCentre - QPointF(plaque.width() / 2.0, plaque.height() / 2.0), plaque)
+        .toRect();
 }
 
 void MainMenuPage::layOut()
@@ -130,7 +132,8 @@ void MainMenuPage::layOut()
 
 const QPixmap& MainMenuPage::logo(qreal ratio) const
 {
-    if(!logoPicture.isNull() && logoPicture.devicePixelRatio() == ratio && logoPalette == theme.table)
+    if(!logoPicture.isNull() && logoPicture.devicePixelRatio() == ratio
+       && logoPalette == theme.table)
         return logoPicture;
 
     // The table's own plaque (tabletop::paintLogo()), scaled up as a whole, and
@@ -179,7 +182,8 @@ void MainMenuPage::paintEvent(QPaintEvent* event)
     for(MenuPageButton* button : buttons)
     {
         const panel::State state = button->isLit() ? panel::State::Hovered : panel::State::Plain;
-        const panel::Picture made = chrome.picture(QSizeF(button->size()), theme.table, state, ratio);
+        const panel::Picture made = chrome.picture(QSizeF(button->size()), theme.table, state,
+                                                   ratio);
 
         if(!made.pixmap.isNull())
         {
@@ -209,12 +213,9 @@ bool MainMenuPage::eventFilter(QObject* watched, QEvent* event)
     case QEvent::HoverLeave:
     case QEvent::FocusIn:
     case QEvent::FocusOut:
-    case QEvent::EnabledChange:
-        update();
-        break;
+    case QEvent::EnabledChange: update(); break;
 
-    default:
-        break;
+    default: break;
     }
 
     return QWidget::eventFilter(watched, event);

@@ -29,10 +29,10 @@ namespace
 // clubs, then diamonds, and rank runs high to low inside a suit. So the display
 // order of this hand is A-spades, Q-spades, K-hearts, 7-diamonds - hand
 // positions 1, 3, 2, 0, which share no prefix with deal order.
-const Card DiamondsSeven(Rank::Seven, Suit::Diamonds);   // hand position 0
-const Card SpadesAce(Rank::Ace, Suit::Spades);           // hand position 1
-const Card HeartsKing(Rank::King, Suit::Hearts);         // hand position 2
-const Card SpadesQueen(Rank::Queen, Suit::Spades);       // hand position 3
+const Card DiamondsSeven(Rank::Seven, Suit::Diamonds); // hand position 0
+const Card SpadesAce(Rank::Ace, Suit::Spades);         // hand position 1
+const Card HeartsKing(Rank::King, Suit::Hearts);       // hand position 2
+const Card SpadesQueen(Rank::Queen, Suit::Spades);     // hand position 3
 
 const std::vector<Card> Hand{ DiamondsSeven, SpadesAce, HeartsKing, SpadesQueen };
 
@@ -46,7 +46,7 @@ void requireEverySlotLeadsBackToItsCard(const HandLayout& layout, const std::vec
 {
     REQUIRE(layout.positions.size() == layout.entries.size());
 
-    for(std::size_t i = 0 ; i < layout.entries.size() ; i++)
+    for(std::size_t i = 0; i < layout.entries.size(); i++)
     {
         REQUIRE(layout.positions[i] < hand.size());
         REQUIRE(hand[layout.positions[i]] == layout.entries[i].card);
@@ -62,7 +62,7 @@ TEST_CASE("Cards are laid out in display order, not the order they were dealt", 
 
     REQUIRE(layout.entries.size() == expected.size());
 
-    for(std::size_t i = 0 ; i < expected.size() ; i++)
+    for(std::size_t i = 0; i < expected.size(); i++)
         REQUIRE(layout.entries[i].card == expected[i]);
 
     // And the positions it hands back are into the hand, which is in a

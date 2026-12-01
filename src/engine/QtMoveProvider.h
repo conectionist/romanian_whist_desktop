@@ -35,7 +35,7 @@ public:
     void abandon();
 
 private:
-    GameBridge* bridge;                       // non-owning; outlives this
+    GameBridge* bridge; // non-owning; outlives this
 
     // An object, because getLegalCards() is a non-static member.
     romanian_whist::CardValidator validator;
@@ -45,8 +45,8 @@ private:
 
     // One channel for both kinds of answer, a bet and an index into a hand. The
     // engine asks for one at a time, and the generation keeps them apart.
-    unsigned int generation = 0;              // bumped per prompt raised
-    unsigned int answeredPrompt = 0;          // the generation `answer` answers
+    unsigned int generation = 0;     // bumped per prompt raised
+    unsigned int answeredPrompt = 0; // the generation `answer` answers
     std::optional<std::size_t> answer;
     bool abandoned = false;
 };
@@ -70,7 +70,7 @@ public:
     }
 
 private:
-    QtMoveProvider* target;    // owned by GameController; outlives the engine
+    QtMoveProvider* target; // owned by GameController; outlives the engine
 };
 
 #endif

@@ -18,20 +18,14 @@ enum class HoldReason
 class GameHolds
 {
 public:
-    void set(HoldReason reason, bool held)
-    {
-        reasons.set(static_cast<std::size_t>(reason), held);
-    }
+    void set(HoldReason reason, bool held) { reasons.set(static_cast<std::size_t>(reason), held); }
 
     [[nodiscard]] bool has(HoldReason reason) const
     {
         return reasons.test(static_cast<std::size_t>(reason));
     }
 
-    [[nodiscard]] bool any() const
-    {
-        return reasons.any();
-    }
+    [[nodiscard]] bool any() const { return reasons.any(); }
 
 private:
     std::bitset<static_cast<std::size_t>(HoldReason::Count)> reasons;

@@ -23,7 +23,7 @@ std::vector<int> historysheet::totalsFor(const std::vector<RoundResult>& rounds,
 
     const RoundResult& last = rounds.back();
 
-    for(std::size_t i = 0 ; i < seats && i < last.seats.size() ; i++)
+    for(std::size_t i = 0; i < seats && i < last.seats.size(); i++)
         totals[i] = last.seats[i].totalScore + last.seats[i].roundScore;
 
     return totals;
@@ -42,7 +42,9 @@ HistorySheet::HistorySheet(QWidget* parent) : Overlay(parent)
 
     inside->addWidget(title);
 
-    meta = new QLabel(QCoreApplication::translate("historysheet", "Score per round, then taken/bid"), panel);
+    meta = new QLabel(QCoreApplication::translate("historysheet",
+                                                  "Score per round, then taken/bid"),
+                      panel);
     meta->setObjectName("historyMeta");
     dress(meta, sheet::Role::Meta);
 
@@ -68,7 +70,8 @@ HistorySheet::HistorySheet(QWidget* parent) : Overlay(parent)
     connect(closeButton, &QPushButton::clicked, this, &HistorySheet::closeRequested);
 }
 
-void HistorySheet::showHistory(const std::vector<RoundResult>& rounds, const std::vector<QString>& names)
+void HistorySheet::showHistory(const std::vector<RoundResult>& rounds,
+                               const std::vector<QString>& names)
 {
     std::vector<QString> heads = names;
 
@@ -93,12 +96,10 @@ void HistorySheet::showHistory(const std::vector<RoundResult>& rounds, const std
 
     for(const RoundResult& round : rounds)
     {
-        std::vector<SheetTable::Cell> cells = {
-            { QString::number(round.roundNumber) },
-            { QString::number(round.trickCount) }
-        };
+        std::vector<SheetTable::Cell> cells = { { QString::number(round.roundNumber) },
+                                                { QString::number(round.trickCount) } };
 
-        for(std::size_t i = 0 ; i < heads.size() ; i++)
+        for(std::size_t i = 0; i < heads.size(); i++)
         {
             if(i >= round.seats.size())
             {
@@ -117,7 +118,8 @@ void HistorySheet::showHistory(const std::vector<RoundResult>& rounds, const std
             else if(seat.roundScore < 0)
                 tone = SheetTable::Tone::Bad;
 
-            cells.push_back({ roundsheet::roundScoreFor(seat), tone, false, historysheet::noteFor(seat) });
+            cells.push_back({ roundsheet::roundScoreFor(seat), tone, false,
+                              historysheet::noteFor(seat) });
         }
 
         rows->addRow(cells);

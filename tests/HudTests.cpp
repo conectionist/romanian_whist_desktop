@@ -1,5 +1,5 @@
-#include <catch2/catch_test_macros.hpp>
 #include <catch2/catch_approx.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include "RomanianTranslation.h"
 #include "TableFixtures.h"
@@ -17,8 +17,8 @@
 #include "table/TrickPanelItem.h"
 #include "ui/NewGameDialog.h"
 
-#include <QCursor>
 #include <QCoreApplication>
+#include <QCursor>
 #include <QFontMetricsF>
 #include <QGraphicsRectItem>
 #include <QGraphicsScene>
@@ -89,10 +89,7 @@ struct LoneButton
         QObject::connect(button, &TableButtonItem::clicked, [this] { clicks++; });
     }
 
-    QPointF middle() const
-    {
-        return QRectF(QPointF(), button->size()).center();
-    }
+    QPointF middle() const { return QRectF(QPointF(), button->size()).center(); }
 };
 
 // A corner panel's own rect in table space: the panel as drawn, without the
@@ -125,7 +122,7 @@ GameSnapshot tableOf(unsigned int seats)
     snapshot.hasTrump = true;
     snapshot.trump = Card(Rank::Queen, Suit::Clubs);
 
-    for(unsigned int i = 0 ; i < seats ; i++)
+    for(unsigned int i = 0; i < seats; i++)
         snapshot.seats[i].bidOrder = i + 1;
 
     snapshot.table.clear();
@@ -143,16 +140,17 @@ GameSnapshot widestTableOf(unsigned int seats)
 {
     GameSnapshot snapshot = tableOf(seats);
 
-    for(unsigned int i = 0 ; i < seats ; i++)
-        snapshot.seats[i].name = std::string(newgame::MaximumNameLength - 1, 'W') + std::to_string(i);
+    for(unsigned int i = 0; i < seats; i++)
+        snapshot.seats[i].name = std::string(newgame::MaximumNameLength - 1, 'W')
+                               + std::to_string(i);
 
     return snapshot;
 }
 
 // Windows of every shape: the screenshot size, a laptop, the size the suite plays
 // at, an ultra-wide, and one taller than it is wide.
-const QSize shapes[] = { QSize(1920, 1080), QSize(1440, 900), QSize(1000, 700),
-                         QSize(2560, 1080), QSize(800, 1200) };
+const QSize shapes[] = { QSize(1920, 1080), QSize(1440, 900), QSize(1000, 700), QSize(2560, 1080),
+                         QSize(800, 1200) };
 
 }
 
@@ -439,7 +437,8 @@ TEST_CASE("The corner buttons stay eight pixels in from the bottom-left corner",
         const QRectF last = onScreen(view, *scene.lastTrickButton());
 
         REQUIRE(std::abs(history.left() - tablespace::hudInset) < 1e-6);
-        REQUIRE(std::abs(history.bottom() - (view.viewport()->height() - tablespace::hudInset)) < 1e-6);
+        REQUIRE(std::abs(history.bottom() - (view.viewport()->height() - tablespace::hudInset))
+                < 1e-6);
 
         // Side by side, 14 table units apart, bottoms level.
         REQUIRE(std::abs(last.left() - (history.right() + tablespace::buttonGap * scale)) < 1e-6);
@@ -473,11 +472,13 @@ TEST_CASE("The scoreboard stays eight pixels in from the top-right corner", "[hu
         // THE MOCK-UP'S CORNERS SWAPPED, the owner's call of 2026-10-24: placed by
         // its right edge, as wide as its columns.
         REQUIRE(scoreboard.isVisible());
-        REQUIRE(std::abs(placed.right() - (view.viewport()->width() - tablespace::hudInset)) < 1e-6);
+        REQUIRE(std::abs(placed.right() - (view.viewport()->width() - tablespace::hudInset))
+                < 1e-6);
         REQUIRE(std::abs(placed.top() - tablespace::hudInset) < 1e-6);
 
         // Drawn 1.2 times the table, as page.html's .score is.
-        REQUIRE(std::abs(placed.width() - scoreboard.size().width() * tablespace::hudScale * scale) < 1e-6);
+        REQUIRE(std::abs(placed.width() - scoreboard.size().width() * tablespace::hudScale * scale)
+                < 1e-6);
     }
 }
 
@@ -525,7 +526,7 @@ namespace
 {
 void requireCornersClear(GameSnapshot (*tableFor)(unsigned int), const std::vector<QSize>& windows)
 {
-    for(unsigned int seats = 3 ; seats <= 6 ; seats++)
+    for(unsigned int seats = 3; seats <= 6; seats++)
     {
         TableScene scene;
         scene.setTheme(Theme::dark());
@@ -554,7 +555,7 @@ void requireCornersClear(GameSnapshot (*tableFor)(unsigned int), const std::vect
             {
                 REQUIRE(viewport.contains(view.viewportTransform().mapRect(corner)));
 
-                for(unsigned int seat = 0 ; seat < seats ; seat++)
+                for(unsigned int seat = 0; seat < seats; seat++)
                 {
                     INFO("seat " << seat);
 

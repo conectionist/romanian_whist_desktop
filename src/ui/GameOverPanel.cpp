@@ -25,9 +25,11 @@ QString winnerAnnouncement(const std::vector<Standing>& winners)
     {
         const QString name = QString::fromStdString(winners.front().name);
 
-        return points < 0
-                   ? QCoreApplication::translate("gameover", "%1 wins with a score of %2.").arg(name, score)
-                   : QCoreApplication::translate("gameover", "%1 wins with %n points.", nullptr, points).arg(name);
+        return points < 0 ? QCoreApplication::translate("gameover", "%1 wins with a score of %2.")
+                                .arg(name, score)
+                          : QCoreApplication::translate("gameover", "%1 wins with %n points.",
+                                                        nullptr, points)
+                                .arg(name);
     }
 
     // "Ana and Bogdan", "Ana, Bogdan and Cristi": the last name joined with "and".
@@ -35,20 +37,21 @@ QString winnerAnnouncement(const std::vector<Standing>& winners)
     // string lupdate never sees.
     QString names;
 
-    for(std::size_t i = 0 ; i < winners.size() ; i++)
+    for(std::size_t i = 0; i < winners.size(); i++)
     {
         if(i > 0)
-            names += (i + 1 == winners.size()
-                          ? QCoreApplication::translate("gameover", " and ")
-                          : QCoreApplication::translate("gameover", ", "));
+            names += (i + 1 == winners.size() ? QCoreApplication::translate("gameover", " and ")
+                                              : QCoreApplication::translate("gameover", ", "));
 
         names += QString::fromStdString(winners[i].name);
     }
 
     return points < 0
-               ? QCoreApplication::translate("gameover", "%1 tie for first with a score of %2.").arg(names, score)
-               : QCoreApplication::translate("gameover", "%1 tie for first with %n points.", nullptr, points)
-                     .arg(names);
+             ? QCoreApplication::translate("gameover", "%1 tie for first with a score of %2.")
+                   .arg(names, score)
+             : QCoreApplication::translate("gameover", "%1 tie for first with %n points.", nullptr,
+                                           points)
+                   .arg(names);
 }
 
 } // namespace gameover
@@ -124,10 +127,9 @@ void GameOverPanel::showResult(const std::vector<Standing>& standings,
     {
         // By seat, against the getWinners() payload, not by asking whether the
         // place is 1 or starring the top row: the engine decides who won.
-        const bool isWinner =
-            std::any_of(winners.begin(), winners.end(),
-                        [&standing](const Standing& winner)
-                        { return winner.seat == standing.seat; });
+        const bool isWinner = std::any_of(winners.begin(), winners.end(),
+                                          [&standing](const Standing& winner)
+        { return winner.seat == standing.seat; });
 
         addRow(standing, isWinner);
     }

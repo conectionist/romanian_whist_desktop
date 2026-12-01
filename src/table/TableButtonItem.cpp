@@ -35,7 +35,8 @@ QSizeF tablebutton::sizeFor(const QString& label)
     return QSizeF(2.0 * (borderWidth + paddingX) + iconSize + iconGap + labelWidth, height);
 }
 
-tablebutton::Colours tablebutton::coloursFor(const Theme::TablePalette& palette, bool enabled, bool lit)
+tablebutton::Colours tablebutton::coloursFor(const Theme::TablePalette& palette, bool enabled,
+                                             bool lit)
 {
     if(!enabled)
         return { palette.muted, palette.muted };
@@ -46,8 +47,8 @@ tablebutton::Colours tablebutton::coloursFor(const Theme::TablePalette& palette,
     return { palette.gold, palette.cream };
 }
 
-void tablebutton::paintFace(QPainter& painter, const QRectF& box, icons::Icon icon, const QString& label,
-                            const Colours& colours)
+void tablebutton::paintFace(QPainter& painter, const QRectF& box, icons::Icon icon,
+                            const QString& label, const Colours& colours)
 {
     const QFont font = labelFont();
     const QFontMetricsF metrics(font);
@@ -58,13 +59,15 @@ void tablebutton::paintFace(QPainter& painter, const QRectF& box, icons::Icon ic
     const qreal across = iconSize + iconGap + metrics.horizontalAdvance(label);
     const qreal left = box.left() + (box.width() - across) / 2.0;
 
-    icons::paint(painter, icon, QRectF(left, box.top() + (box.height() - iconSize) / 2.0, iconSize, iconSize),
+    icons::paint(painter, icon,
+                 QRectF(left, box.top() + (box.height() - iconSize) / 2.0, iconSize, iconSize),
                  colours.icon);
 
     painter.setFont(font);
     painter.setPen(colours.label);
     painter.drawText(QPointF(left + iconSize + iconGap,
-                             fonts::baselineIn(metrics, box.top() + (box.height() - line) / 2.0, line)),
+                             fonts::baselineIn(metrics, box.top() + (box.height() - line) / 2.0,
+                                               line)),
                      label);
 }
 
@@ -150,8 +153,9 @@ QVariant TableButtonItem::itemChange(GraphicsItemChange change, const QVariant& 
         // The pointing hand only while a click would do something, and the arrow at
         // once otherwise. Through itemcursor::show(), never unsetCursor(), which
         // crashes for a button greyed under a resting mouse.
-        itemcursor::show(*this, value.toBool() ? std::optional<Qt::CursorShape>(Qt::PointingHandCursor)
-                                               : std::nullopt);
+        itemcursor::show(*this, value.toBool()
+                                    ? std::optional<Qt::CursorShape>(Qt::PointingHandCursor)
+                                    : std::nullopt);
 
         memo.invalidate();
         update();

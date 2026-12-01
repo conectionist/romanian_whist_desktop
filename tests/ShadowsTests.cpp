@@ -1,5 +1,5 @@
-#include <catch2/catch_test_macros.hpp>
 #include <catch2/catch_approx.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include "paint/Shadows.h"
 
@@ -193,7 +193,8 @@ TEST_CASE("A shape over its shadow from beneath meets it in one edge", "[shadows
         shadows::drawShapeShadow(painter, square, QPointF(), blur, shade, shadows::Side::Beneath);
         painter.end();
 
-        REQUIRE(alphaAt(image, QPointF(120.0, 200.0)) == Catch::Approx(shade.alphaF()).margin(0.02));
+        REQUIRE(alphaAt(image, QPointF(120.0, 200.0))
+                == Catch::Approx(shade.alphaF()).margin(0.02));
     }
 
     // The square's right edge through the middle of a pixel, the square laid over
@@ -277,7 +278,7 @@ TEST_CASE("A shape's shadow off the pixel grid is laid where the shape is", "[sh
     }
 
     // Along a row through the middle: pixel 100 holds the left rim, 220 the right.
-    for(int k = 0 ; k <= 8 ; k++)
+    for(int k = 0; k <= 8; k++)
     {
         INFO(k << " pixels out from the rim");
         REQUIRE(image.pixelColor(100 - k, 160).alphaF()

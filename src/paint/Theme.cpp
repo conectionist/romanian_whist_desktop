@@ -35,11 +35,9 @@ QRgb portraitFiltered(QRgb colour)
 {
     constexpr qreal k = 1.0 - portraitSepia;
 
-    constexpr qreal m[3][3] = {
-        { 0.393 + 0.607 * k, 0.769 - 0.769 * k, 0.189 - 0.189 * k },
-        { 0.349 - 0.349 * k, 0.686 + 0.314 * k, 0.168 - 0.168 * k },
-        { 0.272 - 0.272 * k, 0.534 - 0.534 * k, 0.131 + 0.869 * k }
-    };
+    constexpr qreal m[3][3] = { { 0.393 + 0.607 * k, 0.769 - 0.769 * k, 0.189 - 0.189 * k },
+                                { 0.349 - 0.349 * k, 0.686 + 0.314 * k, 0.168 - 0.168 * k },
+                                { 0.272 - 0.272 * k, 0.534 - 0.534 * k, 0.131 + 0.869 * k } };
 
     const auto channel = [](qreal value)
     {
@@ -53,19 +51,18 @@ QRgb portraitFiltered(QRgb colour)
 
     return qRgba(channel(std::min(1.0, m[0][0] * r + m[0][1] * g + m[0][2] * b)),
                  channel(std::min(1.0, m[1][0] * r + m[1][1] * g + m[1][2] * b)),
-                 channel(std::min(1.0, m[2][0] * r + m[2][1] * g + m[2][2] * b)),
-                 qAlpha(colour));
+                 channel(std::min(1.0, m[2][0] * r + m[2][1] * g + m[2][2] * b)), qAlpha(colour));
 }
 
 void applyPortraitFilter(QImage& image)
 {
-    for(int y = 0 ; y < image.height() ; y++)
+    for(int y = 0; y < image.height(); y++)
     {
         QRgb* line = reinterpret_cast<QRgb*>(image.scanLine(y));
 
         // The picture is opaque, its background filling the box, so the premultiplied
         // pixel is the straight one.
-        for(int x = 0 ; x < image.width() ; x++)
+        for(int x = 0; x < image.width(); x++)
             line[x] = portraitFiltered(line[x]);
     }
 }
@@ -74,8 +71,7 @@ void applyPortraitFilter(QImage& image)
 // art to scale a rectangle.
 QSize physicalSize(QSize size, qreal dpr)
 {
-    return QSize(std::max(1, qRound(size.width() * dpr)),
-                 std::max(1, qRound(size.height() * dpr)));
+    return QSize(std::max(1, qRound(size.width() * dpr)), std::max(1, qRound(size.height() * dpr)));
 }
 
 // CSS's spelling, so each value below can be checked against the mock-up's
@@ -362,7 +358,8 @@ void drawCovering(QPainter& painter, const AvatarArt& art, const QRectF& box)
     }
     else
     {
-        const QImage scaled = art.image.scaled(drawn.toSize(), Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
+        const QImage scaled = art.image.scaled(drawn.toSize(), Qt::IgnoreAspectRatio,
+                                               Qt::SmoothTransformation);
         painter.drawImage(target, scaled);
     }
 
@@ -530,7 +527,8 @@ QPixmap Theme::avatar(const std::string& id, QSize box, qreal dpr) const
     if(found != cache->avatars.end())
         return found->second;
 
-    return cache->avatars.emplace(id, rasterize(paintAvatar(id, physicalSize(box, dpr)), dpr)).first->second;
+    return cache->avatars.emplace(id, rasterize(paintAvatar(id, physicalSize(box, dpr)), dpr))
+        .first->second;
 }
 
 QPixmap Theme::woodTexture() const

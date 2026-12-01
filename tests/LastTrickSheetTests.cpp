@@ -229,9 +229,11 @@ TEST_CASE("The last trick shows each card over its player in play order", "[last
 
     const auto goldAt = [&](qreal x)
     {
-        const QColor pixel = image.pixelColor(QPoint(static_cast<int>(body.x() + x),
-                                                     static_cast<int>(body.y() + card.height() / 2.0)));
-        return std::abs(pixel.red() - gold.red()) <= 8 && std::abs(pixel.green() - gold.green()) <= 8
+        const QColor pixel =
+            image.pixelColor(QPoint(static_cast<int>(body.x() + x),
+                                    static_cast<int>(body.y() + card.height() / 2.0)));
+        return std::abs(pixel.red() - gold.red()) <= 8
+            && std::abs(pixel.green() - gold.green()) <= 8
             && std::abs(pixel.blue() - gold.blue()) <= 8;
     };
 
@@ -277,7 +279,7 @@ lasttrick::Trick trickOf(std::size_t count)
     trick.roundNumber = 5;
     trick.humanSeat = -1;
 
-    for(std::size_t i = 0 ; i < count ; i++)
+    for(std::size_t i = 0; i < count; i++)
         trick.cards.push_back({ Card(Rank::Ace, Suit::Spades), static_cast<unsigned int>(i),
                                 QString::fromLatin1(names[i]), i == 0 });
 

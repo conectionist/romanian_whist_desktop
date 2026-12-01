@@ -64,8 +64,9 @@ TEST_CASE("The application icon, from the table's medallion", "[.icon]")
     painter.drawImage(0, 0, disc);
     painter.end();
 
-    const QString directory = qEnvironmentVariableIsEmpty("WHIST_SHOTS_DIR") ? QStringLiteral("shots")
-                                                                             : qEnvironmentVariable("WHIST_SHOTS_DIR");
+    const QString directory = qEnvironmentVariableIsEmpty("WHIST_SHOTS_DIR")
+                                ? QStringLiteral("shots")
+                                : qEnvironmentVariable("WHIST_SHOTS_DIR");
     REQUIRE(QDir().mkpath(directory));
     const QString path = QDir(directory).filePath(QStringLiteral("romanian_whist_desktop.png"));
     REQUIRE(icon.save(path));

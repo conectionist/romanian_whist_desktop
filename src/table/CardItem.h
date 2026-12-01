@@ -48,7 +48,10 @@ public:
     // What setPlayed() or setHeld() last said: read-only and for tests. None for a
     // card set neither, which casts nothing.
     std::optional<cardshadow::Look> look() const { return cast; }
-    bool isPlayed() const { return cast == cardshadow::Look::Played || cast == cardshadow::Look::Winning; }
+    bool isPlayed() const
+    {
+        return cast == cardshadow::Look::Played || cast == cardshadow::Look::Winning;
+    }
     bool isWinning() const { return cast == cardshadow::Look::Winning; }
     bool isRaised() const { return cast == cardshadow::Look::Raised; }
 
@@ -91,7 +94,8 @@ private:
     // What it casts: on the felt or in your hand, and how. The colours are the
     // shadows', the glows' and the ring's - a few of the table's, not all of
     // them - and the cache is where their picture comes from.
-    void setCast(cardshadow::Look look, const Theme::TablePalette& palette, cardshadow::Cache* shadows);
+    void setCast(cardshadow::Look look, const Theme::TablePalette& palette,
+                 cardshadow::Cache* shadows);
 
     std::optional<cardshadow::Look> cast;
     cardshadow::Colours colours;

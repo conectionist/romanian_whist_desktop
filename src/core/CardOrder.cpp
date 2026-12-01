@@ -22,7 +22,7 @@ unsigned int suitPosition(Suit suit, const std::optional<Card>& trump)
     if(trump && suit == trump->suit)
         return 0;
 
-    for(unsigned int i = 0 ; i < 4 ; i++)
+    for(unsigned int i = 0; i < 4; i++)
     {
         if(SuitOrder[i] == suit)
             return i + 1;
@@ -44,9 +44,8 @@ bool inDisplayOrder(const Card& left, const Card& right, const std::optional<Car
 
 void sortForDisplay(std::vector<Card>& cards, const std::optional<Card>& trump)
 {
-    std::sort(cards.begin(), cards.end(),
-        [&trump](const Card& left, const Card& right)
-        { return inDisplayOrder(left, right, trump); });
+    std::sort(cards.begin(), cards.end(), [&trump](const Card& left, const Card& right)
+    { return inDisplayOrder(left, right, trump); });
 }
 
 } // namespace cardorder

@@ -272,9 +272,10 @@ QStringList tabletop::logoLinesFrom(const QString& phrase)
 
 QStringList tabletop::logoLines()
 {
-    return logoLinesFrom(QCoreApplication::translate("TableTopItem", "Romanian\nWhist",
-                                                     "The logo on the table: its lines, split by line breaks. "
-                                                     "One line or two."));
+    return logoLinesFrom(
+        QCoreApplication::translate("TableTopItem", "Romanian\nWhist",
+                                    "The logo on the table: its lines, split by line breaks. "
+                                    "One line or two."));
 }
 
 tabletop::LogoShape tabletop::plaque()
@@ -329,7 +330,8 @@ qreal tabletop::letteringScale(const LogoShape& shape, const QStringList& lines)
 QRectF tabletop::letteringRect(int lineCount, const LogoShape& shape)
 {
     const QRectF padding = QRectF(QPointF(0.0, 0.0), shape.box)
-                               .adjusted(logoBorderWidth, logoBorderWidth, -logoBorderWidth, -logoBorderWidth);
+                               .adjusted(logoBorderWidth, logoBorderWidth, -logoBorderWidth,
+                                         -logoBorderWidth);
 
     const qreal lettering = std::max(1, lineCount) * letterSize;
     const qreal stack = ornamentHeight + lettering + ornamentHeight;
@@ -340,8 +342,8 @@ QRectF tabletop::letteringRect(int lineCount, const LogoShape& shape)
 
 // The logo plaque (.panel.logo), in its own 270 x 142 frame, drawn at 0.9 of that
 // about `centre`.
-void tabletop::paintLogo(QPainter& painter, const Theme& theme, QPointF centre, const QStringList& lines,
-                         const LogoShape& shape)
+void tabletop::paintLogo(QPainter& painter, const Theme& theme, QPointF centre,
+                         const QStringList& lines, const LogoShape& shape)
 {
     const Theme::TablePalette& table = theme.table;
     const qreal outerRadius = shape.radius;
@@ -352,14 +354,14 @@ void tabletop::paintLogo(QPainter& painter, const Theme& theme, QPointF centre, 
     painter.translate(-shape.box.width() / 2.0, -shape.box.height() / 2.0);
 
     const QRectF outer(QPointF(0.0, 0.0), shape.box);
-    const QRectF padding = outer.adjusted(logoBorderWidth, logoBorderWidth,
-                                          -logoBorderWidth, -logoBorderWidth);
+    const QRectF padding = outer.adjusted(logoBorderWidth, logoBorderWidth, -logoBorderWidth,
+                                          -logoBorderWidth);
     const qreal paddingRadius = outerRadius - logoBorderWidth;
 
     // .panel's drop shadow: the logo is class="panel logo", and .logo overrides the
     // panel's background and border but not its shadows.
-    shadows::drawShapeShadow(painter, rounded(outer, outerRadius), logoShadowOffset,
-                             logoShadowBlur, table.panelShadow);
+    shadows::drawShapeShadow(painter, rounded(outer, outerRadius), logoShadowOffset, logoShadowBlur,
+                             table.panelShadow);
 
     // The background, over the whole border box and positioned on the padding box,
     // as CSS lays a background.
@@ -375,14 +377,14 @@ void tabletop::paintLogo(QPainter& painter, const Theme& theme, QPointF centre, 
     // which leaves one fine gold line 3 units inside the border. Each ring is the
     // padding box less itself shrunk by the spread, its corners shrunk with it.
     painter.fillPath(roundedBand(padding, paddingRadius,
-                                 padding.adjusted(logoInsetLine, logoInsetLine,
-                                                  -logoInsetLine, -logoInsetLine),
+                                 padding.adjusted(logoInsetLine, logoInsetLine, -logoInsetLine,
+                                                  -logoInsetLine),
                                  paddingRadius - logoInsetLine),
                      table.panelInnerLine);
 
     painter.fillPath(roundedBand(padding, paddingRadius,
-                                 padding.adjusted(logoInsetDark, logoInsetDark,
-                                                  -logoInsetDark, -logoInsetDark),
+                                 padding.adjusted(logoInsetDark, logoInsetDark, -logoInsetDark,
+                                                  -logoInsetDark),
                                  paddingRadius - logoInsetDark),
                      table.panelInnerShadow);
 
@@ -488,12 +490,13 @@ QRectF tabletop::logoBounds(const LogoShape& shape)
 {
     // The frame and its drop shadow - 12 down, blurred 26 - all at 0.9.
     const qreal reach = shadows::reach(logoShadowBlur);
-    const QRectF frame(-shape.box.width() / 2.0, -shape.box.height() / 2.0,
-                       shape.box.width(), shape.box.height());
+    const QRectF frame(-shape.box.width() / 2.0, -shape.box.height() / 2.0, shape.box.width(),
+                       shape.box.height());
 
     const QRectF shadowed = frame.adjusted(-reach, -reach, reach, reach + logoShadowOffset.y());
 
-    return QRectF(shadowed.topLeft() * tablespace::logoScale, shadowed.size() * tablespace::logoScale);
+    return QRectF(shadowed.topLeft() * tablespace::logoScale,
+                  shadowed.size() * tablespace::logoScale);
 }
 
 QRectF tabletop::bounds()
@@ -558,8 +561,8 @@ QRectF TableTopItem::boundingRect() const
 
 QPixmap TableTopItem::picture(qreal ratio) const
 {
-    return memo.picture(ratio, [&]
-    {
+    return memo
+        .picture(ratio, [&] {
         return devicepixels::Canvas{ tabletop::render(theme, ratio), QPointF() };
     }).pixmap;
 }

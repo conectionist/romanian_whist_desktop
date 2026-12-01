@@ -9,10 +9,10 @@
 #include "table/TableScene.h"
 #include "table/TableSpace.h"
 #include "table/TableView.h"
+#include "ui/DropdownMenu.h"
 #include "ui/GameOverPanel.h"
 #include "ui/HistorySheet.h"
 #include "ui/LastTrickSheet.h"
-#include "ui/DropdownMenu.h"
 #include "ui/MenuBar.h"
 #include "ui/NewGameDialog.h"
 #include "ui/PauseOverlay.h"
@@ -27,8 +27,8 @@
 #include <QDockWidget>
 #include <QGraphicsSceneMouseEvent>
 #include <QLabel>
-#include <QMouseEvent>
 #include <QMenuBar>
+#include <QMouseEvent>
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QRadioButton>
@@ -453,7 +453,7 @@ TEST_CASE("The window can be closed with the hand waiting on a card", "[main-win
 
     BidStripItem* bidStrip = scene->bidStripItem();
     REQUIRE(bidStrip != nullptr);
-    REQUIRE(pumpUntil(10000, [bidStrip]{ return bidStrip->isVisible(); }));
+    REQUIRE(pumpUntil(10000, [bidStrip] { return bidStrip->isVisible(); }));
 
     // A BID OF 0, which is always legal for the opener - getForbiddenBet() is
     // engaged for the LAST bidder only, and the human opens at seat 0. Answering
@@ -469,7 +469,7 @@ TEST_CASE("The window can be closed with the hand waiting on a card", "[main-win
     // is drawn disabled (section 4.4) - so this is true exactly while the engine
     // is waiting on a card.
 
-    REQUIRE(pumpUntil(10000, [scene]{ return scene->handItem()->isPlayable(0); }));
+    REQUIRE(pumpUntil(10000, [scene] { return scene->handItem()->isPlayable(0); }));
 
     // THE CLOSE. closeEvent() sets `stopReason`, calls stop(), and stop() calls
     // abandon() on a provider that is parked right now.
@@ -728,7 +728,7 @@ TEST_CASE("Resuming gives the keyboard back to the table and its digits bid", "[
 
     // Round 1 is one card and the human bids first at seat 0, so the strip is up
     // as soon as the deal is.
-    REQUIRE(pumpUntil(10000, [bidStrip]{ return bidStrip->isVisible(); }));
+    REQUIRE(pumpUntil(10000, [bidStrip] { return bidStrip->isVisible(); }));
 
     // focusWidget(), NOT hasFocus(). hasFocus() is false for every widget in an
     // inactive window, and the offscreen platform never activates one - so the
@@ -788,7 +788,7 @@ TEST_CASE("Tab stays inside the sheet on top", "[main-window]")
     REQUIRE(log != nullptr);
 
     BidStripItem* bidStrip = scene->bidStripItem();
-    REQUIRE(pumpUntil(10000, [bidStrip]{ return bidStrip->isVisible(); }));
+    REQUIRE(pumpUntil(10000, [bidStrip] { return bidStrip->isVisible(); }));
 
     const int lines = log->blockCount();
 
@@ -796,7 +796,7 @@ TEST_CASE("Tab stays inside the sheet on top", "[main-window]")
     // than hasFocus(), for the reason the resume case above gives.
     const auto tabAround = [&window](QWidget* sheet)
     {
-        for(int step = 0 ; step < 24 ; step++)
+        for(int step = 0; step < 24; step++)
         {
             const bool forward = step < 12;
             QKeyEvent tab(QEvent::KeyPress, forward ? Qt::Key_Tab : Qt::Key_Backtab,
@@ -951,7 +951,7 @@ TEST_CASE("Abandoning while you bid leaves nothing of the bid on the menu page",
     REQUIRE(scene != nullptr);
 
     BidStripItem* bidStrip = scene->bidStripItem();
-    REQUIRE(pumpUntil(10000, [bidStrip]{ return bidStrip->isVisible(); }));
+    REQUIRE(pumpUntil(10000, [bidStrip] { return bidStrip->isVisible(); }));
 
     window.findChild<QAction*>("pauseAction")->trigger();
     pump(100);
@@ -1006,7 +1006,7 @@ TEST_CASE("A held digit bids or plays once and its repeats do nothing", "[main-w
     HandItem* hand = scene->handItem();
 
     // Round 1 is one card, and the human bids first and leads.
-    REQUIRE(pumpUntil(10000, [bidStrip]{ return bidStrip->isVisible(); }));
+    REQUIRE(pumpUntil(10000, [bidStrip] { return bidStrip->isVisible(); }));
 
     const auto press = [&window](int key, bool repeated)
     {
@@ -1020,7 +1020,7 @@ TEST_CASE("A held digit bids or plays once and its repeats do nothing", "[main-w
     press(Qt::Key_0, false);
     REQUIRE_FALSE(bidStrip->isVisible());
 
-    REQUIRE(pumpUntil(10000, [hand]{ return hand->isPlayable(0); }));
+    REQUIRE(pumpUntil(10000, [hand] { return hand->isPlayable(0); }));
 
     press(Qt::Key_1, true);
     REQUIRE(hand->isPlayable(0));
@@ -1156,7 +1156,7 @@ TEST_CASE("A finished game has a way back to the menu", "[main-window]")
     // generous against a loaded machine and is not the measurement - a game that
     // has not ended in thirty seconds has stopped, which is a failure and not a
     // slow pass.
-    REQUIRE(pumpUntil(30000, [panel]{ return panel->isVisible(); }));
+    REQUIRE(pumpUntil(30000, [panel] { return panel->isVisible(); }));
 
     // Over the table, not instead of it: section 16.2 draws the standings on the
     // final state, which section 4.1 publishes before it emits gameOver.
@@ -1192,7 +1192,8 @@ TEST_CASE("A finished game has a way back to the menu", "[main-window]")
     REQUIRE_FALSE(panel->isVisible());
 }
 
-TEST_CASE("New Game over a finished game takes the standings down while it is open", "[main-window]")
+TEST_CASE("New Game over a finished game takes the standings down while it is open",
+          "[main-window]")
 {
     // PR #35's review, finding #7. Play again hid the game-over panel before
     // opening the setup dialog, and put it back if the dialog was cancelled.
@@ -1210,7 +1211,7 @@ TEST_CASE("New Game over a finished game takes the standings down while it is op
 
     answerModalShortWatchedGame(300);
     window.findChild<QPushButton*>("newGame")->click();
-    REQUIRE(pumpUntil(30000, [panel]{ return panel->isVisible(); }));
+    REQUIRE(pumpUntil(30000, [panel] { return panel->isVisible(); }));
 
     // Looked at while the dialog is up, then cancelled.
     bool sawDialog = false;
@@ -1255,7 +1256,7 @@ TEST_CASE("A waited round sheet holds the game until Continue", "[main-window]")
     answerModalWaitingWatchedGame(300);
     window.findChild<QPushButton*>("newGame")->click();
 
-    REQUIRE(pumpUntil(20000, [sheet]{ return sheet->isVisible(); }));
+    REQUIRE(pumpUntil(20000, [sheet] { return sheet->isVisible(); }));
 
     // HELD. At FastestSpeed every beat is zero, so a game that was not held
     // would run to its end inside this window rather than sitting still.
@@ -1277,7 +1278,7 @@ TEST_CASE("A waited round sheet holds the game until Continue", "[main-window]")
 
     REQUIRE_FALSE(sheet->isVisible());
     REQUIRE(pauseItem->isEnabled());
-    REQUIRE(pumpUntil(10000, [&]{ return log->blockCount() > atSheet; }));
+    REQUIRE(pumpUntil(10000, [&] { return log->blockCount() > atSheet; }));
 }
 
 TEST_CASE("An unwaited game runs to the end with nobody watching", "[main-window]")
@@ -1298,7 +1299,7 @@ TEST_CASE("An unwaited game runs to the end with nobody watching", "[main-window
     window.findChild<QPushButton*>("newGame")->click();
 
     // The whole 18-round schedule, unattended.
-    REQUIRE(pumpUntil(60000, [panel]{ return panel->isVisible(); }));
+    REQUIRE(pumpUntil(60000, [panel] { return panel->isVisible(); }));
 
     // AND THE SHEET IS NOT LEFT STANDING UNDER IT. The final round of an
     // unwaited game is skipped outright - its numbers are the ones the panel is
@@ -1306,8 +1307,7 @@ TEST_CASE("An unwaited game runs to the end with nobody watching", "[main-window
     REQUIRE_FALSE(window.findChild<RoundSheet*>()->isVisible());
 }
 
-TEST_CASE("The pause menu and the round sheet do not release each other",
-          "[main-window]")
+TEST_CASE("The pause menu and the round sheet do not release each other", "[main-window]")
 {
     // THE HAZARD D2 ADDED, and the reason applyHold() exists. GameController
     // holds ONE flag; the pause menu and the round sheet are two reasons to set
@@ -1331,7 +1331,7 @@ TEST_CASE("The pause menu and the round sheet do not release each other",
     answerModalWaitingWatchedGame(300);
     window.findChild<QPushButton*>("newGame")->click();
 
-    REQUIRE(pumpUntil(20000, [sheet]{ return sheet->isVisible(); }));
+    REQUIRE(pumpUntil(20000, [sheet] { return sheet->isVisible(); }));
 
     // Esc, which reaches setPauseMenuVisible() whichever page is showing.
     QKeyEvent escape(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
@@ -1388,8 +1388,8 @@ TEST_CASE("The window cannot shrink the table below a readable scale", "[main-wi
 
     const qreal scale = tablespace::fitScale(table->viewport()->size());
 
-    INFO("table " << table->viewport()->width() << "x" << table->viewport()->height()
-                  << ", window " << window.width() << "x" << window.height());
+    INFO("table " << table->viewport()->width() << "x" << table->viewport()->height() << ", window "
+                  << window.width() << "x" << window.height());
     REQUIRE(scale >= tablespace::minimumScale - 1e-9);
 }
 
@@ -1506,7 +1506,7 @@ TEST_CASE("A cancelled New Game holds the game while open and leaves it running"
     int held = 0;
     bool wasOpen = false;
 
-    QTimer::singleShot(600, [&]{ settled = log->blockCount(); });
+    QTimer::singleShot(600, [&] { settled = log->blockCount(); });
 
     QTimer::singleShot(2400, [&]
     {
@@ -1617,7 +1617,7 @@ TEST_CASE("Moving between Rules and Settings never lets the game go", "[main-win
 
     // Settings again, then Rules twice, and round: each sheet over itself and
     // over the other.
-    for(int press = 0 ; press < 40 ; press++)
+    for(int press = 0; press < 40; press++)
     {
         (press % 4 < 2 ? settingsItem : rulesItem)->trigger();
         pump(30);
@@ -1682,12 +1682,12 @@ TEST_CASE("No card is played from the keyboard under Rules", "[main-window]")
     REQUIRE(scene != nullptr);
 
     BidStripItem* bidStrip = scene->bidStripItem();
-    REQUIRE(pumpUntil(10000, [bidStrip]{ return bidStrip->isVisible(); }));
+    REQUIRE(pumpUntil(10000, [bidStrip] { return bidStrip->isVisible(); }));
 
     // 0 is always legal for the opener, which seat 0 is.
     REQUIRE(clickBid(*bidStrip, 0u));
 
-    REQUIRE(pumpUntil(10000, [scene]{ return scene->handItem()->isPlayable(0); }));
+    REQUIRE(pumpUntil(10000, [scene] { return scene->handItem()->isPlayable(0); }));
 
     window.findChild<QAction*>("rulesAction")->trigger();
 
@@ -1880,7 +1880,8 @@ TEST_CASE("Settings' card animations change the table of a game in play", "[main
     window.findChild<QAction*>("settingsAction")->trigger();
     REQUIRE(settings->isVisible());
 
-    settings->findChild<QSlider*>("settingsAnimations")->setValue(motion::stopOf(motion::Pace::Quick));
+    settings->findChild<QSlider*>("settingsAnimations")
+        ->setValue(motion::stopOf(motion::Pace::Quick));
     REQUIRE(scene->motionPace() == motion::Pace::Quick);
 
     settings->findChild<QPushButton*>("settingsDone")->click();
@@ -1936,7 +1937,7 @@ TEST_CASE("Settings speeds up the game in play", "[main-window]")
     speed->setValue(newgame::FastestSpeed);
     settings->findChild<QPushButton*>("settingsDone")->click();
 
-    REQUIRE(pumpUntil(30000, [panel]{ return panel->isVisible(); }));
+    REQUIRE(pumpUntil(30000, [panel] { return panel->isVisible(); }));
 }
 
 // THE OTHER SIDE OF "Closing a sheet gives the keyboard to the page": only what
@@ -1967,8 +1968,8 @@ TEST_CASE("A round sheet that goes by itself leaves the keyboard where it was", 
     REQUIRE(window.focusWidget() == log);
 
     // Round 1's sheet, up for the dwell and gone at the next frame.
-    REQUIRE(pumpUntil(20000, [sheet]{ return sheet->isVisible(); }));
-    REQUIRE(pumpUntil(20000, [sheet]{ return !sheet->isVisible(); }));
+    REQUIRE(pumpUntil(20000, [sheet] { return sheet->isVisible(); }));
+    REQUIRE(pumpUntil(20000, [sheet] { return !sheet->isVisible(); }));
     pump(50);
 
     QWidget* focus = window.focusWidget();
@@ -1995,7 +1996,7 @@ TEST_CASE("Play again leaves the keyboard on the table and not the menu bar", "[
 
     answerModalShortWatchedGame(300);
     window.findChild<QPushButton*>("newGame")->click();
-    REQUIRE(pumpUntil(30000, [panel]{ return panel->isVisible(); }));
+    REQUIRE(pumpUntil(30000, [panel] { return panel->isVisible(); }));
 
     QPushButton* playAgain = panel->findChild<QPushButton*>("playAgain");
     REQUIRE(playAgain != nullptr);
@@ -2081,7 +2082,7 @@ TEST_CASE("Main menu gives the keyboard to the menu page and not the menu bar", 
     // AND FROM THE STANDINGS.
     answerModalShortWatchedGame(300);
     newGame->click();
-    REQUIRE(pumpUntil(30000, [panel]{ return panel->isVisible(); }));
+    REQUIRE(pumpUntil(30000, [panel] { return panel->isVisible(); }));
 
     QPushButton* standingsMenu = panel->findChild<QPushButton*>("gameOverMainMenu");
     REQUIRE(standingsMenu != nullptr);
@@ -2112,7 +2113,7 @@ TEST_CASE("Round history counts the rounds and a new game empties it", "[main-wi
     answerModalWaitingWatchedGame(300);
     window.findChild<QPushButton*>("newGame")->click();
 
-    REQUIRE(pumpUntil(20000, [round]{ return round->isVisible(); }));
+    REQUIRE(pumpUntil(20000, [round] { return round->isVisible(); }));
 
     QPushButton* fromRound = round->findChild<QPushButton*>("roundHistory");
     QPushButton* continueButton = round->findChild<QPushButton*>("continueRound");
@@ -2145,7 +2146,7 @@ TEST_CASE("Round history counts the rounds and a new game empties it", "[main-wi
 
     // The next round's sheet: two rounds now.
     continueButton->click();
-    REQUIRE(pumpUntil(20000, [&]{ return round->isVisible() && log->blockCount() > atSheet; }));
+    REQUIRE(pumpUntil(20000, [&] { return round->isVisible() && log->blockCount() > atSheet; }));
 
     fromRound->click();
     REQUIRE(historyRows(history) == 3);
@@ -2160,7 +2161,7 @@ TEST_CASE("Round history counts the rounds and a new game empties it", "[main-wi
     REQUIRE(scene != nullptr);
 
     BidStripItem* bidStrip = scene->bidStripItem();
-    REQUIRE(pumpUntil(10000, [bidStrip]{ return bidStrip->isVisible(); }));
+    REQUIRE(pumpUntil(10000, [bidStrip] { return bidStrip->isVisible(); }));
 
     clickCorner(scene->historyButton());
     REQUIRE(history->isVisible());
@@ -2233,7 +2234,7 @@ TEST_CASE("The standings open the whole history and its last round", "[main-wind
     answerModalShortWatchedGame(300);
     window.findChild<QPushButton*>("newGame")->click();
 
-    REQUIRE(pumpUntil(60000, [panel]{ return panel->isVisible(); }));
+    REQUIRE(pumpUntil(60000, [panel] { return panel->isVisible(); }));
 
     const unsigned int rounds = scene->lastSnapshot()->roundCount;
     REQUIRE(rounds > 0);
@@ -2279,7 +2280,7 @@ TEST_CASE("Last trick keeps the trick just won and a new game starts with none",
     answerModalWaitingWatchedGame(300);
     window.findChild<QPushButton*>("newGame")->click();
 
-    REQUIRE(pumpUntil(20000, [round]{ return round->isVisible(); }));
+    REQUIRE(pumpUntil(20000, [round] { return round->isVisible(); }));
 
     // The sheet's dim covers the corner, so the button's own signal, as a click on
     // it sends.
@@ -2304,7 +2305,7 @@ TEST_CASE("Last trick keeps the trick just won and a new game starts with none",
     window.findChild<QAction*>("newGameAction")->trigger();
 
     BidStripItem* bidStrip = scene->bidStripItem();
-    REQUIRE(pumpUntil(10000, [bidStrip]{ return bidStrip->isVisible(); }));
+    REQUIRE(pumpUntil(10000, [bidStrip] { return bidStrip->isVisible(); }));
 
     clickCorner(scene->lastTrickButton());
 
@@ -2336,17 +2337,15 @@ TEST_CASE("At a new round the last trick is the last round's and says so", "[mai
     HandItem* hand = scene->handItem();
 
     // You bid first in round 1, so any bid stands.
-    REQUIRE(pumpUntil(10000, [bidStrip]{ return bidStrip->isVisible(); }));
+    REQUIRE(pumpUntil(10000, [bidStrip] { return bidStrip->isVisible(); }));
     REQUIRE(clickBid(*bidStrip, 0));
 
-    REQUIRE(pumpUntil(10000, [hand]{ return hand->isPlayable(0); }));
+    REQUIRE(pumpUntil(10000, [hand] { return hand->isPlayable(0); }));
     hand->activate(0);
 
     // Round 2, parked at your bid.
     REQUIRE(pumpUntil(10000, [&]
-    {
-        return bidStrip->isVisible() && scene->lastSnapshot()->roundNumber == 2;
-    }));
+    { return bidStrip->isVisible() && scene->lastSnapshot()->roundNumber == 2; }));
 
     clickCorner(scene->lastTrickButton());
 
@@ -2378,7 +2377,7 @@ TEST_CASE("A corner button goes out under the sheet it opens", "[main-window]")
     window.findChild<QPushButton*>("newGame")->click();
 
     TableButtonItem* button = scene->lastTrickButton();
-    REQUIRE(pumpUntil(10000, [button]{ return button->isVisible(); }));
+    REQUIRE(pumpUntil(10000, [button] { return button->isVisible(); }));
 
     // A mouse move over it, through the view as a real one comes.
     TableView* view = window.findChild<TableView*>();
@@ -2472,7 +2471,7 @@ TEST_CASE("Rounds scored under the history leave the reader where they were", "[
     window.findChild<QPushButton*>("newGame")->click();
 
     BidStripItem* bidStrip = scene->bidStripItem();
-    REQUIRE(pumpUntil(10000, [bidStrip]{ return bidStrip->isVisible(); }));
+    REQUIRE(pumpUntil(10000, [bidStrip] { return bidStrip->isVisible(); }));
 
     clickCorner(scene->historyButton());
     REQUIRE(history->isVisible());
@@ -2498,7 +2497,7 @@ TEST_CASE("Rounds scored under the history leave the reader where they were", "[
     };
 
     // At its foot, it stays there as the rows come.
-    for(unsigned int r = 1 ; r <= 30 ; r++)
+    for(unsigned int r = 1; r <= 30; r++)
         score(r, false);
 
     REQUIRE(bar->maximum() > 0);
@@ -2660,7 +2659,7 @@ TEST_CASE("Quit in File closes the window and stops the game", "[main-window]")
 
     // A game being played: its log grows.
     const int before = log->blockCount();
-    REQUIRE(pumpUntil(5000, [&]{ return log->blockCount() > before; }));
+    REQUIRE(pumpUntil(5000, [&] { return log->blockCount() > before; }));
 
     MenuBar* bar = window.findChild<MenuBar*>();
     DropdownMenu* file = bar->menu(MenuBar::Menu::File);
@@ -2720,8 +2719,8 @@ TEST_CASE("A closed menu gives the keyboard back to the table", "[main-window]")
     // Opened by a press on the button and closed with Esc.
     MenuBarButton* view = bar->button(MenuBar::Menu::View);
     QMouseEvent press(QEvent::MouseButtonPress, QPointF(view->rect().center()),
-                      QPointF(view->mapToGlobal(view->rect().center())), Qt::LeftButton, Qt::LeftButton,
-                      Qt::NoModifier);
+                      QPointF(view->mapToGlobal(view->rect().center())), Qt::LeftButton,
+                      Qt::LeftButton, Qt::NoModifier);
     QCoreApplication::sendEvent(view, &press);
     pump(20);
     REQUIRE(bar->openMenu() == bar->menu(MenuBar::Menu::View));
@@ -2757,8 +2756,8 @@ TEST_CASE("A closed menu gives the keyboard back to the table", "[main-window]")
 
     // But a click on it is the mouse's, and the table takes the keyboard back.
     QMouseEvent click(QEvent::MouseButtonPress, QPointF(game->rect().center()),
-                      QPointF(game->mapToGlobal(game->rect().center())), Qt::LeftButton, Qt::LeftButton,
-                      Qt::NoModifier);
+                      QPointF(game->mapToGlobal(game->rect().center())), Qt::LeftButton,
+                      Qt::LeftButton, Qt::NoModifier);
     QCoreApplication::sendEvent(game, &click);
     pump(20);
     REQUIRE(bar->openMenu() == bar->menu(MenuBar::Menu::Game));
@@ -2842,8 +2841,8 @@ TEST_CASE("The Alt shortcuts open the sheets and the menus", "[main-window]")
 
     // Alt+F, Alt+G and Alt+V open their menus, the first row chosen.
     const std::pair<Qt::Key, MenuBar::Menu> openers[] = { { Qt::Key_F, MenuBar::Menu::File },
-                                                           { Qt::Key_G, MenuBar::Menu::Game },
-                                                           { Qt::Key_V, MenuBar::Menu::View } };
+                                                          { Qt::Key_G, MenuBar::Menu::Game },
+                                                          { Qt::Key_V, MenuBar::Menu::View } };
 
     for(const auto& [key, which] : openers)
     {

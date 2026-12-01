@@ -27,7 +27,7 @@ newgame::Config tableOf(unsigned int seats)
     config.bots.clear();
     config.botLevels.clear();
 
-    for(unsigned int i = 1 ; i < seats ; i++)
+    for(unsigned int i = 1; i < seats; i++)
     {
         config.bots.push_back(PlayerProfile{ "Bot " + std::to_string(i), Gender::Male });
         config.botLevels.push_back(newgame::BotLevel::Random);
@@ -78,8 +78,8 @@ TEST_CASE("The rules name the deck for every table size", "[rules]")
     for(const auto& table : tables)
     {
         CAPTURE(table.seats);
-        REQUIRE(rulessheet::linesFor(tableOf(table.seats)).front() ==
-                QString::fromUtf8(table.expected));
+        REQUIRE(rulessheet::linesFor(tableOf(table.seats)).front()
+                == QString::fromUtf8(table.expected));
     }
 
     // A watched game counts the bots alone: nobody sits in for you.
@@ -94,20 +94,22 @@ TEST_CASE("The rules give the schedule in the game's own order", "[rules]")
     config.endWithForeheadAndHidden = false;
 
     config.structure = GameStructure::S_181;
-    REQUIRE(rulessheet::linesFor(config).at(1) ==
-            QString::fromUtf8("Rounds go 1 (×4), 2, 3 … 7, 8 (×4), 7 … 3, 2, 1 (×4): 24 rounds."));
+    REQUIRE(
+        rulessheet::linesFor(config).at(1)
+        == QString::fromUtf8("Rounds go 1 (×4), 2, 3 … 7, 8 (×4), 7 … 3, 2, 1 (×4): 24 rounds."));
 
     config.structure = GameStructure::S_818;
-    REQUIRE(rulessheet::linesFor(config).at(1) ==
-            QString::fromUtf8("Rounds go 8 (×4), 7 … 3, 2, 1 (×4), 2, 3 … 7, 8 (×4): 24 rounds."));
+    REQUIRE(
+        rulessheet::linesFor(config).at(1)
+        == QString::fromUtf8("Rounds go 8 (×4), 7 … 3, 2, 1 (×4), 2, 3 … 7, 8 (×4): 24 rounds."));
 
     // The appended pair, and the count newgame::roundCount() gives, which is the
     // dialog's own.
     config.endWithForeheadAndHidden = true;
     REQUIRE(newgame::roundCount(config) == 26u);
-    REQUIRE(rulessheet::linesFor(config).at(1) ==
-            QString::fromUtf8("Rounds go 8 (×4), 7 … 3, 2, 1 (×4), 2, 3 … 7, 8 (×4), then a "
-                              "Forehead and a Hidden round: 26 rounds."));
+    REQUIRE(rulessheet::linesFor(config).at(1)
+            == QString::fromUtf8("Rounds go 8 (×4), 7 … 3, 2, 1 (×4), 2, 3 … 7, 8 (×4), then a "
+                                 "Forehead and a Hidden round: 26 rounds."));
 }
 
 TEST_CASE("The rules name the special rounds only when the game deals them", "[rules]")
@@ -126,10 +128,10 @@ TEST_CASE("The rules name the special rounds only when the game deals them", "[r
     config.endWithForeheadAndHidden = true;
 
     lines = rulessheet::linesFor(config);
-    REQUIRE(lines.contains(QStringLiteral(
-        "In a Forehead round you see everyone's card but your own while you bid.")));
-    REQUIRE(lines.contains(QStringLiteral(
-        "In a Hidden round nobody sees their card until the bidding is done.")));
+    REQUIRE(lines.contains(
+        QStringLiteral("In a Forehead round you see everyone's card but your own while you bid.")));
+    REQUIRE(lines.contains(
+        QStringLiteral("In a Hidden round nobody sees their card until the bidding is done.")));
     REQUIRE_FALSE(lines.contains(QStringLiteral("Every 1-card round is a Forehead round.")));
 
     // Every one-card round Forehead, and no Hidden round at all.
@@ -138,8 +140,8 @@ TEST_CASE("The rules name the special rounds only when the game deals them", "[r
 
     lines = rulessheet::linesFor(config);
     REQUIRE(lines.contains(QStringLiteral("Every 1-card round is a Forehead round.")));
-    REQUIRE(lines.contains(QStringLiteral(
-        "In a Forehead round you see everyone's card but your own while you bid.")));
+    REQUIRE(lines.contains(
+        QStringLiteral("In a Forehead round you see everyone's card but your own while you bid.")));
     REQUIRE_FALSE(anyLineHas(lines, QStringLiteral("Hidden")));
 
     // BOTH, and the appended Hidden round is a 1-card round that is NOT
@@ -153,8 +155,8 @@ TEST_CASE("The rules name the special rounds only when the game deals them", "[r
     REQUIRE(lines.contains(QStringLiteral(
         "Every 1-card round is a Forehead round, except the Hidden round at the end.")));
     REQUIRE_FALSE(lines.contains(QStringLiteral("Every 1-card round is a Forehead round.")));
-    REQUIRE(lines.contains(QStringLiteral(
-        "In a Hidden round nobody sees their card until the bidding is done.")));
+    REQUIRE(lines.contains(
+        QStringLiteral("In a Hidden round nobody sees their card until the bidding is done.")));
 }
 
 TEST_CASE("The rules end on trump bidding play and scoring", "[rules]")
@@ -165,12 +167,14 @@ TEST_CASE("The rules end on trump bidding play and scoring", "[rules]")
 
     const QStringList last = lines.mid(lines.size() - 4);
 
-    REQUIRE(last.at(0).startsWith(QStringLiteral("Below 8 cards, the next card is turned as trump.")));
+    REQUIRE(
+        last.at(0).startsWith(QStringLiteral("Below 8 cards, the next card is turned as trump.")));
     REQUIRE(last.at(1).contains(QStringLiteral("The last bidder may not make the bids add up")));
     REQUIRE(last.at(2).contains(QStringLiteral("You never have to overtrump.")));
 
     // RULES.md rule 8's exception, which the mock-up's sheet leaves out.
-    REQUIRE(last.at(3).contains(QStringLiteral("1-card rounds neither add to a run nor break one")));
+    REQUIRE(
+        last.at(3).contains(QStringLiteral("1-card rounds neither add to a run nor break one")));
 }
 
 TEST_CASE("The rules sheet shows every rule and its Close asks to close", "[rules]")
@@ -198,7 +202,7 @@ TEST_CASE("The rules sheet shows every rule and its Close asks to close", "[rule
 
     // A lambda rather than QSignalSpy, which lives in Qt6::Test.
     int closed = 0;
-    QObject::connect(&sheet, &RulesSheet::closeRequested, [&closed]{ closed++; });
+    QObject::connect(&sheet, &RulesSheet::closeRequested, [&closed] { closed++; });
 
     closeButton->click();
     REQUIRE(closed == 1);

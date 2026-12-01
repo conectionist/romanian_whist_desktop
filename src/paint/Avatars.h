@@ -60,8 +60,8 @@ struct Wearer
 // One avatar id per player, in order: at random among those dedicated to the
 // player's strategy that suit their gender, or else the undedicated ones that
 // do, taking faces nobody wears yet and then those worn least. Empty if none.
-std::vector<std::string> assign(const std::vector<Wearer>& wearers, const std::vector<Avatar>& catalogue,
-                                std::mt19937& random);
+std::vector<std::string> assign(const std::vector<Wearer>& wearers,
+                                const std::vector<Avatar>& catalogue, std::mt19937& random);
 }
 
 #endif

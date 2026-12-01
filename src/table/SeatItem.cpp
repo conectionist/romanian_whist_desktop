@@ -89,7 +89,8 @@ seatitem::Layout seatitem::layoutFor(QSizeF panel)
     layout.panel = panelRect(panel);
 
     const QRectF content = layout.panel.adjusted(borderWidth + paddingLeft, borderWidth + paddingY,
-                                                 -borderWidth - paddingRight, -borderWidth - paddingY);
+                                                 -borderWidth - paddingRight,
+                                                 -borderWidth - paddingY);
 
     // align-items: center, though the portrait fills the content box's height and
     // so lands at its top.
@@ -137,8 +138,9 @@ seatitem::NameLine seatitem::nameLineFor(const SeatView& seat, bool active, qrea
     NameLine line;
     line.marker = active ? QStringLiteral("▸") : QString();
 
-    const qreal markerWidth = line.marker.isEmpty() ? 0.0
-                                                    : metrics.horizontalAdvance(line.marker) + markerGap;
+    const qreal markerWidth = line.marker.isEmpty()
+                                ? 0.0
+                                : metrics.horizontalAdvance(line.marker) + markerGap;
 
     const qreal room = std::max(0.0, width - markerWidth);
 
@@ -162,13 +164,15 @@ seatitem::Shown SeatItem::shownNow() const
 {
     const qreal width = seatitem::layoutFor(size).text.width();
 
-    return { seatitem::nameLineFor(seat, active, width), seatitem::pillFor(seat, active, biddingOpen), seat.avatar };
+    return { seatitem::nameLineFor(seat, active, width),
+             seatitem::pillFor(seat, active, biddingOpen), seat.avatar };
 }
 
 // Compared by what it draws, not by the snapshot's fields: the cards left, the
 // scores and the streaks change on most snapshots and are not on the panel,
 // so a snapshot that changes none of what is costs no composing.
-void SeatItem::setSeat(const SeatView& view, bool isActive, bool isBiddingOpen, const Theme& palette)
+void SeatItem::setSeat(const SeatView& view, bool isActive, bool isBiddingOpen,
+                       const Theme& palette)
 {
     seat = view;
     active = isActive;
@@ -259,9 +263,9 @@ const panel::Picture& SeatItem::picture(const seatitem::Layout& layout, qreal ra
 {
     return memo.picture(ratio, [&]() -> panel::Picture
     {
-        const panel::Picture frame = panels->picture(size, theme.table,
-                                                     active ? panel::State::Active : panel::State::Plain,
-                                                     ratio);
+        const panel::Picture frame =
+            panels->picture(size, theme.table, active ? panel::State::Active : panel::State::Plain,
+                            ratio);
 
         // No chrome, nothing to compose: a ratio of zero, from a degenerate
         // transform. Null, which the memo neither keeps as current nor lets replace
@@ -293,7 +297,8 @@ const panel::Picture& SeatItem::picture(const seatitem::Layout& layout, qreal ra
 
 void SeatItem::paintPortrait(QPainter& painter, const QRectF& box) const
 {
-    const QRectF laidOut(box.topLeft() + QPointF(portraitBorder, portraitBorder), seatitem::portraitPicture());
+    const QRectF laidOut(box.topLeft() + QPointF(portraitBorder, portraitBorder),
+                         seatitem::portraitPicture());
     const qreal innerRadius = portraitRadius - portraitBorder;
 
     const qreal ratio = devicepixels::effectiveRatio(painter);
@@ -319,7 +324,8 @@ void SeatItem::paintPortrait(QPainter& painter, const QRectF& box) const
     // the grid the picture was snapped to: a brush tiles, and would draw a hairline
     // from the picture's other edge. The frame goes round the same rect.
     const QRectF inner(corner, QSizeF(picture.size()) / ratio);
-    const QRectF outer = inner.adjusted(-portraitBorder, -portraitBorder, portraitBorder, portraitBorder);
+    const QRectF outer = inner.adjusted(-portraitBorder, -portraitBorder, portraitBorder,
+                                        portraitBorder);
 
     painter.fillPath(paths::roundedBand(outer, portraitRadius, inner, innerRadius),
                      theme.table.portraitBorder);
@@ -388,13 +394,13 @@ void SeatItem::paintText(QPainter& painter, const QRectF& column) const
 
     painter.setBrush(Qt::NoBrush);
     painter.setPen(QPen(border, pillBorder));
-    painter.drawRoundedRect(box.adjusted(half, half, -half, -half),
-                            box.height() / 2.0 - half, box.height() / 2.0 - half);
+    painter.drawRoundedRect(box.adjusted(half, half, -half, -half), box.height() / 2.0 - half,
+                            box.height() / 2.0 - half);
 
     painter.setFont(pill);
     painter.setPen(colour);
     painter.drawText(QPointF(box.left() + pillBorder + pillPadX,
                              fonts::baselineIn(pillMetrics, box.top() + pillBorder + pillPadY,
-                                        lineHeight(pillMetrics))),
+                                               lineHeight(pillMetrics))),
                      text);
 }

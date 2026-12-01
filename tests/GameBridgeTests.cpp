@@ -53,12 +53,12 @@ TEST_CASE("pace() returns early on cancelPacing(), and does not throw", "[bridge
     // against requestStop() essentially every time, and phase A's shutdown test
     // would be verifying the exception path while claiming to verify the clean
     // one.
-    GameBridge bridge(std::nullopt, Pacing{ std::chrono::milliseconds(30000),
-                                            std::chrono::milliseconds(30000),
-                                            std::chrono::milliseconds(30000) });
+    GameBridge bridge(std::nullopt,
+                      Pacing{ std::chrono::milliseconds(30000), std::chrono::milliseconds(30000),
+                              std::chrono::milliseconds(30000) });
 
-    std::atomic<bool> returnedNormally{false};
-    std::atomic<bool> threw{false};
+    std::atomic<bool> returnedNormally{ false };
+    std::atomic<bool> threw{ false };
 
     const auto started = std::chrono::steady_clock::now();
 
@@ -123,9 +123,9 @@ TEST_CASE("pace() actually waits when nothing has cancelled it", "[bridge]")
     GameEngine engine;
     engine.start(buildSetup());
 
-    GameBridge paced(std::nullopt, Pacing{ std::chrono::milliseconds(0),
-                                           std::chrono::milliseconds(0),
-                                           std::chrono::milliseconds(200) });
+    GameBridge paced(std::nullopt,
+                     Pacing{ std::chrono::milliseconds(0), std::chrono::milliseconds(0),
+                             std::chrono::milliseconds(200) });
 
     auto started = std::chrono::steady_clock::now();
     paced.onRoundScored(engine);
@@ -161,7 +161,7 @@ TEST_CASE("setPaused() holds pace() past its delay, and resuming releases it", "
     GameBridge bridge(std::nullopt, instant());
     bridge.setPaused(true);
 
-    std::atomic<bool> returned{false};
+    std::atomic<bool> returned{ false };
 
     std::thread worker([&]
     {
@@ -208,12 +208,12 @@ TEST_CASE("A pace entered while paused takes no dwell after the release", "[brid
     GameEngine engine;
     engine.start(buildSetup());
 
-    GameBridge bridge(std::nullopt, Pacing{ std::chrono::milliseconds(0),
-                                            std::chrono::milliseconds(0),
-                                            std::chrono::milliseconds(300) });
+    GameBridge bridge(std::nullopt,
+                      Pacing{ std::chrono::milliseconds(0), std::chrono::milliseconds(0),
+                              std::chrono::milliseconds(300) });
     bridge.setPaused(true);
 
-    std::atomic<bool> returned{false};
+    std::atomic<bool> returned{ false };
 
     std::thread worker([&]
     {
@@ -265,8 +265,8 @@ TEST_CASE("cancelPacing() releases a PAUSED pace(), and still does not throw", "
     GameBridge bridge(std::nullopt, instant());
     bridge.setPaused(true);
 
-    std::atomic<bool> returnedNormally{false};
-    std::atomic<bool> threw{false};
+    std::atomic<bool> returnedNormally{ false };
+    std::atomic<bool> threw{ false };
 
     std::thread worker([&]
     {
@@ -354,9 +354,9 @@ TEST_CASE("A bot is given a beat before it is asked for a card", "[bridge]")
     //
     // Nothing asserted it before: the suite's pacing tests all drove
     // onRoundScored, so deleting this beat left every one of them green.
-    GameBridge bridge(std::nullopt, Pacing{ std::chrono::milliseconds(0),
-                                            std::chrono::milliseconds(200),
-                                            std::chrono::milliseconds(0) });
+    GameBridge bridge(std::nullopt,
+                      Pacing{ std::chrono::milliseconds(0), std::chrono::milliseconds(200),
+                              std::chrono::milliseconds(0) });
 
     GameEngine engine;
     engine.start(buildSetup());
@@ -372,8 +372,7 @@ TEST_CASE("The human is not made to wait before being asked for a card", "[bridg
 {
     // Their own deliberation is the pause. Pacing before the prompt would only
     // delay the prompt, which is the one thing a player is waiting for.
-    GameBridge bridge(Seat{ 0u }, Pacing{ std::chrono::seconds(30),
-                                          std::chrono::seconds(30),
+    GameBridge bridge(Seat{ 0u }, Pacing{ std::chrono::seconds(30), std::chrono::seconds(30),
                                           std::chrono::seconds(30) });
 
     GameEngine engine;
@@ -404,8 +403,7 @@ TEST_CASE("The frames after a card and after a round take no dwell of their own"
     //
     // Thirty seconds apiece, so a wait that came back would not be mistaken for
     // a slow machine.
-    GameBridge bridge(std::nullopt, Pacing{ std::chrono::seconds(30),
-                                            std::chrono::seconds(30),
+    GameBridge bridge(std::nullopt, Pacing{ std::chrono::seconds(30), std::chrono::seconds(30),
                                             std::chrono::seconds(30) });
 
     GameEngine engine;
@@ -427,9 +425,9 @@ TEST_CASE("cancelPacing() latches, so later waits do not block either", "[bridge
     // paced callbacks before it reaches a boundary at which the stop flag is
     // read. Every one of those has to fall straight through, or the close waits
     // out a dwell per callback.
-    GameBridge bridge(std::nullopt, Pacing{ std::chrono::milliseconds(30000),
-                                            std::chrono::milliseconds(30000),
-                                            std::chrono::milliseconds(30000) });
+    GameBridge bridge(std::nullopt,
+                      Pacing{ std::chrono::milliseconds(30000), std::chrono::milliseconds(30000),
+                              std::chrono::milliseconds(30000) });
 
     GameEngine engine;
     engine.start(buildSetup());
@@ -457,7 +455,7 @@ TEST_CASE("Every publishing callback emits a snapshot the GUI thread owns", "[br
     std::vector<std::shared_ptr<const GameSnapshot>> seen;
     QObject::connect(&bridge, &GameBridge::stateChanged,
                      [&seen](std::shared_ptr<const GameSnapshot> snapshot)
-                     { seen.push_back(std::move(snapshot)); });
+    { seen.push_back(std::move(snapshot)); });
 
     GameEngine engine;
     engine.addObserver(&bridge);
@@ -496,14 +494,14 @@ TEST_CASE("Every snapshot carries each seat's gender and face from its profile",
         std::vector<std::vector<Seen>> seen;
         QObject::connect(&bridge, &GameBridge::stateChanged,
                          [&seen](std::shared_ptr<const GameSnapshot> snapshot)
-                         {
-                             std::vector<Seen> seats;
+        {
+            std::vector<Seen> seats;
 
-                             for(const SeatView& seat : snapshot->seats)
-                                 seats.emplace_back(seat.gender, seat.avatar);
+            for(const SeatView& seat : snapshot->seats)
+                seats.emplace_back(seat.gender, seat.avatar);
 
-                             seen.push_back(std::move(seats));
-                         });
+            seen.push_back(std::move(seats));
+        });
 
         GameEngine engine;
         engine.addObserver(&bridge);
@@ -523,8 +521,9 @@ TEST_CASE("Every snapshot carries each seat's gender and face from its profile",
         REQUIRE_FALSE(seen.empty());
 
         for(const auto& seats : seen)
-            REQUIRE(seats == std::vector<Seen>{ { Gender::Male, "man-hat-mustache" },
-                                                { Gender::Female, "woman-long-red-hair" } });
+            REQUIRE(seats
+                    == std::vector<Seen>{ { Gender::Male, "man-hat-mustache" },
+                                          { Gender::Female, "woman-long-red-hair" } });
     }
 
     SECTION("a seat without a profile keeps the default")
@@ -534,8 +533,9 @@ TEST_CASE("Every snapshot carries each seat's gender and face from its profile",
         REQUIRE_FALSE(seen.empty());
 
         for(const auto& seats : seen)
-            REQUIRE(seats == std::vector<Seen>{ { Gender::Female, "woman-long-brown-hair" },
-                                                { Gender::Male, "" } });
+            REQUIRE(seats
+                    == std::vector<Seen>{ { Gender::Female, "woman-long-brown-hair" },
+                                          { Gender::Male, "" } });
     }
 }
 
@@ -553,13 +553,13 @@ TEST_CASE("A game that ends on its own reports winners, not a first row", "[brid
 
     QObject::connect(&bridge, &GameBridge::gameOver,
                      [&](std::vector<Standing> s, std::vector<Standing> w)
-                     {
-                         standings = std::move(s);
-                         winners = std::move(w);
-                         gameOverCount++;
-                     });
+    {
+        standings = std::move(s);
+        winners = std::move(w);
+        gameOverCount++;
+    });
 
-    QObject::connect(&bridge, &GameBridge::gameStopped, [&]{ stoppedCount++; });
+    QObject::connect(&bridge, &GameBridge::gameStopped, [&] { stoppedCount++; });
 
     GameEngine engine;
     engine.addObserver(&bridge);
@@ -599,7 +599,7 @@ TEST_CASE("The round result reports the round it was scored in", "[bridge]")
 
     std::vector<RoundResult> results;
     QObject::connect(&bridge, &GameBridge::roundScored,
-                     [&results](RoundResult result){ results.push_back(std::move(result)); });
+                     [&results](RoundResult result) { results.push_back(std::move(result)); });
 
     engine.addObserver(&bridge);
     engine.run();
@@ -611,13 +611,15 @@ TEST_CASE("The round result reports the round it was scored in", "[bridge]")
     // later would be off by one everywhere but the last round - where the index
     // does not advance at all, which is A6's finding and the reason an off-by-one
     // here would otherwise hide in the final row.
-    for(std::size_t i = 0 ; i < results.size() ; i++)
+    for(std::size_t i = 0; i < results.size(); i++)
     {
         INFO("result " << i);
         REQUIRE(results[i].roundNumber == i + 1);
         REQUIRE(results[i].roundCount == engine.getRoundCount());
-        REQUIRE(results[i].trickCount == engine.getRound(static_cast<unsigned int>(i)).getTrickCount());
-        REQUIRE(results[i].roundType == engine.getRound(static_cast<unsigned int>(i)).getRoundType());
+        REQUIRE(results[i].trickCount
+                == engine.getRound(static_cast<unsigned int>(i)).getTrickCount());
+        REQUIRE(results[i].roundType
+                == engine.getRound(static_cast<unsigned int>(i)).getRoundType());
         REQUIRE(results[i].seats.size() == engine.getPlayerCount());
     }
 }
@@ -640,7 +642,7 @@ TEST_CASE("The round result carries the score and the total it is not yet in", "
 
     std::vector<RoundResult> results;
     QObject::connect(&bridge, &GameBridge::roundScored,
-                     [&results](RoundResult result){ results.push_back(std::move(result)); });
+                     [&results](RoundResult result) { results.push_back(std::move(result)); });
 
     engine.addObserver(&bridge);
     engine.run();
@@ -651,9 +653,9 @@ TEST_CASE("The round result carries the score and the total it is not yet in", "
     for(const RoundSeatResult& seat : results.front().seats)
         REQUIRE(seat.totalScore == 0);
 
-    for(std::size_t i = 1 ; i < results.size() ; i++)
+    for(std::size_t i = 1; i < results.size(); i++)
     {
-        for(std::size_t s = 0 ; s < results[i].seats.size() ; s++)
+        for(std::size_t s = 0; s < results[i].seats.size(); s++)
         {
             const RoundSeatResult& now = results[i].seats[s];
             const RoundSeatResult& before = results[i - 1].seats[s];
@@ -688,14 +690,14 @@ TEST_CASE("The round result says whether the NEXT round counts for streaks", "[b
 
     std::vector<RoundResult> results;
     QObject::connect(&bridge, &GameBridge::roundScored,
-                     [&results](RoundResult result){ results.push_back(std::move(result)); });
+                     [&results](RoundResult result) { results.push_back(std::move(result)); });
 
     engine.addObserver(&bridge);
     engine.run();
 
     REQUIRE(results.size() == engine.getRoundCount());
 
-    for(std::size_t i = 0 ; i < results.size() ; i++)
+    for(std::size_t i = 0; i < results.size(); i++)
     {
         const bool isLast = i + 1 == results.size();
 
@@ -722,9 +724,8 @@ TEST_CASE("The round result says whether the NEXT round counts for streaks", "[b
     // and climbs, so it has both.
     const auto counts = [&results](bool value)
     {
-        return std::count_if(results.begin(), results.end(),
-                             [value](const RoundResult& r)
-                             { return r.nextRoundCountsForStreaks == value; });
+        return std::count_if(results.begin(), results.end(), [value](const RoundResult& r)
+        { return r.nextRoundCountsForStreaks == value; });
     };
 
     REQUIRE(counts(true) > 0);
@@ -741,8 +742,8 @@ TEST_CASE("A stopped game reports gameStopped and never gameOver", "[bridge]")
     int stoppedCount = 0;
 
     QObject::connect(&bridge, &GameBridge::gameOver,
-                     [&](std::vector<Standing>, std::vector<Standing>){ gameOverCount++; });
-    QObject::connect(&bridge, &GameBridge::gameStopped, [&]{ stoppedCount++; });
+                     [&](std::vector<Standing>, std::vector<Standing>) { gameOverCount++; });
+    QObject::connect(&bridge, &GameBridge::gameStopped, [&] { stoppedCount++; });
 
     GameEngine engine;
     engine.addObserver(&bridge);
@@ -801,7 +802,7 @@ TEST_CASE("Every snapshot names the seat on turn, or nobody", "[bridge]")
     std::shared_ptr<const GameSnapshot> latest;
     QObject::connect(&bridge, &GameBridge::stateChanged,
                      [&latest](std::shared_ptr<const GameSnapshot> snapshot)
-                     { latest = std::move(snapshot); });
+    { latest = std::move(snapshot); });
 
     // Registered AFTER the bridge, which is what makes "the latest snapshot" this
     // callback's own: addObserver() pushes back and every notify* walks the list
@@ -815,7 +816,8 @@ TEST_CASE("Every snapshot names the seat on turn, or nobody", "[bridge]")
     public:
         explicit ActiveSeatChecker(const std::shared_ptr<const GameSnapshot>& _latest)
             : latest(_latest)
-        {}
+        {
+        }
 
         void onGameStarted(const GameEngine& e) override { check(e); }
         void onRoundStarted(const GameEngine& e) override { check(e); }
@@ -894,15 +896,15 @@ TEST_CASE("The lead rhombus marks the seat the engine has leading, across a real
     std::shared_ptr<const GameSnapshot> latest;
     QObject::connect(&bridge, &GameBridge::stateChanged,
                      [&latest](std::shared_ptr<const GameSnapshot> snapshot)
-                     { latest = std::move(snapshot); });
+    { latest = std::move(snapshot); });
 
     // After the bridge, so the latest snapshot is this callback's own - see above.
     class LeadChecker : public IGameObserver
     {
     public:
-        explicit LeadChecker(const std::shared_ptr<const GameSnapshot>& _latest)
-            : latest(_latest)
-        {}
+        explicit LeadChecker(const std::shared_ptr<const GameSnapshot>& _latest) : latest(_latest)
+        {
+        }
 
         void onBetRequested(const GameEngine&, Seat) override { checkNone(); }
         void onBetPlaced(const GameEngine&, Seat, unsigned int) override { checkNone(); }
@@ -984,11 +986,11 @@ TEST_CASE("setPacing() cuts short a beat already under way", "[bridge]")
     GameEngine engine;
     engine.start(buildSetup());
 
-    GameBridge bridge(std::nullopt, Pacing{ std::chrono::milliseconds(30000),
-                                            std::chrono::milliseconds(30000),
-                                            std::chrono::milliseconds(30000) });
+    GameBridge bridge(std::nullopt,
+                      Pacing{ std::chrono::milliseconds(30000), std::chrono::milliseconds(30000),
+                              std::chrono::milliseconds(30000) });
 
-    std::atomic<bool> returned{false};
+    std::atomic<bool> returned{ false };
 
     const auto started = std::chrono::steady_clock::now();
 
@@ -1040,8 +1042,7 @@ TEST_CASE("setPacing() lengthens the beats that follow", "[bridge]")
     bridge.onRoundScored(engine);
     REQUIRE(std::chrono::steady_clock::now() - started < std::chrono::milliseconds(100));
 
-    bridge.setPacing(Pacing{ std::chrono::milliseconds(0),
-                             std::chrono::milliseconds(0),
+    bridge.setPacing(Pacing{ std::chrono::milliseconds(0), std::chrono::milliseconds(0),
                              std::chrono::milliseconds(200) });
 
     started = std::chrono::steady_clock::now();
@@ -1063,7 +1064,7 @@ TEST_CASE("setPacing() turns the wait after each round on for the next round", "
     waiting.waitAfterEachRound = true;
     bridge.setPacing(waiting);
 
-    std::atomic<bool> returned{false};
+    std::atomic<bool> returned{ false };
 
     std::thread worker([&]
     {
@@ -1098,7 +1099,7 @@ TEST_CASE("The round result says whether the bridge held the game for it", "[bri
 
     std::vector<RoundResult> results;
     QObject::connect(&bridge, &GameBridge::roundScored,
-                     [&results](RoundResult result){ results.push_back(std::move(result)); });
+                     [&results](RoundResult result) { results.push_back(std::move(result)); });
 
     // Unwaited: every delay is zero, so this returns at once, and held nothing.
     bridge.onRoundScored(engine);
@@ -1111,7 +1112,7 @@ TEST_CASE("The round result says whether the bridge held the game for it", "[bri
     waiting.waitAfterEachRound = true;
     bridge.setPacing(waiting);
 
-    std::atomic<bool> returned{false};
+    std::atomic<bool> returned{ false };
 
     std::thread worker([&]
     {

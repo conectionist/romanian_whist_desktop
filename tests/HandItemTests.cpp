@@ -65,7 +65,7 @@ std::vector<HandEntry> handOf(std::vector<bool> legality)
 
     std::vector<HandEntry> entries;
 
-    for(std::size_t i = 0 ; i < legality.size() ; i++)
+    for(std::size_t i = 0; i < legality.size(); i++)
         entries.push_back(HandEntry{ cards[i % cards.size()], legality[i] });
 
     return entries;
@@ -80,7 +80,7 @@ PlayPrompt promptOf(std::vector<bool> legality)
     // Deliberately NOT the identity, for the reason the C1 tests give: a caller
     // that returned a hand position where a display slot was wanted would agree
     // with the identity and with nothing else.
-    for(std::size_t i = 0 ; i < legality.size() ; i++)
+    for(std::size_t i = 0; i < legality.size(); i++)
         prompt.handIndex.push_back(legality.size() - 1 - i);
 
     return prompt;
@@ -191,7 +191,8 @@ bool onCard(const CardItem& card, QPointF where)
 
 bool anyRaised(const std::vector<CardItem*>& cards)
 {
-    return std::any_of(cards.begin(), cards.end(), [](const CardItem* card) { return card->isRaised(); });
+    return std::any_of(cards.begin(), cards.end(),
+                       [](const CardItem* card) { return card->isRaised(); });
 }
 
 // TABLE.JS'S OWN TRANSFORM FOR A CARD, written out the way CSS builds it rather than
@@ -230,7 +231,7 @@ TEST_CASE("The fan draws one card per slot where cardPlacement() puts it", "[han
 
     REQUIRE(cards.size() == 5);
 
-    for(std::size_t i = 0 ; i < cards.size() ; i++)
+    for(std::size_t i = 0; i < cards.size(); i++)
     {
         INFO("slot " << i);
 
@@ -253,14 +254,15 @@ TEST_CASE("The fan is mirrored about the middle of the table", "[hand]")
     CardRenderer renderer;
     const QSizeF card = renderer.sizeForHeight(kCardHeight);
 
-    for(std::size_t count = 1 ; count <= 8 ; count++)
+    for(std::size_t count = 1; count <= 8; count++)
     {
-        for(std::size_t i = 0 ; i < count ; i++)
+        for(std::size_t i = 0; i < count; i++)
         {
             INFO(count << " cards, slot " << i);
 
             const tablespace::Placement place = handitem::cardPlacement(count, i, card);
-            const tablespace::Placement mirror = handitem::cardPlacement(count, count - 1 - i, card);
+            const tablespace::Placement mirror = handitem::cardPlacement(count, count - 1 - i,
+                                                                         card);
 
             REQUIRE(place.centre.x() - tablespace::centre.x()
                     == Catch::Approx(tablespace::centre.x() - mirror.centre.x()).margin(1e-9));
@@ -292,7 +294,7 @@ TEST_CASE("Each card in the fan stands where table.js puts it", "[hand]")
 
         REQUIRE(cards.size() == count);
 
-        for(std::size_t i = 0 ; i < count ; i++)
+        for(std::size_t i = 0; i < count; i++)
         {
             const QSizeF size = cards[i]->cardSize();
             const QTransform css = cssTransform(count, i, size);
@@ -303,10 +305,12 @@ TEST_CASE("Each card in the fan stands where table.js puts it", "[hand]")
 
             for(const QPointF& corner : corners)
             {
-                INFO(count << " cards, slot " << i << ", corner " << corner.x() << ", " << corner.y());
+                INFO(count << " cards, slot " << i << ", corner " << corner.x() << ", "
+                           << corner.y());
 
-                const QPointF ours = cards[i]->mapToParent(corner - QPointF(size.width() / 2.0,
-                                                                            size.height() / 2.0));
+                const QPointF ours = cards[i]->mapToParent(corner
+                                                           - QPointF(size.width() / 2.0,
+                                                                     size.height() / 2.0));
                 const QPointF theirs = css.map(corner);
 
                 REQUIRE(ours.x() == Catch::Approx(theirs.x()).margin(1e-6));
@@ -334,7 +338,7 @@ TEST_CASE("The fan steps 84 apart until eight cards close it to 720", "[hand]")
         return place.centre - QPointF(arm * std::sin(turn), -arm * std::cos(turn));
     };
 
-    for(std::size_t count = 2 ; count <= 8 ; count++)
+    for(std::size_t count = 2; count <= 8; count++)
     {
         INFO(count << " cards");
 
@@ -368,7 +372,7 @@ TEST_CASE("A card wider than the fan stacks the hand rather than reversing it", 
         return place.centre.x() - arm * std::sin(qDegreesToRadians(place.rotation));
     };
 
-    for(std::size_t slot = 1 ; slot < 8 ; slot++)
+    for(std::size_t slot = 1; slot < 8; slot++)
     {
         INFO("slot " << slot);
 
@@ -401,7 +405,7 @@ TEST_CASE("The slot under an overlap is the upper card, not the lower", "[hand]"
     std::vector<std::size_t> clicked;
 
     QObject::connect(&fan.item, &HandItem::cardClicked,
-                     [&clicked](std::size_t slot){ clicked.push_back(slot); });
+                     [&clicked](std::size_t slot) { clicked.push_back(slot); });
 
     // THROUGH A REAL EVENT, so the private hit test actually runs. Calling
     // activate(1) here would assert only that the signal carries what it was
@@ -426,13 +430,16 @@ TEST_CASE("A raised card stays raised over the strip it rose from", "[hand]")
     const QSizeF size = cards[0]->cardSize();
 
     // Near the bottom of the first card, left of where the second covers it.
-    const QPointF where = cards[0]->mapToParent(QPointF(-size.width() / 4.0, size.height() / 2.0 - 10.0));
+    const QPointF where = cards[0]->mapToParent(QPointF(-size.width() / 4.0,
+                                                        size.height() / 2.0 - 10.0));
 
     // The premise: no other card is there, and the risen card does not reach down
     // to it.
     REQUIRE(onCard(*cards[0], where));
     REQUIRE_FALSE(onCard(*cards[1], where));
-    REQUIRE_FALSE(cards[0]->cardRect().translated(0.0, -cardshadow::raisedLift)
+    REQUIRE_FALSE(cards[0]
+                      ->cardRect()
+                      .translated(0.0, -cardshadow::raisedLift)
                       .contains(cards[0]->mapFromParent(where)));
 
     fan.hoverAt(where);
@@ -447,7 +454,7 @@ TEST_CASE("A raised card stays raised over the strip it rose from", "[hand]")
     std::vector<std::size_t> clicked;
 
     QObject::connect(&fan.item, &HandItem::cardClicked,
-                     [&clicked](std::size_t slot){ clicked.push_back(slot); });
+                     [&clicked](std::size_t slot) { clicked.push_back(slot); });
 
     fan.clickAt(where);
 
@@ -467,7 +474,8 @@ TEST_CASE("A raised card rises along its own tilt and is hit where it rose to", 
 
     // Just above the card's resting top: in the strip it rises into, and on no card
     // until it does.
-    const QPointF above = cards[0]->mapToParent(QPointF(-size.width() / 4.0, -size.height() / 2.0 - 15.0));
+    const QPointF above = cards[0]->mapToParent(QPointF(-size.width() / 4.0,
+                                                        -size.height() / 2.0 - 15.0));
 
     for(const CardItem* card : cards)
         REQUIRE_FALSE(onCard(*card, above));
@@ -475,7 +483,7 @@ TEST_CASE("A raised card rises along its own tilt and is hit where it rose to", 
     std::vector<std::size_t> clicked;
 
     QObject::connect(&fan.item, &HandItem::cardClicked,
-                     [&clicked](std::size_t slot){ clicked.push_back(slot); });
+                     [&clicked](std::size_t slot) { clicked.push_back(slot); });
 
     fan.clickAt(above);
 
@@ -494,7 +502,7 @@ TEST_CASE("A raised card rises along its own tilt and is hit where it rose to", 
     // THE RISE IS THE CARD'S OWN UP, turned with it: 30 along it, which leans left
     // of straight up by the card's turn.
     const QPointF rise = cards[0]->mapToParent(QPointF(0.0, -cardshadow::raisedLift))
-                         - cards[0]->mapToParent(QPointF(0.0, 0.0));
+                       - cards[0]->mapToParent(QPointF(0.0, 0.0));
     const qreal turn = qDegreesToRadians(cards[0]->rotation());
 
     REQUIRE(rise.x() == Catch::Approx(cardshadow::raisedLift * std::sin(turn)));
@@ -527,13 +535,15 @@ TEST_CASE("The next card still wins where it covers the raised card's risen face
 
     // The premise: the point is on the second card and on the first one's risen face.
     REQUIRE(onCard(*cards[1], where));
-    REQUIRE(cards[0]->cardRect().translated(0.0, -cardshadow::raisedLift)
+    REQUIRE(cards[0]
+                ->cardRect()
+                .translated(0.0, -cardshadow::raisedLift)
                 .contains(cards[0]->mapFromParent(where)));
 
     std::vector<std::size_t> clicked;
 
     QObject::connect(&fan.item, &HandItem::cardClicked,
-                     [&clicked](std::size_t slot){ clicked.push_back(slot); });
+                     [&clicked](std::size_t slot) { clicked.push_back(slot); });
 
     fan.clickAt(where);
 
@@ -557,7 +567,8 @@ TEST_CASE("Only a playable card is raised", "[hand]")
 
     const auto noneRaised = [&cards]
     {
-        return std::none_of(cards.begin(), cards.end(), [](const CardItem* card) { return card->isRaised(); });
+        return std::none_of(cards.begin(), cards.end(),
+                            [](const CardItem* card) { return card->isRaised(); });
     };
 
     // The illegal first card, left of where the second covers it.
@@ -661,7 +672,7 @@ TEST_CASE("Only the left button plays a card", "[hand]")
     std::vector<std::size_t> clicked;
 
     QObject::connect(&fan.item, &HandItem::cardClicked,
-                     [&clicked](std::size_t slot){ clicked.push_back(slot); });
+                     [&clicked](std::size_t slot) { clicked.push_back(slot); });
 
     fan.pressThroughScene(where, Qt::RightButton);
     fan.pressThroughScene(where, Qt::MiddleButton);
@@ -691,7 +702,7 @@ TEST_CASE("An illegal slot is not playable and a legal one is", "[hand]")
     std::vector<std::size_t> clicked;
 
     QObject::connect(&fan.item, &HandItem::cardClicked,
-                     [&clicked](std::size_t slot){ clicked.push_back(slot); });
+                     [&clicked](std::size_t slot) { clicked.push_back(slot); });
 
     fan.item.activate(0);
     fan.item.activate(2);
@@ -873,8 +884,9 @@ TEST_CASE("A card in your hand casts its shadow down and to the left", "[hand]")
 
     // And nothing under the card: CSS clips an outer shadow to outside the element.
     const Theme theme = Theme::dark();
-    const cardshadow::Picture picture =
-        cardshadow::render(QSizeF(155.0, 225.0), cardshadow::Look::Held, cardshadow::colours(theme.table), 1.0);
+    const cardshadow::Picture picture = cardshadow::render(QSizeF(155.0, 225.0),
+                                                           cardshadow::Look::Held,
+                                                           cardshadow::colours(theme.table), 1.0);
 
     REQUIRE_FALSE(picture.pixmap.isNull());
     REQUIRE(qAlpha(picture.pixmap.toImage().pixel((-picture.offset).toPoint())) == 0);
@@ -897,11 +909,13 @@ TEST_CASE("A raised card in your hand rises 30 and glows inside the ring", "[han
     // The ring is filled through under the card, as the winner's is, so the art
     // meets one edge.
     const Theme theme = Theme::dark();
-    const cardshadow::Picture picture =
-        cardshadow::render(QSizeF(155.0, 225.0), cardshadow::Look::Raised, cardshadow::colours(theme.table), 1.0);
+    const cardshadow::Picture picture = cardshadow::render(QSizeF(155.0, 225.0),
+                                                           cardshadow::Look::Raised,
+                                                           cardshadow::colours(theme.table), 1.0);
 
     REQUIRE_FALSE(picture.pixmap.isNull());
-    REQUIRE(picture.pixmap.toImage().pixelColor((-picture.offset).toPoint()) == theme.table.goldBright);
+    REQUIRE(picture.pixmap.toImage().pixelColor((-picture.offset).toPoint())
+            == theme.table.goldBright);
 }
 
 TEST_CASE("A card in your hand reaches as far as its look", "[hand]")
@@ -928,8 +942,9 @@ TEST_CASE("A card in your hand reaches as far as its look", "[hand]")
     card.setHeld(true, theme.table, &shadows);
 
     REQUIRE(card.isRaised());
-    REQUIRE(card.boundingRect()
-            == body.translated(0.0, -30.0).marginsAdded(cardshadow::reach(cardshadow::Look::Raised)));
+    REQUIRE(
+        card.boundingRect()
+        == body.translated(0.0, -30.0).marginsAdded(cardshadow::reach(cardshadow::Look::Raised)));
 }
 
 TEST_CASE("A card's own rect is its size centred on its origin", "[hand]")
@@ -945,13 +960,15 @@ TEST_CASE("A card's own rect is its size centred on its origin", "[hand]")
     const QSizeF size = card.cardSize();
 
     REQUIRE_FALSE(size.isEmpty());
-    REQUIRE(card.cardRect() == QRectF(-size.width() / 2.0, -size.height() / 2.0, size.width(), size.height()));
+    REQUIRE(card.cardRect()
+            == QRectF(-size.width() / 2.0, -size.height() / 2.0, size.width(), size.height()));
 
     // And raised, it is still the card at rest: the rise is drawn, not a move.
     cardshadow::Cache shadows;
     card.setHeld(true, Theme::dark().table, &shadows);
 
-    REQUIRE(card.cardRect() == QRectF(-size.width() / 2.0, -size.height() / 2.0, size.width(), size.height()));
+    REQUIRE(card.cardRect()
+            == QRectF(-size.width() / 2.0, -size.height() / 2.0, size.width(), size.height()));
 }
 
 TEST_CASE("Your hand's shadows are pictures of their own in the shared cache", "[hand]")
@@ -971,7 +988,7 @@ TEST_CASE("Your hand's shadows are pictures of their own in the shared cache", "
     REQUIRE(shadows.renders() == 3);
 
     // Eight cards at rest share the one.
-    for(int i = 0 ; i < 8 ; i++)
+    for(int i = 0; i < 8; i++)
         shadows.picture(hand, cardshadow::Look::Held, colours, 1.0);
 
     REQUIRE(shadows.renders() == 3);

@@ -21,7 +21,7 @@ TEST_CASE("The slider's stops are the paces, left to right", "[motion]")
     REQUIRE(motion::stopOf(Pace::Normal) == 2);
     REQUIRE(motion::stopOf(Pace::Slow) == 3);
 
-    for(int stop = 0 ; stop < motion::stopCount ; stop++)
+    for(int stop = 0; stop < motion::stopCount; stop++)
         REQUIRE(motion::stopOf(motion::paceAt(stop)) == stop);
 
     // The mock-up's lengths are what a player gets until they ask for others.
@@ -55,10 +55,12 @@ TEST_CASE("Each pace says how long a flight and a sweep take", "[motion]")
     REQUIRE(motion::sweepDuration(Pace::Slow) == 768);
 
     // Longer to the right, so the slider reads as "more motion".
-    for(int stop = 1 ; stop < motion::stopCount ; stop++)
+    for(int stop = 1; stop < motion::stopCount; stop++)
     {
-        REQUIRE(motion::flightDuration(motion::paceAt(stop)) > motion::flightDuration(motion::paceAt(stop - 1)));
-        REQUIRE(motion::sweepDuration(motion::paceAt(stop)) > motion::sweepDuration(motion::paceAt(stop - 1)));
+        REQUIRE(motion::flightDuration(motion::paceAt(stop))
+                > motion::flightDuration(motion::paceAt(stop - 1)));
+        REQUIRE(motion::sweepDuration(motion::paceAt(stop))
+                > motion::sweepDuration(motion::paceAt(stop - 1)));
     }
 }
 
@@ -114,7 +116,7 @@ TEST_CASE("Neither curve ever runs backwards", "[motion]")
     {
         qreal last = 0.0;
 
-        for(int step = 1 ; step <= 100 ; step++)
+        for(int step = 1; step <= 100; step++)
         {
             const qreal value = curve.valueForProgress(step / 100.0);
 

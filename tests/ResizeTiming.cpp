@@ -2,9 +2,9 @@
 
 #include "TableFixtures.h"
 
+#include "paint/Theme.h"
 #include "table/TableScene.h"
 #include "table/TableView.h"
-#include "paint/Theme.h"
 
 #include <QCoreApplication>
 #include <QElapsedTimer>
@@ -87,7 +87,7 @@ TEST_CASE("Frame times while the window's edge is dragged", "[.timing]")
 
     std::vector<double> settling;
 
-    for(int at = 2 ; at <= steps ; at++)
+    for(int at = 2; at <= steps; at++)
         settling.push_back(step(view, at, false));
 
     // AND THE FRAME AFTER IT, where everything is rasterized once at the new scale.
@@ -100,15 +100,15 @@ TEST_CASE("Frame times while the window's edge is dragged", "[.timing]")
     // THE SAME DRAG SETTLED AT EVERY STEP, which is what a frame cost before.
     std::vector<double> eager;
 
-    for(int at = steps + 1 ; at <= 2 * steps ; at++)
+    for(int at = steps + 1; at <= 2 * steps; at++)
         eager.push_back(step(view, at, true));
 
     const Times drag = summarise(settling);
     const Times before = summarise(eager);
 
     std::printf("drag, first step:      %6.2f ms, drawn sharp\n", first);
-    std::printf("drag, settling:        median %6.2f ms, max %6.2f ms over %d steps\n",
-                drag.median, drag.maximum, steps - 1);
+    std::printf("drag, settling:        median %6.2f ms, max %6.2f ms over %d steps\n", drag.median,
+                drag.maximum, steps - 1);
     std::printf("the frame it settles:  %6.2f ms\n", settled);
     std::printf("drag, settled per step: median %6.2f ms, max %6.2f ms over %d steps\n",
                 before.median, before.maximum, steps);

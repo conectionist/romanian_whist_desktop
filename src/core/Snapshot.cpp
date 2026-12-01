@@ -63,7 +63,7 @@ void refreshFromEngine(GameSnapshot& snapshot, const GameEngine& game)
     snapshot.betsPlaced = 0;
     snapshot.betSum = 0;
 
-    for(unsigned int i = 0 ; i < playerCount ; i++)
+    for(unsigned int i = 0; i < playerCount; i++)
     {
         const romanian_whist::Player& player = players.at(i);
         SeatView& seat = snapshot.seats[i];
@@ -74,13 +74,13 @@ void refreshFromEngine(GameSnapshot& snapshot, const GameEngine& game)
 
         // The engine works out the bidding order: turn-order rules do not belong
         // in a client.
-        seat.bidOrder = game.getBiddingOrder(romanian_whist::Seat{i});
+        seat.bidOrder = game.getBiddingOrder(romanian_whist::Seat{ i });
 
-        const std::optional<unsigned int> bet = game.getBet(romanian_whist::Seat{i});
+        const std::optional<unsigned int> bet = game.getBet(romanian_whist::Seat{ i });
 
         seat.hasBet = bet.has_value();
         seat.bet = bet.value_or(0);
-        seat.tricksWon = game.getTricksWon(romanian_whist::Seat{i});
+        seat.tricksWon = game.getTricksWon(romanian_whist::Seat{ i });
 
         if(seat.hasBet)
         {
@@ -89,8 +89,8 @@ void refreshFromEngine(GameSnapshot& snapshot, const GameEngine& game)
         }
 
         seat.cardsLeft = static_cast<unsigned int>(player.getHand().size());
-        seat.roundScore = game.getRoundScore(romanian_whist::Seat{i});
-        seat.totalScore = game.getTotalScore(romanian_whist::Seat{i});
+        seat.roundScore = game.getRoundScore(romanian_whist::Seat{ i });
+        seat.totalScore = game.getTotalScore(romanian_whist::Seat{ i });
         seat.winStreak = player.getConsecutiveWins();
         seat.lossStreak = player.getConsecutiveLosses();
 
@@ -100,9 +100,9 @@ void refreshFromEngine(GameSnapshot& snapshot, const GameEngine& game)
 
         if(snapshot.humanSeat >= 0 && i != static_cast<unsigned int>(snapshot.humanSeat))
         {
-            const romanian_whist::Seat viewer{static_cast<unsigned int>(snapshot.humanSeat)};
+            const romanian_whist::Seat viewer{ static_cast<unsigned int>(snapshot.humanSeat) };
 
-            if(game.canSeeHand(viewer, romanian_whist::Seat{i}))
+            if(game.canSeeHand(viewer, romanian_whist::Seat{ i }))
                 seat.hand = layOutHand(player.getHand(), {}, trump).entries;
         }
     }
@@ -116,13 +116,13 @@ void refreshFromEngine(GameSnapshot& snapshot, const GameEngine& game)
     if(snapshot.humanSeat < 0)
         return;
 
-    const romanian_whist::Seat humanSeat{static_cast<unsigned int>(snapshot.humanSeat)};
+    const romanian_whist::Seat humanSeat{ static_cast<unsigned int>(snapshot.humanSeat) };
 
     // In a Forehead or Hidden round the human cannot see their own hand.
     if(!game.canSeeHand(humanSeat, humanSeat))
         return;
 
     snapshot.hand = layOutHand(players.at(static_cast<std::size_t>(snapshot.humanSeat)).getHand(),
-                               {},
-                               trump).entries;
+                               {}, trump)
+                        .entries;
 }

@@ -117,7 +117,7 @@ struct DialogAnswer
 // null and is skipped leaves that setting at whatever the dialog opened with, and
 // nothing fails - a renamed control turns into a different game rather than an
 // error. The caller still null-checks; it just cannot do so quietly.
-template <class Control>
+template<class Control>
 Control* need(QObject& parent, const QString& name, DialogAnswer& answer)
 {
     Control* control = parent.findChild<Control*>(name);
@@ -145,10 +145,9 @@ Control* need(QObject& parent, const QString& name, DialogAnswer& answer)
 // records whatever stopped it in `answer.problems`. The caller owns `poll` and
 // `answer`, both of which must outlive the click() that opens the dialog, and
 // stops `poll` and checks `answer` once that click() returns.
-template <class Dialog>
+template<class Dialog>
 void answerModalStrictly(QTimer& poll, DialogAnswer& answer,
-                         std::function<void(Dialog&, DialogAnswer&)> fill,
-                         int deadlineMs = 10000)
+                         std::function<void(Dialog&, DialogAnswer&)> fill, int deadlineMs = 10000)
 {
     auto clock = std::make_shared<QElapsedTimer>();
     clock->start();
@@ -176,7 +175,7 @@ void answerModalStrictly(QTimer& poll, DialogAnswer& answer,
 
         // BOUNDED, so a modal that refuses to close turns a hang into a failure
         // rather than into a spin.
-        for(int i = 0 ; i < 8 ; i++)
+        for(int i = 0; i < 8; i++)
         {
             QWidget* modal = QApplication::activeModalWidget();
 

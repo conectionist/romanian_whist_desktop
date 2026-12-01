@@ -26,9 +26,9 @@
 // beat: at 700ms a card, a full schedule is a very long watch.
 struct Pacing
 {
-    std::chrono::milliseconds beat{700};
-    std::chrono::milliseconds spectatorBeat{250};
-    std::chrono::milliseconds trickDwell{1200};
+    std::chrono::milliseconds beat{ 700 };
+    std::chrono::milliseconds spectatorBeat{ 250 };
+    std::chrono::milliseconds trickDwell{ 1200 };
 
     // Hold at each round result until the player continues, instead of dwelling.
     bool waitAfterEachRound = false;
@@ -54,20 +54,18 @@ public:
     void onGameStarted(const romanian_whist::GameEngine& engine) override;
 
     void onRoundStarted(const romanian_whist::GameEngine& engine) override;
-    void onBetRequested(const romanian_whist::GameEngine& engine, romanian_whist::Seat seat) override;
-    void onBetPlaced(const romanian_whist::GameEngine& engine,
-                     romanian_whist::Seat seat,
+    void onBetRequested(const romanian_whist::GameEngine& engine,
+                        romanian_whist::Seat seat) override;
+    void onBetPlaced(const romanian_whist::GameEngine& engine, romanian_whist::Seat seat,
                      unsigned int bet) override;
     void onBettingComplete(const romanian_whist::GameEngine& engine) override;
-    void onTrickStarted(const romanian_whist::GameEngine& engine,
-                        unsigned int trickNumber,
+    void onTrickStarted(const romanian_whist::GameEngine& engine, unsigned int trickNumber,
                         romanian_whist::Seat leader) override;
-    void onCardRequested(const romanian_whist::GameEngine& engine, romanian_whist::Seat seat) override;
-    void onCardPlayed(const romanian_whist::GameEngine& engine,
-                      romanian_whist::Seat seat,
+    void onCardRequested(const romanian_whist::GameEngine& engine,
+                         romanian_whist::Seat seat) override;
+    void onCardPlayed(const romanian_whist::GameEngine& engine, romanian_whist::Seat seat,
                       const romanian_whist::Card& card) override;
-    void onTrickWon(const romanian_whist::GameEngine& engine,
-                    romanian_whist::Seat seat,
+    void onTrickWon(const romanian_whist::GameEngine& engine, romanian_whist::Seat seat,
                     unsigned int trickNumber) override;
     void onRoundScored(const romanian_whist::GameEngine& engine) override;
     void onRoundComplete(const romanian_whist::GameEngine& engine) override;
@@ -165,10 +163,7 @@ private:
     bool waitsAfterEachRound();
 
     // Never true in a spectator game, where humanSeat is empty.
-    bool isHuman(romanian_whist::Seat seat) const
-    {
-        return humanSeat && seat == *humanSeat;
-    }
+    bool isHuman(romanian_whist::Seat seat) const { return humanSeat && seat == *humanSeat; }
 
     std::optional<romanian_whist::Seat> humanSeat;
     std::vector<PlayerProfile> profiles;

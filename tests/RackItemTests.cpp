@@ -1,5 +1,5 @@
-#include <catch2/catch_test_macros.hpp>
 #include <catch2/catch_approx.hpp>
+#include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
 
 #include "CardStringMaker.h"
@@ -21,8 +21,8 @@
 #include <QTransform>
 
 #include <cmath>
-#include <optional>
 #include <numbers>
+#include <optional>
 
 using Catch::Approx;
 using romanian_whist::Card;
@@ -67,16 +67,17 @@ QRectF clearOf(const QRectF& panel)
 
 TEST_CASE("Every rack stands on the rim clear of its own panel", "[rack]")
 {
-    for(unsigned int count = 2 ; count <= 6 ; count++)
+    for(unsigned int count = 2; count <= 6; count++)
     {
         for(int humanSeat : { 0, -1 })
         {
-            for(unsigned int seat = 0 ; seat < count ; seat++)
+            for(unsigned int seat = 0; seat < count; seat++)
             {
                 INFO(count << " seats, human " << humanSeat << ", seat " << seat);
 
                 // Your seat has no rack: your hand is the fan at the bottom.
-                const std::optional<seatlayout::Place> place = seatlayout::place(count, humanSeat, seat);
+                const std::optional<seatlayout::Place> place = seatlayout::place(count, humanSeat,
+                                                                                 seat);
                 REQUIRE(place);
 
                 if(place->human)
@@ -85,7 +86,8 @@ TEST_CASE("Every rack stands on the rim clear of its own panel", "[rack]")
                 const QRectF panel = place->panel;
                 const QPointF origin = seatlayout::rackOrigin(place->angle.value());
 
-                REQUIRE(QLineF(tablespace::centre, origin).length() == Approx(tablespace::rackRadius));
+                REQUIRE(QLineF(tablespace::centre, origin).length()
+                        == Approx(tablespace::rackRadius));
                 REQUIRE_FALSE(clearOf(panel).contains(origin));
             }
         }
@@ -134,7 +136,7 @@ TEST_CASE("A rack's frame points out toward its owner", "[rack]")
 {
     // The rack's local +y is the direction from the table's centre through the rack,
     // so its cards lean back toward the seat they belong to.
-    for(int step = 0 ; step < 24 ; step++)
+    for(int step = 0; step < 24; step++)
     {
         const qreal angle = step * 15.0 * degrees;
 
@@ -176,7 +178,7 @@ TEST_CASE("A turn stays in range however it is snapped", "[rack]")
     REQUIRE(rackitem::frameRotation(3.0 * std::numbers::pi / 2.0) == 180.0);
 
     // And all the way round, every turn is in range.
-    for(int step = -720 ; step <= 720 ; step++)
+    for(int step = -720; step <= 720; step++)
     {
         const qreal angle = step * std::numbers::pi / 360.0;
         const qreal turn = rackitem::frameRotation(angle);
@@ -199,9 +201,9 @@ TEST_CASE("A rack's card is the mock-up's size and the art's shape", "[rack]")
 
 TEST_CASE("A tilted card is wider at its far end than at the rail", "[rack]")
 {
-    for(std::size_t count = 1 ; count <= rackitem::mostCards ; count++)
+    for(std::size_t count = 1; count <= rackitem::mostCards; count++)
     {
-        for(std::size_t i = 0 ; i < count ; i++)
+        for(std::size_t i = 0; i < count; i++)
         {
             INFO(count << " cards, card " << i);
 
@@ -236,9 +238,9 @@ TEST_CASE("The middle card projects to the mock-up's trapezoid", "[rack]")
 
 TEST_CASE("A rack's row is symmetric about its middle", "[rack]")
 {
-    for(std::size_t count = 1 ; count <= rackitem::mostCards ; count++)
+    for(std::size_t count = 1; count <= rackitem::mostCards; count++)
     {
-        for(std::size_t i = 0 ; i < count ; i++)
+        for(std::size_t i = 0; i < count; i++)
         {
             INFO(count << " cards, card " << i);
 
@@ -260,11 +262,11 @@ TEST_CASE("The rail covers every card's edge at the rack", "[rack]")
 {
     // The middle of each near edge. The outer cards' corners are turned up to 7
     // degrees and poke out past the rail's ends, as they do in the mock-up.
-    for(std::size_t count = 1 ; count <= rackitem::mostCards ; count++)
+    for(std::size_t count = 1; count <= rackitem::mostCards; count++)
     {
         const QRectF rail = rackitem::railRect(count);
 
-        for(std::size_t i = 0 ; i < count ; i++)
+        for(std::size_t i = 0; i < count; i++)
         {
             INFO(count << " cards, card " << i);
 
@@ -282,9 +284,10 @@ TEST_CASE("The card transform maps the flat card onto its quad", "[rack]")
     const QTransform transform = rackitem::cardTransform(5, 1);
     const QPolygonF quad = rackitem::cardQuad(5, 1);
 
-    const QPointF corners[] = { flat.topLeft(), flat.topRight(), flat.bottomRight(), flat.bottomLeft() };
+    const QPointF corners[] = { flat.topLeft(), flat.topRight(), flat.bottomRight(),
+                                flat.bottomLeft() };
 
-    for(int i = 0 ; i < 4 ; i++)
+    for(int i = 0; i < 4; i++)
     {
         INFO("corner " << i);
         REQUIRE(transform.map(corners[i]).x() == Approx(quad[i].x()).margin(1e-6));
@@ -299,7 +302,7 @@ TEST_CASE("The card transform maps the flat card onto its quad", "[rack]")
 
 TEST_CASE("A rack holds one back per card left", "[rack]")
 {
-    for(unsigned int left = 0 ; left <= 8 ; left++)
+    for(unsigned int left = 0; left <= 8; left++)
     {
         const rackitem::Shown shown = rackitem::shownFor(holding(left));
 
@@ -350,7 +353,7 @@ TEST_CASE("A face is laid on the rack's card half round, and a back is not", "[r
 
     // And through the rack, for every card of a full row: the face's top edge lands
     // on the far end, out toward the owner (+y in the rack's frame).
-    for(std::size_t i = 0 ; i < rackitem::mostCards ; i++)
+    for(std::size_t i = 0; i < rackitem::mostCards; i++)
     {
         INFO("card " << i);
 
@@ -373,7 +376,8 @@ TEST_CASE("A Forehead face is drawn with its top at the raised end", "[rack]")
 
     const auto red = [](QRgb pixel)
     {
-        return qRed(pixel) > 110 && qGreen(pixel) * 2 < qRed(pixel) && qBlue(pixel) * 2 < qRed(pixel);
+        return qRed(pixel) > 110 && qGreen(pixel) * 2 < qRed(pixel)
+            && qBlue(pixel) * 2 < qRed(pixel);
     };
 
     // The premise: the art itself has more red in its top half than its bottom.
@@ -383,9 +387,9 @@ TEST_CASE("A Forehead face is drawn with its top at the raised end", "[rack]")
     int artTop = 0;
     int artBottom = 0;
 
-    for(int y = 0 ; y < art.height() ; y++)
+    for(int y = 0; y < art.height(); y++)
     {
-        for(int x = 0 ; x < art.width() ; x++)
+        for(int x = 0; x < art.width(); x++)
         {
             if(red(art.pixel(x, y)))
                 (y < art.height() / 2 ? artTop : artBottom)++;
@@ -411,9 +415,9 @@ TEST_CASE("A Forehead face is drawn with its top at the raised end", "[rack]")
     int nearHalf = 0;
     int farHalf = 0;
 
-    for(qreal v = 0.25 ; v < size.height() ; v += 0.5)
+    for(qreal v = 0.25; v < size.height(); v += 0.5)
     {
-        for(qreal u = 0.25 ; u < size.width() ; u += 0.5)
+        for(qreal u = 0.25; u < size.width(); u += 0.5)
         {
             const QPoint pixel = ((card.map(QPointF(u, v)) - picture.offset) * ratio).toPoint();
 
@@ -480,7 +484,8 @@ TEST_CASE("A rack is composed at the ratio it is drawn at", "[rack]")
         const std::size_t before = rack->compositions();
 
         QPainter painter(&image);
-        scene.render(&painter, QRectF(0.0, 0.0, bounds.width() * scale, bounds.height() * scale), bounds);
+        scene.render(&painter, QRectF(0.0, 0.0, bounds.width() * scale, bounds.height() * scale),
+                     bounds);
         painter.end();
 
         // Each pass is a ratio the rack has not been drawn at, so it composed once.
@@ -490,7 +495,8 @@ TEST_CASE("A rack is composed at the ratio it is drawn at", "[rack]")
         // paint() asked for another ratio, this would compose afresh.
         const std::size_t drawn = rack->compositions();
 
-        REQUIRE(rack->picture(scale * deviceRatio).devicePixelRatio() == Approx(scale * deviceRatio));
+        REQUIRE(rack->picture(scale * deviceRatio).devicePixelRatio()
+                == Approx(scale * deviceRatio));
         REQUIRE(rack->compositions() == drawn);
     }
 }
@@ -613,9 +619,12 @@ TEST_CASE("A Forehead round's faces leave the round's backs in the cache", "[rac
     const Theme::TablePalette palette = Theme::dark().table;
     rackitem::Cache racks;
 
-    const auto ask = [&](const rackitem::Shown& shown) { racks.picture(shown, palette, 1.0, renderer); };
+    const auto ask = [&](const rackitem::Shown& shown)
+    {
+        racks.picture(shown, palette, 1.0, renderer);
+    };
 
-    for(std::size_t count = 8 ; count >= 1 ; count--)
+    for(std::size_t count = 8; count >= 1; count--)
         ask(rackitem::shownFor(holding(static_cast<unsigned int>(count))));
 
     const Card faces[] = { Card(Rank::Two, Suit::Hearts), Card(Rank::Nine, Suit::Clubs),
@@ -628,7 +637,7 @@ TEST_CASE("A Forehead round's faces leave the round's backs in the cache", "[rac
     REQUIRE(racks.renders() == 13);
 
     // The next round deals again from eight: every back is still held.
-    for(std::size_t count = 8 ; count >= 1 ; count--)
+    for(std::size_t count = 8; count >= 1; count--)
         ask(rackitem::shownFor(holding(static_cast<unsigned int>(count))));
 
     REQUIRE(racks.renders() == 13);

@@ -35,7 +35,8 @@ std::vector<playernames::Name> load()
 
 bool playernames::suits(const Name& name, Gender gender, language::Language language)
 {
-    return (!name.gender || *name.gender == gender) && (!name.language || *name.language == language);
+    return (!name.gender || *name.gender == gender)
+        && (!name.language || *name.language == language);
 }
 
 std::vector<playernames::Name> playernames::parse(const QByteArray& json)
@@ -59,10 +60,12 @@ std::vector<playernames::Name> playernames::parse(const QByteArray& json)
         const QString language = entry.value(QStringLiteral("language")).toString();
         const QJsonValue strategy = entry.value(QStringLiteral("strategy"));
 
-        const bool genderRead = gender == QStringLiteral("male") || gender == QStringLiteral("female")
-                                || gender == QStringLiteral("any");
-        const bool languageRead = language == QStringLiteral("ro") || language == QStringLiteral("en")
-                                  || language == QStringLiteral("any");
+        const bool genderRead = gender == QStringLiteral("male")
+                             || gender == QStringLiteral("female")
+                             || gender == QStringLiteral("any");
+        const bool languageRead = language == QStringLiteral("ro")
+                               || language == QStringLiteral("en")
+                               || language == QStringLiteral("any");
         const bool strategyRead = strategy.isUndefined() || strategy.isString();
 
         std::optional<language::Language> in;
@@ -71,13 +74,10 @@ std::vector<playernames::Name> playernames::parse(const QByteArray& json)
             in = language::fromCode(language);
 
         const bool twice = std::any_of(found.begin(), found.end(), [&](const Name& earlier)
-                                       {
-                                           return earlier.name.compare(name, Qt::CaseInsensitive) == 0
-                                                  && earlier.language == in;
-                                       });
+        { return earlier.name.compare(name, Qt::CaseInsensitive) == 0 && earlier.language == in; });
 
-        if(name.isEmpty() || name.size() > newgame::MaximumNameLength || !genderRead || !languageRead
-           || !strategyRead || twice)
+        if(name.isEmpty() || name.size() > newgame::MaximumNameLength || !genderRead
+           || !languageRead || !strategyRead || twice)
         {
             qWarning() << "playernames: skipping list entry" << entry;
             continue;
@@ -102,8 +102,9 @@ const std::vector<playernames::Name>& playernames::catalogue()
     return entries;
 }
 
-QString playernames::draw(const avatars::Wearer& bot, language::Language language, const std::vector<Name>& names,
-                          const QStringList& taken, int seatNumber, std::mt19937& random)
+QString playernames::draw(const avatars::Wearer& bot, language::Language language,
+                          const std::vector<Name>& names, const QStringList& taken, int seatNumber,
+                          std::mt19937& random)
 {
     // The free names dedicated to `strategy` (empty: to none) that suit the bot.
     const auto free = [&](const std::string& strategy)
@@ -111,7 +112,8 @@ QString playernames::draw(const avatars::Wearer& bot, language::Language languag
         QStringList found;
 
         for(const Name& name : names)
-            if(name.strategy == strategy && suits(name, bot.gender, language) && !isTaken(name.name, taken))
+            if(name.strategy == strategy && suits(name, bot.gender, language)
+               && !isTaken(name.name, taken))
                 found.push_back(name.name);
 
         return found;
@@ -131,9 +133,10 @@ QString playernames::draw(const avatars::Wearer& bot, language::Language languag
 
     // 3. Run out: a placeholder, from the seat's number up, so it is never one
     // already at the table.
-    for(int number = std::max(1, seatNumber) ; ; number++)
+    for(int number = std::max(1, seatNumber);; number++)
     {
-        const QString placeholder = QCoreApplication::translate("NewGameDialog", "Bot %1").arg(number);
+        const QString placeholder =
+            QCoreApplication::translate("NewGameDialog", "Bot %1").arg(number);
 
         if(!isTaken(placeholder, taken))
             return placeholder;

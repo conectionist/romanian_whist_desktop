@@ -48,7 +48,7 @@ struct Place
 {
     QRectF panel;
     bool human = false;
-    std::optional<qreal> angle;     // rackAngle(panel); none for the human's seat, which has no rack
+    std::optional<qreal> angle; // rackAngle(panel); none for the human's seat, which has no rack
 };
 
 // None for a seat with no panel, as panelRect() has none.

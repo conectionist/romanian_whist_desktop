@@ -5,8 +5,8 @@
 #include <QFont>
 #include <QFontDatabase>
 #include <QFontInfo>
-#include <QRawFont>
 #include <QGuiApplication>
+#include <QRawFont>
 #include <QString>
 #include <QStringList>
 
@@ -148,6 +148,7 @@ TEST_CASE("The body and logo faces draw every Romanian letter", "[fonts]")
 // now it guards whatever heading face comes next.
 TEST_CASE("The heading face draws every Romanian letter", "[fonts]")
 {
-    INFO(fonts::heading().family().toStdString() << " lacks " << missingFrom(fonts::heading()).toStdString());
+    INFO(fonts::heading().family().toStdString()
+         << " lacks " << missingFrom(fonts::heading()).toStdString());
     REQUIRE(missingFrom(fonts::heading()).isEmpty());
 }

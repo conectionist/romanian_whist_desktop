@@ -67,17 +67,17 @@ struct PlayedCardView
 
 struct GameSnapshot
 {
-    unsigned int roundNumber = 0;      // 1-based; the engine's index is 0-based
+    unsigned int roundNumber = 0; // 1-based; the engine's index is 0-based
     unsigned int roundCount = 0;
     unsigned int trickCount = 0;
-    unsigned int trickNumber = 0;      // 0 between the deal and the first trick
+    unsigned int trickNumber = 0; // 0 between the deal and the first trick
     romanian_whist::RoundType roundType = romanian_whist::RoundType::Normal;
 
     // GameEngine::getPhase() as it is. Playing from onBettingComplete on, before
     // anyone is asked for a card; the last bidder is still on turn in Betting.
     romanian_whist::GamePhase phase = romanian_whist::GamePhase::NotStarted;
 
-    bool hasTrump = false;             // no trump in an 8-card round
+    bool hasTrump = false; // no trump in an 8-card round
     romanian_whist::Card trump{};
 
     std::vector<SeatView> seats;
@@ -86,7 +86,7 @@ struct GameSnapshot
     // turns, and Seat has no value that says either.
     int humanSeat = -1;
     int activeSeat = -1;
-    unsigned int leadSeat = 0;         // who led this trick, not who leads next
+    unsigned int leadSeat = 0; // who led this trick, not who leads next
 
     bool hasLeadSuit = false;
     romanian_whist::Suit leadSuit{};

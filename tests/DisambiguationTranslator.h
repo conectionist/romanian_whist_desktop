@@ -19,20 +19,15 @@
 class DisambiguationTranslator : public QTranslator
 {
 public:
-    DisambiguationTranslator()
-    {
-        QCoreApplication::installTranslator(this);
-    }
+    DisambiguationTranslator() { QCoreApplication::installTranslator(this); }
 
-    ~DisambiguationTranslator() override
-    {
-        QCoreApplication::removeTranslator(this);
-    }
+    ~DisambiguationTranslator() override { QCoreApplication::removeTranslator(this); }
 
     DisambiguationTranslator(const DisambiguationTranslator&) = delete;
     DisambiguationTranslator& operator=(const DisambiguationTranslator&) = delete;
 
-    QString translate(const char*, const char* sourceText, const char* disambiguation, int) const override
+    QString translate(const char*, const char* sourceText, const char* disambiguation,
+                      int) const override
     {
         if(disambiguation == nullptr || *disambiguation == '\0')
             return QString();
@@ -44,10 +39,7 @@ public:
     }
 
     // Not empty, or Qt may treat it as a translator with nothing in it.
-    bool isEmpty() const override
-    {
-        return false;
-    }
+    bool isEmpty() const override { return false; }
 };
 
 #endif

@@ -38,12 +38,12 @@ QPainterPath diamond(qreal size)
 
 // How far the picture reaches from the middle, before the stretch: the outline's
 // corner, the glow's reach past the square's, and a unit for the anti-aliased edge.
-constexpr qreal pictureReach = (side + 2.0 * outline) / std::numbers::sqrt2 + shadows::reach(glowBlur) + 1.0;
+constexpr qreal pictureReach = (side + 2.0 * outline) / std::numbers::sqrt2
+                             + shadows::reach(glowBlur) + 1.0;
 
 }
 
-LeadMarkItem::LeadMarkItem(QGraphicsItem* parent)
-    : QGraphicsItem(parent)
+LeadMarkItem::LeadMarkItem(QGraphicsItem* parent) : QGraphicsItem(parent)
 {
     // Nothing beneath it can be clicked, and neither can it.
     setAcceptedMouseButtons(Qt::NoButton);
@@ -51,7 +51,8 @@ LeadMarkItem::LeadMarkItem(QGraphicsItem* parent)
     hide();
 }
 
-void LeadMarkItem::setMark(std::optional<tablespace::Placement> place, const Theme::TablePalette& colours)
+void LeadMarkItem::setMark(std::optional<tablespace::Placement> place,
+                           const Theme::TablePalette& colours)
 {
     if(colours != palette)
     {
@@ -73,7 +74,8 @@ void LeadMarkItem::setMark(std::optional<tablespace::Placement> place, const The
 
 QRectF LeadMarkItem::boundingRect() const
 {
-    return QRectF(-pictureReach, -pictureReach * stretch, 2.0 * pictureReach, 2.0 * pictureReach * stretch);
+    return QRectF(-pictureReach, -pictureReach * stretch, 2.0 * pictureReach,
+                  2.0 * pictureReach * stretch);
 }
 
 void LeadMarkItem::paint(QPainter* painter, const QStyleOptionGraphicsItem*, QWidget*)
@@ -88,8 +90,10 @@ void LeadMarkItem::paint(QPainter* painter, const QStyleOptionGraphicsItem*, QWi
 
     const devicepixels::Canvas& picture = memo.picture(pictureAt, [&]
     {
-        devicepixels::Canvas made = devicepixels::canvas(
-            QRectF(-pictureReach, -pictureReach, 2.0 * pictureReach, 2.0 * pictureReach), pictureAt);
+        devicepixels::Canvas made = devicepixels::canvas(QRectF(-pictureReach, -pictureReach,
+                                                                2.0 * pictureReach,
+                                                                2.0 * pictureReach),
+                                                         pictureAt);
 
         if(made.pixmap.isNull())
             return made;

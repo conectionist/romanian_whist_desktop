@@ -29,7 +29,7 @@ public:
             held = style;
         }
 
-        for(auto entry = entries.begin() ; entry != entries.end() ; ++entry)
+        for(auto entry = entries.begin(); entry != entries.end(); ++entry)
         {
             if(entry->key == key)
             {

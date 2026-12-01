@@ -15,11 +15,15 @@ namespace
 using Corners = std::array<QPointF, 5>;
 
 constexpr std::array<Corners, 5> panelCorners = { {
-    { { { 628.0, -140.0 } } },                                                  // 2
-    { { { 96.0, 49.0 }, { 1160.0, 49.0 } } },                                   // 3
-    { { { -34.0, 453.0 }, { 628.0, -140.0 }, { 1290.0, 453.0 } } },             // 4
+    { { { 628.0, -140.0 } } },                                                     // 2
+    { { { 96.0, 49.0 }, { 1160.0, 49.0 } } },                                      // 3
+    { { { -34.0, 453.0 }, { 628.0, -140.0 }, { 1290.0, 453.0 } } },                // 4
     { { { -24.0, 611.0 }, { 96.0, 49.0 }, { 1160.0, 49.0 }, { 1280.0, 611.0 } } }, // 5
-    { { { 1.0, 700.0 }, { 96.0, 49.0 }, { 628.0, -140.0 }, { 1160.0, 49.0 }, { 1255.0, 700.0 } } } // 6
+    { { { 1.0, 700.0 },
+        { 96.0, 49.0 },
+        { 628.0, -140.0 },
+        { 1160.0, 49.0 },
+        { 1255.0, 700.0 } } } // 6
 } };
 
 constexpr unsigned int fewestSeats = 2;
@@ -47,8 +51,9 @@ unsigned int seatlayout::stepsFromBottom(unsigned int seatCount, int humanSeat, 
     // Out of range is read as "nobody", not clamped and not wrapped: a seat
     // index that does not exist is a caller bug, and rotating the table by a
     // modulo of it would hide that behind a layout that merely looks odd.
-    const unsigned int bottomSeat = humanSeated(seatCount, humanSeat) ? static_cast<unsigned int>(humanSeat)
-                                                                      : 0u;
+    const unsigned int bottomSeat = humanSeated(seatCount, humanSeat)
+                                      ? static_cast<unsigned int>(humanSeat)
+                                      : 0u;
 
     // Unsigned arithmetic wraps, so the modulo is what keeps `seat` behind
     // `bottomSeat` at a positive offset rather than an enormous one.
@@ -80,7 +85,8 @@ std::optional<qreal> seatlayout::rackAngle(QRectF panel)
         return std::nullopt;
 
     const QPointF centre = panel.center();
-    const QRectF clear = panel.adjusted(-rackClearance, -rackClearance, rackClearance, rackClearance);
+    const QRectF clear = panel.adjusted(-rackClearance, -rackClearance, rackClearance,
+                                        rackClearance);
 
     // Strictly inside, as table.js's covered() compares: a rim point on the grown
     // panel's very edge is clear.
@@ -88,16 +94,17 @@ std::optional<qreal> seatlayout::rackAngle(QRectF panel)
     {
         const QPointF at = rackOrigin(angle);
 
-        return at.x() > clear.left() && at.x() < clear.right()
-               && at.y() > clear.top() && at.y() < clear.bottom();
+        return at.x() > clear.left() && at.x() < clear.right() && at.y() > clear.top()
+            && at.y() < clear.bottom();
     };
 
-    qreal angle = std::atan2(centre.y() - tablespace::centre.y(), centre.x() - tablespace::centre.x());
+    qreal angle = std::atan2(centre.y() - tablespace::centre.y(),
+                             centre.x() - tablespace::centre.x());
 
     if(covered(angle))
     {
         // An increasing angle is clockwise on screen, because y is down.
-        for(int step = 0 ; step < rackMostSteps && covered(angle) ; step++)
+        for(int step = 0; step < rackMostSteps && covered(angle); step++)
             angle += rackSlideStep;
 
         angle += rackSlideExtra;
@@ -116,14 +123,16 @@ QPointF seatlayout::rackOrigin(qreal angle)
     return onCircle(angle, tablespace::rackRadius);
 }
 
-std::optional<seatlayout::Place> seatlayout::place(unsigned int seatCount, int humanSeat, unsigned int seat)
+std::optional<seatlayout::Place> seatlayout::place(unsigned int seatCount, int humanSeat,
+                                                   unsigned int seat)
 {
     const QRectF panel = panelRect(seatCount, humanSeat, seat);
 
     if(panel.isEmpty())
         return std::nullopt;
 
-    const bool human = humanSeated(seatCount, humanSeat) && static_cast<unsigned int>(humanSeat) == seat;
+    const bool human = humanSeated(seatCount, humanSeat)
+                    && static_cast<unsigned int>(humanSeat) == seat;
 
     return Place{ panel, human, human ? std::nullopt : rackAngle(panel) };
 }
@@ -133,7 +142,7 @@ seatlayout::Places seatlayout::places(unsigned int seatCount, int humanSeat)
     Places all;
     all.reserve(seatCount);
 
-    for(unsigned int seat = 0 ; seat < seatCount ; seat++)
+    for(unsigned int seat = 0; seat < seatCount; seat++)
         all.push_back(place(seatCount, humanSeat, seat));
 
     return all;

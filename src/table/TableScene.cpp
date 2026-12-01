@@ -21,8 +21,7 @@
 
 #include <algorithm>
 
-TableScene::TableScene(QObject* parent)
-    : QGraphicsScene(parent)
+TableScene::TableScene(QObject* parent) : QGraphicsScene(parent)
 {
     // Fixed: TableView fits this box to the window, and nothing in the scene is
     // told the window's size.
@@ -121,15 +120,15 @@ void TableScene::announceBids(const GameSnapshot* last, const GameSnapshot& next
     if(next.roundNumber != last->roundNumber)
         return;
 
-    for(std::size_t i = 0 ; i < seatCount && i < bubbles.size() && i < places.size() ; i++)
+    for(std::size_t i = 0; i < seatCount && i < bubbles.size() && i < places.size(); i++)
     {
         if(last->seats[i].hasBet || !next.seats[i].hasBet || !places[i])
             continue;
 
         const bool yours = static_cast<int>(i) == next.humanSeat;
 
-        bubbles[i]->say(bidbubble::textFor(yours, next.seats[i].bet), places[i]->panel, animationPace,
-                        theme.table);
+        bubbles[i]->say(bidbubble::textFor(yours, next.seats[i].bet), places[i]->panel,
+                        animationPace, theme.table);
     }
 }
 
@@ -179,7 +178,7 @@ void TableScene::ensureSeats(std::size_t count)
     }
 
     // Hidden rather than deleted: a second game may seat more players again.
-    for(std::size_t i = count ; i < seats.size() ; i++)
+    for(std::size_t i = count; i < seats.size(); i++)
     {
         seats[i]->hide();
         racks[i]->hide();
@@ -221,7 +220,8 @@ void TableScene::placeHud()
     // Top-right, growing left and down: placed by its right edge at its drawn width,
     // which follows the names. This runs again on every snapshot, so the panel stays
     // pinned as it grows or shrinks.
-    scoreboard->setPos(pin->visible.right() - inset - scoreboard->size().width() * scoreboard->scale(),
+    scoreboard->setPos(pin->visible.right() - inset
+                           - scoreboard->size().width() * scoreboard->scale(),
                        pin->visible.top() + inset);
 
     // Bottom-left, side by side (table.js fit()).
@@ -251,13 +251,9 @@ bool TableScene::event(QEvent* event)
         break;
 
     case QEvent::GraphicsSceneHoverLeave:
-    case QEvent::GraphicsSceneLeave:
-        cursor.reset();
-        break;
+    case QEvent::GraphicsSceneLeave:      cursor.reset(); break;
 
-    default:
-        moved = false;
-        break;
+    default: moved = false; break;
     }
 
     // And the strip hears it: a bid it lit under a resting cursor is one the scene
@@ -286,7 +282,7 @@ seatlayout::Places TableScene::relayout()
     // the phase: until then a bid is shown, not judged.
     const bool biddingOpen = snapshot->betsPlaced < seatCount;
 
-    for(std::size_t i = 0 ; i < seatCount ; i++)
+    for(std::size_t i = 0; i < seatCount; i++)
     {
         SeatItem* item = seats[i];
         const std::optional<seatlayout::Place>& place = places[i];
@@ -315,7 +311,7 @@ seatlayout::Places TableScene::relayout()
         // missing one: no ring anywhere is what the table should show while
         // nobody is being asked to move.
         const bool active = snapshot->activeSeat >= 0
-                            && static_cast<std::size_t>(snapshot->activeSeat) == i;
+                         && static_cast<std::size_t>(snapshot->activeSeat) == i;
 
         item->setSeat(snapshot->seats[i], active, biddingOpen, theme);
         item->show();
@@ -338,14 +334,15 @@ seatlayout::Places TableScene::relayout()
     // The trick and who leads it. A card of yours that is new on the felt flies
     // from where it stood in the fan, so the trick is placed before the fan is
     // drawn again below: until hand->setHand() the fan still holds it.
-    trick->setTrick(*snapshot, places, theme,
-                    [this](const romanian_whist::Card& card) { return hand->restingPlacement(card); });
+    trick->setTrick(*snapshot, places, theme, [this](const romanian_whist::Card& card)
+    { return hand->restingPlacement(card); });
 
     const std::optional<unsigned int> lead = trickitem::leadSeat(*snapshot);
     std::optional<tablespace::Placement> mark;
 
     if(lead && *lead < places.size() && places[*lead])
-        mark = trickitem::leadMarkPlacement(static_cast<unsigned int>(snapshot->seats.size()), *places[*lead]);
+        mark = trickitem::leadMarkPlacement(static_cast<unsigned int>(snapshot->seats.size()),
+                                            *places[*lead]);
 
     leadMark->setMark(mark, theme.table);
 
@@ -356,7 +353,8 @@ seatlayout::Places TableScene::relayout()
     hand->setHand(snapshot->hand);
 
     // Nobody seated, no hand: a spectated table does not draw the bottom hand area.
-    hand->setVisible(seatlayout::humanSeated(static_cast<unsigned int>(seatCount), snapshot->humanSeat));
+    hand->setVisible(seatlayout::humanSeated(static_cast<unsigned int>(seatCount),
+                                             snapshot->humanSeat));
 
     // The corner panels, shown from the first snapshot on.
     scoreboard->setSnapshot(*snapshot, theme);

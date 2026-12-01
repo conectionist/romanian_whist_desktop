@@ -30,7 +30,7 @@ namespace
 // defaulting. The terminal's helper, kept.
 Standing standing(unsigned int seat, const std::string& name, int score, unsigned int place)
 {
-    return Standing{ Seat{seat}, name, score, place };
+    return Standing{ Seat{ seat }, name, score, place };
 }
 
 // The labels of one row of the panel's standings, left to right: place, name,
@@ -45,7 +45,7 @@ QStringList rowTexts(const GameOverPanel& panel, int row)
 
     QStringList cells;
 
-    for(int column = 0 ; column < 4 ; column++)
+    for(int column = 0; column < 4; column++)
     {
         QLabel* label = rows->cell(row, column);
         REQUIRE(label);
@@ -79,8 +79,8 @@ TEST_CASE("a draw names every winner", "[game-over]")
         const std::vector<Standing> winners{ standing(0, "Ana", 47, 1),
                                              standing(1, "Bogdan", 47, 1) };
 
-        REQUIRE(gameover::winnerAnnouncement(winners) ==
-                "Ana and Bogdan tie for first with 47 points.");
+        REQUIRE(gameover::winnerAnnouncement(winners)
+                == "Ana and Bogdan tie for first with 47 points.");
     }
 
     SECTION("three seats take commas until the last, which takes the and")
@@ -89,8 +89,8 @@ TEST_CASE("a draw names every winner", "[game-over]")
                                              standing(1, "Bogdan", 47, 1),
                                              standing(3, "Dan", 47, 1) };
 
-        REQUIRE(gameover::winnerAnnouncement(winners) ==
-                "Ana, Bogdan and Dan tie for first with 47 points.");
+        REQUIRE(gameover::winnerAnnouncement(winners)
+                == "Ana, Bogdan and Dan tie for first with 47 points.");
     }
 
     SECTION("a table that draws outright is still one sentence")
@@ -99,13 +99,12 @@ TEST_CASE("a draw names every winner", "[game-over]")
         // can end in. Nothing here special-cases it, which is the point of
         // checking: the loop that joins the names has to hold at the top end
         // too.
-        const std::vector<Standing> winners{ standing(0, "Ana", 0, 1),
-                                             standing(1, "Bogdan", 0, 1),
+        const std::vector<Standing> winners{ standing(0, "Ana", 0, 1), standing(1, "Bogdan", 0, 1),
                                              standing(2, "Cristi", 0, 1),
                                              standing(3, "Dan", 0, 1) };
 
-        REQUIRE(gameover::winnerAnnouncement(winners) ==
-                "Ana, Bogdan, Cristi and Dan tie for first with 0 points.");
+        REQUIRE(gameover::winnerAnnouncement(winners)
+                == "Ana, Bogdan, Cristi and Dan tie for first with 0 points.");
     }
 }
 
@@ -123,7 +122,8 @@ TEST_CASE("a negative winning score keeps its sign", "[game-over]")
 
     const std::vector<Standing> tied{ standing(0, "Ana", -3, 1), standing(1, "Bogdan", -3, 1) };
 
-    REQUIRE(gameover::winnerAnnouncement(tied) == "Ana and Bogdan tie for first with a score of -3.");
+    REQUIRE(gameover::winnerAnnouncement(tied)
+            == "Ana and Bogdan tie for first with a score of -3.");
 }
 
 TEST_CASE("no winners is no announcement", "[game-over]")
@@ -141,8 +141,7 @@ TEST_CASE("The panel ranks by the engine's places, not by row", "[game-over]")
     // SECTION 16.2's OWN TABLE: 47, 47, 31, 28 reads 1, 1, 3, 4. A row counter
     // would number it 1, 2, 3, 4 and quietly rank two seats the engine ranked
     // equal - which is the whole reason Standing carries a place at all.
-    const std::vector<Standing> standings{ standing(0, "You", 47, 1),
-                                           standing(1, "Ana", 47, 1),
+    const std::vector<Standing> standings{ standing(0, "You", 47, 1), standing(1, "Ana", 47, 1),
                                            standing(2, "Bogdan", 31, 3),
                                            standing(3, "Carmen", 28, 4) };
 
@@ -199,12 +198,10 @@ TEST_CASE("A second game over replaces the first one's table", "[game-over]")
     // once - so the rows of game one must not still be there under game two's.
     // QGridLayout is what makes this worth pinning: rowCount() never shrinks,
     // so a panel that asked the layout where to write would start below them.
-    const std::vector<Standing> first{ standing(0, "Ana", 47, 1),
-                                       standing(1, "Bogdan", 31, 2),
+    const std::vector<Standing> first{ standing(0, "Ana", 47, 1), standing(1, "Bogdan", 31, 2),
                                        standing(2, "Cristi", 12, 3) };
 
-    const std::vector<Standing> second{ standing(0, "Dan", 8, 1),
-                                        standing(1, "Elena", 3, 2) };
+    const std::vector<Standing> second{ standing(0, "Dan", 8, 1), standing(1, "Elena", 3, 2) };
 
     GameOverPanel panel;
     panel.showResult(first, { first[0] });

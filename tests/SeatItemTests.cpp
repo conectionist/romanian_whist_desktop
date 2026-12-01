@@ -174,11 +174,13 @@ TEST_CASE("The text column is as wide as the widest pill", "[seat]")
     // The pill's padding of 12 and its border of 1, either side.
     const qreal frame = 2.0 * (12.0 + 1.0);
 
-    std::vector<QString> texts = { seatitem::pillFor(unseen(QStringLiteral("Ana")), true, true).text,
-                                   seatitem::pillFor(unseen(QStringLiteral("Ana")), false, true).text };
+    std::vector<QString> texts = {
+        seatitem::pillFor(unseen(QStringLiteral("Ana")), true, true).text,
+        seatitem::pillFor(unseen(QStringLiteral("Ana")), false, true).text
+    };
 
-    for(unsigned int taken = 0 ; taken <= 8 ; taken++)
-        for(unsigned int bet = 0 ; bet <= 8 ; bet++)
+    for(unsigned int taken = 0; taken <= 8; taken++)
+        for(unsigned int bet = 0; bet <= 8; bet++)
             texts.push_back(seatitem::pillFor(bidding(bet, taken), false, false).text);
 
     qreal widest = 0.0;
@@ -213,7 +215,8 @@ TEST_CASE("A long name is elided to the column", "[seat]")
 
         REQUIRE(line.name != QString::fromStdString(view.name));
 
-        const qreal marker = line.marker.isEmpty() ? 0.0 : metrics.horizontalAdvance(line.marker) + 6.0;
+        const qreal marker = line.marker.isEmpty() ? 0.0
+                                                   : metrics.horizontalAdvance(line.marker) + 6.0;
 
         REQUIRE(marker + metrics.horizontalAdvance(line.name) <= width);
     }
@@ -224,7 +227,8 @@ TEST_CASE("Romanian's longest placeholder name is drawn whole", "[seat]")
     // The largest table gives placeholders up to its seat count, and the longest
     // has to fit beside the marker without an ellipsis.
     const RomanianTranslation romanian;
-    const QString name = QCoreApplication::translate("NewGameDialog", "Bot %1").arg(newgame::MaximumSeats);
+    const QString name =
+        QCoreApplication::translate("NewGameDialog", "Bot %1").arg(newgame::MaximumSeats);
 
     const SeatView view = unseen(name);
     const qreal width = seatitem::layoutFor(tablespace::panelSize).text.width();
@@ -406,7 +410,8 @@ TEST_CASE("A panel wears its own seat's avatar and redraws when it changes", "[s
     const seatitem::Layout layout = plaque.item.layoutFor();
     const QRectF inner = layout.portrait.adjusted(1.0, 1.0, -1.0, -1.0);
 
-    QImage image(qCeil(layout.panel.width()), qCeil(layout.panel.height()), QImage::Format_ARGB32_Premultiplied);
+    QImage image(qCeil(layout.panel.width()), qCeil(layout.panel.height()),
+                 QImage::Format_ARGB32_Premultiplied);
     const auto render = [&]
     {
         image.fill(Qt::black);
@@ -422,8 +427,10 @@ TEST_CASE("A panel wears its own seat's avatar and redraws when it changes", "[s
         return avatar.pixel(avatar.width() / 2, avatar.height() * 3 / 4);
     };
 
-    const QPoint probe = (QPointF(inner.left() + inner.width() / 2.0, inner.top() + inner.height() * 3.0 / 4.0)
-                          - layout.panel.topLeft()).toPoint();
+    const QPoint probe = (QPointF(inner.left() + inner.width() / 2.0,
+                                  inner.top() + inner.height() * 3.0 / 4.0)
+                          - layout.panel.topLeft())
+                             .toPoint();
 
     REQUIRE(middle("woman-long-red-hair") != middle("man-dark-hair-beard"));
 
@@ -500,7 +507,10 @@ TEST_CASE("A portrait's edge shows no row from its other edge", "[seat]")
 
     // The panel's corner on a whole pixel, as the table's view puts it.
     const QPointF origin(20.0, 20.0);
-    const auto device = [&](QPointF point) { return origin + (point - layout.panel.topLeft()) * ratio; };
+    const auto device = [&](QPointF point)
+    {
+        return origin + (point - layout.panel.topLeft()) * ratio;
+    };
 
     const auto paintWith = [&](const std::string& look)
     {
@@ -508,7 +518,8 @@ TEST_CASE("A portrait's edge shows no row from its other edge", "[seat]")
         view.avatar = look;
         plaque.item.setSeat(view, false, false, Theme::dark());
 
-        QImage image(qCeil(layout.panel.width() * ratio) + 40, qCeil(layout.panel.height() * ratio) + 40,
+        QImage image(qCeil(layout.panel.width() * ratio) + 40,
+                     qCeil(layout.panel.height() * ratio) + 40,
                      QImage::Format_ARGB32_Premultiplied);
         image.fill(Qt::black);
 
@@ -525,20 +536,21 @@ TEST_CASE("A portrait's edge shows no row from its other edge", "[seat]")
     const QImage second = paintWith(avatars::catalogue().at(1).id);
 
     const int top = qRound(device(inner.topLeft()).y());
-    const QImage avatar = Theme::dark().avatar(avatars::catalogue().at(0).id, inner.size().toSize(), ratio).toImage();
+    const QImage avatar =
+        Theme::dark().avatar(avatars::catalogue().at(0).id, inner.size().toSize(), ratio).toImage();
 
     const int left = qRound(device(inner.topLeft()).x());
     const int from = left + avatar.width() / 4;
     const int to = left + avatar.width() * 3 / 4;
 
-    for(int x = from ; x < to ; x++)
+    for(int x = from; x < to; x++)
     {
         INFO("column " << x);
 
         REQUIRE(first.pixel(x, top - 1) == second.pixel(x, top - 1));
         REQUIRE(first.pixel(x, top + avatar.height()) == second.pixel(x, top + avatar.height()));
 
-        for(int row = 0 ; row < avatar.height() ; row++)
+        for(int row = 0; row < avatar.height(); row++)
         {
             INFO("row " << row);
             REQUIRE(first.pixel(x, top + row) == avatar.pixel(x - left, row));

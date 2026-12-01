@@ -50,8 +50,7 @@ constexpr qreal maximumUnit = 220.0;
 
 }
 
-CardArtCanvas::CardArtCanvas(QWidget* parent)
-    : QWidget(parent)
+CardArtCanvas::CardArtCanvas(QWidget* parent) : QWidget(parent)
 {
     setMinimumSize(640, 320);
 }
@@ -97,8 +96,7 @@ void CardArtCanvas::paintEvent(QPaintEvent*)
 
         painter.drawPixmap(QPointF(x, baseline - height), pixmap);
         painter.drawText(QRectF(x, baseline + 4.0, cardSize.width(), captionHeight),
-                         Qt::AlignLeft | Qt::AlignVCenter,
-                         QString::number(qRound(height)));
+                         Qt::AlignLeft | Qt::AlignVCenter, QString::number(qRound(height)));
 
         x += cardSize.width() + gap;
     }
@@ -131,8 +129,7 @@ void CardArtCanvas::paintEvent(QPaintEvent*)
                      Qt::AlignLeft | Qt::AlignVCenter, tr("Avatar"));
 }
 
-CardArtWindow::CardArtWindow(QWidget* parent)
-    : QWidget(parent, Qt::Window)
+CardArtWindow::CardArtWindow(QWidget* parent) : QWidget(parent, Qt::Window)
 {
     setWindowTitle(tr("Card art"));
 
@@ -149,10 +146,8 @@ CardArtWindow::CardArtWindow(QWidget* parent)
     scheme->setCurrentIndex(dark ? 1 : 0);
     canvas->setTheme(dark ? Theme::dark() : Theme::light());
 
-    connect(scheme, &QComboBox::currentIndexChanged, this, [this](int index)
-    {
-        canvas->setTheme(index == 1 ? Theme::dark() : Theme::light());
-    });
+    connect(scheme, &QComboBox::currentIndexChanged, this,
+            [this](int index) { canvas->setTheme(index == 1 ? Theme::dark() : Theme::light()); });
 
     connect(canvas, &CardArtCanvas::devicePixelRatioSeen, this, [this](qreal dpr)
     {

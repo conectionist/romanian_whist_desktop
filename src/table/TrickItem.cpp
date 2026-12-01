@@ -30,7 +30,8 @@ qreal lerp(qreal from, qreal to, qreal t)
 }
 }
 
-tablespace::Placement trickitem::cardPlacement(unsigned int seatCount, const seatlayout::Place& place)
+tablespace::Placement trickitem::cardPlacement(unsigned int seatCount,
+                                               const seatlayout::Place& place)
 {
     const qreal height = tablespace::playedCardHeight(seatCount);
 
@@ -56,7 +57,8 @@ std::optional<tablespace::Placement> trickitem::cardPlacement(unsigned int seatC
     return cardPlacement(seatCount, *place);
 }
 
-tablespace::Placement trickitem::leadMarkPlacement(unsigned int seatCount, const seatlayout::Place& place)
+tablespace::Placement trickitem::leadMarkPlacement(unsigned int seatCount,
+                                                   const seatlayout::Place& place)
 {
     // Yours half way between your card's bottom edge and your hand's top.
     if(place.human)
@@ -64,16 +66,17 @@ tablespace::Placement trickitem::leadMarkPlacement(unsigned int seatCount, const
         const qreal cardBottom = tablespace::centre.y() + tablespace::playedFromCentre
                                + tablespace::playedCardHeight(seatCount);
 
-        return tablespace::Placement{ QPointF(tablespace::centre.x(), (cardBottom + tablespace::handTop) / 2.0),
-                                      0.0 };
+        return tablespace::Placement{
+            QPointF(tablespace::centre.x(), (cardBottom + tablespace::handTop) / 2.0), 0.0
+        };
     }
 
     return tablespace::Placement{ seatlayout::onCircle(*place.angle, tablespace::goldLineRadius),
                                   rackitem::frameRotation(*place.angle) };
 }
 
-std::optional<tablespace::Placement> trickitem::leadMarkPlacement(unsigned int seatCount, int humanSeat,
-                                                                  unsigned int seat)
+std::optional<tablespace::Placement> trickitem::leadMarkPlacement(unsigned int seatCount,
+                                                                  int humanSeat, unsigned int seat)
 {
     const std::optional<seatlayout::Place> place = seatlayout::place(seatCount, humanSeat, seat);
 
@@ -99,10 +102,9 @@ std::optional<unsigned int> trickitem::leadSeat(const GameSnapshot& snapshot)
     return snapshot.leadSeat;
 }
 
-TrickItem::TrickItem(const CardRenderer* renderer, cardshadow::Cache* shadows, QGraphicsItem* parent)
-    : QGraphicsObject(parent)
-    , renderer(renderer)
-    , shadows(shadows ? shadows : &ownShadows)
+TrickItem::TrickItem(const CardRenderer* renderer, cardshadow::Cache* shadows,
+                     QGraphicsItem* parent)
+    : QGraphicsObject(parent), renderer(renderer), shadows(shadows ? shadows : &ownShadows)
 {
     setFlag(QGraphicsItem::ItemHasNoContents);
 }
@@ -129,10 +131,10 @@ CardItem* TrickItem::cardAt(std::size_t index)
         // set its time to the end. finish() is safe to reach twice.
         connect(tween.clock, &QAbstractAnimation::stateChanged, this,
                 [this, own](QAbstractAnimation::State now, QAbstractAnimation::State)
-                {
-                    if(now == QAbstractAnimation::Stopped)
-                        finish(own);
-                });
+        {
+            if(now == QAbstractAnimation::Stopped)
+                finish(own);
+        });
 
         tweens.push_back(tween);
     }
@@ -176,17 +178,19 @@ TrickItem::Arrivals TrickItem::arrivalsFor(const GameSnapshot& snapshot) const
     if(snapshot.roundNumber != shownRound || snapshot.table.size() < shown.size())
         return {};
 
-    for(std::size_t i = 0 ; i < shown.size() ; i++)
+    for(std::size_t i = 0; i < shown.size(); i++)
     {
-        if(snapshot.table[i].seatIndex != shown[i].seat || !(snapshot.table[i].card == shown[i].card))
+        if(snapshot.table[i].seatIndex != shown[i].seat
+           || !(snapshot.table[i].card == shown[i].card))
             return {};
     }
 
     return { true, shown.size() };
 }
 
-void TrickItem::launch(std::size_t index, const seatlayout::Place& seat, const tablespace::Placement& place,
-                       qreal cardHeight, const romanian_whist::Card& card, const HandPlace& fromHand)
+void TrickItem::launch(std::size_t index, const seatlayout::Place& seat,
+                       const tablespace::Placement& place, qreal cardHeight,
+                       const romanian_whist::Card& card, const HandPlace& fromHand)
 {
     // Whatever this card was doing ends first - a sweep carrying it off, most of all,
     // since the first card of a trick reuses the first card of the last - and on its
@@ -202,8 +206,8 @@ void TrickItem::launch(std::size_t index, const seatlayout::Place& seat, const t
 
     // Yours from the fan where it stood, when the fan can say; every other card from
     // its owner's panel, turned as it will lie, so it only has to travel.
-    const std::optional<tablespace::Placement> departure =
-        seat.human && fromHand ? fromHand(card) : std::nullopt;
+    const std::optional<tablespace::Placement> departure = seat.human && fromHand ? fromHand(card)
+                                                                                  : std::nullopt;
 
     if(departure)
     {
@@ -284,7 +288,7 @@ void TrickItem::finish(std::size_t index)
 
 void TrickItem::finishLeaving()
 {
-    for(std::size_t i = 0 ; i < tweens.size() ; i++)
+    for(std::size_t i = 0; i < tweens.size(); i++)
     {
         if(tweens[i].active && tweens[i].leaving)
             finish(i);
@@ -314,7 +318,7 @@ std::optional<unsigned int> TrickItem::sweepWinner(const GameSnapshot& snapshot)
 
 void TrickItem::sweep(const seatlayout::Place& winner)
 {
-    for(std::size_t i = 0 ; i < shown.size() && i < cards.size() ; i++)
+    for(std::size_t i = 0; i < shown.size() && i < cards.size(); i++)
     {
         // A card still landing lands first, so the sweep starts from the felt.
         finish(i);
@@ -348,7 +352,7 @@ void TrickItem::sweep(const seatlayout::Place& winner)
 
 void TrickItem::finishAll()
 {
-    for(std::size_t i = 0 ; i < tweens.size() ; i++)
+    for(std::size_t i = 0; i < tweens.size(); i++)
         finish(i);
 }
 
@@ -376,8 +380,8 @@ void TrickItem::updateStacking()
     setZValue(leavingYourHand ? tablespace::z::flyingCard : tablespace::z::playedCards);
 }
 
-void TrickItem::setTrick(const GameSnapshot& snapshot, const seatlayout::Places& places, const Theme& theme,
-                         const HandPlace& fromHand)
+void TrickItem::setTrick(const GameSnapshot& snapshot, const seatlayout::Places& places,
+                         const Theme& theme, const HandPlace& fromHand)
 {
     const unsigned int seatCount = static_cast<unsigned int>(snapshot.seats.size());
     const qreal cardHeight = tablespace::playedCardHeight(seatCount);
@@ -403,15 +407,16 @@ void TrickItem::setTrick(const GameSnapshot& snapshot, const seatlayout::Places&
     if(winner && *winner < places.size() && places[*winner])
         sweep(*places[*winner]);
 
-    for(std::size_t i = 0 ; i < snapshot.table.size() ; i++)
+    for(std::size_t i = 0; i < snapshot.table.size(); i++)
     {
         const PlayedCardView& played = snapshot.table[i];
 
         // Read off the entry, never counted from the leader, who is the winner by a
         // trick's last frame. A seat this table cannot place is a snapshot this scene
         // cannot draw, and leaving it off is better than inventing a place.
-        const std::optional<seatlayout::Place>* seat =
-            played.seatIndex < places.size() ? &places[played.seatIndex] : nullptr;
+        const std::optional<seatlayout::Place>* seat = played.seatIndex < places.size()
+                                                         ? &places[played.seatIndex]
+                                                         : nullptr;
 
         if(!seat || !*seat)
         {
@@ -457,7 +462,7 @@ void TrickItem::setTrick(const GameSnapshot& snapshot, const seatlayout::Places&
     // Hidden, not deleted: the items are reused. But a card being swept off is the
     // sweep's to hide: the frames that follow the clearing one show the same bare
     // felt, and must not cut it short.
-    for(std::size_t i = snapshot.table.size() ; i < cards.size() ; i++)
+    for(std::size_t i = snapshot.table.size(); i < cards.size(); i++)
     {
         if(tweens[i].active && tweens[i].leaving)
             continue;
