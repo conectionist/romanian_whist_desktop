@@ -194,9 +194,8 @@ std::optional<romanian_whist::Seat> humanSeatOf(const Config& config);
 // agree. A fixed deal also seeds the strategies that draw.
 GameDeal buildDeal(const Config& config);
 
-// The combo's rows and their tooltips. The Reckoner's four are read off the
-// ReckonerKnobs each preset's seat is built with, not the engine's prose. Free
-// functions, so a test can read them without a window.
+// The combo's rows and their tooltips. Free functions, so a test can read them
+// without a window.
 QString nameOf(BotLevel level);
 
 // How the avatar catalogue names a level, in an entry's "strategy" (avatars.json):
@@ -208,6 +207,9 @@ const char* avatarStrategyOf(BotLevel level);
 // order, as buildDeal() deals them - you first, with no strategy, unless watching;
 // then each bot with its level's.
 std::vector<avatars::Wearer> wearersOf(const Config& config);
+
+// A row's tooltip. The Reckoner's four are read off the ReckonerKnobs each preset's
+// seat is built with, not the engine's prose.
 QString tooltipFor(BotLevel level);
 
 // The pace controls, built here for the setup dialog and the menu bar's Settings

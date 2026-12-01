@@ -75,7 +75,8 @@ newgame::BotLevel defaultLevel(int index)
 }
 
 // A seat's provider and, for the levels that also watch the game, the observer that
-// has to reach the engine before it starts.
+// has to reach the engine before it starts. Two fields, as a Reckoner or Cyborg
+// strategy is both: the IStrategy that moves for the seat, and an IGameObserver.
 struct BuiltSeat
 {
     std::unique_ptr<IMoveProvider> provider;
@@ -444,7 +445,8 @@ GameDeal newgame::buildDeal(const Config& config)
     for(std::size_t i = 0 ; i < config.bots.size() ; i++)
     {
         // The seed varies per seat, so two bots at one table do not draw the same
-        // stream. By seat, not by bot: a watched table is not the played one.
+        // stream. By seat, not by bot row: the same row is seeded differently when you
+        // watch than when you play, as your seat comes first.
         const std::optional<std::uint32_t> seed =
             config.shuffleSeed
                 ? std::optional<std::uint32_t>(*config.shuffleSeed
@@ -691,7 +693,6 @@ NewGameDialog::NewGameDialog(const newgame::Config& _initial, QWidget* parent)
     playing = new QRadioButton(tr("I'm playing"), this);
     playing->setObjectName("playing");
 
-    // Declared, not left to Qt's auto-exclusion: all four radios share a parent.
     whoGroup = new QButtonGroup(this);
     whoGroup->addButton(playing);
     whoGroup->addButton(watching);
@@ -746,7 +747,6 @@ NewGameDialog::NewGameDialog(const newgame::Config& _initial, QWidget* parent)
     structure818 = new QRadioButton(tr("8-1-8 - the other way round"), this);
     structure818->setObjectName("structure818");
 
-    // The second group, declared for the same reason.
     structureGroup = new QButtonGroup(this);
     structureGroup->addButton(structure181);
     structureGroup->addButton(structure818);

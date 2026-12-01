@@ -79,8 +79,8 @@ void HistorySheet::showHistory(const std::vector<RoundResult>& rounds, const std
     }
 
     // The mock-up's columns: the round, the cards dealt in it, and a player each,
-    // whose names give way to fit six of them (fitHeadingsTo() below). Rebuilt
-    // every time, since a game with fewer seats can follow one with more.
+    // whose names give way to fit six of them. Rebuilt every time, since a game with
+    // fewer seats can follow one with more.
     std::vector<SheetTable::Column> columns = {
         { QCoreApplication::translate("historysheet", "Round"), Qt::AlignLeft },
         { QCoreApplication::translate("historysheet", "Cards"), Qt::AlignRight }

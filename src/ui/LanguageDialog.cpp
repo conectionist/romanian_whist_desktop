@@ -132,7 +132,7 @@ void language::paintFlag(QPainter& painter, const QRectF& box, Language language
     else
     {
         // The Union Flag on its usual 60 x 30 grid, stretched to the box: the blue
-        // field; the white saltire, 6 wide; the red saltire, a stroke 4 wide to one
+        // field; the white saltire, 6 wide; the red saltire, a stroke 4 wide cut to one
         // side of each white arm; the white cross, 10 wide, and the red cross, 6.
         const QColor blue(0x01, 0x21, 0x69);
         const QColor red(0xC8, 0x10, 0x2E);
@@ -248,8 +248,7 @@ LanguageDialog::LanguageDialog(QWidget* parent) : QDialog(parent)
 
         buttons.push_back(button);
 
-        // Romanian has the keyboard, and looks it once the dialog is the active
-        // window (event()).
+        // Romanian has the keyboard, and looks it once the dialog is the active window.
         if(language == chosen)
         {
             button->setDefault(true);
