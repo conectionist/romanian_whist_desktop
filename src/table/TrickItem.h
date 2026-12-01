@@ -59,8 +59,9 @@ class TrickItem : public QGraphicsObject
     Q_OBJECT
 
 public:
-    // The renderer outlives every item, as CardItem documents. `shadows` is the
-    // played cards' shadow cache, owned with it; null gives the item one of its own.
+    // `renderer` and `shadows`, the played cards' shadow cache, are TableScene's and
+    // gone before it deletes its items: a destructor here must not use them. A null
+    // `shadows` gives the item one of its own.
     explicit TrickItem(const CardRenderer* renderer, cardshadow::Cache* shadows = nullptr,
                        QGraphicsItem* parent = nullptr);
 

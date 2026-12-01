@@ -20,9 +20,8 @@ class CardItem : public QGraphicsObject
     Q_OBJECT
 
 public:
-    // The renderer outlives every item: TableScene owns it by value and the items
-    // are its children. A pointer, because a reference member would make the item
-    // unassignable.
+    // `renderer` is TableScene's, destroyed before the scene deletes its items, so a
+    // destructor here must not use it.
     explicit CardItem(const CardRenderer* renderer, QGraphicsItem* parent = nullptr);
 
     // Face up. The card is the whole of what it draws.

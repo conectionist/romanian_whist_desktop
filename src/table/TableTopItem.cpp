@@ -566,9 +566,8 @@ QPixmap TableTopItem::picture(qreal ratio) const
 
 void TableTopItem::paint(QPainter* painter, const QStyleOptionGraphicsItem*, QWidget*)
 {
-    // At the pixels it lands on. While the window is being resized effectiveRatio()
-    // answers with the scale the resize began from, so the cached picture is drawn
-    // scaled.
+    // At the pixels it lands on. While a resize is frozen effectiveRatio() answers at
+    // the scale the drag last painted sharp at, so the cached picture is drawn scaled.
     const QPixmap table = picture(devicepixels::effectiveRatio(*painter));
 
     if(table.isNull())

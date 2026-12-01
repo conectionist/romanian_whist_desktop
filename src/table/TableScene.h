@@ -53,8 +53,9 @@ public:
     // MainWindow redraws it from the prompt through here.
     HandItem* handItem() const { return hand; }
 
-    // The frame the table is drawn from, or null before the first one. For tests:
-    // tests/ScreenshotTool.cpp asserts which moment of the game each picture shows.
+    // The frame the table is drawn from, or null before the first one. The window
+    // heads the history sheet's columns with its names and gives the last-trick sheet
+    // its round number.
     std::shared_ptr<const GameSnapshot> lastSnapshot() const { return snapshot; }
 
     void setTheme(const Theme& theme);
@@ -79,16 +80,17 @@ public:
     // not moved, so an item shown under one asks here (BidStripItem::setPrompt()).
     std::optional<QPointF> cursorPosition() const { return cursor; }
 
-    // The table itself, and the renderer every card on it is drawn by. For tests,
-    // which count what each paints to show that a resize leaves their caches alone.
+    // The table itself, and the renderer every card on it is drawn by. Tests count what
+    // each paints to show that a resize leaves their caches alone, and the window hands
+    // the renderer to the last-trick sheet, which draws its cards with it.
     const TableTopItem* tableTop() const { return top; }
     const CardRenderer& cardRenderer() const { return cards; }
 
     // The cards' shadow pictures. For tests.
     const cardshadow::Cache& cardShadows() const { return shadowPictures; }
 
-    // The name panels' and the corner buttons' chrome, not the corner panels'. For
-    // tests.
+    // The name panels', the corner buttons' and the bid strip's chrome, not the corner
+    // panels'. For tests.
     const panel::Cache& seatPanels() const { return panels; }
 
     // The lead rhombus. For tests.
@@ -144,13 +146,12 @@ private:
 
     motion::Pace animationPace = motion::Pace::Off;
 
-    // By value, so its cache lives as long as the scene and a repaint costs
-    // nothing after the first. Declared before the items, which hold a pointer
-    // to it: members die in reverse declaration order, so this outlives them.
+    // By value, so its cache lives as long as the scene and a repaint costs nothing
+    // after the first. The base class deletes the items after this and the caches
+    // below are destroyed, so no item may use them in its destructor.
     CardRenderer cards;
 
-    // The seats' and the corner buttons' panel chrome. This and the caches below are
-    // declared before the items too.
+    // The seats', the corner buttons' and the bid strip's panel chrome.
     panel::Cache panels;
 
     // The scoreboard's and the trick panel's, apart from the seats': drawn at

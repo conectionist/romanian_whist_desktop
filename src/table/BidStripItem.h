@@ -129,8 +129,8 @@ public:
     // keyboard's road, and the tests'. False, and nothing bid, otherwise.
     bool activate(unsigned int bet);
 
-    // What the strip says, the bid lit under the cursor, and where a bid's button
-    // is in the strip's frame: read-only and for tests.
+    // What the strip says, which the window's digit keys answer from, and for tests the
+    // bid lit under the cursor and where a bid's button is in the strip's frame.
     const bidstrip::Fields& fields() const { return showing; }
     std::optional<unsigned int> hoveredBid() const { return hovered; }
     QRectF buttonRect(unsigned int bet) const { return bidstrip::buttonRect(showing, bet); }

@@ -59,8 +59,8 @@ constexpr qreal columnGap = 12.0;
 constexpr qreal dividerGap = 8.0;
 
 // .trump: a column with 8 between its items. Its .label 19.8, bold, spaced 0.24em;
-// its .name Marcellus 19.8 on a line 1.1 tall, drawn only in a round with no trump
-// (see trumpFor()). The card rounded 10, its shadow 0 4px 12px.
+// its .name Marcellus 19.8 on a line 1.1 tall, drawn only in a round with no trump.
+// The card rounded 10, its shadow 0 4px 12px.
 constexpr qreal trumpGap = 8.0;
 constexpr qreal trumpLabelSize = 19.8;
 constexpr qreal trumpLabelSpacing = 0.24;
@@ -368,7 +368,7 @@ qreal layOut(const scoreboard::Shown& shown, const scoreboard::Columns& columns,
 
 QString scoreboard::dealtText(unsigned int trickCount)
 {
-    // Two strings, for cardsText()'s reason.
+    // Two strings and not Qt's %n, which shows "1 card(s)" with no translator loaded.
     return trickCount == 1 ? QCoreApplication::translate("scoreboard", "1 card dealt")
                            : QCoreApplication::translate("scoreboard", "%1 cards dealt")
                                  .arg(trickCount);
@@ -396,7 +396,8 @@ textruns::Line tensionText(Tension form, const QString& bids, const QString& tri
 {
     QString sentence;
 
-    // Singular or plural on the trick count, for cardsText()'s reason.
+    // Singular or plural on the trick count, not Qt's %n, which shows "trick(s)" with no
+    // translator loaded.
     switch(form)
     {
     case Tension::SoFar:
@@ -721,9 +722,9 @@ void ScoreboardItem::setSnapshot(const GameSnapshot& snapshot, const Theme& pale
 {
     scoreboard::Shown now = scoreboard::shownFor(snapshot);
 
-    // Repainted only when it changes, for SeatItem::setSeat()'s reason: this runs
-    // on every snapshot, and an update() of a panel that shows the same as before
-    // repaints it, and what is beneath it, for nothing.
+    // Repainted only when it changes: this runs on every snapshot, and an update() of
+    // a panel that shows the same as before repaints it, and what is beneath it, for
+    // nothing.
     if(now == showing && theme.table == palette.table && !panelSize.isEmpty())
         return;
 

@@ -97,7 +97,7 @@ Picture render(const Shown& shown, const Theme::TablePalette& palette, qreal rat
 
 // render()'s pictures, shared by every rack showing the same cards: a rack is drawn
 // in its own frame and turned into place by its item. One ratio and one palette at
-// a time. Owned by TableScene, which outlives the items.
+// a time. Owned by TableScene.
 class Cache
 {
 public:
@@ -126,9 +126,9 @@ class RackItem : public QGraphicsObject
     Q_OBJECT
 
 public:
-    // The renderer outlives every item, as CardItem documents: TableScene owns it
-    // by value and the items are its children. `racks` is the picture cache every
-    // rack shares, owned with the renderer; null gives the item one of its own.
+    // `renderer` and `racks`, the picture cache every rack shares, are TableScene's and
+    // gone before it deletes its items: a destructor here must not use them. A null
+    // `racks` gives the item one of its own.
     RackItem(const CardRenderer* renderer, rackitem::Cache* racks, QGraphicsItem* parent = nullptr);
 
     // Everything this draws: the seat's cards, and the table's colours for the
@@ -138,7 +138,7 @@ public:
     // What it shows. Read-only and for tests.
     const rackitem::Shown& shown() const { return showing; }
 
-    // A full rack plus its shadow, whatever it holds now - see rackitem::mostCards.
+    // A full rack plus its shadow, whatever it holds now.
     QRectF boundingRect() const override;
 
     void paint(QPainter* painter, const QStyleOptionGraphicsItem* option, QWidget* widget) override;

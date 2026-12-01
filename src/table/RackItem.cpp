@@ -73,7 +73,7 @@ QPointF project(qreal x, qreal y, qreal z)
     return QPointF(x * k, perspectiveOriginY + (y - perspectiveOriginY) * k);
 }
 
-// A RackItem's rect for a hand of `count`: a full rack's at least, see mostCards.
+// A RackItem's rect for a hand of `count`: a full rack's at least.
 QRectF rackBounds(std::size_t count)
 {
     return rackitem::extent(std::max(count, rackitem::mostCards)).marginsAdded(shadowMargins);
@@ -398,8 +398,8 @@ QRectF RackItem::boundingRect() const
 
 void RackItem::paint(QPainter* painter, const QStyleOptionGraphicsItem*, QWidget*)
 {
-    // At the pixels it lands on - or, while a resize settles, at the scale it
-    // began from, so the cached rack is drawn scaled rather than composed again.
+    // At the pixels it lands on - or, while a resize is frozen, at the scale the drag
+    // last painted sharp at, so the cached rack is drawn scaled rather than composed again.
     const rackitem::Picture& rack = composedAt(devicepixels::effectiveRatio(*painter));
 
     if(rack.pixmap.isNull())

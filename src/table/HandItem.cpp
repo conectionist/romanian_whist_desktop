@@ -106,8 +106,8 @@ void HandItem::setHand(const std::vector<HandEntry>& hand)
 
 void HandItem::setPrompt(const PlayPrompt& prompt)
 {
-    // The fan is the prompt's now, until setPlayable(false) hands it back. See
-    // setHand() for what that is worth.
+    // The fan is the prompt's now, until setPlayable(false) hands it back, so a theme
+    // change while the engine waits cannot redraw it from the snapshot.
     source = Source::Prompt;
 
     if(prompt.blind)
