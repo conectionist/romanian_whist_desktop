@@ -154,6 +154,12 @@ one cannot release another. But it lives as four loose flags in a large class, a
 Other large files: `NewGameDialog.cpp` (1,219 lines), `Overlay.cpp` (1,052) and
 `tests/MainWindowTests.cpp` (2,526).
 
+**Done** (#74): the seven overlays are in `OverlayStack` (`src/ui/OverlayStack.h`): creating them,
+raising one over another, holding the game while one is open and giving the keyboard back. The
+hold flags, the table state, the round history and the last trick moved with them. `MainWindow.cpp`
+went from 1,241 lines to 738, not under 600: the menu bar and the log dock are what is left besides
+the connections from the controller to the table, and they were not part of this change.
+
 ### 4. The C++ is closer to C++17 than C++20
 
 The project requires C++20 but uses little of it:
@@ -296,6 +302,9 @@ Then move the seven overlays (creating them, raising one over another, holding t
 is open, giving the keyboard back) into their own class, so `MainWindow` connects the controller to
 the table and little else. Aim for `MainWindow.cpp` under 600 lines. The existing `MainWindowTests`
 cover this behaviour well, which makes the refactor safe.
+
+**Done** (#74): the class is `OverlayStack`. `MainWindow.cpp` is 738 lines, not under 600: the menu
+bar and the log dock stay in the window.
 
 ### 3. Enforce style and warnings in CI
 

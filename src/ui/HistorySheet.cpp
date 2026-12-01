@@ -62,7 +62,7 @@ HistorySheet::HistorySheet(QWidget* parent) : Overlay(parent)
 
     addActions({ closeButton });
 
-    // A round scored while it is open is added in place (MainWindow::onRoundScored()).
+    // A round scored while it is open is added in place (OverlayStack::roundScored()).
     keepFootInView();
 
     connect(closeButton, &QPushButton::clicked, this, &HistorySheet::closeRequested);

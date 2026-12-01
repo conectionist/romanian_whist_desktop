@@ -4,7 +4,7 @@
 #include "ui/Overlay.h"
 
 // What the menu bar's Pause raises, and Esc: Resume, or abandon the game and go back to the
-// main menu. It does not hold the game: MainWindow does, as it shows and hides this, so that
+// main menu. It does not hold the game: OverlayStack does, as it shows and hides this, so that
 // the menu being up and the game being held cannot come apart.
 class PauseOverlay : public Overlay
 {

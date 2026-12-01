@@ -9,36 +9,25 @@
 #include "table/TableView.h"
 #include "table/TrickPanelItem.h"
 #include "ui/CardArtWindow.h"
-#include "ui/GameOverPanel.h"
-#include "ui/HistorySheet.h"
-#include "ui/LastTrickSheet.h"
 #include "ui/MainMenuPage.h"
 #include "ui/DropdownMenu.h"
 #include "ui/MenuBar.h"
 #include "ui/NewGameDialog.h"
-#include "ui/PauseOverlay.h"
-#include "ui/RoundSheet.h"
-#include "ui/RulesSheet.h"
-#include "ui/SettingsSheet.h"
+#include "ui/OverlayStack.h"
 #include "ui/SnapshotLog.h"
 
 #include <romanian_whist/GameEngine.h>
 
 #include <QCloseEvent>
-#include <QCoreApplication>
 #include <QKeyEvent>
 #include <QDockWidget>
-#include <QGraphicsSceneEvent>
 #include <QGuiApplication>
 #include <QMenu>
 #include <QPlainTextEdit>
-#include <QPointer>
 #include <QStackedWidget>
 #include <QShortcut>
 #include <QStyleHints>
-#include <QTimer>
 
-#include <algorithm>
 #include <cstdint>
 #include <memory>
 #include <utility>
@@ -115,9 +104,6 @@ void MainWindow::buildTable()
 
     trickPanel = scene->trickPanelItem();
 
-    connect(scene->historyButton(), &TableButtonItem::clicked, this, &MainWindow::showHistory);
-    connect(scene->lastTrickButton(), &TableButtonItem::clicked, this, &MainWindow::showLastTrick);
-
     scene->setTheme(theme);
 
     // The scene starts with its motion off; the player's choice lives here.
@@ -141,85 +127,22 @@ void MainWindow::buildTable()
 
     setCentralWidget(pages);
 
-    // Hidden until a game is paused.
-    pauseOverlay = new PauseOverlay(pages);
-    pauseOverlay->setTheme(theme);
-    pauseOverlay->hide();
+    overlays = new OverlayStack(pages, menuPage, table, scene, theme, this);
 
-    connect(pauseOverlay, &PauseOverlay::resumeRequested,
-            this, [this]{ setPauseMenuVisible(false); });
+    connect(scene->historyButton(), &TableButtonItem::clicked, overlays, &OverlayStack::showHistory);
+    connect(scene->lastTrickButton(), &TableButtonItem::clicked, overlays, &OverlayStack::showLastTrick);
 
-    connect(pauseOverlay, &PauseOverlay::mainMenuRequested, this, &MainWindow::abandonToMenu);
+    connect(overlays, &OverlayStack::holdChanged, &controller, &GameController::setPaused);
+    connect(overlays, &OverlayStack::settingsChanged, this, &MainWindow::applySettings);
 
-    roundSheet = new RoundSheet(pages);
-    roundSheet->setTheme(theme);
-    roundSheet->hide();
-
-    connect(roundSheet, &RoundSheet::continueRequested, this, [this]
-    {
-        hideRoundSheet();
-
-        // Nothing more for the final round: the game thread was held in the bridge's
-        // onRoundScored(), so releasing it runs the game out, and onGameOver() raises
-        // the panel.
-    });
-
-    gameOverPanel = new GameOverPanel(pages);
-    gameOverPanel->setTheme(theme);
-    gameOverPanel->hide();
-
-    // The menu bar's Rules opens over any of the three above and closes back to it.
-    rulesSheet = new RulesSheet(pages);
-    rulesSheet->setTheme(theme);
-    rulesSheet->hide();
-
-    connect(rulesSheet, &RulesSheet::closeRequested, this, &MainWindow::hideMenuSheets);
-
-    settingsSheet = new SettingsSheet(pages);
-    settingsSheet->setTheme(theme);
-    settingsSheet->hide();
-
-    connect(settingsSheet, &SettingsSheet::settingsChanged, this, &MainWindow::applySettings);
-    connect(settingsSheet, &SettingsSheet::closeRequested, this, &MainWindow::hideMenuSheets);
-
-    // The corner buttons' two, opened as Rules is. The last trick is drawn from
-    // the table's own card art, whose pictures it shares.
-    historySheet = new HistorySheet(pages);
-    historySheet->setTheme(theme);
-    historySheet->hide();
-
-    connect(historySheet, &HistorySheet::closeRequested, this, &MainWindow::hideMenuSheets);
-
-    lastTrickSheet = new LastTrickSheet(pages);
-    lastTrickSheet->setTheme(theme);
-    lastTrickSheet->setCards(&scene->cardRenderer());
-    lastTrickSheet->hide();
-
-    connect(lastTrickSheet, &LastTrickSheet::closeRequested, this, &MainWindow::hideMenuSheets);
-
-    menuSheets = { rulesSheet, settingsSheet, historySheet, lastTrickSheet };
-
-    // Every sheet, as it comes up, lets the table's lit things go out under it.
-    sheets = { pauseOverlay, roundSheet, gameOverPanel, rulesSheet, settingsSheet, historySheet,
-               lastTrickSheet };
-
-    for(Overlay* sheet : sheets)
-        sheet->installEventFilter(this);
-
-    // And the history from the two sheets that report scores: over the round sheet,
-    // whose hold it keeps, and over the standings, which otherwise cover the table's
-    // own button. Each closes back to the sheet it opened from.
-    connect(roundSheet, &RoundSheet::historyRequested, this, &MainWindow::showHistory);
-    connect(gameOverPanel, &GameOverPanel::historyRequested, this, &MainWindow::showHistory);
-
-    // The same abandonToMenu() the pause menu uses. A game that finished needs
-    // nothing added: stop() is idempotent, and no gameStopped follows a gameOver for
+    // The same abandonToMenu() from the pause menu and the standings. A game that finished
+    // needs nothing added: stop() is idempotent, and no gameStopped follows a gameOver for
     // `stopReason` to catch.
-    connect(gameOverPanel, &GameOverPanel::mainMenuRequested, this, &MainWindow::abandonToMenu);
+    connect(overlays, &OverlayStack::mainMenuRequested, this, &MainWindow::abandonToMenu);
 
     // Play again reopens the setup dialog on lastConfig: showNewGameDialog()
-    // takes this panel down while it is open and puts it back if it is cancelled.
-    connect(gameOverPanel, &GameOverPanel::playAgainRequested, this, &MainWindow::showNewGameDialog);
+    // takes the standings down while it is open and puts them back if it is cancelled.
+    connect(overlays, &OverlayStack::playAgainRequested, this, &MainWindow::showNewGameDialog);
 }
 
 void MainWindow::showMainMenu()
@@ -240,35 +163,14 @@ void MainWindow::showNewGameDialog()
 {
     NewGameDialog dialog(lastConfig, this);
 
-    // The standings come down while it is up, from Play again, the menu bar's New
-    // Game and Alt+N alike: left up, the panel would stand over the table behind
-    // the dialog.
-    gameOverPanel->hide();
-
-    // A running game waits for the answer. Cancelled, the game runs on from where
-    // it stood; accepted, startGame() replaces it.
-    holds.set(HoldReason::NewGameDialog, tableState == TableState::Playing);
-    applyHold();
+    overlays->openingDialog();
 
     const bool accepted = dialog.exec() == QDialog::Accepted;
 
-    holds.set(HoldReason::NewGameDialog, false);
+    overlays->dialogClosed(accepted);
 
     if(!accepted)
-    {
-        // The standings go back up if the player cancelled: a dismissed dialog leaves a
-        // finished game on the table, with nothing else to press. The state is read,
-        // not the answer: startGame() is what moves it on.
-        if(tableState == TableState::Finished)
-            showGameOverPanel();
-
-        applyHold();
-
-        // The dialog had the keyboard, and Qt gives it back to wherever it was
-        // when the dialog closes: only what is on top now may need it.
-        restoreFocus(false);
         return;
-    }
 
     lastConfig = dialog.config();
 
@@ -279,107 +181,16 @@ void MainWindow::showNewGameDialog()
               pacingOf(lastConfig));
 }
 
-bool MainWindow::canPause() const
-{
-    // Only a game being played: there is nothing to pause on the menu page, and a
-    // Resume over a finished game would promise one that has ended. Esc is bound
-    // on the window, so it arrives here whichever page is showing.
-    if(tableState != TableState::Playing)
-        return false;
-
-    // Not over a round sheet that is holding the game: that sheet has its own way
-    // on and its own hold. Asked of the hold and not of isVisible(): a sheet that
-    // only dwells is on screen after every round, and must not refuse the menu.
-    return !holds.has(HoldReason::RoundSheet);
-}
-
-// Pause is greyed wherever canPause() would refuse it, rather than live and doing nothing.
-// Called wherever either of canPause()'s two facts changes.
-void MainWindow::updatePauseAction()
-{
-    if(pauseAction)
-        pauseAction->setEnabled(canPause());
-}
-
-void MainWindow::setPauseMenuVisible(bool visible)
-{
-    // Nothing to pause, or a round sheet holding the game: Esc reaches this even while
-    // Pause is greyed.
-    if(visible && !canPause())
-        return;
-
-    if(visible && roundSheet->isVisible())
-        hideRoundSheet();
-
-    // A pause left set would hold the game thread in pace() with nothing on screen to
-    // release it. So the pause is raised only where it is also shown. Abandoning or
-    // replacing a game clears both; a game that ends by itself has no thread left to hold.
-    holds.set(HoldReason::PauseMenu, visible);
-    applyHold();
-
-    if(!visible)
-    {
-        const bool hadKeyboard = holdsKeyboard(pauseOverlay);
-
-        pauseOverlay->hide();
-
-        // And the keyboard back where the pause took it from: hiding the Resume
-        // button does not give it back. Asked of what is showing, not remembered
-        // across the pause.
-        restoreFocus(hadKeyboard);
-
-        return;
-    }
-
-    pauseOverlay->show();
-    pauseOverlay->raise();
-    pauseOverlay->focusDefault();
-}
-
-void MainWindow::showPauseMenu()
-{
-    setPauseMenuVisible(true);
-
-    // Pause over a sheet in menuSheets: the pause menu goes up and the sheet comes down, in
-    // that order, so the game is never released between the two holds.
-    if(pauseOverlay->isVisible())
-        hideMenuSheets();
-}
-
 void MainWindow::showRules()
 {
-    rulesSheet->showRules(lastConfig);
-    showMenuSheet(rulesSheet);
+    overlays->showRules(lastConfig);
 }
 
 void MainWindow::showSettings()
 {
     // The pace changes the moment the slider moves, so the bots take it up as
     // soon as the sheet is closed.
-    settingsSheet->setValues(lastConfig.botSpeed, lastConfig.waitAfterEachRound, animationPace);
-    showMenuSheet(settingsSheet);
-}
-
-void MainWindow::showMenuSheet(Overlay* sheet)
-{
-    // The other sheet goes down without a release, and so does this one when it
-    // is opened over itself: a release would let the game thread, waiting in
-    // pace(), play on before this sheet held it again.
-    for(Overlay* other : menuSheets)
-    {
-        if(other != sheet)
-            other->hide();
-    }
-
-    sheet->show();
-    sheet->raise();
-
-    // Only a game in play is held. Over the menu page there is nothing to hold,
-    // and over the game-over panel nothing left to.
-    holds.set(HoldReason::MenuSheet, tableState == TableState::Playing);
-    applyHold();
-
-    sheet->focusDefault();
+    overlays->showSettings(lastConfig.botSpeed, lastConfig.waitAfterEachRound, animationPace);
 }
 
 void MainWindow::applySettings(int botSpeed, bool wait, motion::Pace animations)
@@ -393,7 +204,7 @@ void MainWindow::applySettings(int botSpeed, bool wait, motion::Pace animations)
     lastConfig.botSpeed = botSpeed;
     lastConfig.waitAfterEachRound = wait;
 
-    if(tableState != TableState::Playing)
+    if(overlays->tableState() != OverlayStack::TableState::Playing)
         return;
 
     // And for this one. The bridge reads the wait as each round is scored, and
@@ -401,243 +212,12 @@ void MainWindow::applySettings(int botSpeed, bool wait, motion::Pace animations)
     controller.setPacing(pacingOf(lastConfig));
 }
 
-void MainWindow::showHistory()
-{
-    fillHistory();
-    showMenuSheet(historySheet);
-}
-
-void MainWindow::fillHistory()
-{
-    // The names from the table, in seat order, so the columns are headed before
-    // the first round is scored.
-    std::vector<QString> names;
-
-    if(const std::shared_ptr<const GameSnapshot> snapshot = scene->lastSnapshot())
-    {
-        for(const SeatView& seat : snapshot->seats)
-            names.push_back(QString::fromStdString(seat.name));
-    }
-
-    historySheet->showHistory(roundHistory, names);
-}
-
-void MainWindow::showLastTrick()
-{
-    // The round on the table, which says whether the trick's own needs naming.
-    const std::shared_ptr<const GameSnapshot> snapshot = scene->lastSnapshot();
-
-    lastTrickSheet->showTrick(lastTrick.last(), snapshot ? snapshot->roundNumber : 0);
-    showMenuSheet(lastTrickSheet);
-}
-
-void MainWindow::hideMenuSheets()
-{
-    if(!openMenuSheet() && !holds.has(HoldReason::MenuSheet))
-        return;
-
-    const bool hadKeyboard = holdsKeyboard(openMenuSheet());
-
-    dropMenuSheets();
-    applyHold();
-
-    restoreFocus(hadKeyboard);
-}
-
-void MainWindow::dropMenuSheets()
-{
-    for(Overlay* sheet : menuSheets)
-        sheet->hide();
-
-    holds.set(HoldReason::MenuSheet, false);
-}
-
-Overlay* MainWindow::openMenuSheet() const
-{
-    for(Overlay* sheet : menuSheets)
-    {
-        if(sheet->isVisible())
-            return sheet;
-    }
-
-    return nullptr;
-}
-
-void MainWindow::keepMenuSheetOnTop()
-{
-    // A round scored or a game ended under Rules: the hold lands at the game's
-    // next pause, and the last trick of a round or a game can finish first. The
-    // sheet the player is reading stays where it is.
-    if(Overlay* sheet = openMenuSheet())
-    {
-        sheet->raise();
-
-        // Nothing went, so nothing's keyboard needs giving back: the sheet is on
-        // top, and keeps it or takes it.
-        restoreFocus(false);
-    }
-}
-
-void MainWindow::applyHold()
-{
-    controller.setPaused(holds.any());
-}
-
-void MainWindow::showRoundSheet(const RoundResult& result)
-{
-    roundSheet->showResult(result);
-
-    roundSheet->show();
-    roundSheet->raise();
-
-    // A sheet that waits for you takes the keyboard, but not from under the
-    // history or Rules, open over it: the sheet on top keeps it, and closing that
-    // sheet gives it to Continue.
-    if(holds.has(HoldReason::RoundSheet) && !openMenuSheet())
-        roundSheet->focusDefault();
-
-    keepMenuSheetOnTop();
-}
-
-void MainWindow::hideRoundSheet()
-{
-    // Only a sheet that waits for you takes the keyboard (showRoundSheet()).
-    const bool hadKeyboard = holdsKeyboard(roundSheet);
-
-    roundSheet->hide();
-
-    // The hold goes with the sheet, always, and through applyHold() so that a
-    // pause menu standing at the same time is not released with it.
-    holds.set(HoldReason::RoundSheet, false);
-    updatePauseAction();
-    applyHold();
-
-    // The keyboard goes to what is on top now: hiding the button does not give it back.
-    restoreFocus(hadKeyboard);
-}
-
-void MainWindow::restoreFocus(bool hadKeyboard)
-{
-    // The sheet on top keeps the keyboard where it already is inside it, and
-    // otherwise takes it. When what went had the keyboard, Qt put it on the sheet's
-    // first control at the hide, and the sheet takes it at its default.
-    if(Overlay* sheet = activeOverlay())
-    {
-        if(hadKeyboard || !holdsKeyboard(sheet))
-            sheet->focusDefault();
-
-        return;
-    }
-
-    // The table while you bid, whose digit keys reach this window and bid, and not the next
-    // widget in the Tab order, the menu bar's File, where Space would open its menu.
-    if(bidStrip->isVisible())
-    {
-        table->setFocus(Qt::OtherFocusReason);
-        return;
-    }
-
-    // And otherwise the page, when what went had the keyboard: hiding the button that had
-    // it hands it to the next widget in the Tab order, the menu bar's File. Not
-    // otherwise: then the keyboard is where the player put it.
-    if(!hadKeyboard)
-        return;
-
-    if(pages->currentWidget() == menuPage)
-        menuPage->focusNewGame();
-    else
-        table->setFocus(Qt::OtherFocusReason);
-}
-
-void MainWindow::leaveTable()
-{
-    // Naming the view's viewport, which the scene reads the view through: a leave
-    // naming no widget crashes it.
-    QGraphicsSceneEvent leave(QEvent::GraphicsSceneLeave);
-    leave.setWidget(table->viewport());
-    QCoreApplication::sendEvent(scene, &leave);
-}
-
-bool MainWindow::eventFilter(QObject* watched, QEvent* event)
-{
-    // Once the event under way is done, not now: a corner button's sheet opens from
-    // inside the scene's mouse release, which ends by sending a hover that would
-    // light the button again. Only for the sheet that first covers the table.
-    Overlay* shown = event->type() == QEvent::Show ? qobject_cast<Overlay*>(watched) : nullptr;
-
-    if(shown)
-    {
-        const bool alreadyCovered = std::any_of(sheets.begin(), sheets.end(), [shown](const Overlay* sheet)
-        {
-            return sheet != shown && sheet->isVisible();
-        });
-
-        if(!alreadyCovered)
-        {
-            QTimer::singleShot(0, this, [this, sheet = QPointer<Overlay>(shown)]
-            {
-                if(sheet && sheet->isVisible())
-                    leaveTable();
-            });
-        }
-    }
-
-    return QMainWindow::eventFilter(watched, event);
-}
-
-bool MainWindow::holdsKeyboard(const QWidget* widget) const
-{
-    // The window's focus widget rather than QApplication's, which is null
-    // whenever this window is not the active one.
-    const QWidget* focus = focusWidget();
-
-    return widget && focus && (focus == widget || widget->isAncestorOf(focus));
-}
-
-Overlay* MainWindow::activeOverlay() const
-{
-    // The menu bar's sheets open over everything else.
-    if(Overlay* sheet = openMenuSheet())
-        return sheet;
-
-    // Then the rest, top first. The pause menu hides a round sheet on its way up and
-    // a finished game has none holding, so the order only says which wins if a later
-    // change lets two stand at once.
-    if(pauseOverlay && pauseOverlay->isVisible())
-        return pauseOverlay;
-
-    if(gameOverPanel && gameOverPanel->isVisible())
-        return gameOverPanel;
-
-    if(roundSheet && roundSheet->isVisible() && holds.has(HoldReason::RoundSheet))
-        return roundSheet;
-
-    return nullptr;
-}
-
 bool MainWindow::focusNextPrevChild(bool next)
 {
-    // Handled even when the sheet has nothing to stop on: the keyboard stays
-    // put rather than leaving for what is under the dim.
-    if(Overlay* sheet = activeOverlay())
-    {
-        sheet->focusNextInside(next);
+    if(overlays->focusNextInside(next))
         return true;
-    }
 
     return QMainWindow::focusNextPrevChild(next);
-}
-
-void MainWindow::showGameOverPanel()
-{
-    gameOverPanel->show();
-    gameOverPanel->raise();
-
-    // Not from under an open sheet, as the round sheet (showRoundSheet()).
-    if(!openMenuSheet())
-        gameOverPanel->focusDefault();
-
-    keepMenuSheetOnTop();
 }
 
 void MainWindow::abandonToMenu()
@@ -645,25 +225,9 @@ void MainWindow::abandonToMenu()
     // Whether the keyboard is on what goes, read before anything goes, so it can be given to
     // the menu page: hiding the button that had it would hand it to the next widget in the
     // window's Tab order, the menu bar's File.
-    const bool hadKeyboard = holdsKeyboard(pauseOverlay) || holdsKeyboard(gameOverPanel)
-                             || holdsKeyboard(openMenuSheet()) || holdsKeyboard(pages->currentWidget());
+    const bool hadKeyboard = overlays->hasKeyboard();
 
-    setPauseMenuVisible(false);
-
-    // And the game-over panel, because this is the button on both of them. From
-    // the pause it is hidden already; from the panel it is what was just
-    // clicked, and a panel left up would stand over the menu page.
-    gameOverPanel->hide();
-
-    // The sheet cannot be up here - the pause menu is unreachable while it is -
-    // but the hold it may have set has to go, and stop() below is what releases
-    // the game thread either way.
-    roundSheet->hide();
-    holds.set(HoldReason::RoundSheet, false);
-    updatePauseAction();
-
-    // And the menu bar's sheets, which can stand over the game-over panel.
-    dropMenuSheets();
+    overlays->closeForMenu();
 
     // Set before the stop: onGameStopped() closes the window for any stop it cannot
     // account for.
@@ -683,11 +247,10 @@ void MainWindow::abandonToMenu()
     hand->setPlayable(false);
     trickPanel->clearPrompt();
 
-    tableState = TableState::NoGame;
-    updatePauseAction();
+    overlays->setTableState(OverlayStack::TableState::NoGame);
     showMainMenu();
 
-    restoreFocus(hadKeyboard);
+    overlays->restoreFocus(hadKeyboard);
 }
 
 // The log, for when something looks wrong on the table: its elapsed column is the
@@ -729,7 +292,8 @@ void MainWindow::buildMenuBar()
     pauseAction = new QAction(tr("Pause"), this);
     pauseAction->setObjectName(QStringLiteral("pauseAction"));
     pauseAction->setShortcut(QKeySequence(Qt::ALT | Qt::Key_X));
-    connect(pauseAction, &QAction::triggered, this, &MainWindow::showPauseMenu);
+    connect(pauseAction, &QAction::triggered, overlays, &OverlayStack::showPauseMenu);
+    connect(overlays, &OverlayStack::canPauseChanged, pauseAction, &QAction::setEnabled);
 
     // Both live on every page. Settings changes the game in play and the next
     // one; Rules gives the rules for the game on the table, or on the menu page
@@ -798,10 +362,10 @@ void MainWindow::buildMenuBar()
         QWidget* focus = focusWidget();
 
         if(!focus || qobject_cast<MenuBarButton*>(focus))
-            restoreFocus(true);
+            overlays->restoreFocus(true);
     });
 
-    updatePauseAction();
+    pauseAction->setEnabled(overlays->canPause());
 }
 
 void MainWindow::showCardArt()
@@ -843,33 +407,11 @@ void MainWindow::startGame(GameDeal deal, std::optional<Seat> humanSeat, Pacing 
     // bid bubbles, which the new game's first frame cannot be told apart from.
     scene->newGame();
 
-    // And the pause with them, before prepare() replaces the bridge the flag lives on: File's
-    // New Game stays live while the pause menu is up, so a game can be dealt from under it.
-    pauseOverlay->hide();
-
-    // And the panel the last game ended on. showNewGameDialog() takes it down
-    // while the dialog is up; this keeps it down for the game the dialog dealt.
-    gameOverPanel->hide();
-
-    // And the sheet, with its hold - a game abandoned from a round sheet would
-    // otherwise leave that hold set into the next one, where applyHold() would
-    // pause a game nobody asked to pause.
-    roundSheet->hide();
-    holds.set(HoldReason::RoundSheet, false);
-    updatePauseAction();
-    holds.set(HoldReason::PauseMenu, false);
-    holds.set(HoldReason::NewGameDialog, false);
-
-    // And the menu bar's sheets, which can be up over a game New Game replaces.
-    dropMenuSheets();
-
-    // And what the corner buttons show: the last game's rounds and its last trick.
-    roundHistory.clear();
-    lastTrick.clear();
+    // And every sheet, hold and record of the game that ended.
+    overlays->clearForNewGame();
 
     stopReason = StopReason::None;
-    tableState = TableState::Playing;
-    updatePauseAction();
+    overlays->setTableState(OverlayStack::TableState::Playing);
 
     showTable();
 
@@ -925,11 +467,7 @@ void MainWindow::render(std::shared_ptr<const GameSnapshot> snapshot)
 
     appendLine(snapshotlog::format(*snapshot, elapsed));
 
-    // The sheet goes when the game moves on, for a player who did not ask to be
-    // waited for. Guarded on the hold: a waited sheet must survive whatever else is
-    // published.
-    if(!holds.has(HoldReason::RoundSheet) && roundSheet->isVisible())
-        hideRoundSheet();
+    overlays->dropUnwaitedRoundSheet();
 
     // The table and the log read the same frame, so a card in the wrong place
     // with the right card in the log is a layout bug. The fan goes with it,
@@ -937,13 +475,7 @@ void MainWindow::render(std::shared_ptr<const GameSnapshot> snapshot)
     scene->setSnapshot(snapshot);
     hand->setPlayable(false);
 
-    // The last trick, kept from the frame that finishes it. A hold lands at the
-    // game's next pause, so a frame or two can still arrive under an open sheet;
-    // it shows the trick they finish rather than one already gone by.
-    lastTrick.observe(*snapshot);
-
-    if(lastTrickSheet->isVisible())
-        lastTrickSheet->showTrick(lastTrick.last(), snapshot->roundNumber);
+    overlays->trickObserved(*snapshot);
 }
 
 // The game thread waits in makeBet() from here until onBidChosen(), for as long
@@ -1034,23 +566,18 @@ void MainWindow::keyPressEvent(QKeyEvent* event)
         return;
     }
 
-    // Esc closes the menu bar's sheet on top, or else raises the pause menu and
-    // dismisses it again. Checked before the modifier guard and the digits: the
-    // digit path subtracts Key_1 from whatever arrives.
+    // Esc is checked before the modifier guard and the digits: the digit path
+    // subtracts Key_1 from whatever arrives.
     if(event->key() == Qt::Key_Escape)
     {
-        if(openMenuSheet())
-            hideMenuSheets();
-        else
-            setPauseMenuVisible(!pauseOverlay->isVisible());
-
+        overlays->escape();
         return;
     }
 
     // The table's keys are not live under the pause menu or a menu sheet. The sheet
     // takes the mouse by covering the table, but the digits are read here on the
     // window: a 3 pressed over the pause menu would play the third card.
-    if(pauseOverlay->isVisible() || openMenuSheet())
+    if(overlays->coversTable())
     {
         QMainWindow::keyPressEvent(event);
         return;
@@ -1145,30 +672,7 @@ void MainWindow::onGameStopped()
 
 void MainWindow::onRoundScored(RoundResult result)
 {
-    // Into the history before anything else, the final round of an unattended game
-    // included: it gets no sheet below, and the standings' Round history is where
-    // it is read. An open history takes it in, as the hold may land after it.
-    roundHistory.push_back(result);
-
-    if(historySheet->isVisible())
-        fillHistory();
-
-    // The last round of an unattended game gets no sheet: the game-over panel is
-    // about to show its numbers in full. A player who asked to be waited for does
-    // get it, and their Continue hands over to the panel.
-    const bool finalRound = result.roundNumber >= result.roundCount;
-
-    if(finalRound && !result.held)
-        return;
-
-    // The window's record of a hold the bridge has already taken, on the game
-    // thread, before it waits. Kept for the release: applyHold() is what clears
-    // the bridge's flag. From the result, since Settings can change the wait mid-game.
-    holds.set(HoldReason::RoundSheet, result.held);
-    updatePauseAction();
-    applyHold();
-
-    showRoundSheet(result);
+    overlays->roundScored(result);
 }
 
 void MainWindow::onGameOver(std::vector<Standing> standings, std::vector<Standing> winners)
@@ -1176,7 +680,7 @@ void MainWindow::onGameOver(std::vector<Standing> standings, std::vector<Standin
     // The sheet goes when the game does. On the final round of a waited game the
     // player is still looking at it when Continue releases the thread, and the
     // panel below would otherwise be raised behind it.
-    hideRoundSheet();
+    overlays->hideRoundSheet();
 
     bidStrip->clearPrompt();
     hand->setPlayable(false);
@@ -1198,11 +702,9 @@ void MainWindow::onGameOver(std::vector<Standing> standings, std::vector<Standin
     // The game is over but the table stays up: the final snapshot arrived before
     // this signal, so the game that ended is under the panel. Finished, not
     // NoGame: the pause must not open over it, since there is nothing to hold.
-    tableState = TableState::Finished;
-    updatePauseAction();
+    overlays->setTableState(OverlayStack::TableState::Finished);
 
-    gameOverPanel->showResult(standings, winners);
-    showGameOverPanel();
+    overlays->showStandings(standings, winners);
 }
 
 void MainWindow::showFailure(QString what)
@@ -1210,8 +712,7 @@ void MainWindow::showFailure(QString what)
     // Neither onGameStopped() nor onGameOver() fires on this path, so the state
     // they move has to be moved here too - otherwise the pause menu is still
     // reachable on a game whose thread has already unwound.
-    tableState = TableState::Finished;
-    updatePauseAction();
+    overlays->setTableState(OverlayStack::TableState::Finished);
 
     bidStrip->clearPrompt();
     hand->setPlayable(false);
@@ -1219,11 +720,7 @@ void MainWindow::showFailure(QString what)
 
     appendLine(tr("-- the game thread failed: %1 --").arg(what));
 
-    // The panel's failure face, so that this ending has a way on too: it is the
-    // one a player is least able to guess their way out of. No standings and no
-    // Play again, because there is nothing to show or to play again from.
-    gameOverPanel->showFailure(what);
-    showGameOverPanel();
+    overlays->showFailure(what);
 }
 
 void MainWindow::closeEvent(QCloseEvent* event)
