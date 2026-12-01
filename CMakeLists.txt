@@ -197,6 +197,8 @@ qt_add_library(desktop_core STATIC
     src/ui/RulesSheet.cpp
     src/ui/SettingsSheet.h
     src/ui/SettingsSheet.cpp
+    src/ui/OverlayStack.h
+    src/ui/OverlayStack.cpp
 )
 
 # C++20 because the engine demands it: romanian_whist_engine declares

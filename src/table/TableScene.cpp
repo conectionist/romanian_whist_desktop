@@ -60,7 +60,7 @@ TableScene::TableScene(QObject* parent)
     trickPanel->hide();
     addItem(trickPanel);
 
-    // The corner buttons. MainWindow opens their sheets on a click.
+    // The corner buttons. OverlayStack opens their sheets on a click.
     history = new TableButtonItem(icons::Icon::RoundHistory, tr("Round history"), &panels);
     lastTrick = new TableButtonItem(icons::Icon::LastTrick, tr("Last trick"), &panels);
 

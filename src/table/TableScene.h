@@ -115,7 +115,7 @@ public:
     // hands it the prompt for your card through here.
     TrickPanelItem* trickPanelItem() const { return trickPanel; }
 
-    // The two corner buttons, whose clicked() MainWindow opens a sheet on.
+    // The two corner buttons, whose clicked() OverlayStack opens a sheet on.
     TableButtonItem* historyButton() const { return history; }
     TableButtonItem* lastTrickButton() const { return lastTrick; }
 
