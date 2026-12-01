@@ -19,13 +19,9 @@
 
 using namespace romanian_whist;
 
-// The anti-drift test QT_CLIENT_PLAN_proposal1.md section 9 asks for.
-//
-// refreshFromEngine() is a hand port of the terminal's GameView.cpp, kept in two
-// repositories with nothing but discipline holding them together. This does not
-// compare the two implementations - that would mean depending on the terminal -
-// it pins THIS one, so that a change made to match a terminal fix has to be
-// made deliberately and a change made by accident fails.
+// refreshFromEngine() is a hand port of the terminal's GameView.cpp. These tests pin this copy
+// in literals, as comparing the two would need the terminal: a change made to match a terminal
+// fix has to be deliberate, and one made by accident fails (docs/DECISIONS.md).
 
 namespace
 {

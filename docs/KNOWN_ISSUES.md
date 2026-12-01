@@ -2,8 +2,8 @@
 
 Defects that are known, reproducible, and deferred **on purpose**. A thing belongs here when it has
 been found, understood, and left alone — not when it is merely unfinished. Work that has not been
-started yet lives in `QT_CLIENT_BUILD_ORDER.md` as an unchecked box, and a defect nobody has
-diagnosed is a bug rather than an entry.
+started yet lives in a GitHub issue, and a defect nobody has diagnosed is a bug rather than an
+entry.
 
 Each entry says four things, in this order: **what you would see**, **why it happens**, **why it was
 not fixed when it was found**, and **where it is scheduled**. The third is the one worth writing
@@ -227,8 +227,8 @@ carries no hand in them either (`BetPrompt::hand`). Only the play prompt says yo
 count of backs (`PlayPrompt::handIndex`, `HandItem::setPrompt()`). Before the redesign every seat
 panel, yours included, drew a small stack for its cards left, and that stack was where your card
 showed. The redesign took the stack off the panels and gave every other seat a rack, but your rack
-is never drawn, because your hand is the fan. Section 17 of `QT_CLIENT_PLAN_proposal1.md` says your
-own card is drawn face-down.
+is never drawn, because your hand is the fan. `DECISIONS.md` says why your own card is never
+sent to the window, only a count of backs, drawn face-down on your turn.
 
 **Why it was left.** A face-down card tells you little more than no card: you know you hold one,
 and the play prompt shows it when it matters. The owner's call after PR #42's review.

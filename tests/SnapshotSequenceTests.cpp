@@ -21,15 +21,9 @@
 
 using namespace romanian_whist;
 
-// Phase A's acceptance test: what must be true of the SEQUENCE of snapshots a
-// real game produces, rather than of any one of them.
-//
-// This replaces what the build order specifies - diffing the log against the
-// terminal client's transcript for the same seed. The reasons are in
-// docs/PHASE_A_PLAN.md: the two outputs are structurally incompatible (the
-// terminal redraws the whole screen per event, 19,040 lines to this client's
-// ~1,300), it couples two clients that are documented as meant to diverge, and
-// the desktop repository has no access to the terminal at run time.
+// What must be true of the sequence of snapshots a real game produces, rather than of
+// any one of them. A diff against the terminal client's transcript for the same seed
+// was rejected: the two outputs do not line up (docs/DECISIONS.md).
 //
 // WHAT THIS IS NOT is a re-test of the engine. The engine's own suite asserts
 // that the game is played correctly, seeded and golden, and it is thorough. The
