@@ -165,8 +165,8 @@ class ScoreboardItem : public QGraphicsObject
 
 public:
     // `cards` draws the trump and `panels` is the corner panels' chrome cache, both
-    // owned by TableScene, which outlives this. A null `panels` gives the item one
-    // of its own.
+    // TableScene's and gone before it deletes its items: a destructor here must not
+    // use them. A null `panels` gives the item one of its own.
     ScoreboardItem(const CardRenderer* cards, panel::Cache* panels, QGraphicsItem* parent = nullptr);
 
     // Everything this draws, from one snapshot. Composed again only when what it

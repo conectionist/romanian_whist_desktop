@@ -39,9 +39,9 @@ class HandItem : public QGraphicsObject
     Q_OBJECT
 
 public:
-    // The renderer outlives every item: TableScene owns it by value. `shadows` is the
-    // cards' shadow cache, owned with it and shared with the played cards; null gives
-    // the fan one of its own.
+    // `renderer` and `shadows`, the cards' shadow cache shared with the played cards,
+    // are TableScene's and gone before it deletes its items: a destructor here must
+    // not use them. A null `shadows` gives the fan one of its own.
     explicit HandItem(const CardRenderer* renderer, cardshadow::Cache* shadows = nullptr,
                       QGraphicsItem* parent = nullptr);
 
@@ -78,9 +78,9 @@ public:
     // and the two must not answer it differently.
     bool isPlayable(std::size_t slot) const;
 
-    // Where `card` stands in the fan at rest, for the trick to fly it from. A fan of
-    // backs does not know the card, so it answers with its middle slot. None for a hand not
-    // shown, a card not in it or a fan with no size. The rise is not included.
+    // Where `card` stands at rest, for the trick to fly it from: not risen, as a click ends the
+    // prompt's claim (setPlayable(false)) and drops the card back. Backs, not knowing the card,
+    // answer with the middle slot. None for a hand not shown, a card not in it or a sizeless fan.
     std::optional<tablespace::Placement> restingPlacement(const romanian_whist::Card& card) const;
 
     // Plays a slot as though it had been clicked. The digit keys go through here
@@ -175,7 +175,7 @@ private:
 
     // Where the cursor last was over the fan, in this item's coordinates, and empty
     // once it has left. The hand changes under a cursor that has not moved, and the
-    // scene sends no hover for that, so layOut() and setPlayable() raise the one there.
+    // scene sends no hover for that, so layOut() and setPlayable() raise the card under it.
     std::optional<QPointF> cursor;
 };
 

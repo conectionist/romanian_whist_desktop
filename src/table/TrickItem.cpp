@@ -407,8 +407,8 @@ void TrickItem::setTrick(const GameSnapshot& snapshot, const seatlayout::Places&
     {
         const PlayedCardView& played = snapshot.table[i];
 
-        // Read off the entry, never derived from leadSeat and an offset - see
-        // the header. A seat this table cannot place is a snapshot this scene
+        // Read off the entry, never counted from the leader, who is the winner by a
+        // trick's last frame. A seat this table cannot place is a snapshot this scene
         // cannot draw, and leaving it off is better than inventing a place.
         const std::optional<seatlayout::Place>* seat =
             played.seatIndex < places.size() ? &places[played.seatIndex] : nullptr;

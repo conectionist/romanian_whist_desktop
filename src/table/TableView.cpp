@@ -52,8 +52,8 @@ TableView::TableView(TableScene* scene, QWidget* parent)
     setTransformationAnchor(QGraphicsView::NoAnchor);
     setResizeAnchor(QGraphicsView::NoAnchor);
 
-    // Restarted by every resize event, so it fires once the window has stopped
-    // changing size - see resizeEvent().
+    // Restarted by every change of size, so it fires once the window has stopped
+    // changing size.
     settleTimer.setSingleShot(true);
     settleTimer.setInterval(settleDelayMs);
 
@@ -197,9 +197,9 @@ void TableView::resizeEvent(QResizeEvent* event)
     // corner panels to the window's new corners, the only items a resize moves.
     fitTable();
 
-    // The pixmaps wait for the window to stop: each is rasterized at the scale, so
-    // every step of a drag would miss every cache. On a change of size, not of scale:
-    // dragging a side edge keeps the scale and still asks for a new room each step.
+    // The pixmaps wait for the window to stop: each is rasterized at the scale, so a drag would
+    // miss every cache. Not a hidden view's, which paints nothing, nor the first fit, which has no
+    // old size. On size, not scale: a side edge keeps the scale and still asks for a new room.
     if(isVisible() && event->oldSize().isValid() && event->oldSize() != event->size())
     {
         // Only a second resize in a burst freezes: one alone (maximizing, a dock
