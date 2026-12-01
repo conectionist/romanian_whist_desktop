@@ -48,7 +48,7 @@ struct RoundResult
     romanian_whist::Card trump{};
 
     // Whether the next round counts for a streak. A one-card round neither advances
-    // nor breaks one (docs/RULES.md), so "a fifth costs 10" is wrong before it.
+    // nor breaks one (the engine's docs/RULES.md), so "a fifth costs 10" is wrong before it.
     // False on the final round.
     bool nextRoundCountsForStreaks = false;
 

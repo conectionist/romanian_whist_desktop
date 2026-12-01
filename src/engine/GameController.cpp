@@ -19,16 +19,17 @@ GameController::GameController(QObject* parent) : QObject(parent)
 
 GameController::~GameController()
 {
-    // In the body, so the thread is joined before any member below is
-    // destroyed. gameBridge has game-thread affinity by then.
+    // In the body, so the thread is joined before any member is destroyed:
+    // gameBridge has the game thread's affinity, and destroying it from the GUI
+    // thread is defined only after the join.
     stop();
 }
 
 void GameController::prepare(std::optional<Seat> humanSeat, Pacing pacing)
 {
     // First, before any member is replaced: assigning over gameBridge and movePlayer
-    // while the game thread uses them is a use-after-free, and QThread::start() on
-    // a running thread only warns and returns, so the next game would never run.
+    // while the game thread uses them is a use-after-free, and QThread::start() on a
+    // running thread returns without doing anything, so the next game would never run.
     stop();
 
     {
@@ -90,8 +91,6 @@ void GameController::start(GameDeal deal)
     // Any other seat without a provider is left for the engine to reject by name,
     // which reaches the caller as gameFailed.
 
-    // Handed over while the bridge is still the GUI thread's, so the game thread
-    // finds it written before the first snapshot.
     gameBridge->setProfiles(deal.profiles);
 
     // From here the bridge's signals are queued for a receiver on the GUI thread.
@@ -151,8 +150,8 @@ void GameController::runGame(GameDeal deal)
     }
     catch(const std::exception& e)
     {
-        // Anything else that unwinds run(): escaping this slot, it would be
-        // std::terminate.
+        // Anything else thrown out of start() or run(): escaping this slot, it
+        // would be std::terminate.
         gameBridge->raiseGameFailed(QString::fromUtf8(e.what()));
     }
     catch(...)

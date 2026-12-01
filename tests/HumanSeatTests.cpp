@@ -315,7 +315,7 @@ TEST_CASE("Both prompts reach the GUI through the controller's queued relay", "[
     // is measured rather than assumed: removing them AND both
     // Q_DECLARE_METATYPE lines leaves this case passing, because Qt 6 builds a
     // QMetaType from any complete type and the queued relay resolves them on its
-    // own. Prompts.h says as much beside the macros. They stay for the platform
+    // own. They stay for the platform
     // or the future Qt where auto-registration does not reach, where the failure
     // is one line on stderr and a game that hangs on your turn - so the defence
     // is that all four live in two named places, not that anything checks them.

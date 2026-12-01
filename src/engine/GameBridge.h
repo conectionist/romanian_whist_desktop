@@ -171,20 +171,13 @@ private:
     }
 
     std::optional<romanian_whist::Seat> humanSeat;
-
-    // Written once by setProfiles() before the game thread starts, then read
-    // only there, by publish().
     std::vector<PlayerProfile> profiles;
 
     // Guarded by pacingMutex, as setPacing() writes it from the GUI thread.
     // Read only through delayOf() and waitsAfterEachRound().
     Pacing pacing;
 
-    // Game thread only: written in onRoundStarted, read by the provider.
     romanian_whist::RoundType roundType = romanian_whist::RoundType::Normal;
-
-    // No activeSeat member: publish() asks GameEngine::getActiveSeat(), so there is
-    // no second copy to drift from the engine's.
 
     // Woken by cancelPacing() so a close does not wait out a trick dwell, and by
     // setPaused() so a resume does not wait out a pause that is already over.
