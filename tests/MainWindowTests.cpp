@@ -496,8 +496,9 @@ TEST_CASE("Abandoning to the main menu does not close the window", "[main-window
     // THE FLAG D1 HAD TO ADD. onGameStopped() closes the window for any stop it
     // cannot account for, which through phase C was every stop but the window's
     // own - there was no menu and no second game to produce another. Abandoning
-    // is the second, and without `StopReason::ReturningToMenu` it closes the
-    // application instead of showing the menu.
+    // is the second, and it has to show the menu and not close the application:
+    // abandonToMenu() purges its gameStopped, and `StopReason::ReturningToMenu` is
+    // the backstop for one that gets through.
     MainWindow window;
     window.resize(1000, 700);
     window.show();
@@ -563,8 +564,9 @@ TEST_CASE("The window can be closed after abandoning to the menu", "[main-window
 
 TEST_CASE("A game dealt after abandoning stops when the window closes", "[main-window]")
 {
-    // The deal clears the abandon's reason and the close sets its own, so the second
-    // game's stop has to count as the window's and not close the window again.
+    // A game dealt after an abandon ends on the close as a first game does: the close
+    // returns and the stop is delivered. The reason onGameStopped() reads cannot be
+    // seen from here, as its close() on a window already hidden changes nothing.
     MainWindow window;
     window.resize(1000, 700);
     window.show();
