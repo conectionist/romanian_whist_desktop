@@ -38,9 +38,9 @@ enum class Side
     Inset
 };
 
-// A circle's box-shadow with no offset and no spread. Analytic, not blurred: a radial
-// gradient of the error function, which is a straight edge's blur. A circle's is off
-// by about sigma / radius: every circle on the table is at least seven sigmas across.
+// A circle's box-shadow with no offset and no spread, drawn as a radial gradient of the
+// error function, a straight edge's blur: cheap where a blur of the table is not, and,
+// with every caller's circle many sigmas across, within 3/255 alpha of the true blur.
 void drawCircleShadow(QPainter& painter, QPointF centre, qreal radius, qreal blur,
                       const QColor& colour, Side side);
 

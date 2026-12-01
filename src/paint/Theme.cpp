@@ -126,7 +126,8 @@ Theme::TablePalette tablePalette()
     table.buttonBottom = QColor(0x17, 0x40, 0x2A);
     table.buttonBorder = QColor(0xA3, 0x82, 0x4A);
 
-    // From page.html's .wood, .felt, .felt-line and .logo:
+    // From page.html's .wood, .felt, .felt-line and .logo.
+
     // inset 0 0 0 2px #2a160a, inset 0 0 0 4px rgba(255, 210, 150, 0.12) - and the
     // felt's outermost bead ring, 0 0 0 13px #2a160a, is the same brown.
     table.woodDark = QColor(0x2A, 0x16, 0x0A);
@@ -173,8 +174,7 @@ Theme::TablePalette tablePalette()
     table.activeGlow = rgba(242, 211, 140, 0.5);
     table.pillBorder = rgba(201, 164, 92, 0.4);
 
-    // .portrait: border 1px solid #a3824a, the buttons' gold, through the portrait's
-    // filter: CSS filters the whole element, border included.
+    // .portrait: border 1px solid #a3824a, the buttons' gold, through its filter.
     table.portraitBorder = QColor::fromRgba(portraitFiltered(table.buttonBorder.rgba()));
 
     // The mock-up's portrait background's outer stop (table.js portrait()), which
@@ -191,8 +191,8 @@ Theme::TablePalette tablePalette()
     table.rackCardEdge = rgba(0, 0, 0, 0.25);
 
     // .ledge: linear-gradient(180deg, rgba(255, 220, 170, 0.35), transparent 30%,
-    // rgba(0, 0, 0, 0.45)) over #6b3d1f; box-shadow: 0 2px 3px rgba(0, 0, 0, 0.6),
-    // inset 0 0 0 1px rgba(30, 14, 4, 0.6). Its wood layer is left out: it shows nothing.
+    // rgba(0, 0, 0, 0.45)) over #6b3d1f, and a box-shadow. The wood texture between is
+    // left out: it is the rim, a ring clear in the middle, so the rail shows only #6b3d1f.
     table.railBase = QColor(0x6B, 0x3D, 0x1F);
     table.railLight = rgba(255, 220, 170, 0.35);
     table.railDark = rgba(0, 0, 0, 0.45);
