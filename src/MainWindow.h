@@ -37,10 +37,9 @@ class TableView;
 class TrickPanelItem;
 class WindowMenus;
 
-// The window: the table with its sheets (OverlayStack), the menu bar (WindowMenus) and the
-// log behind View > Log (LogDock), joined to the game's controller. The two prompts are
-// cached, because the engine waits in the provider until a click answers. The log and the
-// table read the same snapshot in render(), so the log checks the table.
+// The window: the table with its sheets, the menu bar and the log, joined to the game's
+// controller. The two prompts are cached, because the engine waits in the provider until a
+// click answers. The log and the table read the same snapshot, so the log checks the table.
 class MainWindow : public QMainWindow
 {
     Q_OBJECT
@@ -161,8 +160,8 @@ private:
     // window, so this is a handle.
     OverlayStack* overlays = nullptr;
 
-    // The log, hidden by default, and the menu bar installed as the window's menu widget.
-    // Qt owns both through the window, so these are handles.
+    // The log, hidden by default, and what builds the menu bar and turns its rows into
+    // signals. Qt owns both through the window, so these are handles.
     LogDock* log = nullptr;
     WindowMenus* menus = nullptr;
 
