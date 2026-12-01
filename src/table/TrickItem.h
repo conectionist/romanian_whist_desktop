@@ -36,23 +36,17 @@ tablespace::Placement cardPlacement(unsigned int seatCount, const seatlayout::Pl
 // count outside 2 to 6 or a seat that is not at the table.
 std::optional<tablespace::Placement> cardPlacement(unsigned int seatCount, int humanSeat, unsigned int seat);
 
-// WHERE THE LEAD RHOMBUS GOES FOR `seat`: an opponent's on the felt's gold circle
-// at its rack's angle, between the rack and the card, turned so its long axis
-// points at the rack; yours half way between your card's bottom edge and your
-// hand's top, where the circle is under your cards. None where cardPlacement()
-// has none.
+// Where the lead rhombus goes for `seat`: an opponent's on the felt's gold circle
+// at its rack's angle, turned so its long axis points at the rack; yours half way
+// between your card and your hand's top. None where cardPlacement() has none.
 tablespace::Placement leadMarkPlacement(unsigned int seatCount, const seatlayout::Place& place);
 
 std::optional<tablespace::Placement> leadMarkPlacement(unsigned int seatCount, int humanSeat,
                                                        unsigned int seat);
 
-// WHICH SEAT THE RHOMBUS MARKS, if any: only while the engine's phase is Playing,
-// and then whoever played the trick's first card - or, before it is down,
-// snapshot.leadSeat, the engine's leader for the trick about to start.
-//
-// THE PHASE, NOT THE BIDS AND THE SEAT ON TURN. After the last bid is recorded the
-// bidder is still on turn, and after the round's last trick the finished trick is
-// still on the table; neither is a trick being led, and only the phase says so.
+// Which seat the rhombus marks, if any: while the engine's phase is Playing, whoever
+// played the trick's first card or, before it is down, snapshot.leadSeat. The phase,
+// because after the last bid and after the last trick nobody is leading.
 std::optional<unsigned int> leadSeat(const GameSnapshot& snapshot);
 
 } // namespace trickitem
@@ -65,24 +59,20 @@ class TrickItem : public QGraphicsObject
     Q_OBJECT
 
 public:
-    // The renderer outlives every item, as CardItem documents. `shadows` is the
-    // played cards' shadow cache, owned with it; null gives the item one of its own.
+    // `renderer` and `shadows`, the played cards' shadow cache, are TableScene's and
+    // gone before it deletes its items: a destructor here must not use them. A null
+    // `shadows` gives the item one of its own.
     explicit TrickItem(const CardRenderer* renderer, cardshadow::Cache* shadows = nullptr,
                        QGraphicsItem* parent = nullptr);
 
-    // WHERE A CARD OF YOURS STOOD IN THE FAN, asked at the moment a card of yours is
-    // new on the felt, before the fan is redrawn without it: HandItem::
-    // restingPlacement(). Empty for a table with no fan, or a card it does not hold,
-    // and the card then flies from your panel as a bot's does.
+    // Where a card of yours stood in the fan, asked when it is new on the felt and
+    // before the fan is redrawn without it. Empty for a table with no fan or a card
+    // it does not hold: the card then flies from your panel, as a bot's does.
     using HandPlace = std::function<std::optional<tablespace::Placement>(const romanian_whist::Card&)>;
 
-    // Every card on the table, each where trickitem::cardPlacement() puts it.
-    // `places` is every seat's, seatlayout::places() for the snapshot's table, as
-    // TableScene has already worked them out for the racks.
-    //
-    // A card new since the last frame - the same round, the last table a prefix of
-    // this one - flies to its place when the pace animates (setPace()); every other
-    // card is placed at once. `fromHand` is asked only for a card new in this frame.
+    // Every card on the table, each where trickitem::cardPlacement() puts it. `places`
+    // is seatlayout::places() for the snapshot's table. A card new since the last
+    // frame flies to its place when the pace animates; `fromHand` is asked for it only.
     void setTrick(const GameSnapshot& snapshot, const seatlayout::Places& places, const Theme& theme,
                   const HandPlace& fromHand = {});
 
@@ -91,13 +81,13 @@ public:
     // the frame that cleared the last game's final trick, and sweep it.
     void clear();
 
-    // HOW MUCH THE TRICK MOVES. Off by default, so an item on its own places every
+    // How much the trick moves. Off by default, so an item on its own places every
     // card at once; TableScene hands over Settings' choice. Going to Off ends every
     // flight where it was going.
     void setPace(motion::Pace pace);
     motion::Pace pace() const { return currentPace; }
 
-    // THE ANIMATION BEHIND card `index`'s flight, null for a card at rest: for tests,
+    // The animation behind card `index`'s flight, null for a card at rest: for tests,
     // which drive it with pause() and setCurrentTime() rather than sleep. Never null
     // while a flight is under way.
     QVariantAnimation* flight(std::size_t index) const;
@@ -130,10 +120,9 @@ private:
         QVariantAnimation* clock = nullptr;
     };
 
-    // Grown on demand and then reused for the life of the scene, never cleared
-    // and rebuilt per frame: six items at most, ~1300 frames a game. A CardItem that
-    // outlives the frame it appeared in is what a flight needs - and so does each
-    // keep its animation, which is reused rather than made again for every card.
+    // Grown on demand and reused for the life of the scene: six items at most. A
+    // CardItem that outlives its frame is what a flight needs, and each keeps its
+    // animation.
     CardItem* cardAt(std::size_t index);
 
     // What the last frame showed, to tell which cards a new one adds.
@@ -144,10 +133,8 @@ private:
         bool winning = false;
     };
 
-    // WHETHER THE FLIGHTS UNDER WAY AGREE WITH THIS FRAME, and where its new cards
-    // begin. A frame agrees when the same round's last table is a prefix of this
-    // one - equal, or with cards added. It does not when a trick was cleared, a new
-    // round came, or a card is not the one that was there.
+    // Whether the flights under way agree with this frame, and where its new cards
+    // begin. A frame agrees when the same round's last table is a prefix of this one.
     struct Arrivals
     {
         bool agrees = false;

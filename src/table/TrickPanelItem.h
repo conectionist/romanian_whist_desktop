@@ -73,14 +73,13 @@ public:
     // source changes.
     void setSnapshot(std::shared_ptr<const GameSnapshot> snapshot, const Theme& theme);
 
-    // ITS SECOND SOURCE, and the same split as the hand's: MainWindow hands over
-    // the prompt the engine is waiting on for your card, and takes it back once
-    // you have played or the game has moved on. A snapshot does not clear it - a
-    // theme change redraws the table while the engine is still waiting.
+    // Its second source, as the hand has: MainWindow hands over the prompt the engine
+    // is waiting on for your card, and takes it back once you have played. A snapshot
+    // does not clear it: a theme change redraws the table while the engine still waits.
     void setPrompt(const PlayPrompt& prompt);
     void clearPrompt();
 
-    // What the panel says: READ-ONLY and for tests.
+    // What the panel says: read-only and for tests.
     const trickpanel::Fields& fields() const { return showing; }
 
     // The panel's size in its own units, its top-left at the item's origin. The
@@ -94,7 +93,7 @@ public:
 
     void paint(QPainter* painter, const QStyleOptionGraphicsItem* option, QWidget* widget) override;
 
-    // How many times the panel has been composed: READ-ONLY and for tests.
+    // How many times the panel has been composed: read-only and for tests.
     std::size_t compositions() const { return memo.compositions(); }
 
 protected:

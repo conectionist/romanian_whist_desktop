@@ -115,7 +115,7 @@ CardItem* TrickItem::cardAt(std::size_t index)
 
         cards.push_back(new CardItem(renderer, this));
 
-        // ITS OWN CLOCK, made once. Capturing the index and not a pointer into
+        // Its own clock, made once. Capturing the index and not a pointer into
         // `tweens`, which grows.
         Tween tween;
         tween.clock = new QVariantAnimation(this);
@@ -125,7 +125,7 @@ CardItem* TrickItem::cardAt(std::size_t index)
         connect(tween.clock, &QVariantAnimation::valueChanged, this,
                 [this, own](const QVariant& value) { step(own, value.toReal()); });
 
-        // STOPPED, however it stopped: it ran out, or a frame cut it short, or a test
+        // Stopped, however it stopped: it ran out, or a frame cut it short, or a test
         // set its time to the end. finish() is safe to reach twice.
         connect(tween.clock, &QAbstractAnimation::stateChanged, this,
                 [this, own](QAbstractAnimation::State now, QAbstractAnimation::State)
@@ -167,7 +167,7 @@ bool TrickItem::isFlying() const
 
 TrickItem::Arrivals TrickItem::arrivalsFor(const GameSnapshot& snapshot) const
 {
-    // WITH NOTHING TO FLY FROM or nothing to fly with: the first frame, a pace of
+    // With nothing to fly from or nothing to fly with: the first frame, a pace of
     // Off. Every card is placed at once.
     if(!seen || !motion::animates(currentPace))
         return {};
@@ -188,7 +188,7 @@ TrickItem::Arrivals TrickItem::arrivalsFor(const GameSnapshot& snapshot) const
 void TrickItem::launch(std::size_t index, const seatlayout::Place& seat, const tablespace::Placement& place,
                        qreal cardHeight, const romanian_whist::Card& card, const HandPlace& fromHand)
 {
-    // WHATEVER THIS CARD WAS DOING ENDS FIRST - a sweep carrying it off, most of all,
+    // Whatever this card was doing ends first - a sweep carrying it off, most of all,
     // since the first card of a trick reuses the first card of the last - and on its
     // own terms, before this flight's are written over them.
     finish(index);
@@ -200,7 +200,7 @@ void TrickItem::launch(std::size_t index, const seatlayout::Place& seat, const t
     tween.toOpacity = 1.0;
     tween.leaving = false;
 
-    // YOURS FROM THE FAN where it stood, when the fan can say; every other card from
+    // Yours from the fan where it stood, when the fan can say; every other card from
     // its owner's panel, turned as it will lie, so it only has to travel.
     const std::optional<tablespace::Placement> departure =
         seat.human && fromHand ? fromHand(card) : std::nullopt;
@@ -226,7 +226,7 @@ void TrickItem::launch(std::size_t index, const seatlayout::Place& seat, const t
     tween.clock->setDuration(motion::flightDuration(currentPace));
     tween.clock->setEasingCurve(motion::flightCurve());
 
-    // At the start BEFORE the first frame is painted, rather than at the end for one
+    // At the start before the first frame is painted, rather than at the end for one
     // frame and then jumping back: start() reports the start value, which does the
     // same, but a clock that never ticks (a test's) must not leave the card at rest.
     step(index, 0.0);
@@ -258,7 +258,7 @@ void TrickItem::finish(std::size_t index)
 
     Tween& tween = tweens[index];
 
-    // BEFORE the stop below, which reports it stopped and comes back here.
+    // Before the stop below, which reports it stopped and comes back here.
     if(!tween.active)
         return;
 
@@ -272,7 +272,7 @@ void TrickItem::finish(std::size_t index)
     scaleTo(*item, 1.0);
     item->setOpacity(1.0);
 
-    // A SWEPT CARD IS GONE when it gets there; the item waits for the next trick.
+    // A swept card is gone when it gets there; the item waits for the next trick.
     if(tween.leaving)
     {
         tween.leaving = false;
@@ -293,7 +293,7 @@ void TrickItem::finishLeaving()
 
 std::optional<unsigned int> TrickItem::sweepWinner(const GameSnapshot& snapshot) const
 {
-    // THE FRAME AFTER A FULL TRICK, in its round, with the felt bare: onTrickWon()'s
+    // The frame after a full trick, in its round, with the felt bare: onTrickWon()'s
     // frame, held for the dwell, then the next trick's first. A round's last trick is
     // followed by the next round, which this leaves alone.
     if(!seen || !motion::animates(currentPace) || snapshot.roundNumber != shownRound)
@@ -302,7 +302,7 @@ std::optional<unsigned int> TrickItem::sweepWinner(const GameSnapshot& snapshot)
     if(!snapshot.table.empty() || shown.empty() || shown.size() != snapshot.seats.size())
         return std::nullopt;
 
-    // THE ENGINE'S WINNER, as the full trick's frame ranked it, never recomputed.
+    // The engine's winner, as the full trick's frame ranked it, never recomputed.
     for(const Shown& card : shown)
     {
         if(card.winning)
@@ -382,18 +382,18 @@ void TrickItem::setTrick(const GameSnapshot& snapshot, const seatlayout::Places&
     const unsigned int seatCount = static_cast<unsigned int>(snapshot.seats.size());
     const qreal cardHeight = tablespace::playedCardHeight(seatCount);
 
-    // A WINNER ONCE THERE IS SOMETHING TO BEAT. The engine ranks a lone first card
+    // A winner once there is something to beat. The engine ranks a lone first card
     // as winning, which it is; table.js highlights from the second card on, since
     // until then the highlight says nothing the card does not.
     const bool contested = snapshot.table.size() >= 2;
 
-    // WHICH CARDS ARE NEW, and whether the flights already in the air still belong:
+    // Which cards are new, and whether the flights already in the air still belong:
     // when this frame does not follow the last, whatever was moving lands where it
     // was going before anything is placed.
     const Arrivals arrivals = arrivalsFor(snapshot);
     const std::optional<unsigned int> winner = sweepWinner(snapshot);
 
-    // A CARD ON THE FELT ENDS ANY SWEEP: the next trick has begun.
+    // A card on the felt ends any sweep: the next trick has begun.
     if(!snapshot.table.empty())
         finishLeaving();
 
@@ -407,19 +407,17 @@ void TrickItem::setTrick(const GameSnapshot& snapshot, const seatlayout::Places&
     {
         const PlayedCardView& played = snapshot.table[i];
 
-        // Read off the entry, never derived from leadSeat and an offset - see
-        // the header. A seat this table cannot place is a snapshot this scene
+        // Read off the entry, never counted from the leader, who is the winner by a
+        // trick's last frame. A seat this table cannot place is a snapshot this scene
         // cannot draw, and leaving it off is better than inventing a place.
         const std::optional<seatlayout::Place>* seat =
             played.seatIndex < places.size() ? &places[played.seatIndex] : nullptr;
 
         if(!seat || !*seat)
         {
-            // HIDDEN, not merely skipped. The item at this index may already be
-            // on the table from a previous frame, and the hide pass below starts
-            // past the end of THIS table - so an index inside it is one nothing
-            // else reaches, and a bare `continue` leaves the last frame's card
-            // sitting there with its face, its turn and its winning highlight.
+            // Hidden, not skipped: the item at this index may be on the table from
+            // a previous frame, and the hide pass below starts past the end of this
+            // table.
             cardAt(i);
             finish(i);
             cards[i]->hide();
@@ -438,7 +436,7 @@ void TrickItem::setTrick(const GameSnapshot& snapshot, const seatlayout::Places&
         }
         else if(tweens[i].active)
         {
-            // STILL IN THE AIR: the same card, so only where it is going can change.
+            // Still in the air: the same card, so only where it is going can change.
             tweens[i].to = place;
         }
         else
@@ -449,19 +447,16 @@ void TrickItem::setTrick(const GameSnapshot& snapshot, const seatlayout::Places&
             item->setOpacity(1.0);
         }
 
-        // THE HIGHLIGHT IS isWinning AND IS NEVER RECOMPUTED. It is the engine's
-        // own ranking of a partly played trick, filled from
-        // getCurrentTrickLeader(), so it cannot disagree with the winner the
-        // engine eventually declares.
+        // isWinning is the engine's ranking, never recomputed here.
         item->setPlayed(contested && played.isWinning, theme.table, shadows);
 
         item->setZValue(static_cast<qreal>(i));
         item->show();
     }
 
-    // Hidden rather than deleted, for the reason cardAt() gives - BUT A CARD BEING
-    // SWEPT OFF is the sweep's to hide, when it gets there: the frames that follow
-    // the clearing one show the same bare felt, and must not cut it short.
+    // Hidden, not deleted: the items are reused. But a card being swept off is the
+    // sweep's to hide: the frames that follow the clearing one show the same bare
+    // felt, and must not cut it short.
     for(std::size_t i = snapshot.table.size() ; i < cards.size() ; i++)
     {
         if(tweens[i].active && tweens[i].leaving)

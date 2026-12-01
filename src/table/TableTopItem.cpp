@@ -86,10 +86,9 @@ QPainterPath ring(qreal inner, qreal outer)
     return paths::ring(tablespace::centre, inner, outer);
 }
 
-// THE LETTERING'S FONT, the one letteringScale() measures and paintLogo() draws,
-// so what is measured is what is drawn. letter-spacing is a fixed 0.37 after
-// every letter - an absolute spacing, not Qt's percentage of each letter's own
-// width.
+// The lettering's font, the one letteringScale() measures and paintLogo() draws.
+// letter-spacing is a fixed 0.37 after every letter: an absolute spacing, not Qt's
+// percentage.
 QFont letteringFont()
 {
     QFont font = fonts::logo();
@@ -102,21 +101,9 @@ QFont letteringFont()
 using paths::rounded;
 using paths::roundedBand;
 
-// A TEXTURE OVER A DISC, at the pixels it lands on.
-//
-// The source art is scaled once, with a box filter, to exactly the pixels the disc
-// covers - QPainter would scale it bilinearly at the blit, and taking 1020 pixels
-// down to 700 that way aliases the grain. Then it is a brush, mapped so one of its
-// pixels is one pixel of the picture, and the disc is filled with it: a fill is
-// anti-aliased where a clip path is not, and the rim's edge is the one place the
-// whole table's outline shows.
-//
-// AND ITS CORNER ON A WHOLE PIXEL. The disc's corner falls wherever the ratio puts
-// it - 105 units in at a ratio of 0.767 is 80.6 pixels - and a brush laid half a
-// pixel off the grid is sampled between its texels, every one of them blurred
-// into its neighbour. That is the grain going soft, measured against the mock-up
-// as a fifth less edge in the wood. devicepixels::snapped() puts the corner on
-// the picture's own pixel grid.
+// A texture over a disc. The art is scaled once, with a box filter, to the pixels
+// the disc covers: a bilinear blit would alias the grain. It is then a brush, as a
+// fill is anti-aliased, with its corner on a whole pixel, or the grain goes soft.
 void fillWithTexture(QPainter& painter, const QPixmap& texture, qreal radius, qreal ratio)
 {
     if(texture.isNull())
@@ -140,7 +127,7 @@ void fillWithTexture(QPainter& painter, const QPixmap& texture, qreal radius, qr
     painter.fillPath(disc(radius), brush);
 }
 
-// THE WOOD, THE BEAD AND THE FELT, in page.html's paint order. CSS paints an
+// The wood, the bead and the felt, in page.html's paint order. CSS paints an
 // element's outer shadows, then its background, then its inset shadows - the last
 // one listed lowest - and then its children.
 void paintTable(QPainter& painter, const Theme& theme, qreal ratio)
@@ -148,7 +135,7 @@ void paintTable(QPainter& painter, const Theme& theme, qreal ratio)
     const Theme::TablePalette& table = theme.table;
 
     // .wood: 0 0 70px rgba(0, 0, 0, 0.75), straight down from overhead light.
-    // BENEATH the rim rather than round it, since the wood is opaque: one
+    // Beneath the rim rather than round it, since the wood is opaque: one
     // anti-aliased edge at 510 instead of a ring's inner edge under the wood's.
     shadows::drawCircleShadow(painter, tablespace::centre, tablespace::woodRadius,
                               tablespace::tableShadowBlur, table.tableShadow,
@@ -158,15 +145,9 @@ void paintTable(QPainter& painter, const Theme& theme, qreal ratio)
     painter.fillPath(disc(tablespace::woodRadius), table.woodBase);
     fillWithTexture(painter, theme.woodTexture(), tablespace::woodRadius, ratio);
 
-    // Its inset shadows, bottom up: the blur of 22, the 4-unit highlight, the
-    // 2-unit dark stroke - which leaves the highlight showing as a fine warm line
-    // 2 units inside the edge.
-    //
-    // ALL THREE END ON THE WOOD'S OWN EDGE, so the rim's outermost pixels are
-    // covered once by the wood and again by each of them. That only darkens those
-    // pixels, toward the stroke over the shadow, which is the colour they are
-    // anyway; making each layer a disc under the next would take moving the
-    // texture's anchor and cutting the inset profile short, for no visible change.
+    // Its inset shadows, bottom up: the blur of 22, the 4-unit highlight, the 2-unit
+    // dark stroke, which leaves the highlight as a fine warm line 2 units inside the
+    // edge. All three end on the wood's own edge, which only darkens its last pixels.
     shadows::drawCircleShadow(painter, tablespace::centre, tablespace::woodRadius,
                               woodInnerShadowBlur, table.woodInnerShadow, shadows::Side::Inset);
 
@@ -176,9 +157,8 @@ void paintTable(QPainter& painter, const Theme& theme, qreal ratio)
                      table.woodDark);
 
     // .felt's three spread shadows, which are the bead: 13 units of the dark brown
-    // under 11 of the middle under 9 of the inner. DISCS RATHER THAN RINGS, so the
-    // felt laid over them meets one anti-aliased edge, not two that let the wood
-    // show through between them.
+    // under 11 of the middle under 9 of the inner. Discs, not rings, so the felt laid
+    // over them meets one anti-aliased edge.
     painter.fillPath(disc(tablespace::beadOuterRadius), table.woodDark);
     painter.fillPath(disc(tablespace::beadMiddleRadius), table.beadMiddle);
     painter.fillPath(disc(tablespace::beadInnerRadius), table.beadInner);
@@ -358,7 +338,7 @@ QRectF tabletop::letteringRect(int lineCount, const LogoShape& shape)
     return QRectF(padding.left(), top, padding.width(), lettering);
 }
 
-// THE LOGO PLAQUE (.panel.logo), in its own 270 x 142 frame, drawn at 0.9 of that
+// The logo plaque (.panel.logo), in its own 270 x 142 frame, drawn at 0.9 of that
 // about `centre`.
 void tabletop::paintLogo(QPainter& painter, const Theme& theme, QPointF centre, const QStringList& lines,
                          const LogoShape& shape)
@@ -419,7 +399,7 @@ void tabletop::paintLogo(QPainter& painter, const Theme& theme, QPointF centre, 
                             shape.innerLineRadius - 0.5, shape.innerLineRadius - 0.5);
     painter.restore();
 
-    // THE STACK: an ornament, the lettering, an ornament - 98 units tall with two
+    // The stack: an ornament, the lettering, an ornament - 98 units tall with two
     // lines, centred in the padding box as the plaque's grid centres it. In a
     // medallion the whole stack is scaled about the middle to fit.
     const qreal fit = letteringScale(shape, lines);
@@ -438,7 +418,7 @@ void tabletop::paintLogo(QPainter& painter, const Theme& theme, QPointF centre, 
     paintOrnament(painter, QPointF(ornamentLeft, stackTop + ornamentHeight + lettering), true,
                   table.logoOrnament);
 
-    // THE LETTERING, MIXED CASE AS page.html WRITES IT: Cinzel Decorative draws a
+    // The lettering, mixed case as page.html writes it: Cinzel Decorative draws a
     // lowercase letter as a small capital, so "Romanian" is a tall R and smaller
     // capitals, where "ROMANIAN" would be eight tall ones.
     const QFont font = letteringFont();
@@ -458,7 +438,7 @@ void tabletop::paintLogo(QPainter& painter, const Theme& theme, QPointF centre, 
         lineTop += letterSize;
     }
 
-    // drop-shadow(0 2px 0) first, then the gold - ONE gradient down both lines, as
+    // drop-shadow(0 2px 0) first, then the gold - one gradient down both lines, as
     // the h1 is one box: the top line is the lighter gold, the bottom the darker.
     painter.fillPath(letters.translated(0.0, letterShadowDrop), table.logoTextShadow);
 
@@ -479,7 +459,7 @@ void tabletop::paintLogo(QPainter& painter, const Theme& theme, QPointF centre, 
         return;
     }
 
-    // THE CLUBS, in the body face as the mock-up's spans are - which has no club, so
+    // The clubs, in the body face as the mock-up's spans are - which has no club, so
     // the glyph is whatever face the platform falls back to, here as in a browser.
     // Each sits 16 units in from the padding box, centred down it.
     QFont clubFont = fonts::body();
@@ -528,12 +508,12 @@ QPixmap tabletop::render(const Theme& theme, qreal ratio)
 
     const QRectF box = bounds();
 
-    // Whole pixels, rounded UP so the picture is never short of its box; it is
+    // Whole pixels, rounded up so the picture is never short of its box; it is
     // drawn from the box's corner, so the fraction over falls past the shadow's
     // reach, where there is nothing to see.
     QPixmap picture(QSize(qCeil(box.width() * ratio), qCeil(box.height() * ratio)));
 
-    // THE RATIO ON THE PIXMAP, so the painter below works in table units and every
+    // The ratio on the pixmap, so the painter below works in table units and every
     // pixel it lays down is a pixel of the screen - and so devicepixels, asked by
     // the shadows, answers with this ratio.
     picture.setDevicePixelRatio(ratio);
@@ -586,10 +566,8 @@ QPixmap TableTopItem::picture(qreal ratio) const
 
 void TableTopItem::paint(QPainter* painter, const QStyleOptionGraphicsItem*, QWidget*)
 {
-    // At the pixels it lands on - or, while the window is being resized, at the
-    // scale the resize began from, which effectiveRatio() answers with on its own,
-    // so the cached picture is drawn scaled rather than painted again on every
-    // step of the drag (TableView).
+    // At the pixels it lands on. While a resize is frozen effectiveRatio() answers at
+    // the scale the drag last painted sharp at, so the cached picture is drawn scaled.
     const QPixmap table = picture(devicepixels::effectiveRatio(*painter));
 
     if(table.isNull())

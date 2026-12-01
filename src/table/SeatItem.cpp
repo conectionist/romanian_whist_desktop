@@ -21,8 +21,7 @@ namespace
 
 // page.html's .plaque, in table units: a border of 1, padding of 8 at the top,
 // bottom and left and 16 at the right, and a gap of 12 between the portrait and the
-// text. The panel's height is the portrait's plus those, which is how 118 comes
-// about.
+// text. The portrait's height plus those is the panel's 118.
 constexpr qreal borderWidth = 1.0;
 constexpr qreal paddingLeft = 8.0;
 constexpr qreal paddingRight = 16.0;
@@ -114,7 +113,7 @@ seatitem::PillView seatitem::pillFor(const SeatView& seat, bool active, bool bid
                                        : QCoreApplication::translate("SeatItem", "No bid yet"),
                  Pill::Neutral };
 
-    // TRICKS TAKEN FIRST, then the bid, as the label says.
+    // Tricks taken first, then the bid, as the label says.
     PillView view{ QCoreApplication::translate("SeatItem", "Taken/Bid: %1/%2")
                        .arg(seat.tricksWon)
                        .arg(seat.bet),
@@ -166,7 +165,7 @@ seatitem::Shown SeatItem::shownNow() const
     return { seatitem::nameLineFor(seat, active, width), seatitem::pillFor(seat, active, biddingOpen), seat.avatar };
 }
 
-// COMPARED BY WHAT IT DRAWS, not by the snapshot's fields: the cards left, the
+// Compared by what it draws, not by the snapshot's fields: the cards left, the
 // scores and the streaks change on most snapshots and are not on the panel,
 // so a snapshot that changes none of what is costs no composing.
 void SeatItem::setSeat(const SeatView& view, bool isActive, bool isBiddingOpen, const Theme& palette)
@@ -204,7 +203,7 @@ void SeatItem::setPanelSize(QSizeF panelSize)
     update();
 }
 
-// FROM THE SIZE ALONE, not layoutFor(): the scene asks for both on every paint and
+// From the size alone, not layoutFor(): the scene asks for both on every paint and
 // every hit test, and neither depends on the portrait or the text.
 QRectF SeatItem::boundingRect() const
 {
@@ -222,10 +221,9 @@ QPainterPath SeatItem::shape() const
     return panel::shape(seatitem::panelRect(size));
 }
 
-// TAKEN, AND NOTHING DONE WITH IT. QGraphicsItem's own handler ignores a press on
+// Taken, and nothing done with it. QGraphicsItem's own handler ignores a press on
 // an item that is neither movable nor selectable, and an ignored press goes on to
-// the item beneath: your own panel let a click on your name through to the card
-// under it, and played that card.
+// the item beneath: a click on your name would play the card under it.
 void SeatItem::mousePressEvent(QGraphicsSceneMouseEvent* event)
 {
     event->accept();
@@ -265,7 +263,7 @@ const panel::Picture& SeatItem::picture(const seatitem::Layout& layout, qreal ra
                                                      active ? panel::State::Active : panel::State::Plain,
                                                      ratio);
 
-        // NO CHROME, NOTHING TO COMPOSE: a ratio of zero, from a degenerate
+        // No chrome, nothing to compose: a ratio of zero, from a degenerate
         // transform. Null, which the memo neither keeps as current nor lets replace
         // the panel it holds, so the next real paint has that one or composes.
         if(frame.pixmap.isNull())
@@ -304,10 +302,9 @@ void SeatItem::paintPortrait(QPainter& painter, const QRectF& box) const
     if(picture.isNull())
         return;
 
-    // A BRUSH OVER A ROUNDED RECT, not a clipped blit: Qt's raster engine draws a
-    // clip path aliased, and the corner would show it. The brush is mapped so one
-    // of its pixels is one device pixel, its corner on a whole one, as the table's
-    // textures are - so the picture is not resampled on its way to the screen.
+    // A brush over a rounded rect, not a clipped blit: Qt's raster engine draws a
+    // clip path aliased. The brush is mapped so one of its pixels is one device
+    // pixel, its corner on a whole one, so the picture is not resampled.
     picture.setDevicePixelRatio(1.0);
 
     const QPointF corner = devicepixels::snapped(painter, laidOut.topLeft());
@@ -318,12 +315,9 @@ void SeatItem::paintPortrait(QPainter& painter, const QRectF& box) const
     QBrush brush(picture);
     brush.setTransform(placed);
 
-    // AND THE RECT IS THE PICTURE'S, not the layout's. The layout's starts and ends
-    // a fraction of a pixel off the grid the picture was snapped to, and a brush
-    // tiles: that fraction sampled the row past the picture's other edge, and drew
-    // a hairline of its coat along the top and its background along the bottom.
-    // The frame goes round the same rect, so the two cannot leave a gap - and the
-    // portrait moves by under half a device pixel for it.
+    // The rect is the picture's, not the layout's, which is a fraction of a pixel off
+    // the grid the picture was snapped to: a brush tiles, and would draw a hairline
+    // from the picture's other edge. The frame goes round the same rect.
     const QRectF inner(corner, QSizeF(picture.size()) / ratio);
     const QRectF outer = inner.adjusted(-portraitBorder, -portraitBorder, portraitBorder, portraitBorder);
 
@@ -368,7 +362,7 @@ void SeatItem::paintText(QPainter& painter, const QRectF& column) const
     painter.setPen(palette.cream);
     painter.drawText(QPointF(x, nameBaseline), line.name);
 
-    // THE PILL, as wide as its text and no wider than the column.
+    // The pill, as wide as its text and no wider than the column.
     const seatitem::PillView& view = shown.pill;
 
     QColor colour = palette.cream;

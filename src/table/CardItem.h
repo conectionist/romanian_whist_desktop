@@ -20,10 +20,8 @@ class CardItem : public QGraphicsObject
     Q_OBJECT
 
 public:
-    // The renderer outlives every item: TableScene owns it by value and the
-    // items are its children. A reference would say that better, but a
-    // QGraphicsObject is moved and reparented by the scene and a reference
-    // member would make it unassignable for no gain.
+    // `renderer` is TableScene's, destroyed before the scene deletes its items, so a
+    // destructor here must not use it.
     explicit CardItem(const CardRenderer* renderer, QGraphicsItem* parent = nullptr);
 
     // Face up. The card is the whole of what it draws.
@@ -32,10 +30,9 @@ public:
     // Face down: an opponent's hand, a Forehead round, a Hidden one.
     void setBack();
 
-    // In SCENE units - table units, which the view scales to the window - and it
-    // is the only size this takes: the width follows
-    // from the art's aspect through CardRenderer::sizeForHeight(), so a card
-    // cannot be set to a shape the art does not have.
+    // In scene units, and the only size this takes: the width follows from the art's
+    // aspect through CardRenderer::sizeForHeight(), so a card cannot be given a
+    // shape the art does not have.
     void setCardHeight(qreal height);
 
     // A card on the felt: it casts a shadow, and the trick's winning card rises,
@@ -48,7 +45,7 @@ public:
     // drawn, not a move: the item stays put, and HandItem does the hit test.
     void setHeld(bool raised, const Theme::TablePalette& palette, cardshadow::Cache* shadows);
 
-    // What setPlayed() or setHeld() last said: READ-ONLY and for tests. None for a
+    // What setPlayed() or setHeld() last said: read-only and for tests. None for a
     // card set neither, which casts nothing.
     std::optional<cardshadow::Look> look() const { return cast; }
     bool isPlayed() const { return cast == cardshadow::Look::Played || cast == cardshadow::Look::Winning; }
@@ -69,7 +66,7 @@ public:
     // to HandItem's hit test and to the tests.
     QRectF cardRect() const;
 
-    // ORIGIN AT THE CENTRE, not the top left. A card is placed in front of its
+    // Origin at the centre, not the top left. A card is placed in front of its
     // owner's rack and turned to line up with it, and both of those are one line
     // when the origin is the middle of the card.
     QRectF boundingRect() const override;

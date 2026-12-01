@@ -92,7 +92,7 @@ Styles stylesFor(const Theme::TablePalette& palette)
     return styles;
 }
 
-// The styles the strip is MEASURED in. The colours change no width, so any
+// The styles the strip is measured in. The colours change no width, so any
 // palette's will do.
 const Styles& measuring()
 {
@@ -171,7 +171,7 @@ void paintBid(QPainter& painter, const QRectF& rect, unsigned int bet, Look look
 {
     const QPainterPath outline = paths::rounded(rect, optRadius);
 
-    // THE OUTER SHADOWS, the last listed lowest: .opt:hover's ring over its glow,
+    // The outer shadows, the last listed lowest: .opt:hover's ring over its glow,
     // both in place of the plain shadow. A refused bid has none at all.
     if(look == Look::Plain)
         shadows::drawShapeShadow(painter, outline, optShadowOffset, optShadowBlur, palette.bidShadow);
@@ -230,22 +230,15 @@ bidstrip::Fields bidstrip::fieldsFor(const BetPrompt& prompt, const GameSnapshot
 
     fields.question = QCoreApplication::translate("bidstrip", "How many tricks will you take?");
 
-    // The hand's size IS the trick count and so the highest legal bid. Narrowed
-    // here rather than carried as a size_t, because it is about to become a number
-    // of buttons and a bid, and both are unsigned int - the type
-    // IMoveProvider::makeBet() returns.
+    // The hand's size is the trick count and so the highest legal bid. Narrowed
+    // here: it becomes a number of buttons and a bid, both unsigned int.
     fields.highest = static_cast<unsigned int>(prompt.handSize);
 
     fields.forbidden = prompt.forbiddenBet;
 
-    // ENGAGED MEANS YOU BID LAST. Nothing here infers turn order or counts what
-    // others have bid - getForbiddenBet() is only ever filled for the seat that
-    // closes the bidding, so the presence of the value is the fact, and the
-    // sentence can say so outright.
-    //
-    // One arg() taking two rather than two chained, the rule SnapshotLog.cpp
-    // states: arg() fills the lowest placeholder still standing, including one
-    // that arrived inside a string it just substituted.
+    // Engaged means you bid last: forbiddenBet is only filled for the seat that closes
+    // the bidding. One arg() taking two, not two chained: arg() fills the lowest
+    // placeholder still standing, including one inside a string it just substituted.
     if(prompt.forbiddenBet)
     {
         fields.note = persontext::translate("bidstrip", youBidLast, persontext::yourGender(snapshot))
@@ -254,10 +247,9 @@ bidstrip::Fields bidstrip::fieldsFor(const BetPrompt& prompt, const GameSnapshot
         return fields;
     }
 
-    // OTHERWISE HOW THE BIDS STAND, the mock-up's other sentence, from the frame the
-    // engine published as it asked you (GameBridge::onBetRequested()): the bids
-    // already in and what they add up to, against this round's tricks. Singular
-    // or plural on the trick count, as the scoreboard's own tension line is.
+    // Otherwise how the bids stand, from the frame the engine published as it asked
+    // you: the bids already in and their sum, against this round's tricks. Singular
+    // or plural on the trick count.
     const QString placed = QString::number(snapshot.betsPlaced);
     const QString total = QString::number(snapshot.betSum);
     const QString tricks = QString::number(fields.highest);
@@ -272,7 +264,7 @@ bidstrip::Fields bidstrip::fieldsFor(const BetPrompt& prompt, const GameSnapshot
 
 bool bidstrip::offers(const Fields& fields, unsigned int bet)
 {
-    // A FORBIDDEN BID OF ZERO IS STILL FORBIDDEN, which is why this tests the
+    // A forbidden bid of zero is still forbidden, which is why this tests the
     // engagement and not the value: zero is a legal bid, so an optional holding 0
     // must not read as "nothing forbidden".
     return bet <= fields.highest && !(fields.forbidden && *fields.forbidden == bet);
@@ -309,7 +301,7 @@ QSizeF bidstrip::sizeFor(const Fields& fields)
 namespace
 {
 
-// The first bid's button, its row's top at `bidsTop`. 0..highest INCLUSIVE, side by
+// The first bid's button, its row's top at `bidsTop`. 0..highest inclusive, side by
 // side and centred: an 8-card round offers nine bids, and bidding zero is a real
 // choice rather than the absence of one.
 QRectF firstButton(const bidstrip::Fields& fields, qreal bidsTop)
@@ -469,7 +461,7 @@ void BidStripItem::refresh()
 
     bidstrip::Fields now = bidstrip::fieldsFor(*prompt, snapshot ? *snapshot : none);
 
-    // REDRAWN ONLY WHEN WHAT IT SAYS CHANGES: this runs on every snapshot, and an
+    // Redrawn only when what it says changes: this runs on every snapshot, and an
     // update() repaints the strip and the table beneath it.
     if(now == showing && !stripSize.isEmpty())
         return;
@@ -501,7 +493,7 @@ std::optional<unsigned int> BidStripItem::offeredAt(std::optional<QPointF> point
     if(!prompt || !point)
         return std::nullopt;
 
-    // ONLY AN OFFERED BID LIGHTS. The refused one under the cursor stays as it is:
+    // Only an offered bid lights. The refused one under the cursor stays as it is:
     // a button that brightens says it can be pressed.
     const std::optional<unsigned int> bet = bidUnder(firstBid, showing.highest, *point);
 
@@ -550,7 +542,7 @@ void BidStripItem::hoverLeaveEvent(QGraphicsSceneHoverEvent*)
     hoverAt(std::nullopt);
 }
 
-// TAKEN ANYWHERE ON THE PANEL, as SeatItem's are, so a press on the strip - between
+// Taken anywhere on the panel, as SeatItem's are, so a press on the strip - between
 // two bids, on its question - never reaches the table beneath it.
 void BidStripItem::mousePressEvent(QGraphicsSceneMouseEvent* event)
 {

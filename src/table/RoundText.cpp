@@ -40,17 +40,14 @@ infostrip::Fields infostrip::fieldsFor(const GameSnapshot& snapshot)
 {
     Fields fields;
 
-    // "of" rather than "7/24": this is a sentence a player reads once a round,
-    // not a column in a log, and the slash is the log's idiom.
-    //
-    // One arg() taking both, never chained - the rule SnapshotLog.cpp and
-    // MainWindow both carry, because a substituted value containing %2 would
-    // otherwise swallow the next substitution.
+    // "of", not "7/24": a sentence a player reads, not a column in a log. One arg()
+    // taking both, never chained: a substituted value containing %2 would swallow
+    // the next substitution.
     fields.round = QCoreApplication::translate("infostrip", "Round %1 of %2")
                        .arg(QString::number(snapshot.roundNumber),
                             QString::number(snapshot.roundCount));
 
-    // The trick count IS the number of cards dealt to each player - a round of
+    // The trick count is the number of cards dealt to each player - a round of
     // six cards is a round of six tricks - so this reads it rather than adding a
     // field that would have to agree with it.
     fields.cards = cardsText(snapshot.trickCount);
@@ -59,8 +56,8 @@ infostrip::Fields infostrip::fieldsFor(const GameSnapshot& snapshot)
 
     fields.hasTrump = snapshot.hasTrump;
 
-    // Copied ONLY under hasTrump. Left at Card's default otherwise, which is a
-    // real two of clubs - see the header.
+    // Copied only under hasTrump: without one it stays Card's default, a real two of
+    // clubs.
     if(snapshot.hasTrump)
         fields.trump = snapshot.trump;
 

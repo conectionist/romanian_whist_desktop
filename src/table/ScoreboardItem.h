@@ -24,10 +24,9 @@
 namespace scoreboard
 {
 
-// page.html's .score is 236 wide in its own units, which are drawn at
-// tablespace::hudScale times the table's. Here it is the widest the panel grows:
-// it is as wide as its columns (see columnsFor()), and names that would take it
-// past this are elided.
+// page.html's .score is 236 wide in its own units, drawn at tablespace::hudScale
+// times the table's. Here it is the widest the panel grows: it is as wide as its
+// columns, and names that would take it past this are elided.
 inline constexpr qreal mockupWidth = 236.0;
 
 // The first two lines: "Round 11 of 30", then "6 cards dealt · Normal".
@@ -50,10 +49,9 @@ Header headerFor(const GameSnapshot& snapshot);
 // anywhere.
 QString dealtText(unsigned int trickCount);
 
-// HOW THE BIDS STAND AGAINST THE TRICKS, with the number that matters in bold:
+// How the bids stand against the tricks, with the number that matters in bold:
 // "Bids so far: 3 of 6 tricks" while anyone has still to bid, then "Bids total 7
-// for 6 tricks: over by 1", or "… under by 1". betsPlaced and betSum are the
-// snapshot's own, so nothing here adds bids up.
+// for 6 tricks: over by 1", or "… under by 1".
 textruns::Line tensionFor(const GameSnapshot& snapshot);
 
 // A seat's run of exact bids, or of misses: RULES.md pays the fifth either way.
@@ -65,16 +63,14 @@ enum class Streak
 };
 
 // One row, already spelled. The item places these and colours them; every
-// decision about WHAT a cell says is made here, where it can be tested without a
+// decision about what a cell says is made here, where it can be tested without a
 // window.
 struct Row
 {
     QString name;
 
-    // A DASH, NOT A ZERO, until this seat has bid. hasBet exists on the snapshot
-    // precisely to tell a genuine bid of zero from no bid at all, and a scoreboard
-    // that reads `bet` without it shows every seat bidding nothing and sitting
-    // exactly on target for the whole of the bidding.
+    // A dash, not a zero, until this seat has bid: read without hasBet, every seat
+    // would show a bid of nothing, exactly on target, for the whole of the bidding.
     QString bid;
 
     // A dash while the round is being bid: nobody has taken a trick, and a column
@@ -98,7 +94,7 @@ struct Row
     bool operator==(const Row&) const = default;
 };
 
-// One row per seat, IN BID ORDER (SeatView::bidOrder): who bids first this round
+// One row per seat, in bid order (SeatView::bidOrder): who bids first this round
 // is the top row. A seat whose order is not known yet sorts by its seat number.
 std::vector<Row> rowsFor(const GameSnapshot& snapshot);
 
@@ -124,10 +120,8 @@ struct Trump
 
 Trump trumpFor(const GameSnapshot& snapshot);
 
-// EVERYTHING THE PANEL'S PICTURE SHOWS, worked out once per snapshot. The picture
-// is painted from this and composed again only when it changes, so a thing drawn
-// on the panel cannot be left out of that comparison: to be drawn it has to be in
-// here (seatitem::Shown's rule).
+// Everything the panel's picture shows, worked out once per snapshot. The picture
+// is composed again only when this changes, so whatever is drawn has to be in here.
 struct Shown
 {
     Header header;
@@ -171,18 +165,15 @@ class ScoreboardItem : public QGraphicsObject
 
 public:
     // `cards` draws the trump and `panels` is the corner panels' chrome cache, both
-    // owned by TableScene, which outlives this. A null `panels` gives the item one
-    // of its own.
+    // TableScene's and gone before it deletes its items: a destructor here must not
+    // use them. A null `panels` gives the item one of its own.
     ScoreboardItem(const CardRenderer* cards, panel::Cache* panels, QGraphicsItem* parent = nullptr);
 
-    // Everything this draws, from one snapshot.
-    //
-    // COMPOSED AGAIN ONLY WHEN WHAT IT SHOWS CHANGES, as a seat's panel is: the
-    // scoreboard changes with each bid and each trick, and most of a game's ~1300
-    // snapshots change none of it.
+    // Everything this draws, from one snapshot. Composed again only when what it
+    // shows changes: most of a game's snapshots change none of it.
     void setSnapshot(const GameSnapshot& snapshot, const Theme& theme);
 
-    // What the panel shows: READ-ONLY and for tests.
+    // What the panel shows: read-only and for tests.
     const scoreboard::Shown& shown() const { return showing; }
 
     // The panel's size in its own units, its top-left at the item's origin. The
@@ -197,7 +188,7 @@ public:
 
     void paint(QPainter* painter, const QStyleOptionGraphicsItem* option, QWidget* widget) override;
 
-    // How many times the panel has been composed: READ-ONLY and for tests, as
+    // How many times the panel has been composed: read-only and for tests, as
     // SeatItem::compositions() is.
     std::size_t compositions() const { return memo.compositions(); }
 

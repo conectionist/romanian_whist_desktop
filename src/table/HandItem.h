@@ -24,10 +24,9 @@ class CardRenderer;
 namespace handitem
 {
 
-// SLOT `slot` OF A FAN OF `count` cards of `card` size, in table units: where the
-// card's centre goes and how far it is turned. `slot` counts from the left and must
-// be below `count`. Before the arc and the turn every card's top is
-// tablespace::handTop, so the middle card of an odd hand stands exactly there.
+// Slot `slot` of a fan of `count` cards of `card` size, in table units: where the
+// card's centre goes and how far it is turned. `slot` counts from the left and must be
+// below `count`. Before the arc and the turn every card's top is tablespace::handTop.
 tablespace::Placement cardPlacement(std::size_t count, std::size_t slot, QSizeF card);
 
 } // namespace handitem
@@ -40,10 +39,9 @@ class HandItem : public QGraphicsObject
     Q_OBJECT
 
 public:
-    // The renderer outlives every item, exactly as CardItem documents: TableScene
-    // owns it by value and the items are its children. `shadows` is the cards'
-    // shadow cache, owned with it and shared with the played cards; null gives the
-    // fan one of its own.
+    // `renderer` and `shadows`, the cards' shadow cache shared with the played cards,
+    // are TableScene's and gone before it deletes its items: a destructor here must
+    // not use them. A null `shadows` gives the fan one of its own.
     explicit HandItem(const CardRenderer* renderer, cardshadow::Cache* shadows = nullptr,
                       QGraphicsItem* parent = nullptr);
 
@@ -66,13 +64,9 @@ public:
 
     void setTheme(const Theme& theme);
 
-    // Whether a click does anything. The fan is drawn either way: a disabled hand
-    // is still the hand you are looking at while a bot thinks.
-    //
-    // FALSE ALSO ENDS THE PROMPT'S CLAIM on the fan - an answer submitted, or a
-    // game that stopped - so the next snapshot is drawn again. There is no
-    // separate "the turn is over" call because there is no state where the hand
-    // is unplayable and the prompt still owns what is drawn.
+    // Whether a click does anything. The fan is drawn either way: a disabled hand is
+    // still the hand you look at while a bot thinks. False also ends the prompt's
+    // claim on the fan, so the next snapshot is drawn again.
     void setPlayable(bool playable);
 
     // How many cards are fanned, which is what a caller needs to know before it
@@ -84,14 +78,9 @@ public:
     // and the two must not answer it differently.
     bool isPlayable(std::size_t slot) const;
 
-    // WHERE `card` STANDS IN THE FAN, at rest, for the trick to fly it from: its
-    // slot's placement. In a round where the fan is backs - Forehead, Hidden - the
-    // card played is not known to the fan, and there is only the one: the middle
-    // slot. None for a hand that is not shown, a card not in it, or a fan with no
-    // size yet.
-    //
-    // THE RISE IS NOT INCLUDED: clicking a card ends the prompt's claim on the fan
-    // (setPlayable(false)), and with it the raised card drops back to rest.
+    // Where `card` stands at rest, for the trick to fly it from: not risen, as a click ends the
+    // prompt's claim (setPlayable(false)) and drops the card back. Backs, not knowing the card,
+    // answer with the middle slot. None for a hand not shown, a card not in it or a sizeless fan.
     std::optional<tablespace::Placement> restingPlacement(const romanian_whist::Card& card) const;
 
     // Plays a slot as though it had been clicked. The digit keys go through here
@@ -103,11 +92,9 @@ public:
     void paint(QPainter*, const QStyleOptionGraphicsItem*, QWidget*) override {}
 
 signals:
-    // THE DISPLAY SLOT - never a card, and never a position in the engine's hand.
-    // The translation through PlayPrompt::handIndex belongs to whoever holds the
-    // prompt, which is MainWindow, and it is the single mapping that decides
-    // whether the card played is the card clicked. Emitting a hand position from
-    // here would put that mapping in two places.
+    // The display slot, never a card or a position in the engine's hand. MainWindow
+    // holds the prompt and maps the slot through PlayPrompt::handIndex: the one
+    // mapping that decides whether the card played is the card clicked.
     void cardClicked(std::size_t slot);
 
 protected:
@@ -117,12 +104,8 @@ protected:
 
 private:
     // One entry per fanned card. `legal` is meaningless on a snapshot hand and
-    // decisive on a prompt, which is the distinction the class comment is about.
-    //
-    // THE VECTOR BELOW IS NAMED `fan` AND NOT `slots`, which is not a style
-    // choice: `slots` is a Qt macro that expands to nothing, so the member
-    // declares away to `std::vector<Slot> ;` and the compiler reports
-    // "declaration does not declare anything" against a line that looks correct.
+    // decisive on a prompt. The vector is `fan` and not `slots`: `slots` is a Qt
+    // macro that expands to nothing, and the member would declare nothing.
     struct Slot
     {
         CardItem* item = nullptr;
@@ -153,8 +136,7 @@ private:
 
     const CardRenderer* renderer;
 
-    // The cards' shadows, shared with the played cards unless the fan was given
-    // none (see the constructor).
+    // The cards' shadows, used when the constructor was given no shared cache.
     cardshadow::Cache ownShadows;
     cardshadow::Cache* shadows;
 
@@ -176,12 +158,9 @@ private:
     // raised, so a hover moves no geometry.
     QRectF bounds;
 
-    // WHICH OF THE TWO SOURCES is currently on screen. The class comment above is
-    // about there being two; this is the one bit that says which, and it is here
-    // because the two arrive from different places and can arrive out of turn - a
-    // theme change re-sources the snapshot at any moment, including while a prompt
-    // is waiting to be answered. The prompt takes the fan and keeps it until the
-    // hand stops being playable.
+    // Which of the two sources is on screen. They can arrive out of turn: a theme
+    // change re-sources the snapshot while a prompt waits. The prompt takes the fan
+    // and keeps it until the hand stops being playable.
     enum class Source
     {
         Snapshot,
@@ -194,11 +173,9 @@ private:
     // fan, on a card that cannot be played, or the hand is not playable.
     std::optional<std::size_t> hovered;
 
-    // WHERE THE CURSOR LAST WAS over the fan, in this item's coordinates, and
-    // disengaged once it has left. Kept because the hand changes under a cursor
-    // that has not moved - your turn arrives, the fan is rebuilt - and the scene
-    // sends no hover for that. layOut() and setPlayable() raise the card now
-    // under it, as the mock-up's browser does.
+    // Where the cursor last was over the fan, in this item's coordinates, and empty
+    // once it has left. The hand changes under a cursor that has not moved, and the
+    // scene sends no hover for that, so layOut() and setPlayable() raise the card under it.
     std::optional<QPointF> cursor;
 };
 

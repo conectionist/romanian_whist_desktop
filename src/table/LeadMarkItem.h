@@ -28,17 +28,16 @@ public:
 
     void paint(QPainter* painter, const QStyleOptionGraphicsItem* option, QWidget* widget) override;
 
-    // How many times the picture has been drawn: READ-ONLY and for tests, which show
+    // How many times the picture has been drawn: read-only and for tests, which show
     // with it that a resize settling leaves it alone.
     std::size_t renders() const { return memo.compositions(); }
 
 private:
     Theme::TablePalette palette;
 
-    // ONE CACHED PICTURE, for the glow's blur: tiny, but a blur all the same, and
-    // drawn on every frame of a drag otherwise. Drawn before the stretch, as CSS
-    // blurs the box before its transform, at the ratio the stretch will magnify it
-    // to.
+    // One cached picture, for the glow's blur, which would otherwise be drawn on
+    // every frame of a drag. Drawn before the stretch, as CSS blurs the box before
+    // its transform, at the ratio the stretch magnifies it to.
     mutable PictureMemo memo;
 };
 

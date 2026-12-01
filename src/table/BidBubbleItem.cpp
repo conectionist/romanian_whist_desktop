@@ -144,7 +144,7 @@ void BidBubbleItem::dismiss()
 
 void BidBubbleItem::step(qreal progress)
 {
-    // HELD STILL at Off: there from the first moment to the last, and then gone.
+    // Held still at Off: there from the first moment to the last, and then gone.
     const bidbubble::Frame frame = still ? bidbubble::Frame{} : bidbubble::frameAt(progress);
 
     setOpacity(frame.opacity);

@@ -59,8 +59,8 @@ constexpr qreal columnGap = 12.0;
 constexpr qreal dividerGap = 8.0;
 
 // .trump: a column with 8 between its items. Its .label 19.8, bold, spaced 0.24em;
-// its .name Marcellus 19.8 on a line 1.1 tall, drawn only in a round with no trump
-// (see trumpFor()). The card rounded 10, its shadow 0 4px 12px.
+// its .name Marcellus 19.8 on a line 1.1 tall, drawn only in a round with no trump.
+// The card rounded 10, its shadow 0 4px 12px.
 constexpr qreal trumpGap = 8.0;
 constexpr qreal trumpLabelSize = 19.8;
 constexpr qreal trumpLabelSpacing = 0.24;
@@ -127,7 +127,7 @@ Styles stylesFor(const Theme::TablePalette& palette)
     return styles;
 }
 
-// The styles the panel is MEASURED in. The colours do not change a width, so any
+// The styles the panel is measured in. The colours do not change a width, so any
 // palette's would do; the dark one is the table's.
 const Styles& measuring()
 {
@@ -214,7 +214,7 @@ qreal layOut(const scoreboard::Shown& shown, const scoreboard::Columns& columns,
         y += tensionHeight;
     }
 
-    // THE TABLE. Every column but the names right-aligned, each at its own right
+    // The table. Every column but the names right-aligned, each at its own right
     // edge, worked out once for the headings and the rows alike.
     y += tableGap;
 
@@ -311,7 +311,7 @@ qreal layOut(const scoreboard::Shown& shown, const scoreboard::Columns& columns,
 
     y += ruleWidth + dividerGap;
 
-    // CENTRED WITHOUT THE SPACING AFTER ITS LAST LETTER, which is what the
+    // Centred without the spacing after its last letter, which is what the
     // mock-up's margin-right: -0.24em takes back.
     const QString label = QCoreApplication::translate("scoreboard", "Trump");
     const qreal labelHeight = textruns::metrics(styles.trumpLabel).lineSpacing;
@@ -338,7 +338,7 @@ qreal layOut(const scoreboard::Shown& shown, const scoreboard::Columns& columns,
                                      trumpShadowBlur, canvas.palette->trumpShadow,
                                      shadows::Side::Beneath);
 
-            // AT A HAND CARD'S SIZE AND RATIO, which is the same pixels - so the
+            // At a hand card's size and ratio, which is the same pixels - so the
             // trump shares its picture with the same card in your hand.
             const QPixmap face = canvas.cards->face(shown.trump.card,
                                                     canvas.cards->sizeForHeight(tablespace::handCardHeight),
@@ -368,7 +368,7 @@ qreal layOut(const scoreboard::Shown& shown, const scoreboard::Columns& columns,
 
 QString scoreboard::dealtText(unsigned int trickCount)
 {
-    // Two strings, for cardsText()'s reason.
+    // Two strings and not Qt's %n, which shows "1 card(s)" with no translator loaded.
     return trickCount == 1 ? QCoreApplication::translate("scoreboard", "1 card dealt")
                            : QCoreApplication::translate("scoreboard", "%1 cards dealt")
                                  .arg(trickCount);
@@ -389,16 +389,15 @@ namespace
 enum class Tension { SoFar, Over, Under, Even };
 
 // One of them with its numbers in, the bid total bold. `difference` is the "by" of
-// Over and Under, and unused by the others; `oneTrick` picks the singular.
-//
-// THE NUMBERS AS TEXT, so widestTension() can write them in the font's widest
-// digit - which is not a number it could pass.
+// Over and Under; `oneTrick` picks the singular. The numbers are text, so
+// widestTension() can write them in the font's widest digit.
 textruns::Line tensionText(Tension form, const QString& bids, const QString& tricks,
                            const QString& difference, bool oneTrick)
 {
     QString sentence;
 
-    // Singular or plural on the trick count, for cardsText()'s reason.
+    // Singular or plural on the trick count, not Qt's %n, which shows "trick(s)" with no
+    // translator loaded.
     switch(form)
     {
     case Tension::SoFar:
@@ -424,18 +423,16 @@ textruns::Line tensionText(Tension form, const QString& bids, const QString& tri
 
     const bool by = form == Tension::Over || form == Tension::Under;
 
-    // THE BID TOTAL IS THE BOLD PART, so it is cut out of the sentence rather than
-    // substituted into it: %1 is swapped for a character no translation contains,
-    // the rest filled in - whichever side of %1 a translation puts them - and the
-    // sentence split where that character is.
+    // The bid total is the bold part, so it is cut out of the sentence: %1 is swapped
+    // for a character no translation contains, the rest filled in, and the sentence
+    // split at that character.
     const QChar cut(0xE000);
 
     sentence.replace(QStringLiteral("%1"), QString(cut));
 
-    // %2 AND %3 BY NAME, each into its own marker, because a translation may leave
-    // one out. The Romanian says nothing of the tricks, which the line above names:
-    // "S-a licitat 18 (cu 10 peste)". arg() fills the lowest marker still standing,
-    // so it put the trick count into %3, "cu 8 peste".
+    // %2 and %3 by name, each into its own marker, because a translation may leave
+    // one out: the Romanian says nothing of the tricks. arg() would fill the lowest
+    // marker still standing, and put the trick count in %3.
     sentence.replace(QStringLiteral("%2"), tricks);
 
     if(by)
@@ -538,7 +535,7 @@ std::vector<scoreboard::Row> scoreboard::rowsFor(const GameSnapshot& snapshot)
     std::vector<std::size_t> order(snapshot.seats.size());
     std::iota(order.begin(), order.end(), std::size_t(0));
 
-    // BID ORDER, as the mock-up's rows: an order of 0 is "not known yet", and
+    // Bid order, as the mock-up's rows: an order of 0 is "not known yet", and
     // sorts after the known ones in seat order rather than claiming the top row.
     std::stable_sort(order.begin(), order.end(), [&](std::size_t a, std::size_t b)
     {
@@ -635,10 +632,9 @@ scoreboard::Columns scoreboard::columnsFor(const std::vector<Row>& rows)
     const auto head = [&](const QString& text) { return widthOf(text, styles.head); };
     const auto cell = [&](const QString& text) { return widthOf(text, styles.cell); };
 
-    // Each column's widest content. The numbers at their widest values - one digit
-    // for a bid or a trick count; a minus and three digits for a score, which goes
-    // negative and stays under a thousand; two digits for a run, more than the
-    // engine's 0 to 4 needs - so the columns hold still as the numbers change.
+    // Each column's widest content, so the columns hold still as the numbers change:
+    // one digit for a bid or a trick count, a minus and three digits for a score, two
+    // digits for a run.
     Columns widest;
 
     widest.player = head(headingPlayer());
@@ -726,9 +722,9 @@ void ScoreboardItem::setSnapshot(const GameSnapshot& snapshot, const Theme& pale
 {
     scoreboard::Shown now = scoreboard::shownFor(snapshot);
 
-    // REPAINTED ONLY WHEN IT CHANGES, for SeatItem::setSeat()'s reason: this runs
-    // on every snapshot, and an update() of a panel that shows the same as before
-    // repaints it, and what is beneath it, for nothing.
+    // Repainted only when it changes: this runs on every snapshot, and an update() of
+    // a panel that shows the same as before repaints it, and what is beneath it, for
+    // nothing.
     if(now == showing && theme.table == palette.table && !panelSize.isEmpty())
         return;
 
