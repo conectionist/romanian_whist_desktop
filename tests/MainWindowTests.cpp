@@ -471,7 +471,7 @@ TEST_CASE("The window can be closed with the hand waiting on a card", "[main-win
 
     REQUIRE(pumpUntil(10000, [scene]{ return scene->handItem()->isPlayable(0); }));
 
-    // THE CLOSE. closeEvent() sets `closing`, calls stop(), and stop() calls
+    // THE CLOSE. closeEvent() sets `stopReason`, calls stop(), and stop() calls
     // abandon() on a provider that is parked right now.
     //
     // A FAILURE HERE IS A HANG, NOT A MESSAGE, and that is chosen rather than
@@ -496,8 +496,8 @@ TEST_CASE("Abandoning to the main menu does not close the window", "[main-window
     // THE FLAG D1 HAD TO ADD. onGameStopped() closes the window for any stop it
     // cannot account for, which through phase C was every stop but the window's
     // own - there was no menu and no second game to produce another. Abandoning
-    // is the second, and without `returningToMenu` beside `closing` it closes
-    // the application instead of showing the menu.
+    // is the second, and without `StopReason::ReturningToMenu` it closes the
+    // application instead of showing the menu.
     MainWindow window;
     window.resize(1000, 700);
     window.show();
@@ -528,6 +528,83 @@ TEST_CASE("Abandoning to the main menu does not close the window", "[main-window
     REQUIRE(window.isVisible());
     REQUIRE_FALSE(window.findChild<PauseOverlay*>()->isVisible());
     REQUIRE_FALSE(pauseItem->isEnabled());
+}
+
+TEST_CASE("The window can be closed after abandoning to the menu", "[main-window]")
+{
+    // The abandon leaves its stop reason set when the menu shows, and the close
+    // overwrites it with no game running: it has to complete, not hang or refuse.
+    MainWindow window;
+    window.resize(1000, 700);
+    window.show();
+    pump(200);
+
+    QStackedWidget* pages = window.findChild<QStackedWidget*>();
+    QPushButton* newGame = window.findChild<QPushButton*>("newGame");
+    REQUIRE(pages != nullptr);
+    REQUIRE(newGame != nullptr);
+
+    answerModalWatching(300);
+    newGame->click();
+    pump(2000);
+    REQUIRE(pages->currentIndex() == 1);
+
+    window.findChild<QAction*>("pauseAction")->trigger();
+    pump(100);
+    window.findChild<PauseOverlay*>()->findChild<QPushButton*>("mainMenu")->click();
+    pump(500);
+
+    REQUIRE(pages->currentIndex() == 0);
+    REQUIRE(window.isVisible());
+
+    REQUIRE(window.close());
+    REQUIRE_FALSE(window.isVisible());
+}
+
+TEST_CASE("A game dealt after abandoning stops when the window closes", "[main-window]")
+{
+    // The deal clears the abandon's reason and the close sets its own, so the second
+    // game's stop has to count as the window's and not close the window again.
+    MainWindow window;
+    window.resize(1000, 700);
+    window.show();
+    pump(200);
+
+    QStackedWidget* pages = window.findChild<QStackedWidget*>();
+    QPlainTextEdit* log = window.findChild<QPlainTextEdit*>();
+    QPushButton* newGame = window.findChild<QPushButton*>("newGame");
+    REQUIRE(pages != nullptr);
+    REQUIRE(log != nullptr);
+    REQUIRE(newGame != nullptr);
+
+    answerModalWatching(300);
+    newGame->click();
+    pump(2000);
+    REQUIRE(pages->currentIndex() == 1);
+
+    window.findChild<QAction*>("pauseAction")->trigger();
+    pump(100);
+    window.findChild<PauseOverlay*>()->findChild<QPushButton*>("mainMenu")->click();
+    pump(500);
+    REQUIRE(pages->currentIndex() == 0);
+
+    answerModalWatching(300);
+    newGame->click();
+    pump(800);
+    REQUIRE(pages->currentIndex() == 1);
+
+    // Played, not just dealt: its log grows.
+    const int before = log->blockCount();
+    REQUIRE(pumpUntil(5000, [&]{ return log->blockCount() > before; }));
+
+    // The deal cleared the log, so the line below can only come from the close.
+    REQUIRE_FALSE(log->toPlainText().contains(QStringLiteral("-- stopped --")));
+
+    REQUIRE(window.close());
+    REQUIRE_FALSE(window.isVisible());
+
+    pump(200);
+    REQUIRE(log->toPlainText().contains(QStringLiteral("-- stopped --")));
 }
 
 TEST_CASE("A second game is dealt, and is neither stopped nor sprinting", "[main-window]")

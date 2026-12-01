@@ -214,7 +214,7 @@ void MainWindow::buildTable()
 
     // The same abandonToMenu() the pause menu uses. A game that finished needs
     // nothing added: stop() is idempotent, and no gameStopped follows a gameOver for
-    // returningToMenu to catch.
+    // `stopReason` to catch.
     connect(gameOverPanel, &GameOverPanel::mainMenuRequested, this, &MainWindow::abandonToMenu);
 
     // Play again reopens the setup dialog on lastConfig: showNewGameDialog()
@@ -667,7 +667,7 @@ void MainWindow::abandonToMenu()
 
     // Set before the stop: onGameStopped() closes the window for any stop it cannot
     // account for.
-    returningToMenu = true;
+    stopReason = StopReason::ReturningToMenu;
 
     controller.stop();
 
@@ -867,7 +867,7 @@ void MainWindow::startGame(GameDeal deal, std::optional<Seat> humanSeat, Pacing 
     roundHistory.clear();
     lastTrick.clear();
 
-    returningToMenu = false;
+    stopReason = StopReason::None;
     tableState = TableState::Playing;
     updatePauseAction();
 
@@ -1122,18 +1122,24 @@ void MainWindow::onGameStopped()
 
     appendLine(tr("-- stopped --"));
 
+    switch(stopReason)
+    {
     // The close this window started: closeEvent() has already accepted, and
     // calling close() again from here would re-enter it.
-    if(closing)
+    case StopReason::WindowClosing:
         return;
 
     // The second stop this window causes. A backstop: abandonToMenu() purges its
     // gameStopped, and one that got through would otherwise close the application.
-    if(returningToMenu)
+    case StopReason::ReturningToMenu:
         return;
 
-    // A stop from somewhere else. None reaches here today, prepare()'s being purged:
-    // kept so that the first that does is not left looking like a hang.
+    case StopReason::None:
+        break;
+    }
+
+    // A stop from somewhere else. No such stop reaches here today, prepare()'s being
+    // purged: kept so that the first that does is not left looking like a hang.
     close();
 }
 
@@ -1225,7 +1231,7 @@ void MainWindow::closeEvent(QCloseEvent* event)
     // Set first, before stop(). stop() ends the game, which produces
     // gameStopped, which reaches onGameStopped() - and that slot has to be able
     // to tell this close from one it should start itself.
-    closing = true;
+    stopReason = StopReason::WindowClosing;
 
     // Ends the game and joins the thread. Idempotent, so ~MainWindow calling it
     // again costs nothing.

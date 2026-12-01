@@ -289,6 +289,9 @@ enum class StopReason
 };
 ```
 
+**Done** (#73): the enum is private to `MainWindow`, next to `TableState`, and has no header of its
+own: unlike `GameHolds` it has no logic to unit test, and only the window uses it.
+
 Then move the seven overlays (creating them, raising one over another, holding the game while one
 is open, giving the keyboard back) into their own class, so `MainWindow` connects the controller to
 the table and little else. Aim for `MainWindow.cpp` under 600 lines. The existing `MainWindowTests`
