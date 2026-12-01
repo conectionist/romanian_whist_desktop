@@ -82,8 +82,8 @@ private slots:
     // fires on that path, so this is the only report the window gets.
     void showFailure(QString what);
 
-    // The round, passed on to the overlays. Every signal of the controller ends in a slot
-    // of this window, and a test delivers a round to it by name.
+    // The round, passed on to the overlays. A slot of this window because a test delivers
+    // a round to it by name.
     void onRoundScored(RoundResult result);
 
     // The engine waits in the provider from either of these until its answer,

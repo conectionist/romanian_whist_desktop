@@ -7,7 +7,6 @@
 #include "paint/Theme.h"
 #include "table/Motion.h"
 #include "ui/LastTrick.h"
-#include "ui/NewGameDialog.h"
 
 #include <romanian_whist/GameEngine.h>
 
@@ -34,6 +33,11 @@ class RulesSheet;
 class SettingsSheet;
 class TableScene;
 class TableView;
+
+namespace newgame
+{
+struct Config;
+}
 
 // The seven sheets over the window's pages: creating them, raising one over another,
 // holding the game while one is open, and giving the keyboard back when one closes.
@@ -69,10 +73,12 @@ public:
     // Takes down every sheet and drops every hold and record of the game that ended.
     void clearForNewGame();
 
-    // Whether the keyboard is on a sheet that is up, or on the page showing.
+    // Whether the keyboard is on the pause menu, the game-over panel, an open menu bar
+    // sheet, or the page showing.
     bool hasKeyboard() const;
 
-    // Takes down every sheet that can stand over the main menu, and drops their holds.
+    // Takes down every sheet that can stand over the main menu, and drops their holds
+    // without telling the game: the caller stops it, or it stays held with nothing up.
     void closeForMenu();
 
     // The round sheet and its hold go together.
@@ -108,7 +114,8 @@ public:
     // Whether the pause menu or a menu bar sheet is up, and so covers the table's keys.
     bool coversTable() const;
 
-    // Tab stays inside the sheet on top. False when none is up.
+    // Tab stays inside the sheet on top that takes the keyboard. False when there is none,
+    // which includes a round sheet that does not wait for the player.
     bool focusNextInside(bool next);
 
     // Gives the keyboard to what is now on top: a sheet's default button, the table
@@ -130,8 +137,8 @@ public slots:
     void showLastTrick();
 
 signals:
-    // Whether any reason holds the game now, on every change to a hold, whether it
-    // changed the answer or not. The one route to GameController::setPaused().
+    // Whether any reason holds the game now. Emitted by every applyHold(), whether it
+    // changed the answer or not: the one route to GameController::setPaused().
     void holdChanged(bool held);
 
     // Whether the pause menu may go up now, wherever either of canPause()'s two facts

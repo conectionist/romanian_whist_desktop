@@ -10,7 +10,7 @@
 #include <optional>
 #include <vector>
 
-// What the Last trick sheet shows, and what the window keeps of the table for it.
+// What the Last trick sheet shows, and what is kept of the table for it.
 // Apart from LastTrickSheet.h, so that OverlayStack.h, which keeps a Tracker, takes
 // in no widget's header.
 namespace lasttrick
