@@ -220,7 +220,7 @@ private:
     // Whether the keyboard is on `widget` or inside it. Null holds nothing.
     bool holdsKeyboard(const QWidget* widget) const;
 
-    // The sheet the keyboard belongs to, top first: Rules or Settings, the
+    // The sheet the keyboard belongs to, top first: a sheet in menuSheets, the
     // pause menu, the game-over panel, or a round sheet that is holding the
     // game. Null when none is up - an unwaited round sheet asks for nothing.
     Overlay* activeOverlay() const;
@@ -293,9 +293,9 @@ private:
     // standings: the seven whose showing covers the table (eventFilter()).
     std::vector<Overlay*> sheets;
 
-    // The game's rounds so far, as onRoundScored() delivers them: the only record of
-    // what a round was worth, since the engine keeps none. Kept here, on the GUI
-    // thread that reads it. Emptied by startGame().
+    // The game's rounds so far, as onRoundScored() delivers them; the engine keeps none.
+    // Kept here and not on the bridge, which would write it on the game thread while
+    // this one reads it. Emptied by startGame().
     std::vector<RoundResult> roundHistory;
 
     // The last trick finished in the game, in whichever round, read off the frames
@@ -348,7 +348,7 @@ private:
     bool closing = false;
 
     // Its twin, set by abandonToMenu() before its stop and read in the same
-    // place. Cleared by startGame().
+    // place. Cleared by startGame(), so it cannot outlive the stop it was set for.
     bool returningToMenu = false;
 
     // The reasons a game can be held, kept apart so that releasing one does not
@@ -375,8 +375,7 @@ private:
     TableState tableState = TableState::NoGame;
 
     // Declared last, so it is destroyed first: ~GameController joins the game thread
-    // before the widgets its slots write to are gone. ~MainWindow stops it too,
-    // because deleting `ui` in its body would otherwise outrun the join.
+    // before the widgets its slots write to are gone.
     GameController controller;
 };
 #endif // MAIN_WINDOW_H

@@ -10,11 +10,17 @@ read as a comment. Prints one line per comment that holds such a word, as path:l
 where the line is the comment's first. Exits 1 if it printed any, and 2 if a directory is
 missing or holds no such file.
 
-A word is two or more capital letters. These pass:
+A word is two or more capital letters, which may hold an apostrophe: DON'T. Only ASCII capitals
+are checked. These pass:
 
-- an acronym in ACRONYMS. Add a real one to the list; reword anything else;
-- part of an identifier or a file name: Q_OBJECT, QPixmap, Qt::CTRL, RULES.md;
-- anything in double quotes or backticks, which is a quotation: "TRUMP", `LAYOUTS`.
+- an acronym in ACRONYMS, or its possessive: AI'S. Add a real one to the list; reword anything
+  else;
+- a word touching a letter, a digit or _, after :, . or #, or before ::, ( or a file extension,
+  taken for part of an identifier, a file name, a colour or a call: Q_OBJECT, QPixmap, ARGB32,
+  Qt::CTRL, RULES.md, #FFF, MAX(;
+- anything in double quotes or backticks, which is a quotation: "TRUMP", `LAYOUTS`. A comment
+  with an odd number of one of the two marks has that mark's quotations checked too, because a
+  stray mark would pair every later one wrongly.
 
 Needs nothing beyond the standard library.
 """
@@ -26,16 +32,22 @@ from check_comment_history import SUFFIXES, cpp_comments, xml_comments
 
 ACRONYMS = frozenset("AI ASCII CSS DOM DPI GUI JSON MB ODR PNG SVG UTF".split())
 
-# Not beside a letter, a digit, _, :: or a dot that starts a file extension, and not a call:
-# those are identifiers and file names.
-WORD = re.compile(r"(?<![A-Za-z0-9_:.])[A-Z][A-Z']+(?![A-Za-z0-9_(]|::|\.[a-z])")
+# Not beside a letter, a digit, _, :: or a dot that starts a file extension, not after a #, and
+# not a call: those are identifiers, file names and colours. An apostrophe only between letters.
+WORD = re.compile(r"(?<![A-Za-z0-9_:.#])[A-Z](?:'?[A-Z])+(?![A-Za-z0-9_(]|::|\.[a-z])")
 
-QUOTED = re.compile(r'"[^"]*"|`[^`]*`')
+QUOTATIONS = {'"': r'"[^"]*"', "`": r"`[^`]*`"}
+
+
+def unquoted(comment):
+    """The comment without the quotations of each mark it holds an even number of."""
+    paired = [pattern for mark, pattern in QUOTATIONS.items() if comment.count(mark) % 2 == 0]
+    return re.sub("|".join(paired), " ", comment) if paired else comment
 
 
 def shouted(comment):
     """The words in capitals that are not acronyms, in the order they appear."""
-    words = (word.rstrip("'") for word in WORD.findall(QUOTED.sub(" ", comment)))
+    words = WORD.findall(unquoted(comment))
     return [word for word in words if word.removesuffix("'S") not in ACRONYMS]
 
 

@@ -81,7 +81,7 @@ MainWindow::MainWindow(QWidget *parent)
     connect(&controller, &GameController::betRequested,  this, &MainWindow::onBetRequested);
     connect(&controller, &GameController::cardRequested, this, &MainWindow::onCardRequested);
 
-    // No undo history: the log is read-only, and a full game appends about 1300
+    // No undo history: the log is read-only, and a full game appends over a thousand
     // lines, each recorded as an undo command nothing can replay. Not a block cap,
     // because a whole game has to stay scrollable.
     ui->log->setUndoRedoEnabled(false);
@@ -219,7 +219,6 @@ void MainWindow::buildTable()
 
     // Play again reopens the setup dialog on lastConfig: showNewGameDialog()
     // takes this panel down while it is open and puts it back if it is cancelled.
-    // Its exec() ends before startGame(), so no modal loop runs after prepare().
     connect(gameOverPanel, &GameOverPanel::playAgainRequested, this, &MainWindow::showNewGameDialog);
 }
 
@@ -325,8 +324,8 @@ void MainWindow::setPauseMenuVisible(bool visible)
         pauseOverlay->hide();
 
         // And the keyboard back where the pause took it from: hiding the Resume
-        // button does not give it back, and the strip's digit keys would be dead.
-        // Asked of what is showing, not remembered across the pause.
+        // button does not give it back. Asked of what is showing, not remembered
+        // across the pause.
         restoreFocus(hadKeyboard);
 
         return;
@@ -885,16 +884,16 @@ void MainWindow::startGame(GameDeal deal, std::optional<Seat> humanSeat, Pacing 
     // snapshot as humanSeat, GameController builds a QtMoveProvider for it, and
     // delayOf() picks the beat by it.
     controller.prepare(humanSeat, pacing);
-    // No modal dialog may run between prepare() and here: prepare()'s purge is
-    // what drops the last game's queued gameStopped, and an event loop spinning
-    // in that gap delivers it instead, which closes the window.
+    // Nothing between prepare() and here may run an event loop that lets input through:
+    // a New Game chosen in that gap would prepare() and start() its own game, and this
+    // start() would then find the thread running.
     controller.start(std::move(deal));
 }
 
 MainWindow::~MainWindow()
 {
-    // Before `ui` is deleted below: the game thread may still be publishing into
-    // the log.
+    // Joins the game thread first, before `ui` is deleted and whatever order the members
+    // are declared in: no part of the window goes while a game still runs.
     controller.stop();
 
     delete ui;
@@ -902,7 +901,7 @@ MainWindow::~MainWindow()
 
 void MainWindow::appendLine(const QString& line)
 {
-    // Appended, not set whole: the document grows to a few thousand lines.
+    // Appended, not set whole: the document grows to over a thousand lines.
     // appendPlainText() follows the tail itself while the log is showing, and only
     // for a reader who was at the bottom, so nothing here scrolls.
     ui->log->appendPlainText(line);
@@ -1001,7 +1000,7 @@ void MainWindow::onCardRequested(PlayPrompt prompt)
 void MainWindow::onCardPicked(std::size_t slot)
 {
     // The window refuses an illegal slot too, though HandItem already does, so a new
-    // road to this slot cannot skip the rule. `entries` is empty in a blind round,
+    // road to onCardPicked() cannot skip the rule. `entries` is empty in a blind round,
     // where every slot is playable.
     if(!activePrompt.entries.empty() &&
        (slot >= activePrompt.entries.size() || !activePrompt.entries[slot].legal))

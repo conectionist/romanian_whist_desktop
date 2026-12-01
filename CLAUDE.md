@@ -38,8 +38,9 @@ python3 tools/check_comment_history.py src
 python3 tools/check_comment_caps.py src
 ```
 
-The second passes acronyms it knows (its `ACRONYMS` list), identifiers and anything in quotes or
-backticks. Add a real acronym to the list; reword anything else.
+The second passes acronyms in its `ACRONYMS` list, a word that is part of an identifier or a file
+name, and anything in double quotes or backticks. Put a bare macro name such as `NDEBUG` in
+backticks, add a real acronym to the list, and reword anything else.
 
 ## Branch workflow
 
