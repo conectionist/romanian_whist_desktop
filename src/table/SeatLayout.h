@@ -49,8 +49,8 @@ struct Place
     QRectF panel;
     std::optional<qreal> angle; // rackAngle(panel); none for the human's seat, which has no rack
 
-    // The human's seat has no rack and so no angle. A caller that reads angle tests angle
-    // itself, because bugprone-unchecked-optional-access cannot see through this call.
+    // A caller that reads `angle` tests `angle` itself, because
+    // bugprone-unchecked-optional-access cannot see through this call.
     [[nodiscard]] bool human() const { return !angle; }
 };
 

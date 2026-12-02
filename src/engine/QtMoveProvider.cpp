@@ -56,9 +56,9 @@ unsigned int QtMoveProvider::makeBet(const BetContext& context)
 
         cv.wait(lock, [this, prompt] { return answeredPrompt == prompt || abandoned; });
 
-        // The wait also returns on an abandon, with `answer` empty. No test fails
-        // without this line: an empty answer fails the check below, and the next pass
-        // throws GameAbandoned anyway.
+        // The wait also returns on an abandon, with `answer` empty or holding an
+        // answer submitted just before it. Either way the game was stopped, so nothing
+        // is played. No test catches this line's removal.
         if(abandoned)
             throw GameAbandoned{};
 
@@ -114,9 +114,9 @@ std::optional<std::size_t> QtMoveProvider::playCard(const PlayContext& context)
 
         cv.wait(lock, [this, prompt] { return answeredPrompt == prompt || abandoned; });
 
-        // The wait also returns on an abandon, with `answer` empty. No test fails
-        // without this line: an empty answer fails the check below, and the next pass
-        // throws GameAbandoned anyway.
+        // The wait also returns on an abandon, with `answer` empty or holding an
+        // answer submitted just before it. Either way the game was stopped, so nothing
+        // is played. No test catches this line's removal.
         if(abandoned)
             throw GameAbandoned{};
 

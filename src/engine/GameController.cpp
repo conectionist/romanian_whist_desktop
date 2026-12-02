@@ -75,6 +75,9 @@ void GameController::start(GameDeal deal)
     Q_ASSERT_X(!thread.isRunning(), "GameController::start",
                "prepare() joins the previous game; a second start() without it is a silent no-op");
 
+    Q_ASSERT_X((movePlayer != nullptr) == humanPlayerSeat.has_value(), "GameController::start",
+               "prepare() makes the provider exactly when there is a human seat");
+
     if(movePlayer && humanPlayerSeat)
     {
         // By seat, not "whichever slot is empty": with two empty slots the player
