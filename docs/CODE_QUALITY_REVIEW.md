@@ -318,7 +318,7 @@ bar and the log dock stay in the window.
   indent, about 100 columns) and check it in CI. **Done** (#116). `tools/format.py` pins
   the clang-format version. The reformat is listed in `.git-blame-ignore-revs`.
 - Add a `.clang-tidy` with `bugprone-*`, `modernize-*` and `readability-*` (minus the noisy ones)
-  and run it on `desktop_core` in the Linux job. **Done** (#PR), in a job of its own:
+  and run it on `desktop_core` in the Linux job. **Done** (#119), in a job of its own:
   `tools/tidy.py` runs the pinned clang-tidy on `src/`. The checks that are off for good and the
   ones that are off until fixed are listed, with a reason each, at the top of `.clang-tidy`. Those
   off until fixed are turned on one at a time, each with the fixes it needs.
