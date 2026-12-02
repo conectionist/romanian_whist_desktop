@@ -383,12 +383,13 @@ qreal liveRatio(const TableView& view)
 bool cachedAt(const TableScene& scene, qreal ratio)
 {
     const std::size_t tables = scene.tableTop()->renders();
-    scene.tableTop()->picture(ratio);
-
     const CardRenderer& cards = scene.cardRenderer();
     const std::size_t rasterized = cards.rasterizations();
-    cards.face(Card(Rank::Ace, Suit::Spades), cards.sizeForHeight(tablespace::handCardHeight),
-               ratio);
+
+    // Asked for only so the counts below show whether either had to be made.
+    static_cast<void>(scene.tableTop()->picture(ratio));
+    static_cast<void>(cards.face(Card(Rank::Ace, Suit::Spades),
+                                 cards.sizeForHeight(tablespace::handCardHeight), ratio));
 
     return scene.tableTop()->renders() == tables && cards.rasterizations() == rasterized;
 }

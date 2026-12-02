@@ -553,7 +553,7 @@ TEST_CASE("A snapshot that changes nothing in a rack composes nothing", "[rack]"
     RackItem rack(&renderer, nullptr);
 
     rack.setRack(holding(4), Theme::dark());
-    rack.picture(1.0);
+    const QPixmap first = rack.picture(1.0);
 
     const std::size_t composed = rack.compositions();
 
@@ -564,14 +564,14 @@ TEST_CASE("A snapshot that changes nothing in a rack composes nothing", "[rack]"
     later.bet = 2;
 
     rack.setRack(later, Theme::dark());
-    rack.picture(1.0);
 
+    REQUIRE(rack.picture(1.0).cacheKey() == first.cacheKey());
     REQUIRE(rack.compositions() == composed);
 
     // A card played is a new picture.
     rack.setRack(holding(3), Theme::dark());
-    rack.picture(1.0);
 
+    REQUIRE(rack.picture(1.0).cacheKey() != first.cacheKey());
     REQUIRE(rack.compositions() == composed + 1);
 }
 
@@ -596,16 +596,16 @@ TEST_CASE("Racks showing the same cards share one picture", "[rack]")
     left.setRack(holding(5), Theme::dark());
     right.setRack(holding(5), Theme::dark());
 
-    left.picture(1.0);
-    right.picture(1.0);
+    const QPixmap leftPicture = left.picture(1.0);
+    const QPixmap rightPicture = right.picture(1.0);
 
     REQUIRE(racks.renders() == 1);
-    REQUIRE(left.picture(1.0).cacheKey() == right.picture(1.0).cacheKey());
+    REQUIRE(leftPicture.cacheKey() == rightPicture.cacheKey());
 
     // A rack one card down is another picture.
     right.setRack(holding(4), Theme::dark());
-    right.picture(1.0);
 
+    REQUIRE(right.picture(1.0).cacheKey() != leftPicture.cacheKey());
     REQUIRE(racks.renders() == 2);
 }
 
