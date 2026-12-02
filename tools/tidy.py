@@ -76,17 +76,20 @@ def installed_version(binary):
 
 
 def source_files(build_dir):
-    """The .cpp files under src/ that compile_commands.json in build_dir lists, as absolute
-    paths. Anything inside build_dir is left out, so a build directory under src/ adds no moc
-    output. Raises OSError if the file is missing and ValueError if it is not a database."""
+    """The .cpp files under src/ that compile_commands.json in build_dir lists, as resolved
+    paths, and every spelling of src/ the database uses. Anything inside build_dir is left out,
+    so a build directory under src/ adds no moc output. Raises OSError if the file is missing
+    and ValueError if it is not a database."""
     with open(build_dir / "compile_commands.json", encoding="utf-8") as stream:
         entries = json.load(stream)
-    names = set()
+    names, spellings = set(), {SRC}
     for entry in entries:
-        path = (pathlib.Path(entry["directory"]) / entry["file"]).resolve()
+        spelled = pathlib.Path(os.path.normpath(pathlib.Path(entry["directory"]) / entry["file"]))
+        path = spelled.resolve()
         if SRC in path.parents and build_dir not in path.parents and path.is_file():
             names.add(path)
-    return sorted(names)
+            spellings.update(parent for parent in spelled.parents if parent.resolve() == SRC)
+    return sorted(names), spellings
 
 
 def diagnostics(text):
@@ -149,7 +152,7 @@ def main(argv):
 
     build_dir = pathlib.Path(args.build_dir).resolve()
     try:
-        names = source_files(build_dir)
+        names, spellings = source_files(build_dir)
     except FileNotFoundError:
         print(f"{build_dir / 'compile_commands.json'}: not found.\n"
               "Configure the clang preset and build the target that writes the moc output:\n"
@@ -174,7 +177,9 @@ def main(argv):
             return 2
         names = sorted(set(wanted))
 
-    header_filter = "^" + re.escape(str(SRC) + os.sep)
+    # clang-tidy matches a header by the path its include directory spells, which keeps a
+    # symlink that SRC resolves. Every spelling the build uses is accepted.
+    header_filter = "^(" + "|".join(re.escape(str(src) + os.sep) for src in sorted(spellings)) + ")"
     try:
         with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as pool:
             results = list(pool.map(lambda name: check_file(binary, build_dir, header_filter, name),
