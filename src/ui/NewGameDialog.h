@@ -188,7 +188,7 @@ std::optional<romanian_whist::Seat> humanSeatOf(const Config& config);
 // The seats, the human's first with a null moveProvider, which
 // GameController::start() fills by the index humanSeatOf() returns: the two must
 // agree. A fixed deal also seeds the strategies that draw.
-GameDeal buildDeal(const Config& config);
+[[nodiscard]] GameDeal buildDeal(const Config& config);
 
 // The combo's rows and their tooltips. Free functions, so a test can read them
 // without a window.

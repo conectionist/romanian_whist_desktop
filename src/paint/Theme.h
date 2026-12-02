@@ -214,7 +214,7 @@ struct Theme : ThemeColours
 {
     // Qt's own type, as the caller reads QStyleHints::colorScheme(). Unknown, on a
     // platform that reports no scheme, is read as Light.
-    static Theme forScheme(Qt::ColorScheme scheme);
+    [[nodiscard]] static Theme forScheme(Qt::ColorScheme scheme);
     static Theme light();
     static Theme dark();
 

@@ -24,8 +24,8 @@ struct HandLayout
 
 // An empty `legalCards` means nothing is being chosen, so every card reads as
 // legal. `trump` is empty in an 8-card round.
-HandLayout layOutHand(const std::vector<romanian_whist::Card>& hand,
-                      const std::vector<romanian_whist::Card>& legalCards,
-                      const std::optional<romanian_whist::Card>& trump);
+[[nodiscard]] HandLayout layOutHand(const std::vector<romanian_whist::Card>& hand,
+                                    const std::vector<romanian_whist::Card>& legalCards,
+                                    const std::optional<romanian_whist::Card>& trump);
 
 #endif
