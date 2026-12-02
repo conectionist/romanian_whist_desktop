@@ -48,6 +48,13 @@ CI checks the C++ in `src/` and `tests/` against `.clang-format`. Before committ
 there, run `python3 tools/format.py`. It accepts only the clang-format version it pins; install
 that one with `pipx install --force clang-format==$(python3 tools/format.py --pinned-version)`.
 
+## Static analysis
+
+CI runs clang-tidy on `src/` and fails the PR on a hit. After changing code there, run
+`nice -n 19 python3 tools/tidy.py -j 2`. The README's "Static analysis" section says how to install
+the pinned clang-tidy and build what it reads. Fix a hit rather than silence it; `NOLINTNEXTLINE`
+is for a real false positive, with the reason.
+
 ## Branch workflow
 
 Branches are stacked: `master` -> `claude/<name>` -> `redesign/phase-N-*`.
