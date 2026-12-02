@@ -41,7 +41,7 @@ tablespace::Placement trickitem::cardPlacement(unsigned int seatCount,
     // middle is half a card further out. Yours straight down, unturned.
     const qreal radius = tablespace::playedFromCentre + height / 2.0;
 
-    if(place.human)
+    if(!place.angle)
         return tablespace::Placement{ tablespace::centre + QPointF(0.0, radius), 0.0 };
 
     return tablespace::Placement{ seatlayout::onCircle(*place.angle, radius),
@@ -63,7 +63,7 @@ tablespace::Placement trickitem::leadMarkPlacement(unsigned int seatCount,
                                                    const seatlayout::Place& place)
 {
     // Yours half way between your card's bottom edge and your hand's top.
-    if(place.human)
+    if(!place.angle)
     {
         const qreal cardBottom = tablespace::centre.y() + tablespace::playedFromCentre
                                + tablespace::playedCardHeight(seatCount);
@@ -202,8 +202,8 @@ void TrickItem::launch(std::size_t index, const seatlayout::Place& seat,
 
     // Yours from the fan where it stood, when the fan can say; every other card from
     // its owner's panel, turned as it will lie, so it only has to travel.
-    const std::optional<tablespace::Placement> departure = seat.human && fromHand ? fromHand(card)
-                                                                                  : std::nullopt;
+    const std::optional<tablespace::Placement> departure = seat.human() && fromHand ? fromHand(card)
+                                                                                    : std::nullopt;
 
     if(departure)
     {
@@ -400,8 +400,13 @@ void TrickItem::setTrick(const GameSnapshot& snapshot, const seatlayout::Places&
     if(!arrivals.agrees)
         finishAll();
 
-    if(winner && *winner < places.size() && places[*winner])
-        sweep(*places[*winner]);
+    if(winner && *winner < places.size())
+    {
+        const std::optional<seatlayout::Place>& winnerPlace = places[*winner];
+
+        if(winnerPlace)
+            sweep(*winnerPlace);
+    }
 
     for(std::size_t i = 0; i < snapshot.table.size(); i++)
     {

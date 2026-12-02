@@ -47,8 +47,11 @@ QPointF rackOrigin(qreal angle);
 struct Place
 {
     QRectF panel;
-    bool human = false;
     std::optional<qreal> angle; // rackAngle(panel); none for the human's seat, which has no rack
+
+    // A caller that reads `angle` tests `angle` itself, because
+    // bugprone-unchecked-optional-access cannot see through this call.
+    [[nodiscard]] bool human() const { return !angle; }
 };
 
 // None for a seat with no panel, as panelRect() has none.

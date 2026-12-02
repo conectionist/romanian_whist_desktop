@@ -134,7 +134,7 @@ std::optional<seatlayout::Place> seatlayout::place(unsigned int seatCount, int h
 
     const bool human = humanSeated(seatCount, humanSeat) && std::cmp_equal(humanSeat, seat);
 
-    return Place{ panel, human, human ? std::nullopt : rackAngle(panel) };
+    return Place{ panel, human ? std::nullopt : rackAngle(panel) };
 }
 
 seatlayout::Places seatlayout::places(unsigned int seatCount, int humanSeat)

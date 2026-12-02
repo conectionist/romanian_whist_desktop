@@ -80,7 +80,7 @@ TEST_CASE("Every rack stands on the rim clear of its own panel", "[rack]")
                                                                                  seat);
                 REQUIRE(place);
 
-                if(place->human)
+                if(place->human())
                     continue;
 
                 const QRectF panel = place->panel;
