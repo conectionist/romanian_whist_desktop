@@ -359,8 +359,8 @@ A new getter in such a class, or a new free or static function, needs the attrib
 does not catch it.
 
 clang-tidy's `modernize-use-ranges` check will find most of the `std::ranges` rest. **Done** (#126):
-the check is on, and its 17 calls pass a range. `HandLayout.cpp` fills its positions with
-`std::iota`.
+the check is on. Its 17 calls pass a range, and so does one it cannot see, in
+`LastTrickSheet.cpp`. `HandLayout.cpp` fills its positions with `std::iota`.
 
 ### 5. Archive the finished plans
 
