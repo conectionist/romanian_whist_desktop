@@ -258,7 +258,7 @@ LanguageDialog::LanguageDialog(QWidget* parent) : QDialog(parent)
     }
 }
 
-QRectF LanguageDialog::nameRect(const FlagButton* button) const
+QRectF LanguageDialog::nameRect(const FlagButton* button)
 {
     const QFontMetricsF metrics(nameFont());
 

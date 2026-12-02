@@ -191,7 +191,7 @@ protected:
 
 private:
     QLabel* addLabel(const QString& text, int row, int column, bool heading);
-    void colour(QLabel* label, Tone tone);
+    void colour(QLabel* label, Tone tone) const;
 
     QGridLayout* grid = nullptr;
     std::vector<Column> columns;

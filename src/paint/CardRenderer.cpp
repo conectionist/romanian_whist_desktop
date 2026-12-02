@@ -268,7 +268,7 @@ QImage CardRenderer::rasterizeFace(Card card, QSize physical) const
 // The card back, table.js backSvg(): a cream border, a burgundy field with a gold
 // lattice and a dot at every crossing, a gold frame, and a burgundy oval with a gold
 // diamond. Painted in the mock-up's 100 x 145 viewBox, scaled per axis.
-QImage CardRenderer::paintBack(QSize physical) const
+QImage CardRenderer::paintBack(QSize physical)
 {
     QImage image(physical, QImage::Format_ARGB32_Premultiplied);
     image.fill(Qt::transparent);

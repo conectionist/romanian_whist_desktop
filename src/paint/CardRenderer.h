@@ -55,7 +55,7 @@ private:
     // Both take physical pixels and return a QImage, which the dimming pass works
     // on. The ratio is stamped on in finish(), the one path out of this class.
     // paintBack() paints because resources/ holds 52 faces and no back.
-    QImage paintBack(QSize physical) const;
+    static QImage paintBack(QSize physical);
 
     QImage rasterizeFace(romanian_whist::Card card, QSize physical) const;
 

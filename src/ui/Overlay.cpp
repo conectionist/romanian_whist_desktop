@@ -649,7 +649,7 @@ QLabel* SheetTable::addLabel(const QString& text, int row, int column, bool head
     return label;
 }
 
-void SheetTable::colour(QLabel* label, Tone tone)
+void SheetTable::colour(QLabel* label, Tone tone) const
 {
     switch(tone)
     {
