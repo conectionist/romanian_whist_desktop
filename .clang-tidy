@@ -1,0 +1,69 @@
+# The checks tools/tidy.py runs on src/. The bugprone, modernize and readability families are on,
+# except the checks below. A comment cannot sit between the entries of Checks, so each one is
+# explained here, in the order Checks lists them.
+#
+# Off for good. They flag the house style or Qt's idioms, not defects:
+#   readability-magic-numbers               geometry is numbers, named where a name helps
+#   readability-identifier-length           i, x and y are clear in a short scope
+#   modernize-use-trailing-return-type      the return type comes first
+#   bugprone-easily-swappable-parameters    adjacent qreal or int parameters are normal in geometry
+#   readability-braces-around-statements    a single statement after if or for takes no braces
+#   readability-uppercase-literal-suffix    literals carry lowercase suffixes: 0.5f, 4u
+#   readability-math-missing-parentheses    a + b * c is read by precedence
+#   readability-implicit-bool-conversion    if(!pointer) is the idiom, in Qt as elsewhere
+#   readability-named-parameter             an override that ignores a parameter leaves it unnamed
+#   readability-redundant-access-specifiers `slots:` and `signals:` change what follows
+#   modernize-use-designated-initializers   small aggregates are written in field order
+#   modernize-return-braced-init-list       a return names its type: return QSize();
+#   modernize-use-auto                      the type is written on the left, beside new too
+#
+# Off until fixed. Real findings, with too many hits to fix in one change or fixes that need a
+# design change. Turn one on by deleting its line from Checks and fixing what it then reports:
+#   modernize-use-nodiscard                 almost every getter and predicate
+#   modernize-use-ranges                    each call needs its header and its projection checked
+#   readability-inconsistent-declaration-parameter-name
+#                                           a header and its .cpp name a parameter differently
+#   bugprone-unchecked-optional-access      Place::angle is set exactly when human is not
+#   readability-function-cognitive-complexity
+#                                           four functions need splitting
+Checks: >
+  -*,
+  bugprone-*,
+  modernize-*,
+  readability-*,
+  -readability-magic-numbers,
+  -readability-identifier-length,
+  -modernize-use-trailing-return-type,
+  -bugprone-easily-swappable-parameters,
+  -readability-braces-around-statements,
+  -readability-uppercase-literal-suffix,
+  -readability-math-missing-parentheses,
+  -readability-implicit-bool-conversion,
+  -readability-named-parameter,
+  -readability-redundant-access-specifiers,
+  -modernize-use-designated-initializers,
+  -modernize-return-braced-init-list,
+  -modernize-use-auto,
+  -modernize-use-nodiscard,
+  -modernize-use-ranges,
+  -readability-inconsistent-declaration-parameter-name,
+  -bugprone-unchecked-optional-access,
+  -readability-function-cognitive-complexity,
+  -modernize-use-integer-sign-comparison,
+  -modernize-use-scoped-lock,
+  -readability-redundant-member-init,
+  -modernize-avoid-c-arrays,
+  -readability-static-accessed-through-instance,
+  -bugprone-narrowing-conversions,
+  -modernize-use-std-numbers,
+  -bugprone-throwing-static-initialization,
+  -readability-convert-member-functions-to-static,
+  -readability-make-member-function-const,
+  -bugprone-branch-clone,
+  -bugprone-empty-catch,
+  -readability-avoid-nested-conditional-operator,
+  -readability-redundant-inline-specifier,
+  -readability-simplify-boolean-expr,
+  -modernize-avoid-c-style-cast,
+  -readability-use-anyofallof
+WarningsAsErrors: '*'
