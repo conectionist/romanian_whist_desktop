@@ -134,7 +134,7 @@ std::optional<std::size_t> QtMoveProvider::playCard(const PlayContext& context)
 void QtMoveProvider::submit(unsigned int forPrompt, std::size_t choice)
 {
     {
-        std::lock_guard lock(mutex);
+        std::scoped_lock lock(mutex);
 
         if(forPrompt != generation || answeredPrompt == generation)
             return; // stale, or already answered
@@ -149,7 +149,7 @@ void QtMoveProvider::submit(unsigned int forPrompt, std::size_t choice)
 void QtMoveProvider::abandon()
 {
     {
-        std::lock_guard lock(mutex);
+        std::scoped_lock lock(mutex);
         abandoned = true;
     }
 
