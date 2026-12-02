@@ -277,7 +277,7 @@ bool LanguageDialog::event(QEvent* event)
             QWidget* focused = focusWidget();
 
             if(!focused || !isActiveWindow()
-               || std::find(buttons.begin(), buttons.end(), focused) == buttons.end())
+               || std::ranges::find(buttons, focused) == buttons.end())
                 return;
 
             // Qt sends no focus event to the widget that already has the keyboard,

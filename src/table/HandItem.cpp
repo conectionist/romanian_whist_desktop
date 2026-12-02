@@ -34,8 +34,7 @@ constexpr qreal hingeDepth = 1.3;
 // dimming has to come off.
 bool sameEntries(const std::vector<HandEntry>& left, const std::vector<HandEntry>& right)
 {
-    return std::equal(left.begin(), left.end(), right.begin(), right.end(),
-                      [](const HandEntry& a, const HandEntry& b)
+    return std::ranges::equal(left, right, [](const HandEntry& a, const HandEntry& b)
     { return a.card == b.card && a.legal == b.legal; });
 }
 }

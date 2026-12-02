@@ -561,7 +561,7 @@ std::vector<scoreboard::Row> scoreboard::rowsFor(const GameSnapshot& snapshot)
 
     // Bid order, as the mock-up's rows: an order of 0 is "not known yet", and
     // sorts after the known ones in seat order rather than claiming the top row.
-    std::stable_sort(order.begin(), order.end(), [&](std::size_t a, std::size_t b)
+    std::ranges::stable_sort(order, [&](std::size_t a, std::size_t b)
     {
         const unsigned int first = snapshot.seats[a].bidOrder;
         const unsigned int second = snapshot.seats[b].bidOrder;

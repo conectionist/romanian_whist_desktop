@@ -440,7 +440,7 @@ void MenuBar::open(std::size_t index, bool fromKeyboard)
         return;
 
     const QList<QAction*> actions = menu->actions();
-    const auto first = std::find_if(actions.begin(), actions.end(), [](const QAction* action)
+    const auto first = std::ranges::find_if(actions, [](const QAction* action)
     { return action->isVisible() && action->isEnabled() && !action->isSeparator(); });
 
     if(first != actions.end())
@@ -449,7 +449,7 @@ void MenuBar::open(std::size_t index, bool fromKeyboard)
 
 bool MenuBar::eventFilter(QObject* watched, QEvent* event)
 {
-    const auto found = std::find(menus.begin(), menus.end(), watched);
+    const auto found = std::ranges::find(menus, watched);
 
     if(found == menus.end())
         return QWidget::eventFilter(watched, event);

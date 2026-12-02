@@ -452,8 +452,7 @@ bool OverlayStack::eventFilter(QObject* watched, QEvent* event)
 
     if(shown)
     {
-        const bool alreadyCovered = std::any_of(sheets.begin(), sheets.end(),
-                                                [shown](const Overlay* sheet)
+        const bool alreadyCovered = std::ranges::any_of(sheets, [shown](const Overlay* sheet)
         { return sheet != shown && sheet->isVisible(); });
 
         if(!alreadyCovered)

@@ -191,8 +191,8 @@ QString trickpanel::yourTurn(const PlayPrompt& prompt, const GameSnapshot& snaps
     // Restricted means an illegal card in the hand, asked of the entries rather
     // than inferred from the lead suit. A player void in the lead suit with no
     // trump may play anything, so there is a lead suit and nothing to follow.
-    const bool restricted = std::any_of(prompt.entries.begin(), prompt.entries.end(),
-                                        [](const HandEntry& entry) { return !entry.legal; });
+    const bool restricted = std::ranges::any_of(prompt.entries, [](const HandEntry& entry)
+    { return !entry.legal; });
 
     if(!restricted)
         return QCoreApplication::translate("trickpanel", "Your turn. Any card.");
@@ -201,8 +201,7 @@ QString trickpanel::yourTurn(const PlayPrompt& prompt, const GameSnapshot& snaps
 
     // Restricted to the lead suit, or - void in it - to the trumps, which RULES.md
     // makes a player play when they cannot follow. The legal cards say which.
-    const bool following = std::any_of(prompt.entries.begin(), prompt.entries.end(),
-                                       [&](const HandEntry& entry)
+    const bool following = std::ranges::any_of(prompt.entries, [&](const HandEntry& entry)
     { return entry.legal && entry.card.suit == snapshot.leadSuit; });
 
     if(following)
@@ -325,9 +324,7 @@ trickpanel::Fields trickpanel::fieldsFor(const GameSnapshot& snapshot, const Pla
     // Who is winning: the engine's ranking, never recomputed, from the first card
     // on, as the mock-up writes it, though the felt rings the winner only from the
     // second.
-    const auto winning = std::find_if(snapshot.table.begin(), snapshot.table.end(),
-                                      [](const PlayedCardView& played)
-    { return played.isWinning; });
+    const auto winning = std::ranges::find_if(snapshot.table, &PlayedCardView::isWinning);
 
     const auto winningLine = [](const QString& who)
     {

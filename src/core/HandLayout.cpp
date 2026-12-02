@@ -3,6 +3,7 @@
 #include "CardOrder.h"
 
 #include <algorithm>
+#include <numeric>
 #include <utility>
 
 using romanian_whist::Card;
@@ -13,10 +14,9 @@ HandLayout layOutHand(const std::vector<Card>& hand, const std::vector<Card>& le
     // Positions are sorted, not cards, so each display slot keeps its index in the
     // engine's hand.
     std::vector<std::size_t> ordered(hand.size());
-    for(std::size_t i = 0; i < hand.size(); i++)
-        ordered[i] = i;
+    std::iota(ordered.begin(), ordered.end(), std::size_t{ 0 });
 
-    std::sort(ordered.begin(), ordered.end(), [&hand, &trump](std::size_t left, std::size_t right)
+    std::ranges::sort(ordered, [&hand, &trump](std::size_t left, std::size_t right)
     { return cardorder::inDisplayOrder(hand[left], hand[right], trump); });
 
     HandLayout layout;
@@ -29,9 +29,7 @@ HandLayout layOutHand(const std::vector<Card>& hand, const std::vector<Card>& le
         const Card& card = hand[position];
 
         // By value: a deck holds no duplicates.
-        const bool legal = !choosing
-                        || std::find(legalCards.begin(), legalCards.end(), card)
-                               != legalCards.end();
+        const bool legal = !choosing || std::ranges::find(legalCards, card) != legalCards.end();
 
         HandEntry entry;
         entry.card = card;

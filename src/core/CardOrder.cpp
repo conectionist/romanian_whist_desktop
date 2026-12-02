@@ -45,7 +45,7 @@ bool inDisplayOrder(const Card& left, const Card& right, const std::optional<Car
 
 void sortForDisplay(std::vector<Card>& cards, const std::optional<Card>& trump)
 {
-    std::sort(cards.begin(), cards.end(), [&trump](const Card& left, const Card& right)
+    std::ranges::sort(cards, [&trump](const Card& left, const Card& right)
     { return inDisplayOrder(left, right, trump); });
 }
 

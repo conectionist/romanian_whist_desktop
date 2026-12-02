@@ -126,7 +126,7 @@ std::optional<std::size_t> QtMoveProvider::playCard(const PlayContext& context)
         // The widget is meant to refuse an illegal card, and this runs when it does
         // not. A stale display slot can also give an index past the end.
         if(chosen < context.hand.size()
-           && std::find(legal.begin(), legal.end(), context.hand[chosen]) != legal.end())
+           && std::ranges::find(legal, context.hand[chosen]) != legal.end())
             return chosen;
     }
 }
