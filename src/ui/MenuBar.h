@@ -146,7 +146,7 @@ public:
     };
 
     // `window` is what the bar goes into: its shadow is made a child of it.
-    MenuBar(const Items& items, QWidget* window);
+    MenuBar(const Items& given, QWidget* window);
     ~MenuBar() override;
 
     void setTheme(const Theme& theme);

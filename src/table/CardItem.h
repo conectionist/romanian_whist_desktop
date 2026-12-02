@@ -25,7 +25,7 @@ public:
     explicit CardItem(const CardRenderer* renderer, QGraphicsItem* parent = nullptr);
 
     // Face up. The card is the whole of what it draws.
-    void setFace(romanian_whist::Card card);
+    void setFace(romanian_whist::Card face);
 
     // Face down: an opponent's hand, a Forehead round, a Hidden one.
     void setBack();
@@ -37,13 +37,13 @@ public:
 
     // A card on the felt: it casts a shadow, and the trick's winning card rises,
     // ringed in gold-bright and glowing. `winning` is the engine's own ranking
-    // (PlayedCardView::isWinning). `shadows` is the cache every card shares.
-    void setPlayed(bool winning, const Theme::TablePalette& palette, cardshadow::Cache* shadows);
+    // (PlayedCardView::isWinning). `cache` is the shadow cache every card shares.
+    void setPlayed(bool winning, const Theme::TablePalette& palette, cardshadow::Cache* cache);
 
     // A card in your hand: it casts the hand's shadow, and raised under the cursor
     // it rises toward its own top, ringed in gold-bright and glowing. The rise is
     // drawn, not a move: the item stays put, and HandItem does the hit test.
-    void setHeld(bool raised, const Theme::TablePalette& palette, cardshadow::Cache* shadows);
+    void setHeld(bool raised, const Theme::TablePalette& palette, cardshadow::Cache* cache);
 
     // What setPlayed() or setHeld() last said: read-only and for tests. None for a
     // card set neither, which casts nothing.
@@ -95,7 +95,7 @@ private:
     // shadows', the glows' and the ring's - a few of the table's, not all of
     // them - and the cache is where their picture comes from.
     void setCast(cardshadow::Look look, const Theme::TablePalette& palette,
-                 cardshadow::Cache* shadows);
+                 cardshadow::Cache* cache);
 
     std::optional<cardshadow::Look> cast;
     cardshadow::Colours colours;

@@ -158,7 +158,7 @@ public:
     explicit SheetTable(QWidget* parent = nullptr);
 
     // The columns and their headings. Empties the table.
-    void setColumns(std::vector<Column> columns);
+    void setColumns(std::vector<Column> given);
 
     void addRow(const std::vector<Cell>& cells);
 

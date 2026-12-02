@@ -20,7 +20,7 @@ public:
     explicit SettingsSheet(QWidget* parent = nullptr);
 
     // What the sheet opens on, without announcing it as a change.
-    void setValues(int botSpeed, bool waitAfterEachRound, motion::Pace animations);
+    void setValues(int botSpeed, bool waitAfterEachRound, motion::Pace pace);
 
     // Done, so Enter closes, as the other overlays do.
     void focusDefault() override;

@@ -541,11 +541,11 @@ TableTopItem::TableTopItem()
     setAcceptedMouseButtons(Qt::NoButton);
 }
 
-void TableTopItem::setTheme(const Theme& palette)
+void TableTopItem::setTheme(const Theme& newTheme)
 {
-    const bool changed = palette.table != theme.table;
+    const bool changed = newTheme.table != theme.table;
 
-    theme = palette;
+    theme = newTheme;
 
     if(changed)
     {

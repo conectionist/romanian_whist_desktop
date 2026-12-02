@@ -112,12 +112,12 @@ public:
     // at the same scale, owned by TableScene. Null gives the strip one of its own.
     explicit BidStripItem(panel::Cache* panels, QGraphicsItem* parent = nullptr);
 
-    void setSnapshot(std::shared_ptr<const GameSnapshot> snapshot, const Theme& theme);
+    void setSnapshot(std::shared_ptr<const GameSnapshot> next, const Theme& newTheme);
 
     // Rebuilt per prompt: handSize changes every round, so the strip has as many bids
     // as this round offers. A bid under a cursor that has not moved lights at once:
     // the scene sends no hover until the mouse moves (TableScene::cursorPosition()).
-    void setPrompt(const BetPrompt& prompt);
+    void setPrompt(const BetPrompt& next);
     void clearPrompt();
 
     // Where the cursor went, in table space, or nothing once it has left the view.

@@ -66,12 +66,12 @@ qreal lineHeight(const QFontMetricsF& metrics)
 
 }
 
-QRectF seatitem::panelRect(QSizeF panel)
+QRectF seatitem::panelRect(QSizeF size)
 {
-    if(panel.isEmpty())
+    if(size.isEmpty())
         return QRectF();
 
-    return QRectF(-panel.width() / 2.0, -panel.height() / 2.0, panel.width(), panel.height());
+    return QRectF(-size.width() / 2.0, -size.height() / 2.0, size.width(), size.height());
 }
 
 QSizeF seatitem::portraitPicture()
@@ -172,7 +172,7 @@ seatitem::Shown SeatItem::shownNow() const
 // scores and the streaks change on most snapshots and are not on the panel,
 // so a snapshot that changes none of what is costs no composing.
 void SeatItem::setSeat(const SeatView& view, bool isActive, bool isBiddingOpen,
-                       const Theme& palette)
+                       const Theme& newTheme)
 {
     seat = view;
     active = isActive;
@@ -183,9 +183,9 @@ void SeatItem::setSeat(const SeatView& view, bool isActive, bool isBiddingOpen,
     // The active seat's chrome differs too, and `active` is in the marker.
     // Repainted only when it changes: this runs for every panel on every snapshot,
     // and an update() of an unchanged panel repaints it and everything beneath it.
-    const bool changed = now != shown || theme.table != palette.table;
+    const bool changed = now != shown || theme.table != newTheme.table;
 
-    theme = palette;
+    theme = newTheme;
 
     if(!changed)
         return;

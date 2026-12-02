@@ -753,17 +753,17 @@ ScoreboardItem::ScoreboardItem(const CardRenderer* _cards, panel::Cache* _panels
 {
 }
 
-void ScoreboardItem::setSnapshot(const GameSnapshot& snapshot, const Theme& palette)
+void ScoreboardItem::setSnapshot(const GameSnapshot& snapshot, const Theme& newTheme)
 {
     scoreboard::Shown now = scoreboard::shownFor(snapshot);
 
     // Repainted only when it changes: this runs on every snapshot, and an update() of
     // a panel that shows the same as before repaints it, and what is beneath it, for
     // nothing.
-    if(now == showing && theme.table == palette.table && !panelSize.isEmpty())
+    if(now == showing && theme.table == newTheme.table && !panelSize.isEmpty())
         return;
 
-    theme = palette;
+    theme = newTheme;
 
     scoreboard::Columns laid = scoreboard::columnsFor(now.rows);
     const QSizeF size = cards ? sizeWith(now, laid, *cards) : QSizeF();

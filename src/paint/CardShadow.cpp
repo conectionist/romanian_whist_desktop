@@ -160,12 +160,12 @@ cardshadow::Picture cardshadow::render(QSizeF size, Look look, const Colours& co
     return { canvas.pixmap, canvas.offset };
 }
 
-cardshadow::Picture cardshadow::Cache::picture(QSizeF size, Look look, const Colours& wanted,
+cardshadow::Picture cardshadow::Cache::picture(QSizeF size, Look look, const Colours& colours,
                                                qreal ratio)
 {
     if(size.isEmpty() || ratio <= 0.0)
         return {};
 
-    return pictures.picture({ size, look }, wanted, ratio,
-                            [&] { return render(size, look, wanted, ratio); });
+    return pictures.picture({ size, look }, colours, ratio,
+                            [&] { return render(size, look, colours, ratio); });
 }

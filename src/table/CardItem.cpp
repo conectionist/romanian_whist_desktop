@@ -45,10 +45,9 @@ void CardItem::setCardHeight(qreal height)
     update();
 }
 
-void CardItem::setPlayed(bool isWinning, const Theme::TablePalette& palette,
-                         cardshadow::Cache* cache)
+void CardItem::setPlayed(bool winning, const Theme::TablePalette& palette, cardshadow::Cache* cache)
 {
-    setCast(isWinning ? cardshadow::Look::Winning : cardshadow::Look::Played, palette, cache);
+    setCast(winning ? cardshadow::Look::Winning : cardshadow::Look::Played, palette, cache);
 }
 
 void CardItem::setHeld(bool raised, const Theme::TablePalette& palette, cardshadow::Cache* cache)

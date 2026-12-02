@@ -139,9 +139,9 @@ void TableScene::setMotion(motion::Pace pace)
     trick->setPace(pace);
 }
 
-void TableScene::setTheme(const Theme& palette)
+void TableScene::setTheme(const Theme& newTheme)
 {
-    theme = palette;
+    theme = newTheme;
 
     top->setTheme(theme);
     hand->setTheme(theme);

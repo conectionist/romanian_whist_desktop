@@ -42,7 +42,7 @@ public:
     // The whole of the scene's input. Null is ignored rather than treated as an
     // empty game: a queued snapshot is a shared_ptr and nothing should be able
     // to blank the table by dropping one.
-    void setSnapshot(std::shared_ptr<const GameSnapshot> snapshot);
+    void setSnapshot(std::shared_ptr<const GameSnapshot> next);
 
     // A new game is about to be dealt (MainWindow::startGame()): the trick on the
     // felt, its sweep and every bid bubble end here. A snapshot does not name its
@@ -58,7 +58,7 @@ public:
     // its round number.
     [[nodiscard]] std::shared_ptr<const GameSnapshot> lastSnapshot() const { return snapshot; }
 
-    void setTheme(const Theme& theme);
+    void setTheme(const Theme& newTheme);
 
     // How much the table moves: Settings' "Card animations", set live by
     // MainWindow. Off until set, so a scene built on its own, in a test or the

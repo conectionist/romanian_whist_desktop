@@ -374,13 +374,13 @@ BidStripItem::BidStripItem(panel::Cache* _panels, QGraphicsItem* parent)
     hide();
 }
 
-void BidStripItem::setSnapshot(std::shared_ptr<const GameSnapshot> next, const Theme& palette)
+void BidStripItem::setSnapshot(std::shared_ptr<const GameSnapshot> next, const Theme& newTheme)
 {
     snapshot = std::move(next);
 
-    if(theme.table != palette.table)
+    if(theme.table != newTheme.table)
     {
-        theme = palette;
+        theme = newTheme;
         memo.invalidate();
         update();
     }
