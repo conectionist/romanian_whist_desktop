@@ -52,3 +52,7 @@ Checks: >
   -bugprone-unchecked-optional-access,
   -readability-function-cognitive-complexity
 WarningsAsErrors: '*'
+
+# GameAbandoned is how abandon() ends a game's run, so a handler for it has nothing to do.
+CheckOptions:
+  bugprone-empty-catch.AllowEmptyCatchForExceptions: 'GameAbandoned'
