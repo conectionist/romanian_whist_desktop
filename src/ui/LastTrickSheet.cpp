@@ -23,8 +23,7 @@ QString lasttrick::metaFor(const std::optional<Trick>& trick, unsigned int curre
     if(!trick || trick->cards.empty())
         return QCoreApplication::translate("lasttrick", "No trick has finished yet.");
 
-    const auto winner = std::find_if(trick->cards.begin(), trick->cards.end(),
-                                     [](const Played& played) { return played.isWinning; });
+    const auto winner = std::ranges::find_if(trick->cards, &Played::isWinning);
 
     // The engine names a winner for every finished trick; a frame that somehow
     // carried none says nothing rather than guessing one.

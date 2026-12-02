@@ -127,8 +127,7 @@ void GameOverPanel::showResult(const std::vector<Standing>& standings,
     {
         // By seat, against the getWinners() payload, not by asking whether the
         // place is 1 or starring the top row: the engine decides who won.
-        const bool isWinner = std::any_of(winners.begin(), winners.end(),
-                                          [&standing](const Standing& winner)
+        const bool isWinner = std::ranges::any_of(winners, [&standing](const Standing& winner)
         { return winner.seat == standing.seat; });
 
         addRow(standing, isWinner);

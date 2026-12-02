@@ -73,7 +73,7 @@ std::vector<playernames::Name> playernames::parse(const QByteArray& json)
         if(language != QStringLiteral("any"))
             in = language::fromCode(language);
 
-        const bool twice = std::any_of(found.begin(), found.end(), [&](const Name& earlier)
+        const bool twice = std::ranges::any_of(found, [&](const Name& earlier)
         { return earlier.name.compare(name, Qt::CaseInsensitive) == 0 && earlier.language == in; });
 
         if(name.isEmpty() || name.size() > newgame::MaximumNameLength || !genderRead

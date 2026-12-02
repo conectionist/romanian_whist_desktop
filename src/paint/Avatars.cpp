@@ -52,8 +52,7 @@ std::vector<avatars::Avatar> avatars::parse(const QByteArray& json)
         const bool known = gender == QStringLiteral("male") || gender == QStringLiteral("female")
                         || gender == QStringLiteral("any");
         const bool strategyRead = strategy.isUndefined() || strategy.isString();
-        const bool taken = std::any_of(found.begin(), found.end(),
-                                       [&](const avatars::Avatar& avatar)
+        const bool taken = std::ranges::any_of(found, [&](const avatars::Avatar& avatar)
         { return avatar.id == id.toStdString(); });
 
         if(id.isEmpty() || !known || !strategyRead || file.isEmpty() || taken)
@@ -162,8 +161,7 @@ const avatars::Avatar* avatars::find(std::string_view id)
 {
     const std::vector<Avatar>& entries = catalogue();
 
-    const auto found = std::find_if(entries.begin(), entries.end(),
-                                    [id](const Avatar& avatar) { return avatar.id == id; });
+    const auto found = std::ranges::find(entries, id, &Avatar::id);
 
     return found == entries.end() ? nullptr : &*found;
 }
