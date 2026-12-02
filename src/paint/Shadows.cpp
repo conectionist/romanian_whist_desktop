@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <numbers>
 #include <vector>
 
 namespace
@@ -148,7 +149,8 @@ void shadows::drawCircleShadow(QPainter& painter, QPointF centre, qreal radius, 
         const qreal fromEdge = outside ? at - radius : radius - at;
 
         QColor sample = colour;
-        sample.setAlphaF(colour.alphaF() * 0.5 * std::erfc(fromEdge / (sigma * std::sqrt(2.0))));
+        sample.setAlphaF(colour.alphaF() * 0.5
+                         * std::erfc(fromEdge / (sigma * std::numbers::sqrt2)));
 
         stops.append(QGradientStop(at / outer, sample));
     }

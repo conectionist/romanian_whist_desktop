@@ -53,7 +53,6 @@ Checks: >
   -readability-function-cognitive-complexity,
   -modernize-avoid-c-arrays,
   -bugprone-narrowing-conversions,
-  -modernize-use-std-numbers,
   -bugprone-throwing-static-initialization,
   -readability-convert-member-functions-to-static,
   -readability-make-member-function-const,
