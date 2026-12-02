@@ -350,9 +350,9 @@ library of every CI compiler to support it (Apple Clang's is the one to check fi
 wait.
 
 Add `[[nodiscard]]` to functions whose result must be used, such as `layOutHand()`,
-`newgame::buildDeal()` and `Theme::forScheme()`. **Done** (#120): those three carry it, and so does
-every const member function in `src/` that returns a value, operators aside. Other free and static
-functions do not. clang-tidy's `modernize-use-nodiscard` is on, but it covers less than that: it
+`newgame::buildDeal()` and `Theme::forScheme()`. **Done** (#120): those three carry it, as do
+`newgame::humanSeatOf()`, `Theme::light()` and `Theme::dark()` beside them, and every const member
+function in `src/` that returns a value, operators aside. Other free and static functions do not. clang-tidy's `modernize-use-nodiscard` is on, but it covers less than that: it
 looks only at const member functions, and skips a class with a `mutable` member (its own, a base
 class's or a member's), a function with a pointer or non-const-reference parameter, and operators.
 A new getter in such a class, or a new free or static function, needs the attribute by hand: CI

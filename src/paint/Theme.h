@@ -215,8 +215,8 @@ struct Theme : ThemeColours
     // Qt's own type, as the caller reads QStyleHints::colorScheme(). Unknown, on a
     // platform that reports no scheme, is read as Light.
     [[nodiscard]] static Theme forScheme(Qt::ColorScheme scheme);
-    static Theme light();
-    static Theme dark();
+    [[nodiscard]] static Theme light();
+    [[nodiscard]] static Theme dark();
 
     // The Card art window's ground, which follows the scheme. `view` is in logical
     // pixels: the pixmap is rasterized at view * dpr physical pixels and carries the

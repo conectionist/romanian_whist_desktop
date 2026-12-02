@@ -183,7 +183,7 @@ inline constexpr int FastestSpeed = 4;
 inline constexpr int DefaultSpeed = 2;
 
 // The human is seat 0, or there is no human, as in the terminal client.
-std::optional<romanian_whist::Seat> humanSeatOf(const Config& config);
+[[nodiscard]] std::optional<romanian_whist::Seat> humanSeatOf(const Config& config);
 
 // The seats, the human's first with a null moveProvider, which
 // GameController::start() fills by the index humanSeatOf() returns: the two must
