@@ -78,6 +78,12 @@ Run `python3 tools/format.py --check` before opening a PR: CI fails one whose C+
 `tests/` doesn't match `.clang-format`. Installing the pinned clang-format, and making `git blame`
 skip the reformat, are in the README's [Formatting](../README.md#formatting) section.
 
+## Static analysis
+
+Run `python3 tools/tidy.py` before opening a PR: CI fails one that makes clang-tidy report a hit in
+`src/`. Installing the pinned clang-tidy and building what it reads first are in the README's
+[Static analysis](../README.md#static-analysis) section.
+
 ## Sanitizers, for anything that touches a thread
 
 Not optional on this repository: every threading defect found so far was found this way or by
