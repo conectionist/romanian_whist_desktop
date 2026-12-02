@@ -51,12 +51,12 @@ public:
 
     // The fan. Between turns it follows setSnapshot() like the rest; on your turn
     // MainWindow redraws it from the prompt through here.
-    HandItem* handItem() const { return hand; }
+    [[nodiscard]] HandItem* handItem() const { return hand; }
 
     // The frame the table is drawn from, or null before the first one. The window
     // heads the history sheet's columns with its names and gives the last-trick sheet
     // its round number.
-    std::shared_ptr<const GameSnapshot> lastSnapshot() const { return snapshot; }
+    [[nodiscard]] std::shared_ptr<const GameSnapshot> lastSnapshot() const { return snapshot; }
 
     void setTheme(const Theme& theme);
 
@@ -64,44 +64,44 @@ public:
     // MainWindow. Off until set, so a scene built on its own, in a test or the
     // screenshot tool, shows each frame finished.
     void setMotion(motion::Pace pace);
-    motion::Pace motionPace() const { return animationPace; }
+    [[nodiscard]] motion::Pace motionPace() const { return animationPace; }
 
     // The theme the table is drawn in. TableView draws the room behind it from
     // this, so the room and the table cannot be in two different themes.
-    const Theme& currentTheme() const { return theme; }
+    [[nodiscard]] const Theme& currentTheme() const { return theme; }
 
     // The bid strip, on the felt over the logo. Like the fan and the trick panel it
     // has a second source: MainWindow hands it the prompt for your bid through
     // here.
-    BidStripItem* bidStripItem() const { return bidStrip; }
+    [[nodiscard]] BidStripItem* bidStripItem() const { return bidStrip; }
 
     // Where the cursor last was over a view of this scene, in table space, and
     // nothing once it has left. The scene lights nothing under a cursor that has
     // not moved, so an item shown under one asks here (BidStripItem::setPrompt()).
-    std::optional<QPointF> cursorPosition() const { return cursor; }
+    [[nodiscard]] std::optional<QPointF> cursorPosition() const { return cursor; }
 
     // The table itself, and the renderer every card on it is drawn by. Tests count what
     // each paints to show that a resize leaves their caches alone, and the window hands
     // the renderer to the last-trick sheet, which draws its cards with it.
-    const TableTopItem* tableTop() const { return top; }
-    const CardRenderer& cardRenderer() const { return cards; }
+    [[nodiscard]] const TableTopItem* tableTop() const { return top; }
+    [[nodiscard]] const CardRenderer& cardRenderer() const { return cards; }
 
     // The cards' shadow pictures. For tests.
-    const cardshadow::Cache& cardShadows() const { return shadowPictures; }
+    [[nodiscard]] const cardshadow::Cache& cardShadows() const { return shadowPictures; }
 
     // The name panels', the corner buttons' and the bid strip's chrome, not the corner
     // panels'. For tests.
-    const panel::Cache& seatPanels() const { return panels; }
+    [[nodiscard]] const panel::Cache& seatPanels() const { return panels; }
 
     // The lead rhombus. For tests.
-    const LeadMarkItem* leadMarkItem() const { return leadMark; }
+    [[nodiscard]] const LeadMarkItem* leadMarkItem() const { return leadMark; }
 
     // The trick, and with it the cards in flight. For tests.
-    const TrickItem* trickItem() const { return trick; }
+    [[nodiscard]] const TrickItem* trickItem() const { return trick; }
 
     // Seat `seat`'s bid bubble, shown for a moment as its bid is made. Read-only,
     // for tests. Null for a seat the table has never had.
-    BidBubbleItem* bidBubble(std::size_t seat) const
+    [[nodiscard]] BidBubbleItem* bidBubble(std::size_t seat) const
     {
         return seat < bubbles.size() ? bubbles[seat] : nullptr;
     }
@@ -112,15 +112,15 @@ public:
     void pinHud(const QRectF& visible, qreal scale);
 
     // The scoreboard, top-right. Read-only, for tests.
-    const ScoreboardItem* scoreboardItem() const { return scoreboard; }
+    [[nodiscard]] const ScoreboardItem* scoreboardItem() const { return scoreboard; }
 
     // The trick panel, top-left. Like the fan, it has a second source: MainWindow
     // hands it the prompt for your card through here.
-    TrickPanelItem* trickPanelItem() const { return trickPanel; }
+    [[nodiscard]] TrickPanelItem* trickPanelItem() const { return trickPanel; }
 
     // The two corner buttons, whose clicked() OverlayStack opens a sheet on.
-    TableButtonItem* historyButton() const { return history; }
-    TableButtonItem* lastTrickButton() const { return lastTrick; }
+    [[nodiscard]] TableButtonItem* historyButton() const { return history; }
+    [[nodiscard]] TableButtonItem* lastTrickButton() const { return lastTrick; }
 
 protected:
     // Notes where the cursor is, for cursorPosition(), and passes every event on.

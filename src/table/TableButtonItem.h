@@ -61,24 +61,24 @@ public:
 
     // The button's own rect, from its top-left at the item's origin: where it is
     // pinned from.
-    QSizeF size() const { return buttonSize; }
+    [[nodiscard]] QSizeF size() const { return buttonSize; }
 
-    const QString& label() const { return text; }
+    [[nodiscard]] const QString& label() const { return text; }
 
     // Whether the cursor is over it. Never, while it is disabled.
-    bool isHovered() const { return hovered; }
+    [[nodiscard]] bool isHovered() const { return hovered; }
 
     // The button plus its drop shadow and glow.
-    QRectF boundingRect() const override;
+    [[nodiscard]] QRectF boundingRect() const override;
 
     // The panel as drawn, which is what takes the mouse.
-    QPainterPath shape() const override;
+    [[nodiscard]] QPainterPath shape() const override;
 
     void paint(QPainter* painter, const QStyleOptionGraphicsItem* option, QWidget* widget) override;
 
     // How many times the button has been composed: read-only and for tests, as
     // SeatItem::compositions() is.
-    std::size_t compositions() const { return memo.compositions(); }
+    [[nodiscard]] std::size_t compositions() const { return memo.compositions(); }
 
 signals:
     // Pressed and released on the button, while it is enabled.
@@ -96,7 +96,7 @@ protected:
 private:
     void setHovered(bool now);
 
-    const panel::Picture& picture(qreal ratio) const;
+    [[nodiscard]] const panel::Picture& picture(qreal ratio) const;
 
     icons::Icon icon;
     QString text;

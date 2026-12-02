@@ -47,13 +47,13 @@ public:
 
     // What setPlayed() or setHeld() last said: read-only and for tests. None for a
     // card set neither, which casts nothing.
-    std::optional<cardshadow::Look> look() const { return cast; }
-    bool isPlayed() const
+    [[nodiscard]] std::optional<cardshadow::Look> look() const { return cast; }
+    [[nodiscard]] bool isPlayed() const
     {
         return cast == cardshadow::Look::Played || cast == cardshadow::Look::Winning;
     }
-    bool isWinning() const { return cast == cardshadow::Look::Winning; }
-    bool isRaised() const { return cast == cardshadow::Look::Raised; }
+    [[nodiscard]] bool isWinning() const { return cast == cardshadow::Look::Winning; }
+    [[nodiscard]] bool isRaised() const { return cast == cardshadow::Look::Raised; }
 
     // Darkened and dulled (CardRenderer::State::Dimmed), baked into the cached
     // pixmap by CardRenderer rather than applied here, so this stays a blit.
@@ -62,17 +62,17 @@ public:
     // The card itself, in table units, from the art's aspect: empty without a
     // renderer or a height. Not boundingRect(), which a played card's shadow and
     // rise reach past.
-    QSizeF cardSize() const;
+    [[nodiscard]] QSizeF cardSize() const;
 
     // That size where paint() draws it, centred on the origin and before any rise
     // (cardshadow::cardRect()). Not boundingRect() either. What "on the card" means
     // to HandItem's hit test and to the tests.
-    QRectF cardRect() const;
+    [[nodiscard]] QRectF cardRect() const;
 
     // Origin at the centre, not the top left. A card is placed in front of its
     // owner's rack and turned to line up with it, and both of those are one line
     // when the origin is the middle of the card.
-    QRectF boundingRect() const override;
+    [[nodiscard]] QRectF boundingRect() const override;
 
     void paint(QPainter* painter, const QStyleOptionGraphicsItem* option, QWidget* widget) override;
 
@@ -89,7 +89,7 @@ private:
     // The shadow's picture, asked of the cache only when it is stale or the ratio
     // has moved, through the same PictureMemo the racks and panels keep theirs in,
     // rather than on every paint.
-    const cardshadow::Picture& shadow(QSizeF size, qreal ratio) const;
+    [[nodiscard]] const cardshadow::Picture& shadow(QSizeF size, qreal ratio) const;
 
     // What it casts: on the felt or in your hand, and how. The colours are the
     // shadows', the glows' and the ring's - a few of the table's, not all of

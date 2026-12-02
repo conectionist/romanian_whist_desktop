@@ -126,28 +126,28 @@ public:
     // The panel plus everything it paints past its edge - the drop shadow, and the
     // ring and glow whether or not they are showing: a rect that changed as the
     // turn moved would re-index the whole scene twice a card.
-    QRectF boundingRect() const override;
+    [[nodiscard]] QRectF boundingRect() const override;
 
     // The panel as drawn: the part of the item that takes the mouse, so a click on
     // it never reaches the hand beneath, while one on the shadow round it does.
-    QPainterPath shape() const override;
+    [[nodiscard]] QPainterPath shape() const override;
 
     void paint(QPainter* painter, const QStyleOptionGraphicsItem* option, QWidget* widget) override;
 
     // What this panel decided, exposed because it is a pure query.
-    seatitem::Layout layoutFor() const;
+    [[nodiscard]] seatitem::Layout layoutFor() const;
 
     // How many times this panel has been composed: read-only and for tests, which
     // show with it that a resize settling, or a snapshot that changes nothing
     // here, leaves the cached panel alone - TableTopItem::renders()'s twin.
-    std::size_t compositions() const { return memo.compositions(); }
+    [[nodiscard]] std::size_t compositions() const { return memo.compositions(); }
 
 protected:
     void mousePressEvent(QGraphicsSceneMouseEvent* event) override;
 
 private:
     // What the picture would show now, from the seat, the turn and the size.
-    seatitem::Shown shownNow() const;
+    [[nodiscard]] seatitem::Shown shownNow() const;
 
     void paintPortrait(QPainter& painter, const QRectF& box) const;
     void paintText(QPainter& painter, const QRectF& column) const;
@@ -155,7 +155,7 @@ private:
     // The whole panel as one picture, composed again only when what it shows or the
     // ratio changes: a drag paints every panel every step, and a snapshot changes
     // one or two panels' text. `layout` is layoutFor()'s, which paint() already has.
-    const panel::Picture& picture(const seatitem::Layout& layout, qreal ratio) const;
+    [[nodiscard]] const panel::Picture& picture(const seatitem::Layout& layout, qreal ratio) const;
 
     // The panel's chrome, shared with every other seat: its two shadows are blurs,
     // too dear to paint on every frame of a resize. `ownPanels` only when no
