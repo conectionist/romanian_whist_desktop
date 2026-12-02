@@ -56,7 +56,7 @@ public:
     }
 
     // How many pictures this has rendered and holds, so not the null ones. For tests.
-    std::size_t renders() const { return rendered; }
+    [[nodiscard]] std::size_t renders() const { return rendered; }
 
 private:
     struct Entry

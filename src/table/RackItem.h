@@ -107,7 +107,7 @@ public:
                     const CardRenderer& renderer);
 
     // How many pictures this has rendered: read-only and for tests.
-    std::size_t renders() const { return pictures.renders(); }
+    [[nodiscard]] std::size_t renders() const { return pictures.renders(); }
 
 private:
     // A round deals each rack down from eight cards: eight pictures of backs. A
@@ -136,21 +136,21 @@ public:
     void setRack(const SeatView& seat, const Theme& theme);
 
     // What it shows. Read-only and for tests.
-    const rackitem::Shown& shown() const { return showing; }
+    [[nodiscard]] const rackitem::Shown& shown() const { return showing; }
 
     // A full rack plus its shadow, whatever it holds now.
-    QRectF boundingRect() const override;
+    [[nodiscard]] QRectF boundingRect() const override;
 
     void paint(QPainter* painter, const QStyleOptionGraphicsItem* option, QWidget* widget) override;
 
     // The picture paint() blits at `ratio`, composed if it is not already held.
     // Public because it is the contract a test can check, as TableTopItem's is.
-    QPixmap picture(qreal ratio) const;
+    [[nodiscard]] QPixmap picture(qreal ratio) const;
 
     // How many new pictures this rack has taken, composed or found in the cache. For
     // tests, which show that a resize settling leaves it alone. A request that came
     // back null, as for a rack with no cards, is not counted.
-    std::size_t compositions() const { return memo.compositions(); }
+    [[nodiscard]] std::size_t compositions() const { return memo.compositions(); }
 
 private:
     const CardRenderer* renderer;
@@ -167,7 +167,7 @@ private:
 
     // The rack's picture at `ratio`, from the shared cache when what it shows or
     // the ratio has changed, and kept otherwise.
-    const rackitem::Picture& composedAt(qreal ratio) const;
+    [[nodiscard]] const rackitem::Picture& composedAt(qreal ratio) const;
 
     mutable PictureMemo memo;
 };

@@ -145,7 +145,7 @@ struct Columns
     qreal points = 0.0;
     qreal run = 0.0;
 
-    qreal sum() const { return player + bid + taken + points + run; }
+    [[nodiscard]] qreal sum() const { return player + bid + taken + points + run; }
 
     bool operator==(const Columns&) const = default;
 };
@@ -175,29 +175,29 @@ public:
     void setSnapshot(const GameSnapshot& snapshot, const Theme& theme);
 
     // What the panel shows: read-only and for tests.
-    const scoreboard::Shown& shown() const { return showing; }
+    [[nodiscard]] const scoreboard::Shown& shown() const { return showing; }
 
     // The panel's size in its own units, its top-left at the item's origin. The
     // scene draws the item at tablespace::hudScale.
-    QSizeF size() const { return panelSize; }
+    [[nodiscard]] QSizeF size() const { return panelSize; }
 
-    QRectF boundingRect() const override;
+    [[nodiscard]] QRectF boundingRect() const override;
 
     // The panel as drawn, which is what takes the mouse: a press on the scoreboard
     // never reaches what is under it.
-    QPainterPath shape() const override;
+    [[nodiscard]] QPainterPath shape() const override;
 
     void paint(QPainter* painter, const QStyleOptionGraphicsItem* option, QWidget* widget) override;
 
     // How many times the panel has been composed: read-only and for tests, as
     // SeatItem::compositions() is.
-    std::size_t compositions() const { return memo.compositions(); }
+    [[nodiscard]] std::size_t compositions() const { return memo.compositions(); }
 
 protected:
     void mousePressEvent(QGraphicsSceneMouseEvent* event) override;
 
 private:
-    const panel::Picture& picture(qreal ratio) const;
+    [[nodiscard]] const panel::Picture& picture(qreal ratio) const;
 
     void paintContent(QPainter& painter, qreal ratio) const;
 

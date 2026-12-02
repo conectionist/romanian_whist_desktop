@@ -85,16 +85,16 @@ public:
     void setTheme(const Theme& theme);
 
     // Under the cursor, focused from the keyboard, or holding its menu open.
-    bool isLit() const;
+    [[nodiscard]] bool isLit() const;
 
     // What is drawn, and sized for: text(), mnemonics read as Qt reads them.
-    QString label() const;
+    [[nodiscard]] QString label() const;
 
     // Whether the last press came from the keyboard rather than the mouse.
-    bool pressedByKeyboard() const;
+    [[nodiscard]] bool pressedByKeyboard() const;
 
-    QSize sizeHint() const override;
-    QSize minimumSizeHint() const override;
+    [[nodiscard]] QSize sizeHint() const override;
+    [[nodiscard]] QSize minimumSizeHint() const override;
 
 protected:
     void paintEvent(QPaintEvent* event) override;
@@ -152,23 +152,23 @@ public:
     void setTheme(const Theme& theme);
 
     // For tests.
-    MenuBarShadow* shadow() const;
-    const std::vector<MenuBarButton*>& buttons() const;
-    MenuBarButton* button(Menu which) const;
-    DropdownMenu* menu(Menu which) const;
+    [[nodiscard]] MenuBarShadow* shadow() const;
+    [[nodiscard]] const std::vector<MenuBarButton*>& buttons() const;
+    [[nodiscard]] MenuBarButton* button(Menu which) const;
+    [[nodiscard]] DropdownMenu* menu(Menu which) const;
 
     // The menu that is open, if one is.
-    DropdownMenu* openMenu() const;
+    [[nodiscard]] DropdownMenu* openMenu() const;
 
     // Opens a menu as the keyboard does, its first item chosen: the target of Alt+F, Alt+G
     // and Alt+V, which a button opening its menu on a press would not answer.
     void showMenu(Menu which);
 
     // Where a menu is popped up, in global coordinates: its panel under its button.
-    QPoint menuPosition(Menu which) const;
+    [[nodiscard]] QPoint menuPosition(Menu which) const;
 
     // How much of its shadow a menu has room for there before a screen's edge.
-    QMargins shadowRoom(Menu which) const;
+    [[nodiscard]] QMargins shadowRoom(Menu which) const;
 
 signals:
     // A menu closed and no other took its place. `keyboardOnBar`: it was opened by the
@@ -188,7 +188,7 @@ private:
     void addMenu(DropdownMenu* menu, const QString& name);
 
     // The panel's top-left corner, in global coordinates.
-    QPoint panelCorner(Menu which) const;
+    [[nodiscard]] QPoint panelCorner(Menu which) const;
 
     // Opens the menu at `index`, closing any other. From the keyboard, its first item is
     // chosen, as a QMenuBar's is.

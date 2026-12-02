@@ -61,10 +61,10 @@ public:
 
     // What it says, and the animation that will take it away: read-only and for tests,
     // which drive the clock by hand.
-    QString text() const { return words; }
-    QVariantAnimation* clock() const { return timeline; }
+    [[nodiscard]] QString text() const { return words; }
+    [[nodiscard]] QVariantAnimation* clock() const { return timeline; }
 
-    QRectF boundingRect() const override;
+    [[nodiscard]] QRectF boundingRect() const override;
 
     void paint(QPainter* painter, const QStyleOptionGraphicsItem* option, QWidget* widget) override;
 

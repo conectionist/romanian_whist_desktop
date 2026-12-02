@@ -183,12 +183,12 @@ inline constexpr int FastestSpeed = 4;
 inline constexpr int DefaultSpeed = 2;
 
 // The human is seat 0, or there is no human, as in the terminal client.
-std::optional<romanian_whist::Seat> humanSeatOf(const Config& config);
+[[nodiscard]] std::optional<romanian_whist::Seat> humanSeatOf(const Config& config);
 
 // The seats, the human's first with a null moveProvider, which
 // GameController::start() fills by the index humanSeatOf() returns: the two must
 // agree. A fixed deal also seeds the strategies that draw.
-GameDeal buildDeal(const Config& config);
+[[nodiscard]] GameDeal buildDeal(const Config& config);
 
 // The combo's rows and their tooltips. Free functions, so a test can read them
 // without a window.
@@ -242,7 +242,7 @@ public:
     // What was asked for. The caller runs buildDeal() on it: a GameDeal is
     // move-only and spent by the move into start(), so play again builds a new one.
     // The Config is the only thing worth keeping between games.
-    newgame::Config config() const;
+    [[nodiscard]] newgame::Config config() const;
 
 private:
     // Adds and removes opponent rows to match the spinner, keeping the names and

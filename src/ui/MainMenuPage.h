@@ -26,8 +26,8 @@ public:
 
     // .panel.btn's size for its label: 76 tall, as wide as its icon and label
     // with 22 either side (tablebutton::sizeFor()).
-    QSize sizeHint() const override;
-    QSize minimumSizeHint() const override;
+    [[nodiscard]] QSize sizeHint() const override;
+    [[nodiscard]] QSize minimumSizeHint() const override;
 
 protected:
     void paintEvent(QPaintEvent* event) override;
@@ -69,7 +69,7 @@ public:
 
     // Where the logo plaque is drawn - the plaque itself, without its shadow: read
     // by the tests.
-    QRect logoRect() const;
+    [[nodiscard]] QRect logoRect() const;
 
 signals:
     void newGameRequested();
@@ -89,7 +89,7 @@ private:
     void layOut();
 
     // The logo at `ratio`, painted once per ratio and palette.
-    const QPixmap& logo(qreal ratio) const;
+    [[nodiscard]] const QPixmap& logo(qreal ratio) const;
 
     Theme theme = Theme::dark();
 

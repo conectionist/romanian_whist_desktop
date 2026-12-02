@@ -14,7 +14,7 @@ class LitButton : public QPushButton
 public:
     explicit LitButton(const QString& text, QWidget* parent = nullptr);
 
-    bool isLit() const;
+    [[nodiscard]] bool isLit() const;
 
 protected:
     void focusInEvent(QFocusEvent* event) override;

@@ -102,7 +102,7 @@ struct GameSnapshot
     unsigned int betSum = 0;
 
     // Whether `seat` is the human's: never in a spectator game.
-    bool isHumanSeat(unsigned int seat) const
+    [[nodiscard]] bool isHumanSeat(unsigned int seat) const
     {
         return humanSeat >= 0 && std::cmp_equal(humanSeat, seat);
     }

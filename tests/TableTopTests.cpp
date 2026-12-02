@@ -95,7 +95,8 @@ TEST_CASE("The table item keeps its picture until the ratio or the colours chang
     REQUIRE(item.renders() == 1);
 
     // A ten-thousandth apart is another key - devicepixels::ratioKey()'s grain.
-    REQUIRE(item.picture(0.5001).cacheKey() != first.cacheKey());
+    const QPixmap second = item.picture(0.5001);
+    REQUIRE(second.cacheKey() != first.cacheKey());
     REQUIRE(item.renders() == 2);
 
     // The last member of the palette, as ThemeTests' recolour case uses: a
@@ -104,7 +105,7 @@ TEST_CASE("The table item keeps its picture until the ratio or the colours chang
     recoloured.table.logoOrnament = QColor(1, 2, 3);
     item.setTheme(recoloured);
 
-    item.picture(0.5001);
+    REQUIRE(item.picture(0.5001).cacheKey() != second.cacheKey());
     REQUIRE(item.renders() == 3);
 }
 

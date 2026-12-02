@@ -71,8 +71,8 @@ public:
 
     // What the sheet shows, for tests: the trick, and the rect its row of cards
     // takes in the sheet's body.
-    const std::optional<lasttrick::Trick>& shownTrick() const { return shown; }
-    QRect cardsArea() const;
+    [[nodiscard]] const std::optional<lasttrick::Trick>& shownTrick() const { return shown; }
+    [[nodiscard]] QRect cardsArea() const;
 
 signals:
     void closeRequested();
@@ -80,7 +80,7 @@ signals:
 protected:
     // As wide as the widest of the row of cards, the title, the line under it and
     // Close, inside the sheet's padding, and never past 720.
-    int preferredWidth() const override;
+    [[nodiscard]] int preferredWidth() const override;
 
     // The row of cards is painted on the sheet's body, under the place a widget
     // keeps for it: the winner's glow reaches past that place, into the sheet's
@@ -91,7 +91,7 @@ private:
     void paintCards(QPainter& painter) const;
 
     // How big the row is for the trick shown.
-    QSize rowSize() const;
+    [[nodiscard]] QSize rowSize() const;
 
     const CardRenderer* renderer = nullptr;
     std::optional<lasttrick::Trick> shown;

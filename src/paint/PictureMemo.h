@@ -45,7 +45,7 @@ public:
 
     // How many pictures this has made. For tests, which show that a resize settling,
     // or a snapshot that changes nothing, leaves an item's picture alone.
-    std::size_t compositions() const { return composed; }
+    [[nodiscard]] std::size_t compositions() const { return composed; }
 
 private:
     devicepixels::Canvas held;

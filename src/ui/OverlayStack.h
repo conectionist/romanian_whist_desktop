@@ -64,18 +64,18 @@ public:
 
     // Moves the table's state, and with it whether Pause may be used.
     void setTableState(TableState next);
-    TableState tableState() const { return state; }
+    [[nodiscard]] TableState tableState() const { return state; }
 
     // Whether the pause menu may go up now: a game playing, and no round sheet holding it.
     // Pause is greyed while it may not.
-    bool canPause() const;
+    [[nodiscard]] bool canPause() const;
 
     // Takes down every sheet and drops every hold and record of the game that ended.
     void clearForNewGame();
 
     // Whether the keyboard is on the pause menu, the game-over panel, an open menu bar
     // sheet, or the page showing.
-    bool hasKeyboard() const;
+    [[nodiscard]] bool hasKeyboard() const;
 
     // Takes down every sheet that can stand over the main menu, and drops their holds
     // without telling the game: the caller stops it, or it stays held with nothing up.
@@ -112,7 +112,7 @@ public:
     void escape();
 
     // Whether the pause menu or a menu bar sheet is up, and so covers the table's keys.
-    bool coversTable() const;
+    [[nodiscard]] bool coversTable() const;
 
     // Tab stays inside the sheet on top that takes the keyboard. False when there is none,
     // which includes a round sheet that does not wait for the player.
@@ -177,7 +177,7 @@ private:
 
     // The menu bar's sheet that is up, one of menuSheets, or null. They open over
     // everything else, so whatever raises itself while one is up puts it back on top.
-    Overlay* openMenuSheet() const;
+    [[nodiscard]] Overlay* openMenuSheet() const;
     void keepMenuSheetOnTop();
 
     // Shows one of menuSheets over everything else, in place of any other, and
@@ -200,12 +200,12 @@ private:
     void leaveTable();
 
     // Whether the keyboard is on `widget` or inside it. Null holds nothing.
-    bool holdsKeyboard(const QWidget* widget) const;
+    [[nodiscard]] bool holdsKeyboard(const QWidget* widget) const;
 
     // The sheet the keyboard belongs to, top first: a sheet in menuSheets, the
     // pause menu, the game-over panel, or a round sheet that is holding the
     // game. Null when none is up - an unwaited round sheet asks for nothing.
-    Overlay* activeOverlay() const;
+    [[nodiscard]] Overlay* activeOverlay() const;
 
     // Raises the game-over panel over the table it was filled from: for the two
     // endings, and after a New Game dialog the player cancelled. Fills nothing:

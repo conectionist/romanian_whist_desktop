@@ -24,13 +24,13 @@ public:
     // Where the mark goes, or none, and the table's colours for it.
     void setMark(std::optional<tablespace::Placement> place, const Theme::TablePalette& palette);
 
-    QRectF boundingRect() const override;
+    [[nodiscard]] QRectF boundingRect() const override;
 
     void paint(QPainter* painter, const QStyleOptionGraphicsItem* option, QWidget* widget) override;
 
     // How many times the picture has been drawn: read-only and for tests, which show
     // with it that a resize settling leaves it alone.
-    std::size_t renders() const { return memo.compositions(); }
+    [[nodiscard]] std::size_t renders() const { return memo.compositions(); }
 
 private:
     Theme::TablePalette palette;

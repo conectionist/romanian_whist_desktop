@@ -96,18 +96,18 @@ public:
     // while the table does not, and would repaint the same picture.
     void setTheme(const Theme& theme);
 
-    QRectF boundingRect() const override;
+    [[nodiscard]] QRectF boundingRect() const override;
 
     void paint(QPainter* painter, const QStyleOptionGraphicsItem* option, QWidget* widget) override;
 
     // The picture at `ratio`, from the cache when it holds that ratio and the
     // table's colours. What paint() blits; public because it is the contract a test can
     // check without a view.
-    QPixmap picture(qreal ratio) const;
+    [[nodiscard]] QPixmap picture(qreal ratio) const;
 
     // How many times the picture has been painted. Read-only and for tests, which
     // are how a resize is shown to leave the cache alone (TableViewTests).
-    std::size_t renders() const { return memo.compositions(); }
+    [[nodiscard]] std::size_t renders() const { return memo.compositions(); }
 
 private:
     Theme theme = Theme::light();

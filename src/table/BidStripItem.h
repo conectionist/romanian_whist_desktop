@@ -131,24 +131,27 @@ public:
 
     // What the strip says, which the window's digit keys answer from, and for tests the
     // bid lit under the cursor and where a bid's button is in the strip's frame.
-    const bidstrip::Fields& fields() const { return showing; }
-    std::optional<unsigned int> hoveredBid() const { return hovered; }
-    QRectF buttonRect(unsigned int bet) const { return bidstrip::buttonRect(showing, bet); }
+    [[nodiscard]] const bidstrip::Fields& fields() const { return showing; }
+    [[nodiscard]] std::optional<unsigned int> hoveredBid() const { return hovered; }
+    [[nodiscard]] QRectF buttonRect(unsigned int bet) const
+    {
+        return bidstrip::buttonRect(showing, bet);
+    }
 
     // The strip's own rect, its top-left at the item's origin.
-    QSizeF size() const { return stripSize; }
+    [[nodiscard]] QSizeF size() const { return stripSize; }
 
     // The panel plus its drop shadow.
-    QRectF boundingRect() const override;
+    [[nodiscard]] QRectF boundingRect() const override;
 
     // The panel as drawn, which is what takes the mouse.
-    QPainterPath shape() const override;
+    [[nodiscard]] QPainterPath shape() const override;
 
     void paint(QPainter* painter, const QStyleOptionGraphicsItem* option, QWidget* widget) override;
 
     // How many times the strip has been composed: read-only and for tests, as
     // SeatItem::compositions() is.
-    std::size_t compositions() const { return memo.compositions(); }
+    [[nodiscard]] std::size_t compositions() const { return memo.compositions(); }
 
 signals:
     // The bid, not the button's position. They are equal while the buttons run
@@ -173,13 +176,13 @@ private:
 
     // The bid that would light under `point`, in the strip's frame: an offered one,
     // while a prompt is held.
-    std::optional<unsigned int> offeredAt(std::optional<QPointF> point) const;
+    [[nodiscard]] std::optional<unsigned int> offeredAt(std::optional<QPointF> point) const;
 
     // Where the scene last saw the cursor (TableScene::cursorPosition()), in the
     // strip's frame, or nothing.
-    std::optional<QPointF> cursorHere() const;
+    [[nodiscard]] std::optional<QPointF> cursorHere() const;
 
-    const panel::Picture& picture(qreal ratio) const;
+    [[nodiscard]] const panel::Picture& picture(qreal ratio) const;
 
     mutable panel::Cache ownPanels;
     panel::Cache* panels;

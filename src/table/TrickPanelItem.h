@@ -80,21 +80,21 @@ public:
     void clearPrompt();
 
     // What the panel says: read-only and for tests.
-    const trickpanel::Fields& fields() const { return showing; }
+    [[nodiscard]] const trickpanel::Fields& fields() const { return showing; }
 
     // The panel's size in its own units, its top-left at the item's origin. The
     // scene draws it at tablespace::hudScale.
-    QSizeF size() const { return panelSize; }
+    [[nodiscard]] QSizeF size() const { return panelSize; }
 
-    QRectF boundingRect() const override;
+    [[nodiscard]] QRectF boundingRect() const override;
 
     // The panel as drawn, which is what takes the mouse.
-    QPainterPath shape() const override;
+    [[nodiscard]] QPainterPath shape() const override;
 
     void paint(QPainter* painter, const QStyleOptionGraphicsItem* option, QWidget* widget) override;
 
     // How many times the panel has been composed: read-only and for tests.
-    std::size_t compositions() const { return memo.compositions(); }
+    [[nodiscard]] std::size_t compositions() const { return memo.compositions(); }
 
 protected:
     void mousePressEvent(QGraphicsSceneMouseEvent* event) override;
@@ -104,7 +104,7 @@ private:
     // that changed.
     void refresh();
 
-    const panel::Picture& picture(qreal ratio) const;
+    [[nodiscard]] const panel::Picture& picture(qreal ratio) const;
 
     mutable panel::Cache ownPanels;
     panel::Cache* panels;

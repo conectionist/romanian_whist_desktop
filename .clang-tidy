@@ -20,7 +20,6 @@
 #
 # Off until fixed. Real findings, with too many hits to fix in one change or fixes that need a
 # design change. Turn one on by deleting its line from Checks and fixing what it then reports:
-#   modernize-use-nodiscard                 almost every getter and predicate
 #   modernize-use-ranges                    each call needs its header and its projection checked
 #   readability-inconsistent-declaration-parameter-name
 #                                           a header and its .cpp name a parameter differently
@@ -46,7 +45,6 @@ Checks: >
   -modernize-return-braced-init-list,
   -modernize-use-auto,
   -readability-redundant-member-init,
-  -modernize-use-nodiscard,
   -modernize-use-ranges,
   -readability-inconsistent-declaration-parameter-name,
   -bugprone-unchecked-optional-access,
