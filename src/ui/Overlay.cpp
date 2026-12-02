@@ -574,7 +574,7 @@ QLabel* SheetTable::cell(int row, int column) const
 
     const std::vector<QLabel*>& cells = rows[static_cast<std::size_t>(row)];
 
-    if(column >= static_cast<int>(cells.size()))
+    if(std::cmp_greater_equal(column, cells.size()))
         return nullptr;
 
     return cells[static_cast<std::size_t>(column)];
@@ -588,7 +588,7 @@ QString SheetTable::note(int row, int column) const
 
 QLabel* SheetTable::heading(int column) const
 {
-    if(column < 0 || column >= static_cast<int>(headings.size()))
+    if(column < 0 || std::cmp_greater_equal(column, headings.size()))
         return nullptr;
 
     return headings[static_cast<std::size_t>(column)];
@@ -649,7 +649,7 @@ QLabel* SheetTable::addLabel(const QString& text, int row, int column, bool head
     return label;
 }
 
-void SheetTable::colour(QLabel* label, Tone tone)
+void SheetTable::colour(QLabel* label, Tone tone) const
 {
     switch(tone)
     {

@@ -88,7 +88,7 @@ QSizeF CardItem::cardSize() const
     if(!renderer || cardHeight <= 0.0)
         return QSizeF();
 
-    return renderer->sizeForHeight(cardHeight);
+    return CardRenderer::sizeForHeight(cardHeight);
 }
 
 QRectF CardItem::cardRect() const

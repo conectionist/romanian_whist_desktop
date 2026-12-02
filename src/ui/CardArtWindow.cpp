@@ -15,6 +15,7 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <array>
 #include <string>
 #include <vector>
 
@@ -24,12 +25,6 @@ using romanian_whist::Suit;
 
 namespace
 {
-
-// A black card for the sizes, so the rank pip is judged at its hardest, and a red
-// one for the dimmed sample: desaturation is invisible on a card that is already
-// black and white.
-const Card sizeSample(Rank::Ace, Suit::Spades);
-const Card dimmedSample(Rank::Queen, Suit::Hearts);
 
 constexpr qreal margin = 24.0;
 constexpr qreal gap = 18.0;
@@ -86,12 +81,18 @@ void CardArtCanvas::paintEvent(QPaintEvent*)
     // captions have room below at every window size.
     const qreal baseline = std::max(margin + unit, (height() + unit) / 2.0);
 
+    // A black card for the sizes, so the rank pip is judged at its hardest, and a red
+    // one for the dimmed sample: desaturation is invisible on a card that is already
+    // black and white.
+    const Card sizeSample(Rank::Ace, Suit::Spades);
+    const Card dimmedSample(Rank::Queen, Suit::Hearts);
+
     // One card at three sizes. Same card, same renderer, three cache entries.
-    const qreal heights[] = { unit * 0.5, unit * 0.75, unit };
+    const std::array heights = { unit * 0.5, unit * 0.75, unit };
 
     for(const qreal height : heights)
     {
-        const QSize cardSize = cards.sizeForHeight(height);
+        const QSize cardSize = CardRenderer::sizeForHeight(height);
         const QPixmap pixmap = cards.face(sizeSample, cardSize, dpr);
 
         painter.drawPixmap(QPointF(x, baseline - height), pixmap);
@@ -103,7 +104,7 @@ void CardArtCanvas::paintEvent(QPaintEvent*)
 
     x += gap;
 
-    const QSize full = cards.sizeForHeight(unit);
+    const QSize full = CardRenderer::sizeForHeight(unit);
 
     painter.drawPixmap(QPointF(x, baseline - unit), cards.back(full, dpr));
     painter.drawText(QRectF(x, baseline + 4.0, full.width(), captionHeight),

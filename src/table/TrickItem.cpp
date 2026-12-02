@@ -8,6 +8,8 @@
 
 #include <QVariantAnimation>
 
+#include <algorithm>
+
 namespace
 {
 // table.js animateIn()'s starting looks: a bot's card leaves its owner's panel small
@@ -158,13 +160,7 @@ QVariantAnimation* TrickItem::flight(std::size_t index) const
 
 bool TrickItem::isFlying() const
 {
-    for(const Tween& tween : tweens)
-    {
-        if(tween.active)
-            return true;
-    }
-
-    return false;
+    return std::ranges::any_of(tweens, [](const Tween& tween) { return tween.active; });
 }
 
 TrickItem::Arrivals TrickItem::arrivalsFor(const GameSnapshot& snapshot) const

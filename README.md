@@ -209,6 +209,41 @@ skips it. For `git blame` to skip it too, run this once per clone:
 git config blame.ignoreRevsFile .git-blame-ignore-revs
 ```
 
+### Static analysis
+
+CI runs clang-tidy on `src/` with the checks in `.clang-tidy`, and fails on a hit. Versions of
+clang-tidy have different checks, so `tools/tidy.py` runs only the version it pins. Install it once
+with pipx, as for clang-format above:
+
+```bash
+pipx install --force "clang-tidy==$(python3 tools/tidy.py --pinned-version)"
+```
+
+clang-tidy reads the compile commands from a build directory. `MainWindow.cpp` includes
+`ui_MainWindow.h`, which the build writes from `MainWindow.ui`. Configure the `clang` preset and
+build the target that writes it. That target builds the engine first. Build it again after
+`MainWindow.ui` changes:
+
+```bash
+cmake --preset clang -DCMAKE_PREFIX_PATH=/path/to/Qt/6.x/gcc_64
+cmake --build --preset clang --target desktop_core_autogen
+```
+
+Then, before opening a PR:
+
+```bash
+python3 tools/tidy.py                         # every .cpp under src/
+python3 tools/tidy.py src/core/CardOrder.cpp  # only this file, and the headers it includes
+```
+
+A full run takes a couple of minutes at two files at a time. `-j N` changes that, and `-p DIR`
+reads another build directory. If another clang-tidy comes first on your `PATH`, point the script
+at pipx's with `CLANG_TIDY=~/.local/bin/clang-tidy`.
+
+Fix a hit rather than silence it. For a false positive, put `// NOLINTNEXTLINE(check-name)` above
+the line, with the reason. `.clang-tidy` lists the checks that are off and why. Those that are off
+until fixed are turned on one at a time, each in a change of its own.
+
 ### Project layout
 
 ```

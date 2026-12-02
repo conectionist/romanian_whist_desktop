@@ -48,6 +48,16 @@ CI checks the C++ in `src/` and `tests/` against `.clang-format`. Before committ
 there, run `python3 tools/format.py`. It accepts only the clang-format version it pins; install
 that one with `pipx install --force clang-format==$(python3 tools/format.py --pinned-version)`.
 
+## Static analysis
+
+CI runs clang-tidy on `src/` and fails the PR on a hit. After changing code there, run
+`nice -n 19 python3 tools/tidy.py -j 2`. It reads `build-clang`, which must hold
+`ui_MainWindow.h`: configure the `clang` preset, then run
+`nice -n 19 cmake --build --preset clang --target desktop_core_autogen -j 2`, and again after
+`MainWindow.ui` changes. The README's "Static analysis" section says how to install the pinned
+clang-tidy. Fix a hit rather than silence it; `NOLINTNEXTLINE` is for a real false positive, with
+the reason.
+
 ## Branch workflow
 
 Branches are stacked: `master` -> `claude/<name>` -> `redesign/phase-N-*`.

@@ -93,7 +93,7 @@ public:
     language::Language choice() const { return chosen; }
 
     // Where each language's name is drawn, under its button: read by the tests.
-    QRectF nameRect(const FlagButton* button) const;
+    static QRectF nameRect(const FlagButton* button);
 
 protected:
     // The room, the logo, the buttons' panels and their names.

@@ -273,7 +273,7 @@ bool bidstrip::offers(const Fields& fields, unsigned int bet)
     // A forbidden bid of zero is still forbidden, which is why this tests the
     // engagement and not the value: zero is a legal bid, so an optional holding 0
     // must not read as "nothing forbidden".
-    return bet <= fields.highest && !(fields.forbidden && *fields.forbidden == bet);
+    return bet <= fields.highest && (!fields.forbidden || *fields.forbidden != bet);
 }
 
 bidstrip::KeyAnswer bidstrip::answerKey(int key, Qt::KeyboardModifiers modifiers,

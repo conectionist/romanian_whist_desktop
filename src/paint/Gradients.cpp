@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <numbers>
 
 QBrush gradients::cssRadial(const QRectF& box, QPointF at, Shape shape, const QGradientStops& stops)
 {
@@ -22,8 +23,8 @@ QBrush gradients::cssRadial(const QRectF& box, QPointF at, Shape shape, const QG
     {
         // farthest-side's aspect, grown through the corner: the corner sits at
         // (across, down), so the scale that puts it on the ellipse is sqrt(2).
-        radiusX = std::sqrt(2.0) * across;
-        radiusY = std::sqrt(2.0) * down;
+        radiusX = std::numbers::sqrt2 * across;
+        radiusY = std::numbers::sqrt2 * down;
     }
 
     // QRadialGradient is a circle, so the shape is a unit circle in the brush's

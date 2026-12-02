@@ -217,7 +217,7 @@ HandItem::restingPlacement(const romanian_whist::Card& card) const
     if(!slot)
         return std::nullopt;
 
-    return handitem::cardPlacement(fan.size(), *slot, renderer->sizeForHeight(cardHeight));
+    return handitem::cardPlacement(fan.size(), *slot, CardRenderer::sizeForHeight(cardHeight));
 }
 
 void HandItem::activate(std::size_t slot)
@@ -278,7 +278,7 @@ void HandItem::layOut()
     if(fan.empty() || cardHeight <= 0.0)
         return;
 
-    const QSizeF card = renderer->sizeForHeight(cardHeight);
+    const QSizeF card = CardRenderer::sizeForHeight(cardHeight);
     const QRectF body = cardshadow::cardRect(card);
 
     // A card at rest and risen: everywhere it can be hit, so everywhere this item

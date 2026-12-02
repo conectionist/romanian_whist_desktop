@@ -4,6 +4,7 @@
 
 #include <cstddef>
 #include <optional>
+#include <utility>
 
 using romanian_whist::GameEngine;
 
@@ -98,7 +99,7 @@ void refreshFromEngine(GameSnapshot& snapshot, const GameEngine& game)
         // hand the human can see. Never in a spectator game.
         seat.hand.clear();
 
-        if(snapshot.humanSeat >= 0 && i != static_cast<unsigned int>(snapshot.humanSeat))
+        if(snapshot.humanSeat >= 0 && std::cmp_not_equal(i, snapshot.humanSeat))
         {
             const romanian_whist::Seat viewer{ static_cast<unsigned int>(snapshot.humanSeat) };
 

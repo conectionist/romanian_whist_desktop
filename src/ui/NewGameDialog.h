@@ -14,6 +14,7 @@
 #include <QString>
 #include <QStringList>
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <iterator>
@@ -69,7 +70,7 @@ enum class BotLevel
 
 // Every option in menu order, so the combo and the factory below cannot drift
 // apart - the terminal's `AiLevels` array, and its reason for existing.
-inline constexpr BotLevel BotLevels[] = { BotLevel::Random,       BotLevel::FirstCard,
+inline constexpr std::array BotLevels = { BotLevel::Random,       BotLevel::FirstCard,
                                           BotLevel::LowRisk,      BotLevel::Ducking,
                                           BotLevel::Cyborg,       BotLevel::ReckonerAlpha,
                                           BotLevel::ReckonerBeta, BotLevel::ReckonerGamma,
@@ -78,7 +79,7 @@ inline constexpr BotLevel BotLevels[] = { BotLevel::Random,       BotLevel::Firs
 // The combo's index is the enum's value: rebuildOpponentRows() writes the row with
 // setCurrentIndex(static_cast<int>(level)) and refresh() reads it back with
 // BotLevels[currentIndex()]. Out of step, a row would play another strategy.
-inline constexpr bool botLevelsAreIndexedByValue()
+constexpr bool botLevelsAreIndexedByValue()
 {
     for(std::size_t i = 0; i < std::size(BotLevels); i++)
         if(static_cast<std::size_t>(BotLevels[i]) != i)

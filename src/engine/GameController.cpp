@@ -35,7 +35,7 @@ void GameController::prepare(std::optional<Seat> humanSeat, Pacing pacing)
 
     {
         // After stop(), which sets stopRequested.
-        std::lock_guard lock(engineMutex);
+        std::scoped_lock lock(engineMutex);
         stopRequested = false;
         engine = nullptr;
     }
@@ -134,7 +134,7 @@ void GameController::runGame(GameDeal deal)
             // Published and read back under one lock: a stop() before it sets the
             // flag read below, and one after it finds the pointer and calls
             // requestStop() itself.
-            std::lock_guard lock(engineMutex);
+            std::scoped_lock lock(engineMutex);
             engine = &game;
 
             if(stopRequested)
@@ -162,7 +162,7 @@ void GameController::runGame(GameDeal deal)
     // Withdrawn before the local dies, and outside the try, so on every path out:
     // the GUI thread must not find a pointer to an engine being destroyed.
     {
-        std::lock_guard lock(engineMutex);
+        std::scoped_lock lock(engineMutex);
         engine = nullptr;
     }
 
@@ -185,7 +185,7 @@ void GameController::stop()
     {
         // Null-checked under the lock: the run slot builds the engine on the other
         // thread, and withdraws the pointer when the game ends.
-        std::lock_guard lock(engineMutex);
+        std::scoped_lock lock(engineMutex);
 
         // Set even with no engine yet: the run slot honours it when it publishes
         // the pointer. Dropped, a window closed that early lets the game play out.
@@ -225,6 +225,6 @@ void GameController::setPacing(Pacing pacing)
 
 bool GameController::isStopRequested() const
 {
-    std::lock_guard lock(engineMutex);
+    std::scoped_lock lock(engineMutex);
     return stopRequested;
 }

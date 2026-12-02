@@ -117,7 +117,7 @@ QString format(const GameSnapshot& snapshot, std::chrono::milliseconds elapsed)
     // Seconds to three places rather than raw milliseconds: the numbers being
     // compared are 0.25 and 1.2, and reading those off 250 and 1200 is work the
     // formatter can do once.
-    parts << QStringLiteral("[%1]").arg(elapsed.count() / 1000.0, 8, 'f', 3);
+    parts << QStringLiteral("[%1]").arg(static_cast<double>(elapsed.count()) / 1000.0, 8, 'f', 3);
 
     // Both 1-based, as the snapshot holds them; trickNumber is 0 between the deal and
     // the first trick. Padded, like every field that can change width: the log is

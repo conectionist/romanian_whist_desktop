@@ -17,6 +17,7 @@
 
 #include <algorithm>
 #include <numeric>
+#include <utility>
 
 namespace
 {
@@ -73,7 +74,10 @@ constexpr qreal trumpShadowBlur = 12.0;
 // The turn's mark before a name, as .score tr.turn td:first-child::before writes it:
 // content: "\25B8 ", whose space is not a space - CSS takes the one whitespace
 // after a hex escape as the escape's end - so the mark sits against the name.
-const QString turnMarker = QStringLiteral("▸");
+QString turnMarker()
+{
+    return QStringLiteral("▸");
+}
 
 // One style for every piece of the panel's text.
 struct Styles
@@ -142,9 +146,9 @@ qreal widthOf(const QString& text, const textruns::Style& style)
 
 // The trump card's size in the panel's units: a hand card's (154.9 table units
 // wide), drawn inside a panel already scaled by tablespace::hudScale.
-QSizeF trumpCardSize(const CardRenderer& cards)
+QSizeF trumpCardSize()
 {
-    return QSizeF(cards.sizeForHeight(tablespace::handCardHeight)) / tablespace::hudScale;
+    return QSizeF(CardRenderer::sizeForHeight(tablespace::handCardHeight)) / tablespace::hudScale;
 }
 
 // A painter, or nothing: the panel is laid out by the same walk that paints it, so
@@ -275,7 +279,7 @@ qreal layOut(const scoreboard::Shown& shown, const scoreboard::Columns& columns,
 
             if(row.turn)
             {
-                const textruns::Line mark{ textruns::Run{ turnMarker } };
+                const textruns::Line mark{ textruns::Run{ turnMarker() } };
                 textruns::paint(*painter, QPointF(x, baseline), mark, cell);
                 x += textruns::width(mark, cell);
             }
@@ -283,7 +287,7 @@ qreal layOut(const scoreboard::Shown& shown, const scoreboard::Columns& columns,
             // Elided, because a name is arbitrary text from the setup dialog and a
             // column is a fixed width. The width is the turn's too, so a long name
             // does not change length as the turn reaches it.
-            const qreal room = columns.player - widthOf(turnMarker, cell);
+            const qreal room = columns.player - widthOf(turnMarker(), cell);
             const QFontMetricsF names(cell.plain);
             const QString name = names.elidedText(row.name, Qt::ElideRight, room * cell.scale);
 
@@ -324,7 +328,7 @@ qreal layOut(const scoreboard::Shown& shown, const scoreboard::Columns& columns,
 
     if(shown.trump.hasCard && canvas.cards)
     {
-        const QSizeF size = trumpCardSize(*canvas.cards);
+        const QSizeF size = trumpCardSize();
 
         if(painter)
         {
@@ -344,7 +348,7 @@ qreal layOut(const scoreboard::Shown& shown, const scoreboard::Columns& columns,
             // trump shares its picture with the same card in your hand.
             const QPixmap face =
                 canvas.cards->face(shown.trump.card,
-                                   canvas.cards->sizeForHeight(tablespace::handCardHeight),
+                                   CardRenderer::sizeForHeight(tablespace::handCardHeight),
                                    canvas.ratio / tablespace::hudScale);
 
             painter->drawPixmap(card, face, QRectF(face.rect()));
@@ -553,7 +557,7 @@ std::vector<scoreboard::Row> scoreboard::rowsFor(const GameSnapshot& snapshot)
                       || snapshot.phase == romanian_whist::GamePhase::NotStarted;
 
     std::vector<std::size_t> order(snapshot.seats.size());
-    std::iota(order.begin(), order.end(), std::size_t(0));
+    std::iota(order.begin(), order.end(), std::size_t{ 0 });
 
     // Bid order, as the mock-up's rows: an order of 0 is "not known yet", and
     // sorts after the known ones in seat order rather than claiming the top row.
@@ -594,8 +598,7 @@ std::vector<scoreboard::Row> scoreboard::rowsFor(const GameSnapshot& snapshot)
             row.streak = Streak::Losing;
         }
 
-        row.turn = snapshot.activeSeat >= 0
-                && static_cast<std::size_t>(snapshot.activeSeat) == index;
+        row.turn = snapshot.activeSeat >= 0 && std::cmp_equal(snapshot.activeSeat, index);
 
         rows.push_back(row);
     }
@@ -676,7 +679,7 @@ scoreboard::Columns scoreboard::columnsFor(const std::vector<Row>& rows)
 
     for(const Row& row : rows)
     {
-        widest.player = std::max(widest.player, cell(turnMarker + row.name));
+        widest.player = std::max(widest.player, cell(turnMarker() + row.name));
         widest.bid = std::max(widest.bid, cell(row.bid));
         widest.taken = std::max(widest.taken, cell(row.taken));
         widest.points = std::max(widest.points, cell(row.points));

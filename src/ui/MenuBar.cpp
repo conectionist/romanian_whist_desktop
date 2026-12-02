@@ -18,6 +18,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <numbers>
 
 int menubar::shadowHeight()
 {
@@ -31,7 +32,7 @@ qreal menubar::shadowAt(qreal y)
     // `shadowOffset` below the bar, so that is where the shadow is at half.
     const qreal sigma = shadows::sigma(shadowBlur);
 
-    return 0.5 * std::erfc((y - shadowOffset) / (sigma * std::sqrt(2.0)));
+    return 0.5 * std::erfc((y - shadowOffset) / (sigma * std::numbers::sqrt2));
 }
 
 QFont menubar::labelFont()
@@ -232,7 +233,8 @@ void MenuBarShadow::paintEvent(QPaintEvent*)
         const qreal at = static_cast<qreal>(i) / stops;
 
         QColor sample = palette.menuShadow;
-        sample.setAlphaF(palette.menuShadow.alphaF() * menubar::shadowAt(at * depth));
+        sample.setAlphaF(static_cast<float>(palette.menuShadow.alphaF()
+                                            * menubar::shadowAt(at * depth)));
         fall.setColorAt(at, sample);
     }
 

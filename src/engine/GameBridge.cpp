@@ -232,14 +232,14 @@ std::chrono::milliseconds GameBridge::delayOf(Beat beat) const
 
 bool GameBridge::waitsAfterEachRound()
 {
-    std::lock_guard lock(pacingMutex);
+    std::scoped_lock lock(pacingMutex);
     return pacing.waitAfterEachRound;
 }
 
 void GameBridge::setPacing(Pacing _pacing)
 {
     {
-        std::lock_guard lock(pacingMutex);
+        std::scoped_lock lock(pacingMutex);
         pacing = _pacing;
     }
 
@@ -279,7 +279,7 @@ void GameBridge::pace(Beat beat)
 void GameBridge::cancelPacing()
 {
     {
-        std::lock_guard lock(pacingMutex);
+        std::scoped_lock lock(pacingMutex);
         pacingCancelled = true;
     }
 
@@ -289,7 +289,7 @@ void GameBridge::cancelPacing()
 void GameBridge::setPaused(bool paused)
 {
     {
-        std::lock_guard lock(pacingMutex);
+        std::scoped_lock lock(pacingMutex);
         pacingPaused = paused;
     }
 

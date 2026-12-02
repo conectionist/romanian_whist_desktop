@@ -573,6 +573,45 @@ jobs:
       - name: Check src/ and tests/ against .clang-format
         run: python3 tools/format.py --check
 
+  # Versions of clang-tidy have different checks, so the one tools/tidy.py names is installed.
+  # Not in release's needs, as above: it checks the code, and the build jobs already build it.
+  clang-tidy:
+    name: Static analysis with clang-tidy
+    runs-on: ubuntu-24.04
+    # A normal run takes a few minutes. Without a limit, a hang holds the runner for 6 hours.
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          cache: true
+
+      # libgl-dev provides libGL.so, which CMakeLists.txt's OpenGL_GL_PREFERENCE needs to configure.
+      - name: Install libgl-dev
+        run: sudo apt-get update && sudo apt-get install -y libgl-dev
+
+      - name: Install the pinned clang-tidy
+        run: pipx install "clang-tidy==$(python3 tools/tidy.py --pinned-version)"
+
+      # The clang preset writes compile_commands.json. Tests are off: tests/ is not checked, and
+      # Catch2 is then not downloaded.
+      - name: Configure
+        env:
+          CMAKE_PREFIX_PATH: ${{ env.QT_ROOT_DIR }}
+        run: cmake --preset clang -DWHIST_DESKTOP_BUILD_TESTS=OFF
+
+      # MainWindow.cpp includes ui_MainWindow.h, which this target writes. It builds the engine
+      # first, but compiles nothing in src/.
+      - name: Generate ui_MainWindow.h
+        run: cmake --build --preset clang --target desktop_core_autogen --parallel 4
+
+      - name: Check src/ against .clang-tidy
+        run: python3 tools/tidy.py -p build-clang -j 4
+
   release:
     needs: [build-linux, smoke-test-linux, build-windows, build-macos]
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'

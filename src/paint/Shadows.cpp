@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <numbers>
 #include <vector>
 
 namespace
@@ -118,7 +119,11 @@ std::vector<float> coverage(const QPainterPath& shape, QPointF offset, const QRe
         const uchar* row = mask.constScanLine(y);
 
         for(int x = 0; x < pixels.width(); x++)
-            samples[static_cast<std::size_t>(y) * pixels.width() + x] = row[x] / 255.0f;
+        {
+            const std::size_t at = static_cast<std::size_t>(y) * pixels.width() + x;
+
+            samples[at] = static_cast<float>(row[x]) / 255.0f;
+        }
     }
 
     return samples;
@@ -148,7 +153,8 @@ void shadows::drawCircleShadow(QPainter& painter, QPointF centre, qreal radius, 
         const qreal fromEdge = outside ? at - radius : radius - at;
 
         QColor sample = colour;
-        sample.setAlphaF(colour.alphaF() * 0.5 * std::erfc(fromEdge / (sigma * std::sqrt(2.0))));
+        sample.setAlphaF(static_cast<float>(colour.alphaF() * 0.5
+                                            * std::erfc(fromEdge / (sigma * std::numbers::sqrt2))));
 
         stops.append(QGradientStop(at / outer, sample));
     }

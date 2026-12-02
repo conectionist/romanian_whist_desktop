@@ -28,6 +28,7 @@
 #include <QSpinBox>
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <memory>
@@ -66,10 +67,9 @@ Gender genderOf(const QComboBox* box)
 // stronger and samples over three times the deals. A fourth is Gamma.
 newgame::BotLevel defaultLevel(int index)
 {
-    static constexpr newgame::BotLevel levels[] = { newgame::BotLevel::ReckonerBeta,
-                                                    newgame::BotLevel::Cyborg,
-                                                    newgame::BotLevel::LowRisk,
-                                                    newgame::BotLevel::ReckonerGamma };
+    static constexpr std::array levels = { newgame::BotLevel::ReckonerBeta,
+                                           newgame::BotLevel::Cyborg, newgame::BotLevel::LowRisk,
+                                           newgame::BotLevel::ReckonerGamma };
 
     return levels[static_cast<std::size_t>(index) % std::size(levels)];
 }
@@ -372,7 +372,7 @@ Pacing newgame::pacingFor(int botSpeed)
     // Multiples of Pacing{}'s own defaults, not five hand-written triples, so the
     // middle position is those defaults and they stay the single source of the
     // three numbers.
-    static constexpr double factors[] = { 2.0, 1.5, 1.0, 0.5, 0.0 };
+    static constexpr std::array factors = { 2.0, 1.5, 1.0, 0.5, 0.0 };
 
     const int clamped = std::clamp(botSpeed, SlowestSpeed, FastestSpeed);
     const double factor = factors[static_cast<std::size_t>(clamped)];
@@ -381,7 +381,8 @@ Pacing newgame::pacingFor(int botSpeed)
 
     const auto scale = [factor](std::chrono::milliseconds base)
     {
-        return std::chrono::milliseconds(static_cast<long long>(base.count() * factor));
+        return std::chrono::milliseconds(static_cast<long long>(static_cast<double>(base.count())
+                                                                * factor));
     };
 
     return Pacing{ scale(defaults.beat), scale(defaults.spectatorBeat),
@@ -903,7 +904,7 @@ void NewGameDialog::rebuildOpponentRows()
 
     // Names and levels already typed survive, which is why this adds and removes
     // rows and does not rebuild them.
-    while(static_cast<int>(rows.size()) > wanted)
+    while(std::cmp_greater(rows.size(), wanted))
     {
         Row row = rows.back();
         rows.pop_back();
@@ -911,7 +912,7 @@ void NewGameDialog::rebuildOpponentRows()
         opponentRows->removeRow(row.number); // deletes the row's widgets
     }
 
-    while(static_cast<int>(rows.size()) < wanted)
+    while(std::cmp_less(rows.size(), wanted))
     {
         const int index = static_cast<int>(rows.size());
 

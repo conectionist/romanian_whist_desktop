@@ -38,7 +38,10 @@ inline constexpr qreal raisedLift = 30.0;
 
 constexpr qreal lift(Look look)
 {
-    return look == Look::Winning ? winningLift : look == Look::Raised ? raisedLift : 0.0;
+    if(look == Look::Winning)
+        return winningLift;
+
+    return look == Look::Raised ? raisedLift : 0.0;
 }
 
 // The card itself, of `size`, centred on its origin, before the lift: where

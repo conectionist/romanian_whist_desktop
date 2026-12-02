@@ -12,6 +12,7 @@
 #include "PlayerProfile.h"
 
 #include <string>
+#include <utility>
 #include <vector>
 
 struct HandEntry
@@ -103,7 +104,7 @@ struct GameSnapshot
     // Whether `seat` is the human's: never in a spectator game.
     bool isHumanSeat(unsigned int seat) const
     {
-        return humanSeat >= 0 && static_cast<unsigned int>(humanSeat) == seat;
+        return humanSeat >= 0 && std::cmp_equal(humanSeat, seat);
     }
 };
 

@@ -318,7 +318,7 @@ qreal tabletop::letteringScale(const LogoShape& shape, const QStringList& lines)
 
     // The corners that stick out furthest from the middle: the lettering's, and the
     // ornaments' at the top and bottom of the stack.
-    const qreal lettering = std::max<qsizetype>(1, lines.size()) * letterSize;
+    const qreal lettering = static_cast<qreal>(std::max<qsizetype>(1, lines.size())) * letterSize;
     const qreal stack = lettering + 2.0 * ornamentHeight;
 
     const qreal furthest = std::max(std::hypot(widest / 2.0, lettering / 2.0 + letterShadowDrop),
