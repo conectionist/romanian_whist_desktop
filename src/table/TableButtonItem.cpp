@@ -86,12 +86,12 @@ TableButtonItem::TableButtonItem(icons::Icon _icon, const QString& label, panel:
     itemcursor::show(*this, Qt::PointingHandCursor);
 }
 
-void TableButtonItem::setTheme(const Theme& palette)
+void TableButtonItem::setTheme(const Theme& newTheme)
 {
-    if(theme.table == palette.table)
+    if(theme.table == newTheme.table)
         return;
 
-    theme = palette;
+    theme = newTheme;
     memo.invalidate();
     update();
 }

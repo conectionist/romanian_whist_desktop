@@ -132,12 +132,12 @@ panel::Picture panel::render(QSizeF size, const Theme::TablePalette& palette, St
     return { pixmap, QPointF(-snapped.left(), -snapped.top()) };
 }
 
-panel::Picture panel::Cache::picture(QSizeF size, const Theme::TablePalette& wanted, State state,
+panel::Picture panel::Cache::picture(QSizeF size, const Theme::TablePalette& palette, State state,
                                      qreal ratio)
 {
     if(size.isEmpty() || ratio <= 0.0)
         return {};
 
-    return pictures.picture({ size, state }, wanted, ratio,
-                            [&] { return render(size, wanted, state, ratio); });
+    return pictures.picture({ size, state }, palette, ratio,
+                            [&] { return render(size, palette, state, ratio); });
 }

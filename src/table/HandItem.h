@@ -62,12 +62,12 @@ public:
     // numbers, so a card of another size is spaced the same.
     void setCardHeight(qreal height);
 
-    void setTheme(const Theme& theme);
+    void setTheme(const Theme& newTheme);
 
     // Whether a click does anything. The fan is drawn either way: a disabled hand is
     // still the hand you look at while a bot thinks. False also ends the prompt's
     // claim on the fan, so the next snapshot is drawn again.
-    void setPlayable(bool playable);
+    void setPlayable(bool value);
 
     // How many cards are fanned, which is what a caller needs to know before it
     // can talk about fan - the digit keys, most of all.

@@ -59,7 +59,7 @@ public:
 
     // The table's card art, which this draws from and whose pictures it shares.
     // Until it is given one the sheet draws its names but no cards.
-    void setCards(const CardRenderer* renderer);
+    void setCards(const CardRenderer* cards);
 
     // Fills the sheet: the trick's cards, or - with none finished yet - the line
     // that says so, and no cards. `currentRound` is the round on the table, which

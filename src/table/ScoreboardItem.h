@@ -172,7 +172,7 @@ public:
 
     // Everything this draws, from one snapshot. Composed again only when what it
     // shows changes: most of a game's snapshots change none of it.
-    void setSnapshot(const GameSnapshot& snapshot, const Theme& theme);
+    void setSnapshot(const GameSnapshot& snapshot, const Theme& newTheme);
 
     // What the panel shows: read-only and for tests.
     [[nodiscard]] const scoreboard::Shown& shown() const { return showing; }

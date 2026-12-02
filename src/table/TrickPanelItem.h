@@ -71,12 +71,12 @@ public:
     // The panel's first source: every snapshot, from TableScene. Held, not copied:
     // it runs on every frame of a game, and is read again only when the second
     // source changes.
-    void setSnapshot(std::shared_ptr<const GameSnapshot> snapshot, const Theme& theme);
+    void setSnapshot(std::shared_ptr<const GameSnapshot> next, const Theme& newTheme);
 
     // Its second source, as the hand has: MainWindow hands over the prompt the engine
     // is waiting on for your card, and takes it back once you have played. A snapshot
     // does not clear it: a theme change redraws the table while the engine still waits.
-    void setPrompt(const PlayPrompt& prompt);
+    void setPrompt(const PlayPrompt& next);
     void clearPrompt();
 
     // What the panel says: read-only and for tests.

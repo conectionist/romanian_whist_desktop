@@ -361,14 +361,14 @@ rackitem::Picture rackitem::render(const Shown& shown, const Theme::TablePalette
     return { canvas.pixmap, corner };
 }
 
-rackitem::Picture rackitem::Cache::picture(const Shown& shown, const Theme::TablePalette& wanted,
+rackitem::Picture rackitem::Cache::picture(const Shown& shown, const Theme::TablePalette& palette,
                                            qreal ratio, const CardRenderer& renderer)
 {
     if(shown.count == 0 || ratio <= 0.0)
         return {};
 
-    return pictures.picture(shown, wanted, ratio,
-                            [&] { return render(shown, wanted, ratio, renderer); });
+    return pictures.picture(shown, palette, ratio,
+                            [&] { return render(shown, palette, ratio, renderer); });
 }
 
 RackItem::RackItem(const CardRenderer* _renderer, rackitem::Cache* _racks, QGraphicsItem* parent)

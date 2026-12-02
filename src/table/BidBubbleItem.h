@@ -54,7 +54,7 @@ public:
     // Off held still for 1.5 s and then gone (the mock-up's reduced-motion rule). A
     // new bid replaces the one showing, from the start.
     void say(const QString& text, const QRectF& panel, motion::Pace pace,
-             const Theme::TablePalette& palette);
+             const Theme::TablePalette& colours);
 
     // Gone now: a new game, or a table with fewer seats.
     void dismiss();

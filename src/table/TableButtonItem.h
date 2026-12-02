@@ -57,7 +57,7 @@ public:
     TableButtonItem(icons::Icon icon, const QString& label, panel::Cache* panels,
                     QGraphicsItem* parent = nullptr);
 
-    void setTheme(const Theme& theme);
+    void setTheme(const Theme& newTheme);
 
     // The button's own rect, from its top-left at the item's origin: where it is
     // pinned from.

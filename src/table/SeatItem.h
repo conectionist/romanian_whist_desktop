@@ -117,7 +117,7 @@ public:
     // Everything this draws, from one snapshot's SeatView plus the facts that are
     // not on it. Taken whole, not as a dozen setters, so that a half-updated panel
     // is a state nothing can reach.
-    void setSeat(const SeatView& seat, bool active, bool biddingOpen, const Theme& theme);
+    void setSeat(const SeatView& view, bool isActive, bool isBiddingOpen, const Theme& newTheme);
 
     // The panel's size in table units: tablespace::panelSize, which the bottom
     // panel is too.

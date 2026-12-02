@@ -152,9 +152,9 @@ void HandItem::setCardHeight(qreal height)
     layOut();
 }
 
-void HandItem::setTheme(const Theme& palette)
+void HandItem::setTheme(const Theme& newTheme)
 {
-    theme = palette;
+    theme = newTheme;
 
     rebuild();
 }

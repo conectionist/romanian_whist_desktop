@@ -91,10 +91,10 @@ class TableTopItem : public QGraphicsItem
 public:
     TableTopItem();
 
-    // The colours, and the wood and felt textures, come from here. Only theme.table
+    // The colours, and the wood and felt textures, come from here. Only `newTheme.table`
     // asks for a new picture: the rest of the theme changes between light and dark
     // while the table does not, and would repaint the same picture.
-    void setTheme(const Theme& theme);
+    void setTheme(const Theme& newTheme);
 
     [[nodiscard]] QRectF boundingRect() const override;
 

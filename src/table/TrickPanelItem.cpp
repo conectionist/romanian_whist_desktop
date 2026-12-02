@@ -398,13 +398,13 @@ TrickPanelItem::TrickPanelItem(panel::Cache* _panels, QGraphicsItem* parent)
 {
 }
 
-void TrickPanelItem::setSnapshot(std::shared_ptr<const GameSnapshot> next, const Theme& palette)
+void TrickPanelItem::setSnapshot(std::shared_ptr<const GameSnapshot> next, const Theme& newTheme)
 {
     snapshot = std::move(next);
 
-    if(theme.table != palette.table)
+    if(theme.table != newTheme.table)
     {
-        theme = palette;
+        theme = newTheme;
         memo.invalidate();
         update();
     }
