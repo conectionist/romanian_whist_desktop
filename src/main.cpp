@@ -27,7 +27,7 @@ int main(int argc, char* argv[])
     // application name, which would otherwise be the AppImage's file name. Launchers match the
     // window to the .desktop file by that class and by the desktop file name.
     QCoreApplication::setApplicationName(QStringLiteral("romanian_whist_desktop"));
-    a.setWindowIcon(QIcon(QStringLiteral(":/icon/romanian_whist_desktop.png")));
+    QApplication::setWindowIcon(QIcon(QStringLiteral(":/icon/romanian_whist_desktop.png")));
     QGuiApplication::setDesktopFileName(QStringLiteral("romanian_whist_desktop"));
 
     // The language, before anything is built in it: --language en|ro says it, and

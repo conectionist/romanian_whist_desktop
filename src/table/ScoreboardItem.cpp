@@ -143,9 +143,9 @@ qreal widthOf(const QString& text, const textruns::Style& style)
 
 // The trump card's size in the panel's units: a hand card's (154.9 table units
 // wide), drawn inside a panel already scaled by tablespace::hudScale.
-QSizeF trumpCardSize(const CardRenderer& cards)
+QSizeF trumpCardSize()
 {
-    return QSizeF(cards.sizeForHeight(tablespace::handCardHeight)) / tablespace::hudScale;
+    return QSizeF(CardRenderer::sizeForHeight(tablespace::handCardHeight)) / tablespace::hudScale;
 }
 
 // A painter, or nothing: the panel is laid out by the same walk that paints it, so
@@ -325,7 +325,7 @@ qreal layOut(const scoreboard::Shown& shown, const scoreboard::Columns& columns,
 
     if(shown.trump.hasCard && canvas.cards)
     {
-        const QSizeF size = trumpCardSize(*canvas.cards);
+        const QSizeF size = trumpCardSize();
 
         if(painter)
         {
@@ -345,7 +345,7 @@ qreal layOut(const scoreboard::Shown& shown, const scoreboard::Columns& columns,
             // trump shares its picture with the same card in your hand.
             const QPixmap face =
                 canvas.cards->face(shown.trump.card,
-                                   canvas.cards->sizeForHeight(tablespace::handCardHeight),
+                                   CardRenderer::sizeForHeight(tablespace::handCardHeight),
                                    canvas.ratio / tablespace::hudScale);
 
             painter->drawPixmap(card, face, QRectF(face.rect()));

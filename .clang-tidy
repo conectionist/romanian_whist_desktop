@@ -52,7 +52,6 @@ Checks: >
   -bugprone-unchecked-optional-access,
   -readability-function-cognitive-complexity,
   -modernize-avoid-c-arrays,
-  -readability-static-accessed-through-instance,
   -bugprone-narrowing-conversions,
   -modernize-use-std-numbers,
   -bugprone-throwing-static-initialization,

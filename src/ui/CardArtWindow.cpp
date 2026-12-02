@@ -91,7 +91,7 @@ void CardArtCanvas::paintEvent(QPaintEvent*)
 
     for(const qreal height : heights)
     {
-        const QSize cardSize = cards.sizeForHeight(height);
+        const QSize cardSize = CardRenderer::sizeForHeight(height);
         const QPixmap pixmap = cards.face(sizeSample, cardSize, dpr);
 
         painter.drawPixmap(QPointF(x, baseline - height), pixmap);
@@ -103,7 +103,7 @@ void CardArtCanvas::paintEvent(QPaintEvent*)
 
     x += gap;
 
-    const QSize full = cards.sizeForHeight(unit);
+    const QSize full = CardRenderer::sizeForHeight(unit);
 
     painter.drawPixmap(QPointF(x, baseline - unit), cards.back(full, dpr));
     painter.drawText(QRectF(x, baseline + 4.0, full.width(), captionHeight),
