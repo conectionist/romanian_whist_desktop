@@ -15,6 +15,7 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <array>
 #include <string>
 #include <vector>
 
@@ -87,7 +88,7 @@ void CardArtCanvas::paintEvent(QPaintEvent*)
     const qreal baseline = std::max(margin + unit, (height() + unit) / 2.0);
 
     // One card at three sizes. Same card, same renderer, three cache entries.
-    const qreal heights[] = { unit * 0.5, unit * 0.75, unit };
+    const std::array heights = { unit * 0.5, unit * 0.75, unit };
 
     for(const qreal height : heights)
     {

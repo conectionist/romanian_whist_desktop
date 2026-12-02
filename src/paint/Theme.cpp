@@ -15,6 +15,7 @@
 #include <QtLogging>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <memory>
 #include <unordered_map>
@@ -35,9 +36,11 @@ QRgb portraitFiltered(QRgb colour)
 {
     constexpr qreal k = 1.0 - portraitSepia;
 
-    constexpr qreal m[3][3] = { { 0.393 + 0.607 * k, 0.769 - 0.769 * k, 0.189 - 0.189 * k },
-                                { 0.349 - 0.349 * k, 0.686 + 0.314 * k, 0.168 - 0.168 * k },
-                                { 0.272 - 0.272 * k, 0.534 - 0.534 * k, 0.131 + 0.869 * k } };
+    constexpr std::array<std::array<qreal, 3>, 3> m = {
+        { { { 0.393 + 0.607 * k, 0.769 - 0.769 * k, 0.189 - 0.189 * k } },
+          { { 0.349 - 0.349 * k, 0.686 + 0.314 * k, 0.168 - 0.168 * k } },
+          { { 0.272 - 0.272 * k, 0.534 - 0.534 * k, 0.131 + 0.869 * k } } }
+    };
 
     const auto channel = [](qreal value)
     {

@@ -28,6 +28,7 @@
 #include <QSpinBox>
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <memory>
@@ -66,10 +67,9 @@ Gender genderOf(const QComboBox* box)
 // stronger and samples over three times the deals. A fourth is Gamma.
 newgame::BotLevel defaultLevel(int index)
 {
-    static constexpr newgame::BotLevel levels[] = { newgame::BotLevel::ReckonerBeta,
-                                                    newgame::BotLevel::Cyborg,
-                                                    newgame::BotLevel::LowRisk,
-                                                    newgame::BotLevel::ReckonerGamma };
+    static constexpr std::array levels = { newgame::BotLevel::ReckonerBeta,
+                                           newgame::BotLevel::Cyborg, newgame::BotLevel::LowRisk,
+                                           newgame::BotLevel::ReckonerGamma };
 
     return levels[static_cast<std::size_t>(index) % std::size(levels)];
 }
@@ -372,7 +372,7 @@ Pacing newgame::pacingFor(int botSpeed)
     // Multiples of Pacing{}'s own defaults, not five hand-written triples, so the
     // middle position is those defaults and they stay the single source of the
     // three numbers.
-    static constexpr double factors[] = { 2.0, 1.5, 1.0, 0.5, 0.0 };
+    static constexpr std::array factors = { 2.0, 1.5, 1.0, 0.5, 0.0 };
 
     const int clamped = std::clamp(botSpeed, SlowestSpeed, FastestSpeed);
     const double factor = factors[static_cast<std::size_t>(clamped)];

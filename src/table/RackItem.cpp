@@ -14,6 +14,7 @@
 #include <QtMath>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <numbers>
 
@@ -100,8 +101,8 @@ QPolygonF rackitem::cardQuad(std::size_t count, std::size_t index)
 
     // The flat card's corners about its top-centre, which is the transform origin:
     // top-left, top-right, bottom-right, bottom-left.
-    const QPointF flat[] = {
-        { -half, 0.0 }, { half, 0.0 }, { half, size.height() }, { -half, size.height() }
+    const std::array<QPointF, 4> flat = {
+        { { -half, 0.0 }, { half, 0.0 }, { half, size.height() }, { -half, size.height() } }
     };
 
     QPolygonF quad;

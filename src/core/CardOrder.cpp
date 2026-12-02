@@ -1,6 +1,7 @@
 #include "CardOrder.h"
 
 #include <algorithm>
+#include <array>
 
 using romanian_whist::Card;
 using romanian_whist::Rank;
@@ -10,7 +11,7 @@ namespace
 {
 
 // The order with no trump. The trump suit goes in front of it.
-constexpr Suit SuitOrder[] = { Suit::Spades, Suit::Hearts, Suit::Clubs, Suit::Diamonds };
+constexpr std::array SuitOrder = { Suit::Spades, Suit::Hearts, Suit::Clubs, Suit::Diamonds };
 
 } // namespace
 

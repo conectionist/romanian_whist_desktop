@@ -16,6 +16,7 @@
 #include <QTimer>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 
 using language::Language;
@@ -40,7 +41,7 @@ constexpr qreal nameGap = 12.0;
 constexpr int namePixels = 21;
 
 // Left to right: Romanian first, the game's own language and the one lit to start.
-constexpr Language offered[] = { Language::Romanian, Language::English };
+constexpr std::array offered = { Language::Romanian, Language::English };
 
 // "Whist" is the game's name in English and in Romanian, so the logo says only that.
 const QStringList logoWords{ QStringLiteral("Whist") };
