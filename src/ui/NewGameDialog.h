@@ -79,7 +79,7 @@ inline constexpr std::array BotLevels = { BotLevel::Random,       BotLevel::Firs
 // The combo's index is the enum's value: rebuildOpponentRows() writes the row with
 // setCurrentIndex(static_cast<int>(level)) and refresh() reads it back with
 // BotLevels[currentIndex()]. Out of step, a row would play another strategy.
-inline constexpr bool botLevelsAreIndexedByValue()
+constexpr bool botLevelsAreIndexedByValue()
 {
     for(std::size_t i = 0; i < std::size(BotLevels); i++)
         if(static_cast<std::size_t>(BotLevels[i]) != i)

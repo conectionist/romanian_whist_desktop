@@ -52,10 +52,5 @@ Checks: >
   -bugprone-unchecked-optional-access,
   -readability-function-cognitive-complexity,
   -readability-convert-member-functions-to-static,
-  -readability-make-member-function-const,
-  -readability-avoid-nested-conditional-operator,
-  -readability-redundant-inline-specifier,
-  -readability-simplify-boolean-expr,
-  -modernize-avoid-c-style-cast,
-  -readability-use-anyofallof
+  -readability-make-member-function-const
 WarningsAsErrors: '*'

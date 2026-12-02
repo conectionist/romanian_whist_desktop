@@ -557,7 +557,7 @@ std::vector<scoreboard::Row> scoreboard::rowsFor(const GameSnapshot& snapshot)
                       || snapshot.phase == romanian_whist::GamePhase::NotStarted;
 
     std::vector<std::size_t> order(snapshot.seats.size());
-    std::iota(order.begin(), order.end(), std::size_t(0));
+    std::iota(order.begin(), order.end(), std::size_t{ 0 });
 
     // Bid order, as the mock-up's rows: an order of 0 is "not known yet", and
     // sorts after the known ones in seat order rather than claiming the top row.
