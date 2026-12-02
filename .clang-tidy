@@ -16,6 +16,7 @@
 #   modernize-use-designated-initializers   small aggregates are written in field order
 #   modernize-return-braced-init-list       a return names its type: return QSize();
 #   modernize-use-auto                      the type is written on the left, beside new too
+#   readability-redundant-member-init       `{}` keeps `T{ a }` free of -Wmissing-field-initializers
 #
 # Off until fixed. Real findings, with too many hits to fix in one change or fixes that need a
 # design change. Turn one on by deleting its line from Checks and fixing what it then reports:
@@ -44,12 +45,12 @@ Checks: >
   -modernize-use-designated-initializers,
   -modernize-return-braced-init-list,
   -modernize-use-auto,
+  -readability-redundant-member-init,
   -modernize-use-nodiscard,
   -modernize-use-ranges,
   -readability-inconsistent-declaration-parameter-name,
   -bugprone-unchecked-optional-access,
   -readability-function-cognitive-complexity,
-  -readability-redundant-member-init,
   -modernize-avoid-c-arrays,
   -readability-static-accessed-through-instance,
   -bugprone-narrowing-conversions,
