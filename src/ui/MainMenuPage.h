@@ -69,7 +69,7 @@ public:
 
     // Where the logo plaque is drawn - the plaque itself, without its shadow: read
     // by the tests.
-    QRect logoRect() const;
+    [[nodiscard]] QRect logoRect() const;
 
 signals:
     void newGameRequested();
@@ -89,7 +89,7 @@ private:
     void layOut();
 
     // The logo at `ratio`, painted once per ratio and palette.
-    const QPixmap& logo(qreal ratio) const;
+    [[nodiscard]] const QPixmap& logo(qreal ratio) const;
 
     Theme theme = Theme::dark();
 

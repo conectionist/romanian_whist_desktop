@@ -64,7 +64,7 @@ public:
     // Adds `action` as a row, with `icon` in its icon column.
     void addItem(QAction* action, std::optional<icons::Icon> icon = std::nullopt);
 
-    std::optional<icons::Icon> iconOf(const QAction* action) const;
+    [[nodiscard]] std::optional<icons::Icon> iconOf(const QAction* action) const;
 
     // How much of the shadow the popup has room for on each side, at most shadowMargins().
     // Less where a screen edge is near: Qt moves a popup that crosses the edge, and the
@@ -80,7 +80,7 @@ public:
 
     // Where `action`'s row is drawn and takes the mouse: its place in the menu, across
     // the panel's inside.
-    QRect rowRect(const QAction* action) const;
+    [[nodiscard]] QRect rowRect(const QAction* action) const;
 
     // How wide every row is: the widest row's contents, or the minimum.
     [[nodiscard]] int rowWidth() const;

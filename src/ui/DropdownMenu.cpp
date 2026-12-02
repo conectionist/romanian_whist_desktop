@@ -34,8 +34,8 @@ class DropdownStyle : public QProxyStyle
 public:
     explicit DropdownStyle(const QString& base) : QProxyStyle(base) {}
 
-    int pixelMetric(PixelMetric metric, const QStyleOption* option,
-                    const QWidget* widget) const override
+    [[nodiscard]] int pixelMetric(PixelMetric metric, const QStyleOption* option,
+                                  const QWidget* widget) const override
     {
         // The menu's contents margins place the rows, and nothing else does.
         switch(metric)
@@ -49,8 +49,8 @@ public:
         }
     }
 
-    QSize sizeFromContents(ContentsType type, const QStyleOption* option, const QSize& size,
-                           const QWidget* widget) const override
+    [[nodiscard]] QSize sizeFromContents(ContentsType type, const QStyleOption* option,
+                                         const QSize& size, const QWidget* widget) const override
     {
         const DropdownMenu* menu = qobject_cast<const DropdownMenu*>(widget);
         const QStyleOptionMenuItem* item = qstyleoption_cast<const QStyleOptionMenuItem*>(option);
@@ -68,8 +68,8 @@ public:
         return QProxyStyle::sizeFromContents(type, option, size, widget);
     }
 
-    int styleHint(StyleHint hint, const QStyleOption* option, const QWidget* widget,
-                  QStyleHintReturn* returned) const override
+    [[nodiscard]] int styleHint(StyleHint hint, const QStyleOption* option, const QWidget* widget,
+                                QStyleHintReturn* returned) const override
     {
         switch(hint)
         {

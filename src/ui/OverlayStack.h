@@ -200,7 +200,7 @@ private:
     void leaveTable();
 
     // Whether the keyboard is on `widget` or inside it. Null holds nothing.
-    bool holdsKeyboard(const QWidget* widget) const;
+    [[nodiscard]] bool holdsKeyboard(const QWidget* widget) const;
 
     // The sheet the keyboard belongs to, top first: a sheet in menuSheets, the
     // pause menu, the game-over panel, or a round sheet that is holding the

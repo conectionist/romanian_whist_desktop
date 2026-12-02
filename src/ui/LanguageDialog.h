@@ -90,7 +90,7 @@ public:
     explicit LanguageDialog(QWidget* parent = nullptr);
 
     // What was chosen: Romanian until a button is pressed.
-    language::Language choice() const { return chosen; }
+    [[nodiscard]] language::Language choice() const { return chosen; }
 
     // Where each language's name is drawn, under its button: read by the tests.
     static QRectF nameRect(const FlagButton* button);
@@ -108,7 +108,7 @@ protected:
     bool event(QEvent* event) override;
 
 private:
-    const QPixmap& logo(qreal ratio) const;
+    [[nodiscard]] const QPixmap& logo(qreal ratio) const;
 
     Theme theme = Theme::dark();
     language::Language chosen = language::Language::Romanian;

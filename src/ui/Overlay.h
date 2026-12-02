@@ -227,15 +227,15 @@ public:
     bool focusNextInside(bool next);
 
     // The sheet's own rect - its panel, border included - in this widget.
-    QRect sheetRect() const;
+    [[nodiscard]] QRect sheetRect() const;
 
 protected:
     // The sheet's content, top to bottom, inside its padding; and the widget it
     // is laid on.
-    QWidget* panel() const { return plaque; }
-    QVBoxLayout* panelLayout() const { return column; }
+    [[nodiscard]] QWidget* panel() const { return plaque; }
+    [[nodiscard]] QVBoxLayout* panelLayout() const { return column; }
 
-    const Theme& theme() const { return palette; }
+    [[nodiscard]] const Theme& theme() const { return palette; }
 
     // Sets `label` as a line of `role`: its font, colour and wrapping. Kept, so a new
     // theme sets it again. Plain text, unless the label is already rich text: player
@@ -254,12 +254,12 @@ protected:
 
     // How wide the sheet is, its border included, on a page with room for it: 720,
     // unless a sheet says otherwise. placeSheet() still keeps it on the page.
-    virtual int preferredWidth() const { return sheet::width; }
+    [[nodiscard]] virtual int preferredWidth() const { return sheet::width; }
 
     // What the sheet's content has across, inside its border and padding: 658 at
     // full width, less on a narrow page, and less the scroll bar when the body
     // scrolls.
-    int contentWidth() const;
+    [[nodiscard]] int contentWidth() const;
 
     // Called by placeSheet() when contentWidth() has changed: the page narrowed or
     // widened, or the body began or stopped scrolling. A sheet that fits its
@@ -293,7 +293,7 @@ protected:
 private:
     // The sheet's width, its border included: preferredWidth(), or the page less
     // its margins.
-    int sheetWidth() const;
+    [[nodiscard]] int sheetWidth() const;
 
     Theme palette = Theme::dark();
 
