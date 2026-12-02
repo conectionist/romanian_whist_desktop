@@ -71,23 +71,24 @@ public:
 
     // How many cards are fanned, which is what a caller needs to know before it
     // can talk about fan - the digit keys, most of all.
-    std::size_t slotCount() const;
+    [[nodiscard]] std::size_t slotCount() const;
 
     // Whether a click on this slot would do anything: in range, playable, and
     // legal. Public because the keyboard asks the same question the mouse does
     // and the two must not answer it differently.
-    bool isPlayable(std::size_t slot) const;
+    [[nodiscard]] bool isPlayable(std::size_t slot) const;
 
     // Where `card` stands at rest, for the trick to fly it from: not risen, as a click ends the
     // prompt's claim (setPlayable(false)) and drops the card back. Backs, not knowing the card,
     // answer with the middle slot. None for a hand not shown, a card not in it or a sizeless fan.
-    std::optional<tablespace::Placement> restingPlacement(const romanian_whist::Card& card) const;
+    [[nodiscard]] std::optional<tablespace::Placement>
+    restingPlacement(const romanian_whist::Card& card) const;
 
     // Plays a slot as though it had been clicked. The digit keys go through here
     // rather than emitting the signal themselves, so both paths run one rule.
     void activate(std::size_t slot);
 
-    QRectF boundingRect() const override;
+    [[nodiscard]] QRectF boundingRect() const override;
 
     void paint(QPainter*, const QStyleOptionGraphicsItem*, QWidget*) override {}
 
@@ -127,12 +128,12 @@ private:
     // The last card that contains the point, since later cards are drawn on top. A
     // raised card is hit where it rests and where it has risen to, or it would
     // flicker; so a click in the strip it uncovers plays it, on purpose.
-    std::optional<std::size_t> slotAt(QPointF position) const;
+    [[nodiscard]] std::optional<std::size_t> slotAt(QPointF position) const;
 
     // The slot to raise for a cursor at `position`: slotAt(), if that card can be
     // played. None for no cursor. The one rule for a hover and for a hand that
     // changes under a cursor that has not moved.
-    std::optional<std::size_t> liftAt(std::optional<QPointF> position) const;
+    [[nodiscard]] std::optional<std::size_t> liftAt(std::optional<QPointF> position) const;
 
     const CardRenderer* renderer;
 

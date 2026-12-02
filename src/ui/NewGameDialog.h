@@ -242,7 +242,7 @@ public:
     // What was asked for. The caller runs buildDeal() on it: a GameDeal is
     // move-only and spent by the move into start(), so play again builds a new one.
     // The Config is the only thing worth keeping between games.
-    newgame::Config config() const;
+    [[nodiscard]] newgame::Config config() const;
 
 private:
     // Adds and removes opponent rows to match the spinner, keeping the names and

@@ -26,8 +26,8 @@ public:
 
     // .panel.btn's size for its label: 76 tall, as wide as its icon and label
     // with 22 either side (tablebutton::sizeFor()).
-    QSize sizeHint() const override;
-    QSize minimumSizeHint() const override;
+    [[nodiscard]] QSize sizeHint() const override;
+    [[nodiscard]] QSize minimumSizeHint() const override;
 
 protected:
     void paintEvent(QPaintEvent* event) override;

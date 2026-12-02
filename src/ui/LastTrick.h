@@ -49,7 +49,7 @@ public:
     void observe(const GameSnapshot& snapshot);
     void clear() { kept.reset(); }
 
-    const std::optional<Trick>& last() const { return kept; }
+    [[nodiscard]] const std::optional<Trick>& last() const { return kept; }
 
 private:
     std::optional<Trick> kept;

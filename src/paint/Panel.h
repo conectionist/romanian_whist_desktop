@@ -69,7 +69,7 @@ public:
     Picture picture(QSizeF size, const Theme::TablePalette& palette, State state, qreal ratio);
 
     // How many pictures this has rendered. For tests.
-    std::size_t renders() const { return pictures.renders(); }
+    [[nodiscard]] std::size_t renders() const { return pictures.renders(); }
 
 private:
     struct Key

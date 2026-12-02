@@ -66,10 +66,10 @@ class FlagButton : public LitButton
 public:
     FlagButton(language::Language language, QWidget* parent = nullptr);
 
-    language::Language language() const { return shown; }
+    [[nodiscard]] language::Language language() const { return shown; }
 
-    QSize sizeHint() const override;
-    QSize minimumSizeHint() const override;
+    [[nodiscard]] QSize sizeHint() const override;
+    [[nodiscard]] QSize minimumSizeHint() const override;
 
 protected:
     void paintEvent(QPaintEvent* event) override;

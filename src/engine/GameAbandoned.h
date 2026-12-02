@@ -8,7 +8,7 @@
 // The run slot catches it, and the engine it unwound cannot be resumed.
 struct GameAbandoned : std::exception
 {
-    const char* what() const noexcept override
+    [[nodiscard]] const char* what() const noexcept override
     {
         return "the game was abandoned while a move provider was parked";
     }

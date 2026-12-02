@@ -145,7 +145,7 @@ struct Columns
     qreal points = 0.0;
     qreal run = 0.0;
 
-    qreal sum() const { return player + bid + taken + points + run; }
+    [[nodiscard]] qreal sum() const { return player + bid + taken + points + run; }
 
     bool operator==(const Columns&) const = default;
 };

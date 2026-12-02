@@ -87,15 +87,15 @@ public:
     // card at once; TableScene hands over Settings' choice. Going to Off ends every
     // flight where it was going.
     void setPace(motion::Pace pace);
-    motion::Pace pace() const { return currentPace; }
+    [[nodiscard]] motion::Pace pace() const { return currentPace; }
 
     // The animation behind card `index`'s flight, null for a card at rest: for tests,
     // which drive it with pause() and setCurrentTime() rather than sleep. Never null
     // while a flight is under way.
-    QVariantAnimation* flight(std::size_t index) const;
-    bool isFlying() const;
+    [[nodiscard]] QVariantAnimation* flight(std::size_t index) const;
+    [[nodiscard]] bool isFlying() const;
 
-    QRectF boundingRect() const override;
+    [[nodiscard]] QRectF boundingRect() const override;
 
     void paint(QPainter* painter, const QStyleOptionGraphicsItem* option, QWidget* widget) override;
 
@@ -143,7 +143,7 @@ private:
         std::size_t first = 0;
     };
 
-    Arrivals arrivalsFor(const GameSnapshot& snapshot) const;
+    [[nodiscard]] Arrivals arrivalsFor(const GameSnapshot& snapshot) const;
 
     // Starts card `index` on its flight to `place`, from where a card of its owner's
     // comes: `fromHand` for yours, the owner's panel for the rest.
@@ -153,7 +153,7 @@ private:
 
     // Whether this frame clears a finished trick the last frame showed, in the same
     // round, so it sweeps to its winner; and if so, the winner's seat.
-    std::optional<unsigned int> sweepWinner(const GameSnapshot& snapshot) const;
+    [[nodiscard]] std::optional<unsigned int> sweepWinner(const GameSnapshot& snapshot) const;
 
     // Sends every card the last frame showed toward `winner`'s panel.
     void sweep(const seatlayout::Place& winner);

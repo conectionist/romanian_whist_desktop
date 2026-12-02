@@ -93,13 +93,13 @@ public:
 
     SheetButton(const QString& text, Kind kind, QWidget* parent = nullptr);
 
-    Kind kind() const { return buttonKind; }
+    [[nodiscard]] Kind kind() const { return buttonKind; }
     void setKind(Kind kind);
 
     void setColours(const Theme::TablePalette& palette);
 
-    QSize sizeHint() const override;
-    QSize minimumSizeHint() const override;
+    [[nodiscard]] QSize sizeHint() const override;
+    [[nodiscard]] QSize minimumSizeHint() const override;
 
 protected:
     void paintEvent(QPaintEvent* event) override;
@@ -177,12 +177,12 @@ public:
 
     // The rows added since the last clear, not counting the headings; and one
     // row's cell, 0 being the first row under them. Read by the sheets' tests.
-    int rowCount() const { return static_cast<int>(rows.size()); }
-    QLabel* cell(int row, int column) const;
+    [[nodiscard]] int rowCount() const { return static_cast<int>(rows.size()); }
+    [[nodiscard]] QLabel* cell(int row, int column) const;
 
     // A cell's note, empty for none; and a column's heading. Read by tests.
-    QString note(int row, int column) const;
-    QLabel* heading(int column) const;
+    [[nodiscard]] QString note(int row, int column) const;
+    [[nodiscard]] QLabel* heading(int column) const;
 
     void setColours(const Theme::TablePalette& palette);
 

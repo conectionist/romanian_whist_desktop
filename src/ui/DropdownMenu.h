@@ -70,22 +70,22 @@ public:
     // Less where a screen edge is near: Qt moves a popup that crosses the edge, and the
     // panel would move off its button with it.
     void setShadowRoom(const QMargins& room);
-    QMargins shadowRoom() const;
+    [[nodiscard]] QMargins shadowRoom() const;
 
     // The panel's place in the popup, which leaves room round it for the shadow.
-    QRect panelRect() const;
+    [[nodiscard]] QRect panelRect() const;
 
     // The panel's size, without the room for its shadow.
-    QSize panelSize() const;
+    [[nodiscard]] QSize panelSize() const;
 
     // Where `action`'s row is drawn and takes the mouse: its place in the menu, across
     // the panel's inside.
     QRect rowRect(const QAction* action) const;
 
     // How wide every row is: the widest row's contents, or the minimum.
-    int rowWidth() const;
+    [[nodiscard]] int rowWidth() const;
 
-    QSize sizeHint() const override;
+    [[nodiscard]] QSize sizeHint() const override;
     void setVisible(bool visible) override;
 
 protected:
@@ -99,7 +99,7 @@ protected:
 private:
     // Whether the window system shows the popup's transparent pixels as transparent, as of
     // its last show. Where it does not, the popup is cut to the panel's shape and has no shadow.
-    bool isTranslucent() const;
+    [[nodiscard]] bool isTranslucent() const;
     void updateMask();
 
     // The shadow and the panel without its rows, kept until the size, ratio or theme

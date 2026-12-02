@@ -111,7 +111,7 @@ public:
 
     // For QtMoveProvider: PlayContext carries no round type, so onRoundStarted()
     // caches it. Written and read on the game thread, so it needs no lock.
-    romanian_whist::RoundType currentRoundType() const { return roundType; }
+    [[nodiscard]] romanian_whist::RoundType currentRoundType() const { return roundType; }
 
     // Called on the GUI thread, by GameController::stop(). Safe on an object of
     // another thread because it touches only a mutex and a condition variable.
@@ -137,7 +137,7 @@ private:
     void publish(const romanian_whist::GameEngine& engine);
 
     // The round just scored, read off the engine on the game thread.
-    RoundResult buildRoundResult(const romanian_whist::GameEngine& engine) const;
+    [[nodiscard]] RoundResult buildRoundResult(const romanian_whist::GameEngine& engine) const;
 
     // Names the delay instead of giving its length: setPacing() can change the
     // lengths mid-game, so pace() reads them under pacingMutex inside the wait.
@@ -157,13 +157,16 @@ private:
     void pace(Beat beat);
 
     // The length of `beat`. Call it with pacingMutex held.
-    std::chrono::milliseconds delayOf(Beat beat) const;
+    [[nodiscard]] std::chrono::milliseconds delayOf(Beat beat) const;
 
     // Whether the game holds at each round's result. Locks pacingMutex.
     bool waitsAfterEachRound();
 
     // Never true in a spectator game, where humanSeat is empty.
-    bool isHuman(romanian_whist::Seat seat) const { return humanSeat && seat == *humanSeat; }
+    [[nodiscard]] bool isHuman(romanian_whist::Seat seat) const
+    {
+        return humanSeat && seat == *humanSeat;
+    }
 
     std::optional<romanian_whist::Seat> humanSeat;
     std::vector<PlayerProfile> profiles;

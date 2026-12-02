@@ -107,7 +107,7 @@ public:
                     const CardRenderer& renderer);
 
     // How many pictures this has rendered: read-only and for tests.
-    std::size_t renders() const { return pictures.renders(); }
+    [[nodiscard]] std::size_t renders() const { return pictures.renders(); }
 
 private:
     // A round deals each rack down from eight cards: eight pictures of backs. A

@@ -221,36 +221,36 @@ struct Theme : ThemeColours
     // The Card art window's ground, which follows the scheme. `view` is in logical
     // pixels: the pixmap is rasterized at view * dpr physical pixels and carries the
     // ratio, so it is crisp on a HiDPI display and still laid out at `view`.
-    QPixmap background(QSize view, qreal dpr) const;
+    [[nodiscard]] QPixmap background(QSize view, qreal dpr) const;
 
     // The room behind the table: a radial gradient from `table`, dark wood fading
     // to near black, over the table page's viewport. Separate from background(),
     // which follows the colour scheme. Same size and dpr contract as background().
-    QPixmap room(QSize view, qreal dpr) const;
+    [[nodiscard]] QPixmap room(QSize view, qreal dpr) const;
 
     // The room as a brush over `view`, in the caller's units. For TableView while a
     // resize settles: the size changes every frame, so a cached picture of the old
     // size would only be thrown away.
-    QBrush roomBrush(const QRectF& view) const;
+    [[nodiscard]] QBrush roomBrush(const QRectF& view) const;
 
     // The portrait with this id (avatars::catalogue()), cropped to fill `box`, over
     // portraitEdge, with the mock-up's sepia. `box`, in logical pixels, is what the caller
     // reserved, so the art never reflows the layout. An unknown id draws the bare box.
-    QPixmap avatar(const std::string& id, QSize box, qreal dpr) const;
+    [[nodiscard]] QPixmap avatar(const std::string& id, QSize box, qreal dpr) const;
 
     // The table's two textures (tools/generate_table_textures.py), as source art:
     // the wooden rim 1020x1020 with alpha, the felt 880x880. Not scaled here: the
     // table composed from them is what gets cached. Null if never embedded.
-    QPixmap woodTexture() const;
-    QPixmap feltTexture() const;
+    [[nodiscard]] QPixmap woodTexture() const;
+    [[nodiscard]] QPixmap feltTexture() const;
 
 private:
     // The painters, reached only through the methods above, which hold the cache
     // lookup. They take physical pixels: every coordinate is a fraction of the box,
     // so a larger box is the same picture at more pixels.
-    QPixmap paintBackground(QSize physical) const;
-    QPixmap paintRoom(QSize physical) const;
-    QPixmap paintAvatar(const std::string& id, QSize physical) const;
+    [[nodiscard]] QPixmap paintBackground(QSize physical) const;
+    [[nodiscard]] QPixmap paintRoom(QSize physical) const;
+    [[nodiscard]] QPixmap paintAvatar(const std::string& id, QSize physical) const;
 
     // Stamps the ratio onto what a painter returned.
     static QPixmap rasterize(QPixmap pixmap, qreal dpr);

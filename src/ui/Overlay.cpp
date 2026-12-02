@@ -106,7 +106,7 @@ class CellLabel : public QLabel
 public:
     CellLabel(const QString& text, QWidget* parent) : QLabel(text, parent) {}
 
-    const QString& note() const { return noteText; }
+    [[nodiscard]] const QString& note() const { return noteText; }
 
     void setNote(const QString& text)
     {
@@ -121,8 +121,11 @@ public:
         update();
     }
 
-    QSize sizeHint() const override { return widened(QLabel::sizeHint()); }
-    QSize minimumSizeHint() const override { return widened(QLabel::minimumSizeHint()); }
+    [[nodiscard]] QSize sizeHint() const override { return widened(QLabel::sizeHint()); }
+    [[nodiscard]] QSize minimumSizeHint() const override
+    {
+        return widened(QLabel::minimumSizeHint());
+    }
 
 protected:
     void paintEvent(QPaintEvent* event) override
@@ -166,9 +169,12 @@ protected:
 private:
     // The space between the two, which the mock-up writes as one: a space of the
     // text's font.
-    qreal gap() const { return QFontMetricsF(font()).horizontalAdvance(QLatin1Char(' ')); }
+    [[nodiscard]] qreal gap() const
+    {
+        return QFontMetricsF(font()).horizontalAdvance(QLatin1Char(' '));
+    }
 
-    QSize widened(QSize size) const
+    [[nodiscard]] QSize widened(QSize size) const
     {
         if(noteText.isEmpty())
             return size;

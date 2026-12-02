@@ -21,7 +21,7 @@ public:
     // tablespace::minimumViewport(). A hint and not a minimum size, so the layouts
     // carry it up to the window while a bare view, as the tests use, can still be
     // squeezed.
-    QSize minimumSizeHint() const override;
+    [[nodiscard]] QSize minimumSizeHint() const override;
 
     // Ends a resize's settling, which the settle timer does 150 ms after the last
     // resize event. Public so a test can settle the view at once.
@@ -30,7 +30,7 @@ public:
     // Whether a resize is settling: the pixmaps on the table are being drawn
     // scaled from a scale the resize painted them at, and are rasterized afresh
     // once it ends. Not true of a resize's first step, which is drawn sharp.
-    bool isSettling() const { return frozenScale.has_value(); }
+    [[nodiscard]] bool isSettling() const { return frozenScale.has_value(); }
 
 protected:
     void resizeEvent(QResizeEvent* event) override;
@@ -48,7 +48,7 @@ private:
     // The scene, as the TableScene it is - or null when it has none. Asked of
     // QGraphicsView each time rather than kept: Qt drops a scene from its views
     // when it is destroyed, so this cannot dangle.
-    TableScene* tableScene() const;
+    [[nodiscard]] TableScene* tableScene() const;
 
     // The resize settling. `fittedScale` is the last fit's scale. The timer runs from
     // a resize until the size is still for 150 ms: a burst. `paintedInBurst` is a scale
