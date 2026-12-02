@@ -604,9 +604,9 @@ jobs:
           CMAKE_PREFIX_PATH: ${{ env.QT_ROOT_DIR }}
         run: cmake --preset clang -DWHIST_DESKTOP_BUILD_TESTS=OFF
 
-      # The sources include the moc output and ui_MainWindow.h, which this target writes without
-      # compiling the sources.
-      - name: Generate the moc output and ui_MainWindow.h
+      # MainWindow.cpp includes ui_MainWindow.h, which this target writes. It builds the engine
+      # first, but compiles nothing in src/.
+      - name: Generate ui_MainWindow.h
         run: cmake --build --preset clang --target desktop_core_autogen --parallel 4
 
       - name: Check src/ against .clang-tidy

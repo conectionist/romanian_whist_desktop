@@ -219,13 +219,13 @@ with pipx, as for clang-format above:
 pipx install --force "clang-tidy==$(python3 tools/tidy.py --pinned-version)"
 ```
 
-clang-tidy reads the compile commands from a build directory, and the sources include the moc
-output and `ui_MainWindow.h`, which the build writes. Configure the `clang` preset and build the
-target that writes them. Build it again after you change a class with `Q_OBJECT` or
-`MainWindow.ui`. The tests are not checked, so they can stay off:
+clang-tidy reads the compile commands from a build directory. `MainWindow.cpp` includes
+`ui_MainWindow.h`, which the build writes from `MainWindow.ui`. Configure the `clang` preset and
+build the target that writes it. That target builds the engine first. Build it again after
+`MainWindow.ui` changes:
 
 ```bash
-cmake --preset clang -DCMAKE_PREFIX_PATH=/path/to/Qt/6.x/gcc_64 -DWHIST_DESKTOP_BUILD_TESTS=OFF
+cmake --preset clang -DCMAKE_PREFIX_PATH=/path/to/Qt/6.x/gcc_64
 cmake --build --preset clang --target desktop_core_autogen
 ```
 

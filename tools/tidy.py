@@ -11,11 +11,10 @@ under src/. The moc output, the resources, tests/ and libs/ are never checked, a
 reported only if it lies in a file under src/: the engine's headers, Qt's and the generated ui_*.h
 are left out. A header is checked with each .cpp that includes it, and reported once.
 
-The compile commands and the generated headers come from a build directory that was configured
-with the clang preset and has built desktop_core_autogen, which writes the moc output and
-ui_MainWindow.h the sources include:
+The compile commands come from a build directory configured with the clang preset. It must also
+hold ui_MainWindow.h, which MainWindow.cpp includes and building desktop_core_autogen writes:
 
-    cmake --preset clang -DCMAKE_PREFIX_PATH=<Qt> -DWHIST_DESKTOP_BUILD_TESTS=OFF
+    cmake --preset clang -DCMAKE_PREFIX_PATH=<Qt>
     cmake --build --preset clang --target desktop_core_autogen
 
 Versions of clang-tidy have different checks, so only PINNED_VERSION is accepted. Install it with
@@ -155,7 +154,7 @@ def main(argv):
         names, spellings = source_files(build_dir)
     except FileNotFoundError:
         print(f"{build_dir / 'compile_commands.json'}: not found.\n"
-              "Configure the clang preset and build the target that writes the moc output:\n"
+              "Configure the clang preset and build the target that writes ui_MainWindow.h:\n"
               "  cmake --preset clang -DCMAKE_PREFIX_PATH=<Qt>\n"
               "  cmake --build --preset clang --target desktop_core_autogen",
               file=sys.stderr)
