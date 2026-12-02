@@ -504,7 +504,7 @@ void MainWindow::onGameStopped()
     {
     // The close this window started: closeEvent() has already accepted, and
     // calling close() again from here would re-enter it.
-    case StopReason::WindowClosing: return;
+    case StopReason::WindowClosing:
 
     // The second stop this window causes. A backstop: abandonToMenu() purges its
     // gameStopped, and one that got through would otherwise close the application.

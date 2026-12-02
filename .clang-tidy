@@ -53,8 +53,6 @@ Checks: >
   -readability-function-cognitive-complexity,
   -readability-convert-member-functions-to-static,
   -readability-make-member-function-const,
-  -bugprone-branch-clone,
-  -bugprone-empty-catch,
   -readability-avoid-nested-conditional-operator,
   -readability-redundant-inline-specifier,
   -readability-simplify-boolean-expr,

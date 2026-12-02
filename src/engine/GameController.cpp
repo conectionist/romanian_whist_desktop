@@ -143,6 +143,7 @@ void GameController::runGame(GameDeal deal)
 
         game.run();
     }
+    // NOLINTNEXTLINE(bugprone-empty-catch)
     catch(const GameAbandoned&)
     {
         // Expected: abandon() woke the provider because the game was given up.
