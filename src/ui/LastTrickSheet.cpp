@@ -14,6 +14,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 // ---- lasttrick:: ----
 
@@ -30,8 +31,7 @@ QString lasttrick::metaFor(const std::optional<Trick>& trick, unsigned int curre
     if(winner == trick->cards.end())
         return QString();
 
-    const bool yours = trick->humanSeat >= 0
-                    && static_cast<unsigned int>(trick->humanSeat) == winner->seatIndex;
+    const bool yours = trick->humanSeat >= 0 && std::cmp_equal(trick->humanSeat, winner->seatIndex);
 
     // The round named when it is not this one: at the start of a round the last
     // trick is the last round's, and the cards alone do not say so.

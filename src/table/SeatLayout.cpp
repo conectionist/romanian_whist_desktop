@@ -5,6 +5,7 @@
 #include <array>
 #include <cmath>
 #include <numbers>
+#include <utility>
 
 namespace
 {
@@ -40,7 +41,7 @@ constexpr qreal rackSlideExtra = 9.0 * std::numbers::pi / 180.0;
 
 bool seatlayout::humanSeated(unsigned int seatCount, int humanSeat)
 {
-    return humanSeat >= 0 && static_cast<unsigned int>(humanSeat) < seatCount;
+    return humanSeat >= 0 && std::cmp_less(humanSeat, seatCount);
 }
 
 unsigned int seatlayout::stepsFromBottom(unsigned int seatCount, int humanSeat, unsigned int seat)
@@ -131,8 +132,7 @@ std::optional<seatlayout::Place> seatlayout::place(unsigned int seatCount, int h
     if(panel.isEmpty())
         return std::nullopt;
 
-    const bool human = humanSeated(seatCount, humanSeat)
-                    && static_cast<unsigned int>(humanSeat) == seat;
+    const bool human = humanSeated(seatCount, humanSeat) && std::cmp_equal(humanSeat, seat);
 
     return Place{ panel, human, human ? std::nullopt : rackAngle(panel) };
 }

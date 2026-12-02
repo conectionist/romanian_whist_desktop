@@ -17,6 +17,7 @@
 
 #include <algorithm>
 #include <numeric>
+#include <utility>
 
 namespace
 {
@@ -594,8 +595,7 @@ std::vector<scoreboard::Row> scoreboard::rowsFor(const GameSnapshot& snapshot)
             row.streak = Streak::Losing;
         }
 
-        row.turn = snapshot.activeSeat >= 0
-                && static_cast<std::size_t>(snapshot.activeSeat) == index;
+        row.turn = snapshot.activeSeat >= 0 && std::cmp_equal(snapshot.activeSeat, index);
 
         rows.push_back(row);
     }

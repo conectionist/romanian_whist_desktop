@@ -903,7 +903,7 @@ void NewGameDialog::rebuildOpponentRows()
 
     // Names and levels already typed survive, which is why this adds and removes
     // rows and does not rebuild them.
-    while(static_cast<int>(rows.size()) > wanted)
+    while(std::cmp_greater(rows.size(), wanted))
     {
         Row row = rows.back();
         rows.pop_back();
@@ -911,7 +911,7 @@ void NewGameDialog::rebuildOpponentRows()
         opponentRows->removeRow(row.number); // deletes the row's widgets
     }
 
-    while(static_cast<int>(rows.size()) < wanted)
+    while(std::cmp_less(rows.size(), wanted))
     {
         const int index = static_cast<int>(rows.size());
 

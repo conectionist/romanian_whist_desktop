@@ -20,6 +20,7 @@
 #include <QGraphicsSceneMouseEvent>
 
 #include <algorithm>
+#include <utility>
 
 TableScene::TableScene(QObject* parent) : QGraphicsScene(parent)
 {
@@ -125,7 +126,7 @@ void TableScene::announceBids(const GameSnapshot* last, const GameSnapshot& next
         if(last->seats[i].hasBet || !next.seats[i].hasBet || !places[i])
             continue;
 
-        const bool yours = static_cast<int>(i) == next.humanSeat;
+        const bool yours = std::cmp_equal(i, next.humanSeat);
 
         bubbles[i]->say(bidbubble::textFor(yours, next.seats[i].bet), places[i]->panel,
                         animationPace, theme.table);
@@ -304,14 +305,13 @@ seatlayout::Places TableScene::relayout()
         // Yours under the others, and over your hand (tablespace::z). Set here
         // rather than when the panel is made, because which panel is yours is a
         // fact about this game: the items are reused from the last one.
-        item->setZValue(static_cast<int>(i) == snapshot->humanSeat ? tablespace::z::humanPanel
-                                                                   : tablespace::z::panels);
+        item->setZValue(std::cmp_equal(i, snapshot->humanSeat) ? tablespace::z::humanPanel
+                                                               : tablespace::z::panels);
 
         // activeSeat is -1 between turns, which is a real state and not a
         // missing one: no ring anywhere is what the table should show while
         // nobody is being asked to move.
-        const bool active = snapshot->activeSeat >= 0
-                         && static_cast<std::size_t>(snapshot->activeSeat) == i;
+        const bool active = snapshot->activeSeat >= 0 && std::cmp_equal(snapshot->activeSeat, i);
 
         item->setSeat(snapshot->seats[i], active, biddingOpen, theme);
         item->show();
