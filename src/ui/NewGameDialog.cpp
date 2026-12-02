@@ -381,7 +381,8 @@ Pacing newgame::pacingFor(int botSpeed)
 
     const auto scale = [factor](std::chrono::milliseconds base)
     {
-        return std::chrono::milliseconds(static_cast<long long>(base.count() * factor));
+        return std::chrono::milliseconds(static_cast<long long>(static_cast<double>(base.count())
+                                                                * factor));
     };
 
     return Pacing{ scale(defaults.beat), scale(defaults.spectatorBeat),

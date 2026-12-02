@@ -233,7 +233,8 @@ void MenuBarShadow::paintEvent(QPaintEvent*)
         const qreal at = static_cast<qreal>(i) / stops;
 
         QColor sample = palette.menuShadow;
-        sample.setAlphaF(palette.menuShadow.alphaF() * menubar::shadowAt(at * depth));
+        sample.setAlphaF(static_cast<float>(palette.menuShadow.alphaF()
+                                            * menubar::shadowAt(at * depth)));
         fall.setColorAt(at, sample);
     }
 

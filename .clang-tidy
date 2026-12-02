@@ -51,7 +51,6 @@ Checks: >
   -readability-inconsistent-declaration-parameter-name,
   -bugprone-unchecked-optional-access,
   -readability-function-cognitive-complexity,
-  -bugprone-narrowing-conversions,
   -bugprone-throwing-static-initialization,
   -readability-convert-member-functions-to-static,
   -readability-make-member-function-const,

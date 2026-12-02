@@ -82,7 +82,7 @@ QSize physicalSize(QSize size, qreal dpr)
 QColor rgba(int red, int green, int blue, qreal alpha)
 {
     QColor colour(red, green, blue);
-    colour.setAlphaF(alpha);
+    colour.setAlphaF(static_cast<float>(alpha));
     return colour;
 }
 
