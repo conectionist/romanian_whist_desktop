@@ -350,8 +350,12 @@ library of every CI compiler to support it (Apple Clang's is the one to check fi
 wait.
 
 Add `[[nodiscard]]` to functions whose result must be used, such as `layOutHand()`,
-`newgame::buildDeal()` and `Theme::forScheme()`. clang-tidy's `modernize-use-nodiscard` and
-`modernize-use-ranges` checks will find most of the rest.
+`newgame::buildDeal()` and `Theme::forScheme()`. **Done** (#PR). Those three carry it by hand,
+because clang-tidy's `modernize-use-nodiscard` looks only at const member functions. That check is
+on now, so clang-tidy enforces the attribute on every const member function, and a new getter
+without it fails CI.
+
+clang-tidy's `modernize-use-ranges` check will find most of the `std::ranges` rest.
 
 ### 5. Archive the finished plans
 
