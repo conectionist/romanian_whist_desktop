@@ -75,7 +75,7 @@ void GameController::start(GameDeal deal)
     Q_ASSERT_X(!thread.isRunning(), "GameController::start",
                "prepare() joins the previous game; a second start() without it is a silent no-op");
 
-    if(movePlayer)
+    if(movePlayer && humanPlayerSeat)
     {
         // By seat, not "whichever slot is empty": with two empty slots the player
         // would drive a seat that is drawn as a bot's. at(), so a seat past the end

@@ -123,13 +123,15 @@ void TableScene::announceBids(const GameSnapshot* last, const GameSnapshot& next
 
     for(std::size_t i = 0; i < seatCount && i < bubbles.size() && i < places.size(); i++)
     {
-        if(last->seats[i].hasBet || !next.seats[i].hasBet || !places[i])
+        const std::optional<seatlayout::Place>& place = places[i];
+
+        if(last->seats[i].hasBet || !next.seats[i].hasBet || !place)
             continue;
 
         const bool yours = std::cmp_equal(i, next.humanSeat);
 
-        bubbles[i]->say(bidbubble::textFor(yours, next.seats[i].bet), places[i]->panel,
-                        animationPace, theme.table);
+        bubbles[i]->say(bidbubble::textFor(yours, next.seats[i].bet), place->panel, animationPace,
+                        theme.table);
     }
 }
 
@@ -319,7 +321,7 @@ seatlayout::Places TableScene::relayout()
         // Every rack but yours: your hand is the fan at the bottom. A spectated
         // game has nobody there, so seat 0's rack stands on the rim at the bottom,
         // in line with its panel.
-        if(place->human)
+        if(!place->angle)
         {
             rack->hide();
             continue;
@@ -340,9 +342,14 @@ seatlayout::Places TableScene::relayout()
     const std::optional<unsigned int> lead = trickitem::leadSeat(*snapshot);
     std::optional<tablespace::Placement> mark;
 
-    if(lead && *lead < places.size() && places[*lead])
-        mark = trickitem::leadMarkPlacement(static_cast<unsigned int>(snapshot->seats.size()),
-                                            *places[*lead]);
+    if(lead && *lead < places.size())
+    {
+        const std::optional<seatlayout::Place>& leadPlace = places[*lead];
+
+        if(leadPlace)
+            mark = trickitem::leadMarkPlacement(static_cast<unsigned int>(snapshot->seats.size()),
+                                                *leadPlace);
+    }
 
     leadMark->setMark(mark, theme.table);
 

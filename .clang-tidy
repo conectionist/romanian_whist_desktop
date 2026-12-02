@@ -20,7 +20,6 @@
 #
 # Off until fixed. Real findings, with too many hits to fix in one change or fixes that need a
 # design change. Turn one on by deleting its line from Checks and fixing what it then reports:
-#   bugprone-unchecked-optional-access      Place::angle is set exactly when human is not
 #   readability-function-cognitive-complexity
 #                                           four functions need splitting
 Checks: >
@@ -42,7 +41,6 @@ Checks: >
   -modernize-return-braced-init-list,
   -modernize-use-auto,
   -readability-redundant-member-init,
-  -bugprone-unchecked-optional-access,
   -readability-function-cognitive-complexity
 WarningsAsErrors: '*'
 

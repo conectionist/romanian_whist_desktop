@@ -56,21 +56,21 @@ unsigned int QtMoveProvider::makeBet(const BetContext& context)
 
         cv.wait(lock, [this, prompt] { return answeredPrompt == prompt || abandoned; });
 
-        // The wait also returns on an abandon, with `answer` empty: never read it
-        // after one. No test fails without this line: the garbage read fails the
-        // range check below, and the next pass throws GameAbandoned anyway.
+        // The wait also returns on an abandon, with `answer` empty. No test fails
+        // without this line: an empty answer fails the check below, and the next pass
+        // throws GameAbandoned anyway.
         if(abandoned)
             throw GameAbandoned{};
 
         // Cleared by the exchange, so no stale answer outlives its prompt. A size_t
         // until it is checked: narrowed first, 2^32+1 would pass as a bet of 1.
-        const std::size_t submitted = *std::exchange(answer, std::nullopt);
+        const std::optional<std::size_t> submitted = std::exchange(answer, std::nullopt);
 
         // GameEngine::isBetLegal()'s two rules, restated because this holds no
         // engine reference. Past them the value fits an unsigned int.
-        if(submitted <= context.hand.size()
-           && (!context.forbiddenBet || submitted != *context.forbiddenBet))
-            return static_cast<unsigned int>(submitted);
+        if(submitted && *submitted <= context.hand.size()
+           && (!context.forbiddenBet || *submitted != *context.forbiddenBet))
+            return static_cast<unsigned int>(*submitted);
     }
 }
 
@@ -114,19 +114,20 @@ std::optional<std::size_t> QtMoveProvider::playCard(const PlayContext& context)
 
         cv.wait(lock, [this, prompt] { return answeredPrompt == prompt || abandoned; });
 
-        // The wait also returns on an abandon, with `answer` empty: reading it then
-        // is undefined behaviour. No test fails without this line.
+        // The wait also returns on an abandon, with `answer` empty. No test fails
+        // without this line: an empty answer fails the check below, and the next pass
+        // throws GameAbandoned anyway.
         if(abandoned)
             throw GameAbandoned{};
 
         // An index into the hand as the engine gave it: the click handler went
         // through PlayPrompt::handIndex.
-        const std::size_t chosen = *std::exchange(answer, std::nullopt);
+        const std::optional<std::size_t> chosen = std::exchange(answer, std::nullopt);
 
         // The widget is meant to refuse an illegal card, and this runs when it does
         // not. A stale display slot can also give an index past the end.
-        if(chosen < context.hand.size()
-           && std::ranges::find(legal, context.hand[chosen]) != legal.end())
+        if(chosen && *chosen < context.hand.size()
+           && std::ranges::find(legal, context.hand[*chosen]) != legal.end())
             return chosen;
     }
 }

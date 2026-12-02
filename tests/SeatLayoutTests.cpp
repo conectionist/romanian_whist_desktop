@@ -343,7 +343,7 @@ TEST_CASE("A seat's place is its panel, and its rack's angle unless it is yours"
                 const bool yours = humanSeat == static_cast<int>(seat);
 
                 REQUIRE(place.panel == seatlayout::panelRect(seatCount, humanSeat, seat));
-                REQUIRE(place.human == yours);
+                REQUIRE(place.human() == yours);
 
                 // Yours has no rack, so no angle - not a 0 that is also the
                 // right-hand seat's (PHASE5_REVIEW_FINDINGS.md #16).
