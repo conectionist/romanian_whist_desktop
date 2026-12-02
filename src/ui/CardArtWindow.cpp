@@ -26,12 +26,6 @@ using romanian_whist::Suit;
 namespace
 {
 
-// A black card for the sizes, so the rank pip is judged at its hardest, and a red
-// one for the dimmed sample: desaturation is invisible on a card that is already
-// black and white.
-const Card sizeSample(Rank::Ace, Suit::Spades);
-const Card dimmedSample(Rank::Queen, Suit::Hearts);
-
 constexpr qreal margin = 24.0;
 constexpr qreal gap = 18.0;
 constexpr qreal captionHeight = 20.0;
@@ -86,6 +80,12 @@ void CardArtCanvas::paintEvent(QPaintEvent*)
     // under the top edge, so the tallest sample has room above it and the
     // captions have room below at every window size.
     const qreal baseline = std::max(margin + unit, (height() + unit) / 2.0);
+
+    // A black card for the sizes, so the rank pip is judged at its hardest, and a red
+    // one for the dimmed sample: desaturation is invisible on a card that is already
+    // black and white.
+    const Card sizeSample(Rank::Ace, Suit::Spades);
+    const Card dimmedSample(Rank::Queen, Suit::Hearts);
 
     // One card at three sizes. Same card, same renderer, three cache entries.
     const std::array heights = { unit * 0.5, unit * 0.75, unit };

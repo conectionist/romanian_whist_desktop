@@ -74,7 +74,10 @@ constexpr qreal trumpShadowBlur = 12.0;
 // The turn's mark before a name, as .score tr.turn td:first-child::before writes it:
 // content: "\25B8 ", whose space is not a space - CSS takes the one whitespace
 // after a hex escape as the escape's end - so the mark sits against the name.
-const QString turnMarker = QStringLiteral("▸");
+QString turnMarker()
+{
+    return QStringLiteral("▸");
+}
 
 // One style for every piece of the panel's text.
 struct Styles
@@ -276,7 +279,7 @@ qreal layOut(const scoreboard::Shown& shown, const scoreboard::Columns& columns,
 
             if(row.turn)
             {
-                const textruns::Line mark{ textruns::Run{ turnMarker } };
+                const textruns::Line mark{ textruns::Run{ turnMarker() } };
                 textruns::paint(*painter, QPointF(x, baseline), mark, cell);
                 x += textruns::width(mark, cell);
             }
@@ -284,7 +287,7 @@ qreal layOut(const scoreboard::Shown& shown, const scoreboard::Columns& columns,
             // Elided, because a name is arbitrary text from the setup dialog and a
             // column is a fixed width. The width is the turn's too, so a long name
             // does not change length as the turn reaches it.
-            const qreal room = columns.player - widthOf(turnMarker, cell);
+            const qreal room = columns.player - widthOf(turnMarker(), cell);
             const QFontMetricsF names(cell.plain);
             const QString name = names.elidedText(row.name, Qt::ElideRight, room * cell.scale);
 
@@ -676,7 +679,7 @@ scoreboard::Columns scoreboard::columnsFor(const std::vector<Row>& rows)
 
     for(const Row& row : rows)
     {
-        widest.player = std::max(widest.player, cell(turnMarker + row.name));
+        widest.player = std::max(widest.player, cell(turnMarker() + row.name));
         widest.bid = std::max(widest.bid, cell(row.bid));
         widest.taken = std::max(widest.taken, cell(row.taken));
         widest.points = std::max(widest.points, cell(row.points));

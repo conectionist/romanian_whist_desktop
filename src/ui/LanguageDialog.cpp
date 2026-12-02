@@ -43,9 +43,6 @@ constexpr int namePixels = 21;
 // Left to right: Romanian first, the game's own language and the one lit to start.
 constexpr std::array offered = { Language::Romanian, Language::English };
 
-// "Whist" is the game's name in English and in Romanian, so the logo says only that.
-const QStringList logoWords{ QStringLiteral("Whist") };
-
 QFont nameFont()
 {
     QFont font = fonts::heading();
@@ -380,6 +377,9 @@ const QPixmap& LanguageDialog::logo(qreal ratio) const
     painter.setRenderHint(QPainter::SmoothPixmapTransform);
     painter.scale(logoScale, logoScale);
     painter.translate(-bounds.topLeft());
+
+    // "Whist" is the game's name in English and in Romanian, so the logo says only that.
+    const QStringList logoWords{ QStringLiteral("Whist") };
 
     tabletop::paintLogo(painter, theme, QPointF(0.0, 0.0), logoWords);
     painter.end();
