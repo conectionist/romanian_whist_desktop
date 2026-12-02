@@ -82,17 +82,17 @@ public:
     // Built by prepare(), destroyed by the next one. GUI code connects to this
     // object's mirrored signals, not here: calls queued to a GUI receiver would
     // outlive the bridge. Public for QtMoveProvider and the tests.
-    GameBridge* bridge() const { return gameBridge.get(); }
+    [[nodiscard]] GameBridge* bridge() const { return gameBridge.get(); }
 
     // Null in a spectator game. Owned here and not by the engine, which destroys
     // what it owns on the game thread when run() returns: a click after the game
     // ended would then reach a destroyed provider.
-    QtMoveProvider* provider() const { return movePlayer.get(); }
+    [[nodiscard]] QtMoveProvider* provider() const { return movePlayer.get(); }
 
     // Whether a stop has been asked for in the game set up now. For the test of a
     // stop that lands before the engine is published, where nothing else stop() does
     // can be observed. Neither this nor stop() blocks while holding engineMutex.
-    bool isStopRequested() const;
+    [[nodiscard]] bool isStopRequested() const;
 
 signals:
     // Mirrors of the bridge's signals. The GUI connects to these once, before the

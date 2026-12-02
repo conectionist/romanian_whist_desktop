@@ -35,12 +35,12 @@ public:
     // `size` is in logical pixels. The pixmap is rasterized at size * dpr physical
     // pixels and carries the ratio, so it is crisp on a HiDPI display and still
     // laid out as `size`.
-    QPixmap face(romanian_whist::Card card, QSize size, qreal dpr,
-                 State state = State::Normal) const;
+    [[nodiscard]] QPixmap face(romanian_whist::Card card, QSize size, qreal dpr,
+                               State state = State::Normal) const;
 
     // The back, drawn in one place for a Forehead round, a Hidden round and every
     // opponent's rack.
-    QPixmap back(QSize size, qreal dpr) const;
+    [[nodiscard]] QPixmap back(QSize size, qreal dpr) const;
 
     // The art's aspect ratio, and the only place it is known. Static, since the
     // aspect is the art's: a sheet with no renderer yet can still lay out cards.
@@ -49,7 +49,7 @@ public:
     // How many pictures, faces and backs, this has painted because its cache did not
     // hold them. For tests, which show that a window being resized leaves the cards
     // alone until it settles.
-    std::size_t rasterizations() const { return misses; }
+    [[nodiscard]] std::size_t rasterizations() const { return misses; }
 
 private:
     // Both take physical pixels and return a QImage, which the dimming pass works
@@ -57,10 +57,10 @@ private:
     // paintBack() paints because resources/ holds 52 faces and no back.
     static QImage paintBack(QSize physical);
 
-    QImage rasterizeFace(romanian_whist::Card card, QSize physical) const;
+    [[nodiscard]] QImage rasterizeFace(romanian_whist::Card card, QSize physical) const;
 
     // Stamps the ratio, stores under the key, and hands back a copy.
-    QPixmap finish(const QImage& image, quint64 key, qreal dpr) const;
+    [[nodiscard]] QPixmap finish(const QImage& image, quint64 key, qreal dpr) const;
 
     // Each card's art, parsed once: a resize misses the pixmap cache on every frame,
     // and parsing is most of what a miss would cost. Keyed by indexOf() in a map,
