@@ -26,8 +26,7 @@
 #include <optional>
 #include <vector>
 
-// The trick and the lead rhombus: the table redesign's section 2.7, from table.js
-// trickPos() and renderTrick().
+// The trick and the lead rhombus, after table.js's trickPos() and renderTrick().
 namespace
 {
 
@@ -121,7 +120,7 @@ TEST_CASE("An opponent's card lies in front of their rack, turned to it", "[tric
 {
     for(unsigned int seatCount = 2; seatCount <= 6; seatCount++)
     {
-        // Its inner edge on the round logo's rim (phase 13).
+        // Its inner edge on the round logo's rim.
         const qreal radius = tablespace::playedFromCentre
                            + tablespace::playedCardHeight(seatCount) / 2.0;
 
@@ -154,9 +153,9 @@ TEST_CASE("An opponent's card lies in front of their rack, turned to it", "[tric
 
 TEST_CASE("Four players' cards are turned by exact quarter turns", "[trick]")
 {
-    // Left, top and right: lying sideways, upside down, and sideways the other way,
-    // each reading the right way up to its owner. EXACT, so QTransform takes its
-    // quarter-turn path and the art lies square on the pixel grid.
+    // Left, top and right: lying sideways, upside down, and sideways the other way, each reading
+    // the right way up to its owner. Exact, so QTransform takes its quarter-turn path and the art
+    // lies square on the pixel grid.
     REQUIRE(trickitem::cardPlacement(4, 0, 1)->rotation == 90.0);
     REQUIRE(trickitem::cardPlacement(4, 0, 2)->rotation == 180.0);
     REQUIRE(trickitem::cardPlacement(4, 0, 3)->rotation == -90.0);
@@ -166,9 +165,8 @@ TEST_CASE("Four players' cards are turned by exact quarter turns", "[trick]")
     REQUIRE(trickitem::cardPlacement(4, 0, 1)->centre.y() == Catch::Approx(tablespace::centre.y()));
 }
 
-// THE TRICK ON ONE CIRCLE (phase 13, the owner's call of 2026-10-23): yours is as
-// far from the centre as everyone else's, where the mock-up put it 60 above your
-// hand and well off the others' circle.
+// The trick sits on one circle: yours is as far from the centre as everyone else's, where the
+// mock-up put it 60 above your hand and well off the others' circle.
 TEST_CASE("Your card touches the logo below it on the others' circle", "[trick]")
 {
     for(unsigned int seatCount = 2; seatCount <= 6; seatCount++)
@@ -224,11 +222,9 @@ TEST_CASE("A spectated seat 0's card lies in front of its rack at the bottom", "
     }
 }
 
-// NONE COVERS THE LOGO, and each stays on the felt. Up to four players no two
-// touch. Five and six seats are not evenly spaced (section 2.5's panels are placed
-// by hand), and some neighbours' INNER CORNERS overlap by a little, by the owner's
-// call of 2026-10-23 - but never their outer halves, so every card reads whole
-// where its owner looks at it.
+// None covers the logo, and each stays on the felt. Up to four players no two touch. Five and six
+// seats are not evenly spaced, as the panels are placed by hand, and some neighbours' inner corners
+// overlap a little, but never their outer halves: every card reads whole where its owner looks.
 TEST_CASE("Played cards ring the logo without covering it", "[trick]")
 {
     for(unsigned int seatCount = 2; seatCount <= 6; seatCount++)
@@ -293,18 +289,9 @@ TEST_CASE("A seat with no panel has no card place and no rhombus", "[trick]")
 
 // ---- the item ----
 
-// The defensive branch, asserted rather than assumed.
-//
-// setTrick() skips a table entry whose seat this table cannot place, which is the
-// right call - a seat this scene cannot place is a card it cannot draw. What the
-// skip has to ALSO do is hide the item at that index, because the hide pass that
-// cleans up after a shrinking trick starts past the end of the table and never
-// reaches an index inside it.
-//
-// The engine never produces such a snapshot today, which is exactly why this case
-// exists: an unreachable branch is one nothing corrects when it stops being
-// unreachable, and its failure mode here is silent - last frame's card left on
-// the table under a seat that no longer has one.
+// setTrick() skips an entry whose seat it cannot place and must also hide that index's card: the
+// hide pass for a shrinking trick starts past the end of the table. No engine snapshot does this,
+// so the silent failure, last frame's card under a seat that no longer has one, would go unseen.
 TEST_CASE("A trick entry the table cannot place hides its card rather than stranding it", "[trick]")
 {
     // Null renderer: nothing here paints, and CardItem's paint() and
@@ -326,9 +313,9 @@ TEST_CASE("A trick entry the table cannot place hides its card rather than stran
     REQUIRE(cards[0]->isVisible());
     REQUIRE(cards[1]->isVisible());
 
-    // Frame two: the same two entries, but the first names a seat this table does
-    // not have. THE TABLE HAS NOT SHRUNK - it is still two entries long - so the
-    // hide pass below the loop starts at index 2 and never touches index 0.
+    // Frame two: the same two entries, but the first names a seat this table does not have. The
+    // table has not shrunk - it is still two entries long - so the hide pass below the loop starts
+    // at index 2 and never touches index 0.
     setTrickOf(trick,
                tableOf(4, 0,
                        { played(99, romanian_whist::Rank::Queen),
@@ -339,11 +326,11 @@ TEST_CASE("A trick entry the table cannot place hides its card rather than stran
 
     REQUIRE(cards.size() == 2);
 
-    // The whole finding: without the hide, this is still showing frame one's ace
-    // at seat 0, with its turn and its winning highlight.
+    // Without the hide, this would still show frame one's ace at seat 0, with its turn and its
+    // winning highlight.
     REQUIRE_FALSE(cards[0]->isVisible());
 
-    // And the entry that IS placeable is untouched by its neighbour's skip.
+    // And the entry that is placeable is untouched by its neighbour's skip.
     REQUIRE(cards[1]->isVisible());
 }
 
@@ -384,16 +371,16 @@ TEST_CASE("The winner is highlighted from the second card, and only as the engin
 {
     TrickItem trick(nullptr);
 
-    // ONE CARD: the engine ranks it winning, and it is; but there is nothing yet
-    // for it to beat, and table.js draws no highlight.
+    // One card: the engine ranks it winning, and it is; but there is nothing yet for it to beat,
+    // and table.js draws no highlight.
     setTrickOf(trick, tableOf(4, 0, { played(1, romanian_whist::Rank::Ten, true) }), Theme::dark());
 
     std::vector<CardItem*> cards = cardsOf(trick);
     REQUIRE(cards.size() == 1);
     REQUIRE_FALSE(cards[0]->isWinning());
 
-    // TWO, AND THE LOWER ONE WINNING - a trump, say. The highlight is isWinning and
-    // is never worked out here, so it goes where the engine put it.
+    // Two, and the lower one winning - a trump, say. The highlight is isWinning and is never worked
+    // out here, so it goes where the engine put it.
     setTrickOf(trick,
                tableOf(4, 0,
                        { played(1, romanian_whist::Rank::Ten),
@@ -755,9 +742,9 @@ TEST_CASE("The shadow picture reaches past the card, furthest below it", "[trick
         REQUIRE(covered.contains(card));
         REQUIRE(covered.bottom() - card.bottom() > card.top() - covered.top());
 
-        // NOTHING UNDER A PLAIN CARD: CSS clips an outer shadow to outside the
-        // element, so the middle of the picture is clear. UNDER THE WINNER, THE RING
-        // FILLED THROUGH, so its edge against the art is the art's alone.
+        // Nothing under a plain card: CSS clips an outer shadow to outside the element, so the
+        // middle of the picture is clear. Under the winner the ring is filled through, so its edge
+        // against the art is the art's alone.
         const QImage image = picture.pixmap.toImage();
         const QPoint middle = (-picture.offset).toPoint();
 
@@ -807,11 +794,9 @@ TEST_CASE("The winner's ring has no inner edge for the felt to show through", "[
 
 TEST_CASE("A played card's shadow lies whole pixels from the card's corner", "[trick]")
 {
-    // At a view scale of 0.78 the card's corner is off the grid (-55.2 units is
-    // -43.06 pixels), so a picture cornered on the origin's grid would sit a
-    // fraction of a pixel from the art CardItem lays at that corner. 1.5 and 2 are
-    // the HiDPI ratios (phase 12): -55.2 is -82.8 and -110.4 pixels there, off the
-    // grid again.
+    // At a view scale of 0.78 the card's corner is off the grid (-55.2 is -43.06 pixels), so a
+    // picture cornered on the origin's grid would sit a fraction of a pixel from the art CardItem
+    // lays there. At the HiDPI ratios 1.5 and 2 it is -82.8 and -110.4 pixels: off the grid again.
     const Theme theme = Theme::dark();
     const QSizeF size(110.4, 160.0);
     const qreal ratio = GENERATE(0.78, 1.5, 2.0);

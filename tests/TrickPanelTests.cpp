@@ -16,13 +16,9 @@
 
 using namespace romanian_whist;
 
-// SECTION 2.10's TRICK PANEL: which trick, who led it, who is winning, and under a
-// rule the line where the game talks to you - section 12's fourth region, the
-// prompt bar's until the table redesign's phase 8. Above all, the line that says
-// WHY most of your hand is dimmed.
-//
-// THE ENGLISH IS SAFE TO ASSERT ON for the reason ScoreboardTests states: these go
-// through QCoreApplication::translate() and TestApp installs no translator.
+// The trick panel: which trick, who led it, who is winning, and under a rule the line where the
+// game talks to you - above all, why most of your hand is dimmed. Its English is safe to assert on:
+// TestApp installs no translator, so translate() returns its source text.
 
 namespace
 {
@@ -123,11 +119,9 @@ TEST_CASE("Leading a trick says so", "[trick-panel]")
 
 TEST_CASE("A void hand is not told to follow a suit it does not hold", "[trick-panel]")
 {
-    // THE CASE THE ENTRIES EXIST FOR, and the one a line driven off the snapshot
-    // alone gets wrong. There IS a lead suit - hasLeadSuit is true - and the
-    // player is void in it with no trump, so every card is legal and nothing is
-    // being restricted. Telling them to follow spades here is telling them to do
-    // something they cannot - and they are not leading either.
+    // The case the entries exist for, which a line driven off the snapshot alone gets wrong: there
+    // is a lead suit but the player is void in it with no trump, so every card is legal. Following
+    // the suit is not asked of them, and they are not leading either.
     const QString line = trickpanel::yourTurn(promptOf({ true, true, true }),
                                               leadingWith(Suit::Spades));
 
@@ -268,9 +262,9 @@ TEST_CASE("The bidding panel names the first bidder and who is bidding", "[trick
 
 TEST_CASE("The leader line is said of a man or a woman or of you", "[trick-panel]")
 {
-    // ROMANIAN AGREES WITH THE LEADER: "Bogdan e primul", "Ana e prima", "Tu ești
-    // prima". The translator below reports which of the four variants was asked
-    // for; English shows the same words for all four (the cases above).
+    // Romanian agrees with the leader: "Bogdan e primul", "Ana e prima", "Tu ești prima". The
+    // translator reports which of the four variants was asked for; English shows the same words for
+    // all four.
     const DisambiguationTranslator translator;
 
     GameSnapshot snapshot = playing();
@@ -294,7 +288,7 @@ TEST_CASE("The leader line is said of a man or a woman or of you", "[trick-panel
     REQUIRE(rowOf(trickpanel::fieldsFor(snapshot, nullptr), 0)
             == QStringLiteral("[you woman] Leader: You"));
 
-    // A WATCHED GAME HAS NO YOU: seat 0 is somebody else, named.
+    // A watched game has no human, so seat 0 is somebody else, named.
     snapshot.humanSeat = -1;
     REQUIRE(rowOf(trickpanel::fieldsFor(snapshot, nullptr), 0)
             == QStringLiteral("[woman] Leader: Player"));
@@ -328,12 +322,9 @@ TEST_CASE("The first bidder is said of a man or a woman or of you", "[trick-pane
 
 TEST_CASE("The leader and first-bidder lines are in Romanian for everyone", "[trick-panel]")
 {
-    // EVERY VARIANT, IN THE APP'S OWN ROMANIAN (PR #40's review, finding #4). A
-    // gendered sentence names its translation context twice: in its
-    // QT_TRANSLATE_NOOP3s, which file the Romanian, and in its persontext::Sentence,
-    // which looks it up (docs/KNOWN_ISSUES.md). Copies that disagree show that one
-    // variant in English in the Romanian app, with no warning. A new gendered
-    // sentence in the panel belongs here too.
+    // A gendered sentence names its translation context twice, in its QT_TRANSLATE_NOOP3s and in
+    // the persontext::Sentence that looks it up. Copies that disagree show that variant in English
+    // in the Romanian app, with no warning. A new gendered sentence belongs here too.
     const RomanianTranslation romanian;
 
     GameSnapshot snapshot = playing();
@@ -411,8 +402,8 @@ TEST_CASE("The trick before the first is the first", "[trick-panel]")
 
 TEST_CASE("The panel keeps its height between turns", "[trick-panel]")
 {
-    // The prompt keeps its line when it has nothing to say, so the panel does not
-    // jump on every move - B2b's finding for the prompt bar, which this replaces.
+    // The prompt keeps its line when it has nothing to say, so the panel does not jump on every
+    // move.
     GameSnapshot snapshot = playing();
 
     snapshot.activeSeat = 2;
@@ -425,9 +416,8 @@ TEST_CASE("The panel keeps its height between turns", "[trick-panel]")
     REQUIRE(idle.width() == trickpanel::width);
 }
 
-// AND NOTHING ON IT EVER TAKES A SECOND LINE (PR 34's review, finding #2): the two
-// longest prompts used to wrap, the bid on every one of yours, and so did a line
-// with a long name in it - a panel a line taller for as long as each showed.
+// Nothing on the panel ever takes a second line: a prompt, or a line with a long name in it, that
+// wrapped would make the panel a line taller for as long as it showed.
 TEST_CASE("The panel keeps its height through the longest lines it says", "[trick-panel]")
 {
     // The setup dialog's longest, 20 characters, for everyone but you.
@@ -444,8 +434,8 @@ TEST_CASE("The panel keeps its height through the longest lines it says", "[tric
         return trickpanel::sizeFor(trickpanel::fieldsFor(at, prompt)).height();
     };
 
-    // THE PLAY, a long name leading and winning: idle, then a long name thinking,
-    // then you void in hearts and made to trump.
+    // The play, a long name leading and winning: idle, then a long name thinking, then you void in
+    // hearts and made to trump.
     snapshot.activeSeat = -1;
     const qreal play = height(snapshot);
 
@@ -468,7 +458,7 @@ TEST_CASE("The panel keeps its height through the longest lines it says", "[tric
 
     REQUIRE(height(won) == play);
 
-    // THE BIDDING, a long name first to bid: your bid, a long name thinking, idle.
+    // The bidding, a long name first to bid: your bid, a long name thinking, idle.
     snapshot.phase = GamePhase::Betting;
     snapshot.table.clear();
 
