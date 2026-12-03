@@ -30,12 +30,12 @@ and that is worse than any wait. **Slower is always acceptable; a frozen desktop
 This applies to every comment you write or change. Existing comments that break it are cleaned up
 in PRs of their own, one area at a time, not mixed into unrelated changes.
 
-CI checks two of these rules in `src/`, and fails the PR on either. Run both after changing
-comments there:
+CI checks two of these rules in `src/` and `tests/`, and fails the PR on either. Run both after
+changing comments there:
 
 ```
-python3 tools/check_comment_history.py src
-python3 tools/check_comment_caps.py src
+python3 tools/check_comment_history.py src tests
+python3 tools/check_comment_caps.py src tests
 ```
 
 The second passes acronyms in its `ACRONYMS` list, a word that is part of an identifier or a file
