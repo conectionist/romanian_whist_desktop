@@ -178,7 +178,7 @@ TEST_CASE("setPaused() holds pace() past its delay, and resuming releases it", "
     //
     // Long enough that a pace() which ignored the flag would be finished many
     // times over - its dwell is zero.
-    std::this_thread::sleep_for(std::chrono::milliseconds(150));
+    std::this_thread::sleep_for(fixtures::kStaysBlocked);
     const bool heldWhilePaused = !returned;
 
     const auto resumed = std::chrono::steady_clock::now();
@@ -195,31 +195,36 @@ TEST_CASE("setPaused() holds pace() past its delay, and resuming releases it", "
 
 TEST_CASE("A pace entered while paused takes no dwell after the release", "[bridge]")
 {
-    // D2's REVIEW FINDING, and the reason this is the one pacing case that must
-    // NOT use instant(): at a zero dwell it passes whether the fix is there or
-    // not, which is exactly why the MainWindow case above it - running at
-    // FastestSpeed - could not see the bug. A 300ms dwell is what makes the
-    // stacked wait measurable.
-    //
-    // What it pins: the hold and the dwell are ONE beat. onRoundScored() holds
-    // the game and then paces it, and before the guard in pace() the release had
-    // to wait the dwell out before anything moved - up to 2.4s of a Continue
-    // click doing nothing at the bottom of the speed slider.
+    // Cannot use instant(): at a zero dwell it passes with or without the guard in
+    // pace(). The dwell is 3 * kStaysBlocked, and what is left of it at the release
+    // must not be waited out.
     GameEngine engine;
     engine.start(buildSetup());
 
     GameBridge bridge(std::nullopt,
                       Pacing{ std::chrono::milliseconds(0), std::chrono::milliseconds(0),
-                              std::chrono::milliseconds(300) });
+                              3 * fixtures::kStaysBlocked });
     bridge.setPaused(true);
 
     std::atomic<bool> returned{ false };
+    std::atomic<bool> scored{ false };
+
+    // No context object, so the handler runs on the worker thread and needs no event loop.
+    QObject::connect(&bridge, &GameBridge::roundScored, [&scored] { scored = true; });
 
     std::thread worker([&]
     {
         bridge.onRoundScored(engine);
         returned = true;
     });
+
+    // roundScored fires just before pace(). A worker that starts late would reach pace() after
+    // the release, see no pause and take the whole dwell, failing a correct bridge.
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+    while(!scored && std::chrono::steady_clock::now() < deadline)
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+
+    const bool roundScored = scored;
 
     // OBSERVED, THEN ASSERTED AFTER THE JOIN, for the reason the case above
     // records: a REQUIRE that unwinds past an unjoined std::thread is
@@ -228,7 +233,7 @@ TEST_CASE("A pace entered while paused takes no dwell after the release", "[brid
     //
     // Comfortably inside the dwell, so a bridge that skipped the HOLD instead of
     // the dwell fails here rather than passing on a technicality.
-    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    std::this_thread::sleep_for(fixtures::kStaysBlocked);
     const bool heldWhilePaused = !returned;
 
     const auto resumed = std::chrono::steady_clock::now();
@@ -236,13 +241,13 @@ TEST_CASE("A pace entered while paused takes no dwell after the release", "[brid
     worker.join();
     const auto afterRelease = std::chrono::steady_clock::now() - resumed;
 
+    REQUIRE(roundScored);
     REQUIRE(heldWhilePaused);
 
-    // THE FINDING ITSELF. Stacked, this would be the ~200ms of dwell still
-    // standing when the release landed; skipped, the release IS the return.
-    // Generous enough that a loaded machine cannot fail it, tight enough that
-    // two thirds of a 300ms dwell cannot hide inside it.
-    REQUIRE(afterRelease < std::chrono::milliseconds(150));
+    // A pace() that waited the dwell out would leave about 2 * kStaysBlocked after the
+    // release. One is loose enough for a loaded machine, and tight enough that two thirds
+    // of the dwell cannot hide in it.
+    REQUIRE(afterRelease < fixtures::kStaysBlocked);
 }
 
 TEST_CASE("cancelPacing() releases a PAUSED pace(), and still does not throw", "[bridge]")
@@ -283,7 +288,7 @@ TEST_CASE("cancelPacing() releases a PAUSED pace(), and still does not throw", "
 
     // Observed rather than asserted, for the reason the case above gives at
     // length: an assertion here unwinds past an unjoined thread.
-    std::this_thread::sleep_for(std::chrono::milliseconds(150));
+    std::this_thread::sleep_for(fixtures::kStaysBlocked);
     const bool heldWhilePaused = !returnedNormally && !threw;
 
     // NOT setPaused(false). The point is that a close does not have to know the
@@ -992,8 +997,6 @@ TEST_CASE("setPacing() cuts short a beat already under way", "[bridge]")
 
     std::atomic<bool> returned{ false };
 
-    const auto started = std::chrono::steady_clock::now();
-
     std::thread worker([&]
     {
         bridge.onRoundScored(engine);
@@ -1002,8 +1005,12 @@ TEST_CASE("setPacing() cuts short a beat already under way", "[bridge]")
 
     // Observed here, asserted after the join: a REQUIRE that unwinds past an
     // unjoined thread is std::terminate (see the pause case above).
-    std::this_thread::sleep_for(std::chrono::milliseconds(150));
+    std::this_thread::sleep_for(fixtures::kStaysBlocked);
     const bool stillWaiting = !returned;
+
+    // Taken here and not before the watch, so a longer watch does not use up the
+    // rescue deadline or the elapsed bound.
+    const auto started = std::chrono::steady_clock::now();
 
     bridge.setPacing(instant());
 
@@ -1074,7 +1081,7 @@ TEST_CASE("setPacing() turns the wait after each round on for the next round", "
 
     // Every delay is zero, so anything still inside onRoundScored() after this
     // long is held.
-    std::this_thread::sleep_for(std::chrono::milliseconds(150));
+    std::this_thread::sleep_for(fixtures::kStaysBlocked);
     const bool held = !returned;
 
     // The window's Continue.
@@ -1120,7 +1127,7 @@ TEST_CASE("The round result says whether the bridge held the game for it", "[bri
         returned = true;
     });
 
-    std::this_thread::sleep_for(std::chrono::milliseconds(150));
+    std::this_thread::sleep_for(fixtures::kStaysBlocked);
     const bool heldThread = !returned;
 
     // The window's Continue.

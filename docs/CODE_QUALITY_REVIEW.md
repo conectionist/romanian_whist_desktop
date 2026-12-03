@@ -201,7 +201,9 @@ It is about 8 MB, not the 12 MB given above.
 
 - Some tests prove that something stays blocked by sleeping a fixed 100–200 ms and checking it did
   not move (`GameBridgeTests.cpp`, `GameControllerTests.cpp`). That is a fair way to test a
-  negative, but it adds time and can fail on a heavily loaded machine.
+  negative, but it adds time and can fail on a heavily loaded machine. **Done** (#82): the
+  duration is `fixtures::kStaysBlocked` in `tests/TestTiming.h`, used by the bridge and provider
+  tests. The window tests' `pump()` hold checks keep fixed lengths of their own.
 - Phrases such as "for the reason makeBet() gives" send the reader to another function to
   understand this one.
 
@@ -378,12 +380,16 @@ Split `tests/MainWindowTests.cpp` (2,526 lines) by area: pause, sheets, keyboard
 Where a fixed sleep proves a negative, keep it, but give the duration a named constant shared
 by every such test, so it can be raised in one place on a slow CI runner.
 
-**Done** (#81), except for the named constant for the sleeps, which is #82: the 52 cases of the
-2,914-line file moved unchanged into five files by area: `MainWindowTests.cpp` (lifecycle and
-window layout, 13 cases), `MainWindowPauseTests.cpp` (the pause and what else holds the game, 9),
-`MainWindowSheetTests.cpp` (Rules, Settings, history, last trick and the corner buttons, 13),
-`MainWindowKeyboardTests.cpp` (focus and keys, 10) and `MainWindowMenuBarTests.cpp` (the window's
-File, Game and View menus, 7). The helpers more than one file uses are in `tests/WindowDriving.h`.
+**Done** (#81): the 52 cases of the 2,914-line file moved unchanged into five files by area:
+`MainWindowTests.cpp` (lifecycle and window layout, 13 cases), `MainWindowPauseTests.cpp` (the
+pause and what else holds the game, 9), `MainWindowSheetTests.cpp` (Rules, Settings, history, last
+trick and the corner buttons, 13), `MainWindowKeyboardTests.cpp` (focus and keys, 10) and
+`MainWindowMenuBarTests.cpp` (the window's File, Game and View menus, 7). The helpers more than one
+file uses are in `tests/WindowDriving.h`.
+
+The named constant for the sleeps is also **Done** (#82): it is `fixtures::kStaysBlocked` in
+`tests/TestTiming.h`, used by the bridge and provider tests. The window tests' `pump()` hold
+checks keep fixed lengths of their own.
 
 ## What would make it an 8
 

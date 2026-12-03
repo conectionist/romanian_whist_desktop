@@ -1,6 +1,8 @@
 #ifndef GAME_FIXTURES_H
 #define GAME_FIXTURES_H
 
+#include "TestTiming.h"
+
 #include "engine/GameBridge.h"
 #include "engine/GameController.h"
 
