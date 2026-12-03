@@ -25,10 +25,9 @@ using romanian_whist::Suit;
 
 namespace
 {
-// Deliberately NOT in display order: spades sort first, then hearts, then
-// clubs, then diamonds, and rank runs high to low inside a suit. So the display
-// order of this hand is A-spades, Q-spades, K-hearts, 7-diamonds - hand
-// positions 1, 3, 2, 0, which share no prefix with deal order.
+// Not in display order: spades sort first, then hearts, clubs, diamonds, high rank first in a
+// suit. So this hand displays as A-spades, Q-spades, K-hearts, 7-diamonds: positions 1, 3, 2, 0,
+// which share no prefix with deal order.
 const Card DiamondsSeven(Rank::Seven, Suit::Diamonds); // hand position 0
 const Card SpadesAce(Rank::Ace, Suit::Spades);         // hand position 1
 const Card HeartsKing(Rank::King, Suit::Hearts);       // hand position 2
@@ -36,12 +35,9 @@ const Card SpadesQueen(Rank::Queen, Suit::Spades);     // hand position 3
 
 const std::vector<Card> Hand{ DiamondsSeven, SpadesAce, HeartsKing, SpadesQueen };
 
-// The invariant the whole function exists to hold: the card drawn in a display
-// slot is the card that slot's position names in the hand the engine holds.
-//
-// Checked over EVERY slot rather than only the legal ones - that is the whole
-// difference from the terminal's version, where an unplayable card had no
-// number and so no way back at all.
+// The invariant the function exists to hold: the card drawn in a display slot is the card its
+// position names in the engine's hand. Checked over every slot, not only the legal ones, so an
+// unplayable card still leads back to its card.
 void requireEverySlotLeadsBackToItsCard(const HandLayout& layout, const std::vector<Card>& hand)
 {
     REQUIRE(layout.positions.size() == layout.entries.size());

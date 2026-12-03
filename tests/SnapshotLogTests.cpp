@@ -11,10 +11,9 @@
 
 using namespace romanian_whist;
 
-// The one part of phase A's window with a right answer, so the one part worth a
-// test. What it pins is not prettiness: it is that a frame the engine can
-// actually produce - before the deal, mid-trick, in a blind round - renders as
-// what it is rather than as a default-constructed Card or an out-of-range seat.
+// What this pins is not prettiness: a frame the engine can actually produce, before the deal,
+// mid-trick or in a blind round, renders as what it is and not as a default-constructed Card or
+// an out-of-range seat.
 
 namespace
 {
@@ -37,10 +36,9 @@ GameSnapshot twoSeats()
 
 TEST_CASE("A pre-deal snapshot shows no trump and nobody on turn", "[log]")
 {
-    // The FIRST frame every game publishes. onGameStarted() fires while the
-    // engine is still idle, so there is no trump and no card in any hand - and
-    // printing snapshot.trump regardless would show the two of clubs, which is
-    // Card's default and a real card a reader would believe.
+    // The first frame every game publishes: onGameStarted() fires while the engine is idle, so
+    // there is no trump and no card in any hand. Printing snapshot.trump regardless would show the
+    // two of clubs, Card's default and a real card a reader would believe.
     const GameSnapshot snapshot = twoSeats();
 
     const QString line = snapshotlog::format(snapshot, kNoTime);
@@ -67,9 +65,8 @@ TEST_CASE("A partly played trick lists the table in play order, starring the win
     snapshot.activeSeat = 1;
     snapshot.leadSeat = 1;
 
-    // Bogdan led, Ana followed and is winning - so play order is NOT seat
-    // order, which is the thing worth pinning: the table is read off the
-    // engine's trick, never rebuilt from the leader.
+    // Bogdan led, Ana followed and is winning, so play order is not seat order: the table is read
+    // off the engine's trick, never rebuilt from the leader.
     snapshot.table.push_back({ 1, Card(Rank::Three, Suit::Spades), false });
     snapshot.table.push_back({ 0, Card(Rank::Ace, Suit::Spades), true });
 
@@ -91,11 +88,9 @@ TEST_CASE("A partly played trick lists the table in play order, starring the win
 
 TEST_CASE("A blind round is named without leaking the hand", "[log]")
 {
-    // Forehead and Hidden. The snapshot's own hand is already empty in both -
-    // canSeeHand(human, human) is false - but a spectator game fills no hand
-    // for anyone either, so what this pins is that the round TYPE is reported.
-    // A log that called every round Normal would hide the two rounds phase C
-    // stalls in.
+    // The snapshot's hand is already empty in both blind rounds, and a spectator game fills no hand
+    // for anyone, so this pins that the round type is reported. A log that called every round
+    // Normal would hide the two rounds where a snapshot-driven hand stalls the game.
     GameSnapshot snapshot = twoSeats();
     snapshot.roundNumber = 26;
     snapshot.roundType = RoundType::Hidden;
@@ -128,11 +123,9 @@ TEST_CASE("Bets and tricks won appear only once there are any", "[log]")
     REQUIRE(line.contains("bets 1/2"));
     REQUIRE(line.contains("sum 1"));
 
-    // BOTH seats, once the block is on the line at all - Bogdan has won nothing
-    // and is still listed at 0. Printing only the winners makes seats appear
-    // one at a time as the round runs, so the entry a reader is following down
-    // the page moves under them; it is the same rule the scores[] block keeps,
-    // and it was worth having twice.
+    // Both seats once the block is on the line at all: Bogdan has won nothing and is still listed
+    // at 0. Printing only the winners makes seats appear one at a time, so the entry a reader
+    // follows down the page moves under them. The scores[] block keeps the same rule.
     REQUIRE(line.contains("won[Ana:1 Bogdan:0]"));
 
     // And the seat that pulls ahead does not reorder the list or drop the one
@@ -143,12 +136,9 @@ TEST_CASE("Bets and tricks won appear only once there are any", "[log]")
 
 TEST_CASE("The columns hold still when a field's numbers grow a digit", "[log]")
 {
-    // THE POINT OF THE PADDING, and the reason it is asserted rather than
-    // eyeballed. Everything else in this file checks with contains(), which
-    // cannot tell a padded field from an unpadded one - so R1/26 growing into
-    // R10/26 and shoving every column after it one place to the right passed
-    // the whole suite. In a log whose entire use is reading a value down the
-    // page against the lines above it, that is the defect, not a detail.
+    // The other tests check with contains(), which cannot tell a padded field from an unpadded one:
+    // R1/26 growing into R10/26 and shoving every column after it right would pass them. In a log
+    // read down the page against the lines above, that shift is the defect, not a detail.
     GameSnapshot narrow = twoSeats();
     narrow.betsPlaced = 2;
     narrow.betSum = 4;
@@ -181,13 +171,9 @@ TEST_CASE("The columns hold still when a field's numbers grow a digit", "[log]")
 
 TEST_CASE("The columns hold still when the name on turn changes length", "[log]")
 {
-    // THE OTHER WAY THE COLUMNS MOVE, and the one the test above could not see
-    // because it varies only numbers. active= was padded to a fixed 15, which
-    // "Cristina" fills exactly - so a name of nine characters or more ran past
-    // the field and shoved bets=, won[] and scores[] sideways on every line
-    // that seat was on turn. Phase D's setup dialog is where the names stop
-    // being ours, so a name longer than anything hardcoded today is the case
-    // that matters.
+    // The test above varies only numbers; this varies a name. active= is padded to the widest seat
+    // name, so a long name must not push bets=, won[] and scores[] sideways on the lines where that
+    // seat is on turn. The New Game dialog lets a player type any length up to its limit.
     GameSnapshot snapshot = twoSeats();
     snapshot.seats[1].name = "Bartholomew-Ionescu";
     snapshot.betsPlaced = 2;
@@ -218,12 +204,9 @@ TEST_CASE("The columns hold still when the name on turn changes length", "[log]"
 
 TEST_CASE("A scored round does not render as the trick that ended it", "[log]")
 {
-    // THE ONE THIS FORMATTER EXISTS FOR. The frame published from onRoundScored
-    // differs from the onTrickWon frame before it in the round score and in
-    // nothing else, so a formatter that drops the score prints the same line
-    // twice - and the 1.2s dwell on the second one reads as a single 2.4s hold
-    // on unchanged text. What is asserted here is inequality, because two
-    // identical lines is the defect itself.
+    // The frame published from onRoundScored differs from the onTrickWon frame before it only in
+    // the round score, so a formatter that drops the score prints the same line twice, and the 1.2s
+    // dwell on the second reads as one 2.4s hold on unchanged text. Hence the inequality.
     GameSnapshot snapshot = twoSeats();
     snapshot.trickNumber = 1;
     snapshot.seats[0].tricksWon = 1;
@@ -281,13 +264,9 @@ TEST_CASE("A seat index the snapshot cannot name renders as nobody", "[log]")
     REQUIRE(snapshotlog::format(snapshot, kNoTime).contains("active=-"));
 }
 
-// ---- the prompt half, added in C1 ----
-//
-// What a player was ASKED, which the snapshot line cannot say: a snapshot's hand
-// carries no legality and is empty in a blind round, and the prompt is the only
-// object in the program holding legality, display order and the way back to the
-// engine's hand positions at once. So these three cases pin the two things the
-// line exists to record and the one it must never record.
+// What a player was asked, which the snapshot line cannot say: a snapshot's hand has no legality
+// and is empty in a blind round, while the prompt holds legality, display order and the way back
+// to the engine's hand positions. The cases below pin them, and that a blind prompt shows no card.
 
 TEST_CASE("A bet prompt shows the range and the forbidden bid", "[log]")
 {
@@ -328,10 +307,8 @@ TEST_CASE("A bet prompt with nothing forbidden says so rather than printing a bi
 
 TEST_CASE("A play prompt marks the illegal slots and carries the way back", "[log]")
 {
-    // LEGALITY IS THE WHOLE POINT of this line. It is the one thing a snapshot's
-    // hand can never show - HandEntry::legal is always true on a snapshot - so a
-    // log that dropped the parentheses would be recording the one field it was
-    // added for and losing the reason.
+    // Legality is the point of this line: a snapshot's hand can never show it, as HandEntry::legal
+    // is always true there. A log that dropped the parentheses would lose it.
     PlayPrompt prompt;
     prompt.promptId = 13;
     prompt.entries.push_back(HandEntry{ Card(Rank::Ace, Suit::Spades), true });
@@ -352,10 +329,8 @@ TEST_CASE("A play prompt marks the illegal slots and carries the way back", "[lo
 
 TEST_CASE("A blind play prompt counts backs and shows no card", "[log]")
 {
-    // The hand is NOT SENT AND THEN NOT DRAWN - it is not sent. A prompt that
-    // never carried the card cannot leak it through a log line either, and this
-    // is the case that says the log did not invent one from the positions it
-    // does carry.
+    // The prompt never carries the card, so it cannot leak through a log line either. This case
+    // says the log did not invent one from the positions it does carry.
     PlayPrompt prompt;
     prompt.promptId = 14;
     prompt.blind = true;

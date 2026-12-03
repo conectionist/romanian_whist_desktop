@@ -21,41 +21,23 @@
 
 using namespace romanian_whist;
 
-// What must be true of the sequence of snapshots a real game produces, rather than of
-// any one of them. A diff against the terminal client's transcript for the same seed
-// was rejected: the two outputs do not line up (docs/DECISIONS.md).
-//
-// WHAT THIS IS NOT is a re-test of the engine. The engine's own suite asserts
-// that the game is played correctly, seeded and golden, and it is thorough. The
-// assertions below are over the snapshots THIS CLIENT builds, so a projection
-// that drops a card or names the wrong seat fails here while the engine stays
-// perfectly correct - which is the only bug class phase A can own.
-//
-// EVERY INVARIANT BELOW HAS A NAMED MUTATION that must make it fail, listed in
-// the comment above it and verified by applying it. That discipline is not
-// decoration: this phase has already produced four assertions that passed for
-// the wrong reason - a hand comparison that was 0 == 0, a shutdown test that
-// passed on a timeout, pacing tests that did not pin the pacing, and an ASan
-// recipe that ran an uninstrumented binary. A green suite proves nothing about
-// a test nobody has watched fail.
+// What must be true of the sequence of snapshots a real game produces, rather than of any one of
+// them. Not a re-test of the engine: a projection that drops a card or names the wrong seat fails
+// here while the engine stays correct. Why not a diff against the terminal: docs/DECISIONS.md.
+
+// An invariant below names the mutation that must make it fail, and each was checked by applying
+// it: a test nobody has watched fail can pass for the wrong reason, as a 0 == 0 comparison does.
 
 namespace
 {
 constexpr std::size_t kSeats = 4;
 
-// Every snapshot the bridge publishes over a whole game, in order.
-//
-// COLLECTED THROUGH THE BRIDGE rather than by calling refreshFromEngine
-// directly, which is what puts publish()'s own work - humanSeat - under test
-// alongside the projection. It is also the stream the window actually sees.
-// (activeSeat is publish()'s other job and is NOT asserted here; the whole-game
-// agreement between it and the engine is GameBridgeTests' "Every snapshot names
-// the seat on turn, or nobody".)
-//
-// No thread anywhere: the engine runs on this thread, and the bridge is an
-// observer like any other. A6 adds no concurrency.
+// Every snapshot the bridge publishes over a whole game, in order. Collected through the bridge,
+// not refreshFromEngine, so publish()'s own humanSeat is under test too and this is the stream
+// the window sees. activeSeat is asserted in GameBridgeTests instead.
 std::vector<GameSnapshot> playAndCollect(std::optional<Seat> humanSeat = std::nullopt)
 {
+    // No thread: the engine runs on this one and the bridge is an observer like any other.
     GameBridge bridge(humanSeat, fixtures::instant());
 
     std::vector<GameSnapshot> frames;
@@ -69,12 +51,9 @@ std::vector<GameSnapshot> playAndCollect(std::optional<Seat> humanSeat = std::nu
     engine.start(fixtures::buildSetup(kSeats));
     engine.run();
 
-    // THE FLOOR EVERY CASE STANDS ON, asserted here rather than trusted ten
-    // times over. The cases below index frames.front(), scored.back() and
-    // seats[seat] directly, so a stream that came back empty or short has to
-    // fail with a message rather than read off the end - including when one
-    // case is run on its own or under --order rand, where no other case has
-    // gone first to notice.
+    // The floor every case stands on. They index frames.front(), scored.back() and seats[seat]
+    // directly, so an empty or short stream has to fail with a message rather than read off the
+    // end, also when one case runs alone or under --order rand.
     REQUIRE(frames.size() > 500);
     REQUIRE(std::all_of(frames.begin(), frames.end(),
                         [](const GameSnapshot& frame) { return frame.seats.size() == kSeats; }));
@@ -82,16 +61,9 @@ std::vector<GameSnapshot> playAndCollect(std::optional<Seat> humanSeat = std::nu
     return frames;
 }
 
-// THE LAST FRAME CARRYING EACH ROUND NUMBER. For rounds 1..n-1 that is the
-// onRoundScored frame, because onRoundComplete publishes the already-advanced
-// index and so belongs to the next round.
-//
-// THE FINAL ROUND IS DIFFERENT, and finding that out cost a failing run:
-// completeCurrentRound() leaves the index where it is on the last round, so
-// onRoundComplete AND onGameOver both publish round n - after the scores are
-// committed. The last frame of round n therefore reports roundScore 0 and a
-// total that already includes it, where every other round's reports the
-// opposite. Use scoredFrameOfEachRound() for anything about scores.
+// The last frame carrying each round number: the onRoundScored frame for rounds 1..n-1, because
+// onRoundComplete publishes the advanced index. The final round's last frame is after the commit
+// (roundScore 0, total includes it), so use scoredFrameOfEachRound() for anything about scores.
 std::vector<GameSnapshot> lastFrameOfEachRound(const std::vector<GameSnapshot>& frames)
 {
     std::vector<GameSnapshot> ends;
@@ -108,14 +80,9 @@ std::vector<GameSnapshot> lastFrameOfEachRound(const std::vector<GameSnapshot>& 
     return ends;
 }
 
-// THE onRoundScored FRAME OF EACH ROUND, identified by the one thing that is
-// true there and nowhere else: the round's score is engaged.
-//
-// Scoreboard::calculateRoundScore returns 5 + bid for a made bid and a negative
-// number for a missed one, so it is NEVER zero once scored - and it is zero
-// everywhere else in the round, because commitRoundScores() resets it. That
-// makes "roundScore != 0" an exact identification rather than a heuristic, and
-// one that works on the final round too, where the last frame is committed.
+// The onRoundScored frame of each round: Scoreboard::calculateRoundScore gives 5 + bid or a
+// negative number, never zero, and commitRoundScores() resets it. So "roundScore != 0" picks the
+// frame exactly, and also on the final round, where the last frame is committed.
 std::vector<GameSnapshot> scoredFrameOfEachRound(const std::vector<GameSnapshot>& frames)
 {
     std::map<unsigned int, GameSnapshot> scored;
@@ -163,15 +130,9 @@ TEST_CASE("A game publishes a stream at all", "[sequence]")
 
 TEST_CASE("The lead seat never drifts to the winner", "[sequence]")
 {
-    // MUTATION: rebuildTable() using game.getTrickLeaderSeat().index
-    // unconditionally instead of played.front().seat.index.
-    //
-    // Asserting leadSeat == table.front().seatIndex would be worthless - that
-    // IS the assignment in Snapshot.cpp. The real property is CONSTANCY: the
-    // engine moves getTrickLeaderSeat() to the winner the moment a trick is
-    // decided, and onTrickWon still carries the completed table, so a leadSeat
-    // read from the engine is wrong on exactly one frame per trick. Only
-    // comparing frames catches that.
+    // Mutation: rebuildTable() using getTrickLeaderSeat().index unconditionally instead of
+    // played.front().seat.index. Checking leadSeat == table.front().seatIndex would only repeat the
+    // assignment, so the property is constancy across the frames of a trick.
     const std::vector<GameSnapshot> frames = playAndCollect();
 
     unsigned int tricksSeen = 0;
@@ -190,9 +151,8 @@ TEST_CASE("The lead seat never drifts to the winner", "[sequence]")
             leadThisTrick.reset();
         }
 
-        // Only frames that actually carry a trick. With an empty table leadSeat
-        // falls back to getTrickLeaderSeat(), which after a win IS the winner -
-        // correctly, since there is no trick to lead yet.
+        // Only frames that carry a trick. With an empty table leadSeat falls back to
+        // getTrickLeaderSeat(), which after a win is the winner, correctly: no trick is led yet.
         if(frame.table.empty())
             continue;
 
@@ -202,6 +162,8 @@ TEST_CASE("The lead seat never drifts to the winner", "[sequence]")
             tricksSeen++;
         }
 
+        // The engine moves getTrickLeaderSeat() to the winner as a trick is decided, while
+        // onTrickWon still carries the full table, so a leader read from it is wrong on one frame.
         REQUIRE(frame.leadSeat == *leadThisTrick);
 
         if(tableIsComplete(frame))
@@ -211,29 +173,17 @@ TEST_CASE("The lead seat never drifts to the winner", "[sequence]")
     // A 4-seat S_181 schedule with the two appended rounds plays 96 tricks.
     REQUIRE(tricksSeen == 96);
 
-    // AND THE FRAMES WHERE THE DRIFT WOULD SHOW WERE ACTUALLY REACHED. The
-    // count is spelled out rather than loosened to a lower bound, because it
-    // documents the shape of the stream and a change to that shape is worth
-    // being told about:
-    //
-    //   2 per trick   - the last onCardPlayed, then onTrickWon
-    // + 1 per round   - onRoundScored, because the trick is NOT cleared until
-    //                   the next round's deal, so the completed table is still
-    //                   standing there
-    // + 2             - the final round's onRoundComplete and onGameOver, which
-    //                   publish the same round number because the index does
-    //                   not advance on the last round
+    // Spelled out, not a lower bound, so a change in the stream's shape is noticed: 2 frames per
+    // trick (last card, onTrickWon), 1 per round (onRoundScored, as the table stays until the next
+    // deal), and 2 for the final round (onRoundComplete, onGameOver: the index does not advance).
     REQUIRE(completedFramesSeen == 96 * 2 + 26 + 2);
 }
 
 TEST_CASE("Exactly one card on the table is winning", "[sequence]")
 {
-    // MUTATION: in rebuildTable(), set isWinning on none of the entries, or on
-    // all of them.
-    //
-    // isWinning is the engine's own ranking, asked once per card so a partly
-    // played trick is answered too. A table with none marked, or two, means the
-    // highlight can disagree with the trick the engine eventually awards.
+    // Mutation: in rebuildTable(), set isWinning on none of the entries, or on all of them.
+    // isWinning is the engine's own ranking, asked once per card so a partly played trick is
+    // answered too; none marked, or two, lets the highlight disagree with the awarded trick.
     const std::vector<GameSnapshot> frames = playAndCollect();
 
     unsigned int tablesChecked = 0;
@@ -255,12 +205,9 @@ TEST_CASE("Exactly one card on the table is winning", "[sequence]")
 
 TEST_CASE("A completed trick holds one card per seat, each seat once", "[sequence]")
 {
-    // MUTATION: push a constant seat index in rebuildTable() rather than
-    // entry.seat.index.
-    //
-    // The seats are read off the engine's trick rather than recomputed as
-    // (leader + i) % count - the engine's own header warns against the latter -
-    // so this pins that the reading is faithful.
+    // Mutation: push a constant seat index in rebuildTable() rather than entry.seat.index. Seats
+    // are read off the engine's trick, not recomputed as (leader + i) % count, which the engine's
+    // own header warns against, so this pins that the reading is faithful.
     const std::vector<GameSnapshot> frames = playAndCollect();
 
     unsigned int completed = 0;
@@ -289,7 +236,7 @@ TEST_CASE("A completed trick holds one card per seat, each seat once", "[sequenc
 
 TEST_CASE("Tricks won over a round sum to the round's trick count", "[sequence]")
 {
-    // MUTATION: seat.tricksWon = 0 in refreshFromEngine().
+    // Mutation: seat.tricksWon = 0 in refreshFromEngine().
     const std::vector<GameSnapshot> frames = playAndCollect();
     const std::vector<GameSnapshot> ends = lastFrameOfEachRound(frames);
 
@@ -307,22 +254,12 @@ TEST_CASE("Tricks won over a round sum to the round's trick count", "[sequence]"
 
 TEST_CASE("Totals accumulate across the round boundary", "[sequence]")
 {
-    // MUTATION: seat.totalScore = game.getRoundScore(...) in
-    // refreshFromEngine().
-    //
-    // AT onRoundScored THE ROUND IS CALCULATED BUT NOT COMMITTED, so totalScore
-    // is still the pre-round total and roundScore is what the round was worth.
-    // Player::resetCurrentRoundScore() is what folds one into the other, and
-    // the engine calls it AFTER this callback. So each scored frame's total is
-    // the previous scored frame's total plus that frame's round score.
-    //
-    // This is asserted rather than trusted. The plan flagged that if the commit
-    // order were the other way round the invariant would be off by one and
-    // "fixed" in the wrong direction - and the first run did fail here, though
-    // for a different reason: the LAST frame of the final round is committed,
-    // because the index does not advance there. scoredFrameOfEachRound() is
-    // what avoids that trap.
+    // Mutation: seat.totalScore = game.getRoundScore(...) in refreshFromEngine(). At onRoundScored
+    // the round is calculated but not committed, so a scored frame's total is the previous scored
+    // frame's total plus its roundScore. Asserted, so a changed commit order shows as off by one.
     const std::vector<GameSnapshot> frames = playAndCollect();
+    // Not lastFrameOfEachRound(): the final round's last frame is committed, as the index does not
+    // advance there.
     const std::vector<GameSnapshot> scored = scoredFrameOfEachRound(frames);
 
     REQUIRE(scored.size() == frames.front().roundCount);
@@ -352,15 +289,9 @@ TEST_CASE("Totals accumulate across the round boundary", "[sequence]")
 
 TEST_CASE("The final round is committed by the time the game is over", "[sequence]")
 {
-    // The other half of the invariant above, and the reason its first version
-    // failed. On the last round completeCurrentRound() leaves the index where
-    // it is, so onRoundComplete and onGameOver both publish that round number -
-    // after commitRoundScores() has folded the round into the total and reset
-    // it. Every other round's last frame reports the opposite.
-    //
-    // Worth pinning rather than merely working around: a window drawing final
-    // standings reads this frame, and it is the only one in the game where
-    // roundScore is zero AFTER a round was scored rather than before.
+    // The other half of the invariant above: on the last round completeCurrentRound() leaves the
+    // index, so onRoundComplete and onGameOver publish that round after commitRoundScores() folded
+    // it into the total. A window drawing final standings reads this frame, so it is pinned.
     const std::vector<GameSnapshot> frames = playAndCollect();
     const std::vector<GameSnapshot> scored = scoredFrameOfEachRound(frames);
     const GameSnapshot& last = frames.back();
@@ -372,8 +303,7 @@ TEST_CASE("The final round is committed by the time the game is over", "[sequenc
         // Committed: nothing left uncounted.
         REQUIRE(last.seats[seat].roundScore == 0);
 
-        // And the final round's points are IN the total, which is what
-        // distinguishes "committed" from "never scored".
+        // And the final round's points are in the total: that is "committed", not "never scored".
         REQUIRE(last.seats[seat].totalScore
                 == scored.back().seats[seat].totalScore + scored.back().seats[seat].roundScore);
     }
@@ -381,20 +311,16 @@ TEST_CASE("The final round is committed by the time the game is over", "[sequenc
 
 TEST_CASE("Cards leave a hand exactly as they reach the table", "[sequence]")
 {
-    // MUTATION: seat.cardsLeft = frame.trickCount (a constant) in
-    // refreshFromEngine().
-    //
-    // Per round: every seat is dealt trickCount cards, loses exactly one each
-    // time it appears on the table, and finishes empty. This is the closest a
-    // SPECTATOR game can get to card conservation - no hand is filled for
-    // anyone without a seated viewer - and invariant 9 below does the rest.
+    // Mutation: seat.cardsLeft = frame.trickCount (a constant) in refreshFromEngine(). Per round
+    // every seat is dealt trickCount cards, loses one each time it appears on the table and ends
+    // empty. A spectator game fills no hand, so the seated-player case below checks the cards.
     const std::vector<GameSnapshot> frames = playAndCollect();
 
     unsigned int roundsChecked = 0;
     unsigned int currentRound = 0;
 
     std::vector<unsigned int> playedBySeat(kSeats, 0);
-    // A value and a flag, not an optional: GCC calls the optional's payload
+    // A value and a flag, not an optional: g++ warns that the optional's payload is
     // maybe-uninitialized in optimised builds, though every read is guarded.
     unsigned int dealt = 0;
     bool dealtKnown = false;
@@ -463,7 +389,7 @@ TEST_CASE("Cards leave a hand exactly as they reach the table", "[sequence]")
 
 TEST_CASE("The schedule runs 1..roundCount and ends Forehead then Hidden", "[sequence]")
 {
-    // MUTATION: drop the + 1 in roundNumber = getCurrentRoundIndex() + 1.
+    // Mutation: drop the + 1 in roundNumber = getCurrentRoundIndex() + 1.
     const std::vector<GameSnapshot> frames = playAndCollect();
     const std::vector<GameSnapshot> ends = lastFrameOfEachRound(frames);
 
@@ -474,8 +400,8 @@ TEST_CASE("The schedule runs 1..roundCount and ends Forehead then Hidden", "[seq
     for(std::size_t i = 0; i < ends.size(); i++)
         REQUIRE(ends[i].roundNumber == static_cast<unsigned int>(i) + 1);
 
-    // endWithForeheadAndHidden appends one of each, in that order, and those
-    // two rounds are where phase C stalls if the hand is driven by snapshots.
+    // endWithForeheadAndHidden appends one of each, in that order. Those are the rounds where a
+    // hand drawn from snapshots stalls the game, because the snapshot's hand is empty there.
     REQUIRE(ends[count - 2].roundType == RoundType::Forehead);
     REQUIRE(ends[count - 1].roundType == RoundType::Hidden);
 
@@ -487,25 +413,9 @@ TEST_CASE("The schedule runs 1..roundCount and ends Forehead then Hidden", "[seq
 
 TEST_CASE("The bids never sum to the trick count", "[sequence]")
 {
-    // MUTATION: seat.bet = game.getTricksWon(...) in refreshFromEngine().
-    //
-    // The engine's forbidden-bet rule, cross-checked through the projection
-    // rather than restated from it. Asserting betSum against the per-seat bets
-    // would be worthless - that is the same loop in Snapshot.cpp - but the rule
-    // itself is the engine's, so a projection reading bets from the wrong place
-    // breaks it.
-    //
-    // THE NAMED MUTATION MATTERS MORE HERE THAN ANYWHERE ELSE IN THIS FILE,
-    // because this is a one-sided assertion and most wrong answers still
-    // satisfy it. Reporting bidOrder as the bet does NOT fail this - those sum
-    // to 10 across four seats and a trick count never exceeds 8 - which was
-    // tried first and passed. Tricks won is the mutation that lands: once a
-    // round is fully played they sum to exactly the trick count, so the
-    // forbidden total is hit and the rule reports it.
-    //
-    // That is the difference between an invariant that holds and one that
-    // guards. This one guards narrowly; it is kept because the rule is real,
-    // not because it covers much.
+    // Mutation: seat.bet = game.getTricksWon(...) in refreshFromEngine(). This is the engine's
+    // forbidden-bet rule cross-checked through the projection: comparing betSum with the per-seat
+    // bets would only repeat Snapshot.cpp's loop, while wrongly sourced bets break the rule.
     const std::vector<GameSnapshot> frames = playAndCollect();
 
     unsigned int fullyBidFrames = 0;
@@ -515,6 +425,9 @@ TEST_CASE("The bids never sum to the trick count", "[sequence]")
         if(frame.betsPlaced != frame.seats.size())
             continue;
 
+        // One-sided, so most wrong answers pass: bidOrder as the bet sums to 10 over four seats,
+        // above any trick count (8 at most). Tricks won fails: a played round sums to the count.
+        // It guards narrowly, and is kept because the rule is real.
         REQUIRE(frame.betSum != frame.trickCount);
         fullyBidFrames++;
     }
@@ -524,17 +437,12 @@ TEST_CASE("The bids never sum to the trick count", "[sequence]")
 
 TEST_CASE("A seated player's hand and their played cards partition the deal", "[sequence]")
 {
-    // MUTATION: in refreshFromEngine(), lay out a different seat's hand than
-    // the human's.
-    //
-    // THE REASON THE SEATED PASS EXISTS. A spectator game fills no hand for
-    // anyone, so every hand assertion above it would be vacuous. Here `hand`
-    // comes from layOutHand(player.getHand()) and the played cards come off the
-    // table stream - different code, different engine state - so the two
-    // agreeing is a real cross-check rather than a restatement.
-    //
-    // Seat 0 is still driven by an AiMoveProvider; humanSeat only decides whose
-    // hand the snapshot is built for.
+    // Mutation: in refreshFromEngine(), lay out a different seat's hand than the human's. A
+    // spectator game fills no hand, so every hand assertion above would be vacuous; here `hand`
+    // and the played cards come from different code, so their agreeing is a real cross-check.
+
+    // Seat 0 is still driven by an AiMoveProvider: humanSeat only decides whose hand the snapshot
+    // is built for.
     const std::vector<GameSnapshot> frames = playAndCollect(Seat{ 0 });
 
     unsigned int roundsChecked = 0;
@@ -543,13 +451,9 @@ TEST_CASE("A seated player's hand and their played cards partition the deal", "[
     std::set<std::pair<unsigned int, unsigned int>> counted;
     std::optional<std::set<std::string>> dealtToSeatZero;
 
-    // ON THE ROUND'S LAST FRAME, not somewhere inside it: by the time the round
-    // ends the hand is empty and every card dealt to seat 0 has been played.
-    //
-    // Counting per ROUND is the point. An increment inside the loop below fires
-    // on every frame after seat 0's last card - the final onCardPlayed, the
-    // onTrickWon, the onRoundScored - which turns the tally into a frame count
-    // that no per-round expectation can be written against.
+    // Closed on the round's last frame, when the hand is empty and every card dealt to seat 0 has
+    // been played. Counting per round is the point: an increment inside the loop below fires on
+    // every frame after seat 0's last card, turning the tally into a frame count.
     const auto closeRound = [&](const GameSnapshot& last)
     {
         // A blind round, or one whose hand never came into view: nothing was
@@ -584,9 +488,8 @@ TEST_CASE("A seated player's hand and their played cards partition the deal", "[
 
         REQUIRE(frame.humanSeat == 0);
 
-        // Blind rounds: canSeeHand(human, human) is false in both, so there is
-        // nothing to partition and nothing to assert beyond the emptiness that
-        // A1 already pins.
+        // Blind rounds: canSeeHand(human, human) is false in both, so there is nothing to
+        // partition and nothing to assert beyond the emptiness SnapshotTests already pins.
         if(frame.roundType != RoundType::Normal)
         {
             REQUIRE(frame.hand.empty());
@@ -618,11 +521,11 @@ TEST_CASE("A seated player's hand and their played cards partition the deal", "[
         for(const HandEntry& entry : frame.hand)
             inHand.insert(entry.card.toString());
 
-        // NO CARD IN BOTH: a card on the table is gone from the hand.
+        // No card in both: a card on the table is gone from the hand.
         for(const std::string& card : playedBySeatZero)
             REQUIRE(inHand.count(card) == 0);
 
-        // AND NONE MISSING: hand + played is exactly what was dealt.
+        // And none missing: hand + played is exactly what was dealt.
         std::set<std::string> union_ = inHand;
         union_.insert(playedBySeatZero.begin(), playedBySeatZero.end());
 
@@ -632,9 +535,8 @@ TEST_CASE("A seated player's hand and their played cards partition the deal", "[
     if(previous)
         closeRound(*previous);
 
-    // EVERY Normal round reached that point, not merely one of them: 26 rounds
-    // less the two appended blind ones, which carry no visible hand. Spelled
-    // out rather than left as "> 0" for the reason the trick counts above are -
-    // a lower bound here would pass on a projection that broke 23 of the 24.
+    // Every normal round reached that point: 26 rounds less the two appended blind ones, which
+    // carry no visible hand. Exact rather than "> 0": a lower bound would pass on a projection
+    // that broke 23 of the 24.
     REQUIRE(roundsChecked == 24);
 }

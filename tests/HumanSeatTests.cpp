@@ -27,36 +27,20 @@
 
 using namespace romanian_whist;
 
-// C1: what changes when a seat has a person in it.
-//
-// Phases A and B were spectator games throughout, which means three things had
-// never run at all before this phase: GameController::start() filling a seat,
-// QtMoveProvider parking in a real game, and the half of refreshFromEngine()
-// that needs a viewer to answer canSeeHand(). All three are silent when wrong -
-// a client that dropped humanSeat renders a correct table with an empty hand -
-// so they are asserted here rather than looked at.
-//
-// TWO TESTS AND TWO SHAPES, deliberately.
-//
-// The first drives a real GameController on a real thread and asks one question:
-// does a SEATED game reach onGameOver? Every existing controller test is a
-// spectator game or a deliberate failure, so nothing yet proves the positive
-// path through start()'s seat-filling.
-//
-// The rest run the engine SYNCHRONOUSLY on this thread, the way A6's sequence
-// tests do, because what they are about - which prompt carried what, against
-// which snapshot - is not a threading question and gains nothing from a thread
-// but the chance to hang. Answering a prompt from inside its own emission is
-// sanctioned rather than tolerated: QtMoveProvider drops its lock across the
-// emit precisely so submit() can be called on the emitting thread.
+// What changes when a seat has a person in it: GameController::start() filling a seat,
+// QtMoveProvider parking in a real game, and the half of refreshFromEngine() that needs a viewer.
+// All are silent when wrong: a dropped humanSeat renders a correct table with an empty hand.
+
+// The first two cases drive a real GameController on a real thread. The rest run the engine
+// synchronously on this thread, as the snapshot sequence tests do: which prompt carried what is
+// not a threading question, and a thread only adds a chance to hang.
 
 namespace
 {
 constexpr std::size_t kSeats = 4;
 
-// NOT SEAT 0, for the reason MainWindow's own kHumanSeat is not: seat 0 is where
-// a spectator game already puts its first seat, so a client or a test that lost
-// track of the human entirely would agree with seat 0 and with nothing else.
+// Not seat 0: a spectator game already puts its first seat there, so a client or a test that
+// lost track of the human entirely would agree with seat 0 and with nothing else.
 constexpr std::size_t kHumanSeat = 1;
 
 // What a prompt asked, kept so the whole stream can be asserted over after the
@@ -68,9 +52,9 @@ struct BetRecord
     RoundType roundType = RoundType::Normal;
     std::size_t cardsShown = 0;
 
-    // Engaged for the final bidder only, and only while the value is still in
-    // range. Recorded so a case can assert the rule was EXERCISED - a whole game
-    // in which no prompt ever carried one says nothing about honouring it.
+    // Engaged for the final bidder only, and only while the value is still in range. Recorded so a
+    // case can assert the rule was exercised: a whole game in which no prompt ever carried one says
+    // nothing about honouring it.
     std::optional<unsigned int> forbidden;
 };
 
@@ -94,27 +78,13 @@ struct Transcript
     bool looped = false;
 };
 
-// THE DEADLINE THIS TEST WOULD OTHERWISE NOT HAVE, and it is not theoretical:
-// it was found by mutating chooseSlot() to ignore legality, which does not fail
-// this file - it HANGS it. makeBet() and playCard() both re-prompt rather than
-// pass an illegal answer to the engine, so an answerer that keeps giving the
-// same wrong one is asked again forever, the game never ends, and every
-// assertion below is unreachable. The suite is killed with no output, which
-// GameControllerTests already calls a far worse way to learn an assertion broke
-// than being told.
-//
-// Well above any real game's needs - the whole schedule is a few hundred
-// decisions - so this is only ever reached by a loop.
+// The deadline this file would otherwise lack. makeBet() and playCard() re-prompt rather than
+// pass on an illegal answer, so an answerer that keeps giving one (a firstLegalSlot() ignoring
+// legality) hangs the suite with no output. A game raises about 120 prompts: only a loop gets here.
 constexpr std::size_t kPromptCeiling = 5000;
 
-// Plays a whole seated game on THIS thread and returns everything it was asked
-// and everything it published.
-//
-// The setup's human seat is left null by buildSetup() and filled here with a
-// SeatProvider - the non-owning forwarder, exactly as GameController::start()
-// does it, and for the same reason: GameSetup owns its providers and destroys
-// them with the engine, so the QtMoveProvider that a click handler points at
-// must not be the object in there.
+// Plays a whole seated game on this thread and returns everything it was asked and everything
+// it published.
 Transcript playSeatedGame()
 {
     Transcript transcript;
@@ -122,10 +92,9 @@ Transcript playSeatedGame()
     GameBridge bridge(Seat{ static_cast<unsigned int>(kHumanSeat) }, fixtures::instant());
     QtMoveProvider provider(&bridge);
 
-    // Past the ceiling, stop answering and wake the provider so it throws
-    // instead. abandon() is the documented way out of a parked provider and it
-    // LATCHES, so this is safe to call from inside the emission the provider is
-    // waiting on - which is exactly where a loop leaves us.
+    // Past the ceiling, stop answering and wake the provider so it throws instead. abandon() is the
+    // way out of a parked provider and it latches, so it is safe to call from inside the emission
+    // the provider is waiting on, which is where a loop leaves us.
     const auto exhausted = [&]
     {
         if(transcript.bets.size() + transcript.plays.size() < kPromptCeiling)
@@ -147,6 +116,8 @@ Transcript playSeatedGame()
         if(exhausted())
             return;
 
+        // Answering from inside the emission is sanctioned: QtMoveProvider drops its lock across
+        // the emit so that submit() can be called on the emitting thread.
         provider.submit(prompt.promptId, fixtures::lowestLegalBid(prompt));
     });
 
@@ -161,10 +132,9 @@ Transcript playSeatedGame()
         if(exhausted())
             return;
 
-        // THROUGH handIndex, which is the translation the whole
-        // prompt shape exists for and the one a click handler
-        // will make. Submitting the slot itself would play a
-        // different card and no engine rule would object.
+        // Through handIndex, the translation the prompt shape exists for and the one a click
+        // handler makes. Submitting the slot itself would play a different card, and no engine
+        // rule would object.
         const std::size_t slot = fixtures::firstLegalSlot(prompt);
         provider.submit(prompt.promptId, prompt.handIndex[slot]);
     });
@@ -173,6 +143,9 @@ Transcript playSeatedGame()
                      [&](std::shared_ptr<const GameSnapshot> snapshot)
     { transcript.frames.push_back(*snapshot); });
 
+    // buildSetup() leaves the human's seat null. It is filled with a SeatProvider, the non-owning
+    // forwarder, as GameController::start() does: GameSetup destroys its providers with the engine,
+    // and the QtMoveProvider a click handler points at must not be the one in there.
     GameSetup setup = fixtures::buildSetup(kSeats, 42u, kHumanSeat);
     // .at(), matching GameController::start(): a seat past the end of the table
     // is an exception rather than undefined behaviour, and this file's seat count
@@ -195,13 +168,9 @@ Transcript playSeatedGame()
         // assertion below reports.
     }
 
-    // THE FLOOR THE CASES BELOW STAND ON, asserted once rather than in each of
-    // them - they index and divide by these, and a game that ended early would
-    // otherwise pass several of them vacuously.
-    //
-    // FIRST, because it is the one that explains the rest. A stand-in that
-    // re-prompts forever fails every case below on a short transcript, and this
-    // is the line that says why.
+    // The floor the cases below stand on, asserted once: they index and divide by these, and a
+    // game that ended early would pass several vacuously. `looped` comes first because it explains
+    // the rest: a stand-in that re-prompts forever fails every case on a short transcript.
     REQUIRE(!transcript.looped);
     REQUIRE(transcript.frames.size() > 500);
     REQUIRE(!transcript.bets.empty());
@@ -210,19 +179,17 @@ Transcript playSeatedGame()
     return transcript;
 }
 
-// Every round's trick count, read off the published frames rather than
-// re-derived from the structure. The human plays one card per trick, so the sum
-// is exactly how many card prompts a game with no re-prompting raises.
-//
-// The MAXIMUM per round, because the first frame of a round can be published
-// before the count is meaningful, and because the final round is published again
-// after it is scored.
+// Every round's trick count, read off the published frames rather than re-derived from the
+// structure. The human plays one card per trick, so the sum is exactly how many card prompts a
+// game with no re-prompting raises.
 std::map<unsigned int, unsigned int> trickCounts(const std::vector<GameSnapshot>& frames)
 {
     std::map<unsigned int, unsigned int> counts;
 
     for(const GameSnapshot& frame : frames)
     {
+        // The maximum per round: the first frame of a round can be published before the count is
+        // meaningful, and the final round is published again after it is scored.
         unsigned int& count = counts[frame.roundNumber];
         count = std::max(count, frame.trickCount);
     }
@@ -233,18 +200,9 @@ std::map<unsigned int, unsigned int> trickCounts(const std::vector<GameSnapshot>
 
 TEST_CASE("A seated game reaches game over through the controller", "[humanseat]")
 {
-    // THE POSITIVE PATH THROUGH start()'s SEAT FILLING, which nothing else
-    // covers: every other controller test is a spectator game or a setup the
-    // engine is meant to reject.
-    //
-    // WHAT THIS DOES NOT COVER, said outright because the connection below looks
-    // like it does: the answers here are given DIRECT, on the game thread, so
-    // nothing crosses GameController's queued relay and no prompt metatype is
-    // ever asked to marshal. Deleting both qRegisterMetaType calls AND the
-    // betRequested relay leaves this case green - measured, not supposed. The
-    // case after it is the one that fails, and the two are kept apart on
-    // purpose: this one passing while that one fails says the seat is fine and
-    // the relay is not, which is a diagnosis rather than a symptom.
+    // The positive path through start()'s seat filling. Answers are given directly on the game
+    // thread, so nothing crosses GameController's queued relay: deleting it leaves this case green
+    // and fails the next, so passing here and failing there says the seat is fine, not the relay.
     GameController controller;
     controller.prepare(Seat{ static_cast<unsigned int>(kHumanSeat) }, fixtures::instant());
 
@@ -273,10 +231,8 @@ TEST_CASE("A seated game reaches game over through the controller", "[humanseat]
 
     REQUIRE(outcome.await(std::chrono::seconds(30)));
 
-    // ALL THREE COUNTS, not just the first. "The game ended" is also true of one
-    // that failed on an unfilled seat and of one that was stopped, and the whole
-    // question here is WHICH ending a seated game reaches when its prompts are
-    // answered.
+    // All three counts, not just the first: "the game ended" is also true of one that failed on an
+    // unfilled seat or was stopped, and the question is which ending a seated game reaches.
     REQUIRE(outcome.failedCount == 0);
     REQUIRE(outcome.stoppedCount == 0);
     REQUIRE(outcome.overCount == 1);
@@ -286,29 +242,13 @@ TEST_CASE("A seated game reaches game over through the controller", "[humanseat]
 
 TEST_CASE("Both prompts reach the GUI through the controller's queued relay", "[humanseat]")
 {
-    // THE PRODUCTION PATH, and until C1's review nothing exercised it: prompts
-    // raised on the game thread, marshalled across the boundary, answered by
-    // submit() from the GUI thread while the game thread is parked. That is
-    // exactly what MainWindow does.
-    //
-    // WHAT IT GUARDS is the two relay connects in prepare(). Deleting either one
-    // is a TOTAL LOSS THAT PRINTS NOTHING - the human is never asked, the game
-    // parks forever, and the whole client is dead - and the suite was green
-    // through both until this case existed. Each now fails it.
-    //
-    // WHAT NO TEST HERE CAN GUARD is the two qRegisterMetaType calls, and that
-    // is measured rather than assumed: removing them AND both
-    // Q_DECLARE_METATYPE lines leaves this case passing, because Qt 6 builds a
-    // QMetaType from any complete type and the queued relay resolves them on its
-    // own. They stay for the platform
-    // or the future Qt where auto-registration does not reach, where the failure
-    // is one line on stderr and a game that hangs on your turn - so the defence
-    // is that all four live in two named places, not that anything checks them.
-    // Do not read this case as cover for deleting them.
-    //
-    // THE ASSERTION IS THAT THE GAME ENDS. It can only end if the human is asked
-    // and answers, so "reached onGameOver" IS "both relays carried a payload".
-    // The counters below only make the failure legible.
+    // The production path: prompts raised on the game thread, marshalled across, and answered by
+    // submit() from the GUI thread while the game thread is parked. It guards the two relay
+    // connects in prepare(): deleting either parks the game forever, with nothing printed.
+
+    // Nothing here guards the prompts' qRegisterMetaType calls and Q_DECLARE_METATYPE lines: Qt 6
+    // registers the types itself, so deleting them still passes. They stay for a Qt that does not,
+    // where the game hangs on the player's turn. Do not read this case as cover for deleting them.
     GameController controller;
     controller.prepare(Seat{ static_cast<unsigned int>(kHumanSeat) }, fixtures::instant());
 
@@ -316,10 +256,9 @@ TEST_CASE("Both prompts reach the GUI through the controller's queued relay", "[
     std::atomic<int> bets{ 0 };
     std::atomic<int> cards{ 0 };
 
-    // TO THE CONTROLLER, not the bridge, and with no explicit connection type -
-    // which is the whole point. The bridge is moved to the game thread by
-    // start(), so the relay becomes queued and these handlers run HERE, on the
-    // test thread, standing in for the window.
+    // To the controller, not the bridge, and with no explicit connection type: that is the point.
+    // start() moves the bridge to the game thread, so the relay is queued and these handlers run
+    // here, on the test thread, standing in for the window.
     QObject::connect(&controller, &GameController::betRequested, &context, [&](BetPrompt prompt)
     {
         bets++;
@@ -339,13 +278,9 @@ TEST_CASE("Both prompts reach the GUI through the controller's queued relay", "[
     // the table.
     controller.start(fixtures::buildSetup(2, 42u, kHumanSeat));
 
-    // PUMPED, NOT AWAITED, and Outcome::await() would deadlock in its place. The
-    // game thread is parked inside the prompt waiting for an answer that only
-    // this thread can deliver, and it can only deliver it by running its event
-    // loop - so a blocking wait on the condition variable would sit there while
-    // the game sat on the prompt, and the pass would be a 30-second timeout.
-    // Every other controller test can await() because a bot game needs nothing
-    // from the main thread; a seated one is the opposite case.
+    // Pumped, not awaited: Outcome::await() would deadlock here. The game thread is parked in the
+    // prompt waiting for an answer only this thread can deliver, by running its event loop, so a
+    // blocking wait would last until the 30 second timeout. A bot game needs nothing from here.
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(30);
 
     while(outcome.overCount == 0 && outcome.stoppedCount == 0 && outcome.failedCount == 0
@@ -358,11 +293,13 @@ TEST_CASE("Both prompts reach the GUI through the controller's queued relay", "[
         std::this_thread::sleep_for(std::chrono::milliseconds(1));
     }
 
-    // Named separately so a failure says WHICH relay is missing rather than only
-    // that the game did not finish.
+    // Named separately so a failure says which relay is missing rather than only that the game did
+    // not finish.
     REQUIRE(bets > 0);
     REQUIRE(cards > 0);
 
+    // The game can only end if the human is asked and answers, so reaching onGameOver means both
+    // relays carried a payload.
     REQUIRE(outcome.failedCount == 0);
     REQUIRE(outcome.stoppedCount == 0);
     REQUIRE(outcome.overCount == 1);
@@ -376,10 +313,9 @@ TEST_CASE("Every frame of a seated game names the human, and only the human", "[
 
     for(const GameSnapshot& frame : transcript.frames)
     {
-        // SET BEFORE THE REFRESH, which is what gives canSeeHand() a viewer.
-        // Leave it at its default and every hand in this file's other cases is
-        // empty while the table still renders perfectly - which is the failure
-        // this asserts against, and it is silent.
+        // Set before the refresh, which is what gives canSeeHand() a viewer. At its default
+        // every hand in this file's other cases is empty while the table still renders
+        // perfectly, and that failure is silent.
         REQUIRE(frame.humanSeat == static_cast<int>(kHumanSeat));
         REQUIRE(frame.seats.size() == kSeats);
 
@@ -416,10 +352,8 @@ TEST_CASE("In a normal round the human sees their own hand and nobody else's", "
 
 TEST_CASE("A Forehead round shows every hand but the human's own", "[humanseat]")
 {
-    // SECTION 17'S DATA HALF, observable for the first time in C1 and drawn in
-    // C4. "You cannot see your own card but you can see everyone else's" is two
-    // separate facts on the snapshot, and a client that got one right and the
-    // other wrong would look plausible either way round.
+    // "You cannot see your own card but you can see everyone else's" is two separate facts on the
+    // snapshot, and a client that got one right and the other wrong would look plausible.
     const Transcript transcript = playSeatedGame();
 
     bool sawForehead = false;
@@ -442,9 +376,8 @@ TEST_CASE("A Forehead round shows every hand but the human's own", "[humanseat]"
             if(i == kHumanSeat)
                 continue;
 
-            // Not on EVERY frame - a hand is empty again once its card is played
-            // - so this is "at some point in the round", which is what a widget
-            // needs to have something to draw.
+            // Not on every frame, as a hand is empty again once its card is played: "at some
+            // point in the round" is what a widget needs to have something to draw.
             sawAnotherHand = sawAnotherHand || !frame.seats[i].hand.empty();
         }
     }
@@ -477,10 +410,8 @@ TEST_CASE("A Hidden round shows nobody's hand at all", "[humanseat]")
 
 TEST_CASE("A blind round's prompts carry the way back and nothing else", "[humanseat]")
 {
-    // THE TWO ROUNDS EVERY DEFAULT GAME ENDS WITH, and the ones section 8 says a
-    // snapshot-driven hand stalls in. The hand is not sent and then not drawn -
-    // it is not sent - so what a widget has to work from is a count of positions
-    // and nothing more.
+    // The two rounds every default game ends with, where a snapshot-driven hand stalls the game.
+    // The hand is not sent at all, so a widget has only a count of positions to work from.
     const Transcript transcript = playSeatedGame();
 
     std::vector<PlayRecord> blind;
@@ -550,15 +481,9 @@ TEST_CASE("Every playable prompt is complete and parallel", "[humanseat]")
 
 TEST_CASE("No prompt was raised twice for one decision", "[humanseat]")
 {
-    // WHAT A RE-PROMPT LOOKS LIKE FROM OUTSIDE, and the reason to count rather
-    // than to watch. makeBet() and playCard() both loop: an answer that breaks
-    // the engine's rules is not passed on, it is asked for again. So a stand-in
-    // that ignored forbiddenBet, or submitted a display slot instead of a hand
-    // position, would still finish the game and still pass every other case in
-    // this file - and would raise more prompts than there are decisions.
-    //
-    // One bid per seat per round, and one card per seat per trick, so the human's
-    // share is one bid per round and one card per trick.
+    // A re-prompt shows from outside only as a count. makeBet() and playCard() ask again rather
+    // than pass on an answer that breaks the rules, so an answerer that ignored forbiddenBet or
+    // submitted a display slot would still finish the game, with more prompts than decisions.
     const Transcript transcript = playSeatedGame();
 
     const std::map<unsigned int, unsigned int> tricks = trickCounts(transcript.frames);
@@ -571,15 +496,13 @@ TEST_CASE("No prompt was raised twice for one decision", "[humanseat]")
         expectedPlays += count;
     }
 
+    // The human's share is one bid per round and one card per trick.
     REQUIRE(transcript.bets.size() == tricks.size());
     REQUIRE(transcript.plays.size() == expectedPlays);
 
-    // THE TEETH ON THE LINE ABOVE, and it needs them. getForbiddenBet() is
-    // engaged for the final bidder only, so a game in which the human never bid
-    // last - or never bid last with a value still in range - exercises the rule
-    // this count is meant to police exactly zero times, and the count passes
-    // vacuously. Mutating chooseBet() to ignore forbiddenBet was caught by
-    // PromptStandInTests and NOT by the count, which is what put this here.
+    // The teeth of the count above. getForbiddenBet() is engaged for the final bidder only, so a
+    // game in which the human never bid last, or not with a value still in range, exercises the
+    // rule zero times, and an answerer that ignored it would pass the count vacuously.
     REQUIRE(std::any_of(transcript.bets.begin(), transcript.bets.end(),
                         [](const BetRecord& bet) { return bet.forbidden.has_value(); }));
 
