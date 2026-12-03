@@ -20,10 +20,8 @@
 #include <cmath>
 #include <cstdlib>
 
-// THE TABLE ITSELF (the redesign's phase 3): the picture TableTopItem paints, held
-// to its contract - the pixels it is made at, the cache it is kept in - and to
-// section 2.4's geometry, read back off the picture at points where only one layer
-// can show.
+// The picture TableTopItem paints, held to the pixels it is made at, the cache it is kept in and
+// the mock-up's geometry, read back off the picture where only one layer can show.
 
 namespace
 {
@@ -80,9 +78,8 @@ TEST_CASE("The table's picture is rasterized at the ratio it is asked for", "[ta
     REQUIRE(tabletop::bounds().center() == tablespace::centre);
 }
 
-// ONE PICTURE AT A TIME, painted again only when it has to be: a ratio that is a
-// different key, or a colour that changed. Everything else about a repaint is a
-// blit, which is what makes the table cheap to draw every frame.
+// One picture at a time, painted again only for a ratio that is a different key or a colour that
+// changed. Anything else is a blit, which keeps the table cheap to draw every frame.
 TEST_CASE("The table item keeps its picture until the ratio or the colours change", "[table-top]")
 {
     TableTopItem item;
@@ -99,8 +96,8 @@ TEST_CASE("The table item keeps its picture until the ratio or the colours chang
     REQUIRE(second.cacheKey() != first.cacheKey());
     REQUIRE(item.renders() == 2);
 
-    // The last member of the palette, as ThemeTests' recolour case uses: a
-    // comparison that stopped short would miss it first.
+    // The last of the palette's colours that the table top paints with, so a comparison that
+    // stopped short of the colours it paints with would miss it.
     Theme recoloured = Theme::dark();
     recoloured.table.logoOrnament = QColor(1, 2, 3);
     item.setTheme(recoloured);
@@ -109,9 +106,8 @@ TEST_CASE("The table item keeps its picture until the ratio or the colours chang
     REQUIRE(item.renders() == 3);
 }
 
-// THE TABLE IS THE SAME IN LIGHT AND DARK - ThemeTests holds the palette to that -
-// so the system's colour scheme flipping, which changes the rest of the theme,
-// must not paint it again.
+// The table is the same in light and dark (ThemeTests holds the palette to that), so switching
+// between them, which changes the rest of the theme, must not paint it again.
 TEST_CASE("Switching between light and dark leaves the table's picture alone", "[table-top]")
 {
     TableTopItem item;
@@ -126,8 +122,8 @@ TEST_CASE("Switching between light and dark leaves the table's picture alone", "
     REQUIRE(item.renders() == 1);
 }
 
-// PHASE5_REVIEW_FINDINGS.md #18: the picture was kept, but setTheme() still asked
-// for the whole felt to be repainted on every flip.
+// The picture is kept across a flip, so asking the scene to repaint the whole felt would only
+// blit it again for nothing.
 TEST_CASE("Switching between light and dark repaints nothing", "[table-top]")
 {
     // Before the scene, so it outlives the connection that writes to it.
@@ -156,9 +152,8 @@ TEST_CASE("Switching between light and dark repaints nothing", "[table-top]")
     REQUIRE_FALSE(repainted.isEmpty());
 }
 
-// SECTION 2.4'S BEAD: three rings between the felt and the wood, 440 to 449 the
-// inner brown, to 451 the lighter, to 453 the dark - each opaque, so each is
-// exactly its colour in its middle.
+// Three rings between the felt and the wood, 440 to 449 the inner brown, to 451 the lighter, to
+// 453 the dark: each is opaque, so its middle is exactly its colour.
 TEST_CASE("The bead is three rings of its three colours", "[table-top]")
 {
     const Theme::TablePalette table = Theme::dark().table;
@@ -198,10 +193,8 @@ TEST_CASE("The table's shadow fades outward from the rim", "[table-top]")
     REQUIRE(at(picture(), up(tablespace::tableReach - 1.0)).alpha() <= 1);
 }
 
-// THE LOGO ON THE TABLE IS A MEDALLION (phase 13, the owner's call of 2026-10-23):
-// a circle tablespace::logoDiameter across, centred on the table. Its gold border
-// is the same distance out whichever way you go - up, down, left and right - and the
-// felt is just past it.
+// A circle tablespace::logoDiameter across, centred on the table: its gold border is the same
+// distance out up, down, left and right, and the felt is just past it.
 TEST_CASE("The table's logo is a round medallion on its centre", "[table-top]")
 {
     const Theme::TablePalette table = Theme::dark().table;
@@ -209,8 +202,8 @@ TEST_CASE("The table's logo is a round medallion on its centre", "[table-top]")
     const qreal radius = tablespace::logoDiameter / 2.0;
     const qreal border = 2.0 * tablespace::logoScale;
 
-    // In the middle of the 2-unit border, drawn at 1.8, in four directions: a
-    // circle, where the plaque's border was 64 above the centre and 121 beside it.
+    // In the middle of the 2-unit border, drawn at 1.8, in four directions: a circle, where the
+    // plaque's border is 64 above the centre and 121 beside it.
     const qreal middle = radius - border / 2.0;
 
     for(const QPointF direction :
@@ -229,9 +222,9 @@ TEST_CASE("The table's logo is a round medallion on its centre", "[table-top]")
     REQUIRE(corner.green() > corner.red());
 }
 
-// THE LETTERING FITS THE CIRCLE: shrunk until its corners and the ornaments' are
-// well inside the fine gold line, and never larger than on the plaque - so the
-// short Romanian "Whist" keeps the plaque's size where the English two lines shrink.
+// Shrunk until its corners and the ornaments' are well inside the fine gold line, and never larger
+// than on the plaque, so the short Romanian "Whist" keeps the plaque's size where the English two
+// lines shrink.
 TEST_CASE("The medallion's lettering fits inside it and never outgrows the plaque's", "[table-top]")
 {
     const tabletop::LogoShape round = tabletop::tableLogo();
@@ -240,7 +233,8 @@ TEST_CASE("The medallion's lettering fits inside it and never outgrows the plaqu
     REQUIRE(round.radius == Catch::Approx(round.box.width() / 2.0));
     REQUIRE_FALSE(round.clubs);
 
-    // The plaque, which the main-menu page keeps, is as it was.
+    // The plaque, which the main-menu page and the language dialog draw, is the mock-up's own box
+    // with its clubs and its lettering at full size.
     const tabletop::LogoShape plaque = tabletop::plaque();
 
     REQUIRE(plaque.box == tablespace::logoBox);
@@ -287,10 +281,9 @@ TEST_CASE("The medallion's lettering fits inside it and never outgrows the plaqu
     }
 }
 
-// THE LOGO'S WORDS (the owner's call, 2026-10-23): one translated phrase, a line of
-// lettering for each of its lines. English keeps page.html's two; Romanian names the
-// game in one word, "Whist", which a string per line could not do - Qt shows the
-// source for an empty translation.
+// One translated phrase, a line of lettering for each of its lines: English has page.html's two,
+// Romanian names the game in one word, "Whist", which a string per line could not do, because Qt
+// shows the source for an empty translation.
 TEST_CASE("The logo is a line of lettering per line of its phrase", "[table-top]")
 {
     // Untranslated, the English the mock-up has.
@@ -305,8 +298,8 @@ TEST_CASE("The logo is a line of lettering per line of its phrase", "[table-top]
             == QStringList{ QStringLiteral("Romanian"), QStringLiteral("Whist") });
 }
 
-// One line sits in the middle of the plaque, its ornaments close about it; two lines
-// are where they always were, the 98-unit stack centred.
+// One line sits in the middle of the plaque, its ornaments close about it; two lines are the
+// mock-up's 98-unit stack, centred.
 TEST_CASE("A one-line logo sits in the middle of its plaque", "[table-top]")
 {
     const qreal middle = tablespace::logoBox.height() / 2.0;

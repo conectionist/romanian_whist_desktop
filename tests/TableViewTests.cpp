@@ -41,13 +41,8 @@ using romanian_whist::Card;
 using romanian_whist::Rank;
 using romanian_whist::Suit;
 
-// THE SCALE ITSELF, since the table redesign's phase 2: the view fits a fixed
-// table to the window, centred, and a resize changes that scale and nothing in the
-// scene.
-//
-// IT ALSO PLACED THE BID STRIP until phase 10, which put the strip on the felt as
-// a scene item (BidStripTests): the two cases on where the view floated it, and
-// how tall it was when squeezed, went with it.
+// The scale itself: the view fits a fixed table to the window, centred, and a resize changes that
+// scale and nothing in the scene.
 
 namespace
 {
@@ -68,19 +63,17 @@ GameSnapshot seatedTable(unsigned int seats, int humanSeat)
     return snapshot;
 }
 
-// Windows of every shape the scale has to handle: the screenshot size, a laptop,
-// the size the suite plays at, an ultra-wide, and one taller than it is wide. And,
-// since phase 12, the two other sizes the plan names: 16:10 at 1920 and 2560 x 1440.
-// `shapes[0]` stays the screenshot size, which a case below resizes to.
+// Windows of every shape the scale has to handle: the screenshot size, a laptop, the size the suite
+// plays at, an ultra-wide, one taller than it is wide, 16:10 at 1920 and 2560 x 1440. `shapes[0]`,
+// the screenshot size, is where a case below starts.
 const QSize shapes[] = { QSize(1920, 1080), QSize(1440, 900),  QSize(1000, 700), QSize(2560, 1080),
                          QSize(800, 1200),  QSize(1920, 1200), QSize(2560, 1440) };
 
 }
 
-// SECTION 2.1, and the mock-up's fit(): one scale for both axes, the largest that
-// fits the fit box inside the viewport's margins, and the table in the middle.
-// Asked of the view through its own mapping, so it is what is drawn and not what
-// the scale function returns.
+// The mock-up's fit(): one scale for both axes, the largest that fits the fit box inside the
+// viewport's margins, and the table in the middle. Asked of the view through its own mapping, so it
+// is what is drawn and not what the scale function returns.
 TEST_CASE("The table is scaled to fit the window and centred in it", "[table]")
 {
     TableScene scene;
@@ -112,11 +105,11 @@ TEST_CASE("The table is scaled to fit the window and centred in it", "[table]")
         REQUIRE(box.top() >= tablespace::marginTop - 2.0);
         REQUIRE(box.bottom() <= viewport.height() - tablespace::marginBottom + 2.0);
 
-        // ROUND: one scale for both axes, so the box keeps its own shape.
+        // One scale for both axes, so the box keeps its own shape.
         REQUIRE(std::abs(across / down - tablespace::fitBox.width() / tablespace::fitBox.height())
                 < 0.01);
 
-        // AS LARGE AS FITS: touching the margins on the axis that limits it.
+        // As large as fits: touching the margins on the axis that limits it.
         const bool widthLimited = std::abs(across - (viewport.width() - 2.0 * tablespace::marginX))
                                <= 2.0;
         const bool heightLimited =
@@ -125,12 +118,9 @@ TEST_CASE("The table is scaled to fit the window and centred in it", "[table]")
 
         REQUIRE((widthLimited || heightLimited));
 
-        // AND CENTRED IN THE PADDED AREA, as fit() centres it: the margins are 16
-        // either side but 10 above and 8 below, so the table's centre sits a
-        // pixel below the viewport's. EXACTLY, through the transform itself
-        // rather than a rounded QPoint: QGraphicsView's own centring halved the
-        // viewport in whole pixels and truncated its scroll, and was up to a
-        // pixel off on either axis.
+        // Centred in the padded area, as fit() does: margins of 16 either side but 10 above and 8
+        // below put the table's centre a pixel below the viewport's. Exact, through the transform,
+        // not a rounded QPoint: QGraphicsView's own centring is in whole pixels, up to one off.
         const QPointF centre = view.viewportTransform().map(tablespace::centre);
 
         const qreal paddedMiddle =
@@ -142,11 +132,9 @@ TEST_CASE("The table is scaled to fit the window and centred in it", "[table]")
     }
 }
 
-// THE PHASE'S WHOLE PROMISE: a resize scales the picture and moves nothing in it.
-// Before the redesign every resize recomputed the card size and every position
-// from it, so a window dragged a few pixels could reflow the table; now the
-// layout is table space and only the view's transform changes. Every item the
-// scene holds, asked for where it is, before and after.
+// A resize scales the picture and moves nothing in it: the layout is table space and only the
+// view's transform changes, so a window dragged a few pixels cannot reflow the table. Every item
+// the scene holds, asked for where it is, before and after.
 TEST_CASE("A resize moves nothing in the scene", "[table]")
 {
     GameSnapshot snapshot = seatedTable(6, 1);
@@ -178,9 +166,8 @@ TEST_CASE("A resize moves nothing in the scene", "[table]")
 
         REQUIRE(scene.items().size() == static_cast<qsizetype>(before.size()));
 
-        // ALL BUT THE CORNER PANELS, which belong to the window's corners rather
-        // than to the table (section 2.1), and are meant to move: HudTests holds
-        // them to their corners.
+        // All but the corner panels, which belong to the window's corners rather than to the table
+        // and are meant to move: HudTests holds them to their corners.
         for(const QGraphicsItem* item : scene.items())
         {
             if(item->zValue() != tablespace::z::hud)
@@ -190,25 +177,17 @@ TEST_CASE("A resize moves nothing in the scene", "[table]")
 }
 
 // ---- the room, which the view draws ----
-//
-// THE ROOM IS THE VIEWPORT'S BACKGROUND, not the table's: the fit box keeps the
-// table's shape, so a window of any other shape shows bands beside or above it,
-// and the room fills those too. So it is drawn by the view, which knows its own
-// viewport, rather than by the scene, which had to work out the viewport's size
-// from whatever device it was handed - and guessed the whole device when that
-// was not a viewport.
-//
-// AND AT A RATIO OF 2, because that is where the blit can go wrong. A drawPixmap
-// TARGET rect is logical and a SOURCE rect is not - Qt reads the source in the
-// pixmap's own pixels - so passing the same rect as both samples the top-left
-// quarter of the room and stretches it over the whole viewport. That is invisible
-// at a ratio of 1, which is where the suite and the developer's screen both are.
 
+// The room is the viewport's background, not the table's, so the view draws it: it knows its own
+// viewport.
 namespace
 {
 
 const QSize roomView(320, 200);
 
+// A ratio of 2, where the blit can go wrong: drawPixmap's target rect is logical but its source
+// rect is in the pixmap's own pixels, so one rect for both samples the top-left quarter of the
+// room over the whole viewport. A ratio of 1, which is where the suite runs, hides it.
 constexpr qreal roomRatio = 2.0;
 
 // A ratio-2 canvas the size of the viewport: 640 x 400 physical pixels laid out
@@ -228,9 +207,9 @@ QImage expectedRoom(QSize size, qreal ratio)
     return Theme::light().room(size, ratio).toImage().convertToFormat(QImage::Format_ARGB32);
 }
 
-// A view of an empty table WITH THE TABLE ITSELF HIDDEN, so the room is the only
-// thing drawn. These cases are about the room and how it is blitted; since the
-// redesign's phase 3 the table lies over it, and would be all they compared.
+// A view of an empty table with the table itself hidden, so the room is the only thing drawn: these
+// cases are about the room and how it is blitted, and the table lies over it and would be all they
+// compared.
 struct RoomView
 {
     TableScene scene;
@@ -278,11 +257,9 @@ TEST_CASE("The room is blitted 1:1 at a device pixel ratio of 2", "[table]")
     REQUIRE(rendered == expectedRoom(roomView, roomRatio));
 }
 
-// The size is only half of it. The source rect is also OFFSET by the exposed
-// rect, so a partial repaint - which is what every repaint is once a card is
-// moving over the table - reads from the wrong place besides being the wrong
-// size. A fix that scaled the size and left the origin alone would pass the case
-// above and fail every frame of a real game.
+// The source rect is also offset by the exposed rect, so a partial repaint, which is every repaint
+// once a card is moving over the table, reads from the wrong place as well as the wrong size. A fix
+// that scaled the size but not the origin would pass a whole-viewport repaint and fail every frame.
 TEST_CASE("A partial repaint samples its own region of the room", "[table]")
 {
     RoomView table;
@@ -301,9 +278,8 @@ TEST_CASE("A partial repaint samples its own region of the room", "[table]")
     REQUIRE(rendered.pixelColor(0, 0).alpha() == 0);
 }
 
-// THE LETTERBOX. The corner of the viewport is outside the table as it is drawn,
-// and a room drawn into the scene rect would leave it unpainted - on a wide
-// screen, two black strips down the sides of the table.
+// The corner of the viewport is outside the table as it is drawn, and a room drawn into the scene
+// rect would leave it unpainted: on a wide screen, two black strips down the sides of the table.
 TEST_CASE("The room covers the viewport, not just the table", "[table]")
 {
     RoomView table;
@@ -319,10 +295,9 @@ TEST_CASE("The room covers the viewport, not just the table", "[table]")
     REQUIRE(rendered.pixelColor(0, 0) == expectedRoom(roomView, roomRatio).pixelColor(0, 0));
 }
 
-// THE VIEW'S ROOM WHEREVER IT IS DRAWN. Rendered into one corner of a larger
-// image, the room is the viewport's - its gradient centred on the view - and not
-// a corner cut from a room the size of the whole image, which is what the scene
-// drew when it took the device it was painting on for the viewport.
+// Rendered into one corner of a larger image, the room is the viewport's, its gradient centred on
+// the view, and not a corner cut from a room the size of the whole image, which is what a scene
+// taking the device it paints on for the viewport would draw.
 TEST_CASE("Rendered into part of a larger image, the room is still the view's", "[table]")
 {
     RoomView table;
@@ -340,18 +315,11 @@ TEST_CASE("Rendered into part of a larger image, the room is still the view's", 
     REQUIRE(rendered.copy(corner) == expectedRoom(roomView, 1.0));
 }
 
-// ---- settling a resize, added in the redesign's phase 3 ----
-//
-// EVERY STEP OF A WINDOW DRAG CHANGES THE SCALE, and every pixmap on the table is
-// rasterized at the screen's ratio times the scale - so a drag drawn honestly
-// paints every card from its SVG and composes the table again on every frame. The
-// view freezes a scale the drag has painted at instead: the pixmaps already made
-// are drawn scaled, and everything is rasterized once at the new scale when the
-// window stops. A resize's FIRST step is drawn sharp, so a one-off resize -
-// maximizing, a dock shown - is never soft. Counted here rather than timed,
-// through the read-only counts the renderer and the table keep: a timing would be
-// a fact about the machine.
+// ---- settling a resize ----
 
+// Every step of a window drag changes the scale, and every pixmap on the table is rasterized at the
+// screen's ratio times the scale, so a drag drawn honestly redoes every card and the table on every
+// frame. The view freezes a scale the drag has painted at and draws the pixmaps it has, scaled.
 namespace
 {
 
@@ -417,6 +385,8 @@ struct ShownTable
         paint();
     }
 
+    // Counted rather than timed, through the read-only counts the renderer and the table keep: a
+    // timing would be a fact about the machine.
     std::size_t rasterizedCards() const { return scene.cardRenderer().rasterizations(); }
 
     std::size_t paintedTables() const { return scene.tableTop()->renders(); }
@@ -498,9 +468,8 @@ TEST_CASE("While a drag settles no card is rasterized again and the table is not
     }
 }
 
-// THE NAME PANELS ARE CACHED THE SAME WAY (the redesign's phase 4): each is one
-// picture, its shadows blurred and its text laid out once, and a drag only scales
-// what is there.
+// Each name panel is one picture, its shadows blurred and its text laid out once, and a drag only
+// scales what is there.
 TEST_CASE("While a drag settles no panel is composed again", "[table]")
 {
     ShownTable table;
@@ -563,8 +532,8 @@ TEST_CASE("While a drag settles no panel is composed again", "[table]")
     REQUIRE(composed() > panels);
 }
 
-// AND THE RACKS (the redesign's phase 5), each one picture of tilted cards and a
-// blurred shadow: a drag scales what they hold, and composes them once it settles.
+// Each rack is one picture of tilted cards and a blurred shadow: a drag scales what it holds, and
+// composes it once it settles.
 TEST_CASE("While a drag settles no rack is composed again", "[table]")
 {
     ShownTable table;
@@ -687,8 +656,8 @@ TEST_CASE("Once a drag settles everything is rasterized at the new scale", "[tab
     REQUIRE(table.rasterizedCards() > cards);
     REQUIRE(table.paintedTables() == tables + 1);
 
-    // AT THE LIVE SCALE, which is the point: asked for again at it, the table's
-    // picture and a card from your hand are both already there.
+    // At the live scale, which is the point: asked for again at it, the table's picture and a card
+    // from your hand are both already there.
     REQUIRE(cachedAt(table.scene, liveRatio(table.view)));
 }
 

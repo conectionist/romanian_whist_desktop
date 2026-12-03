@@ -24,19 +24,9 @@ using romanian_whist::Rank;
 using romanian_whist::RoundType;
 using romanian_whist::Suit;
 
-// What the scoreboard SAYS (the table redesign's section 2.9), tested without a
-// window - and, since phase 8 merged the info strip into it, what the strip said.
-//
-// The split is SnapshotLog's, and its header states the argument: the formatter
-// is the only part of the panel with a right answer, so it is the only part worth
-// a test. Whether the columns look right is a thing to look at; whether a seat
-// that has not bid reads as having bid nothing is not.
-//
-// THE ENGLISH IS SAFE TO ASSERT ON, and that is worth saying rather than relying
-// on. These strings go through QCoreApplication::translate(), so a loaded
-// translation would move them - and TestApp installs no translator, so translate()
-// returns its source text. If a suite ever does load one, these assertions are the
-// ones that will notice.
+// What the scoreboard says, tested without a window: the formatter is the only part with a right
+// answer, so the only part worth a test. The strings go through QCoreApplication::translate() and
+// TestApp installs no translator, so the English source text is safe to assert on.
 namespace
 {
 
@@ -76,10 +66,8 @@ GameSnapshot roundOf(unsigned int number, unsigned int count, unsigned int cards
     return snapshot;
 }
 
-// The bids in, totalling `sum`, in a round of `tricks` - as the snapshot carries
-// them.
-// A TRANSLATION OF ITS OWN for the scoreboard's sentences, installed for its
-// lifetime only: a test's wording, where the Romanian file is not what is tested.
+// A translation of its own for the scoreboard's sentences, installed for its lifetime only: a
+// test's wording, for where the Romanian file is not what is tested.
 class Wording : public QTranslator
 {
 public:
@@ -107,6 +95,7 @@ private:
     QHash<QString, QString> sentences;
 };
 
+// The bids in, totalling `sum`, in a round of `tricks`, as the snapshot carries them.
 GameSnapshot bidsIn(unsigned int placed, unsigned int sum, unsigned int tricks)
 {
     GameSnapshot snapshot = roundOf(5, 24, tricks);
@@ -119,7 +108,7 @@ GameSnapshot bidsIn(unsigned int placed, unsigned int sum, unsigned int tricks)
 
 }
 
-// ---- the info strip's words, which the scoreboard says now ----
+// ---- the round's words ----
 
 TEST_CASE("The strip states the round and the number of cards", "[scoreboard]")
 {
@@ -127,18 +116,16 @@ TEST_CASE("The strip states the round and the number of cards", "[scoreboard]")
 
     REQUIRE(fields.round == QStringLiteral("Round 7 of 24"));
 
-    // The trick count IS the cards dealt to each player, which is why there is
-    // no second field for it to disagree with.
+    // The trick count is the cards dealt to each player, which is why there is no second field for
+    // it to disagree with.
     REQUIRE(fields.cards.contains(QStringLiteral("6")));
 }
 
-// A one-card round is the first and last round of every schedule, so the
-// singular is not a corner case - it is on screen more often than most plurals.
+// Every schedule plays a one-card round at least once per seat, so the singular is not a corner
+// case: it is on screen more often than most plurals.
 TEST_CASE("One card reads as one card", "[scoreboard]")
 {
-    // THE SINGULAR ITSELF, not merely that one and two differ - which "%1 cards"
-    // also satisfies, and which is what the first version of this test asserted
-    // until a mutation run walked straight through it.
+    // The singular itself, not merely that one and two differ, which "%1 cards" also satisfies.
     REQUIRE(infostrip::fieldsFor(roundOf(1, 24, 1)).cards == QStringLiteral("1 card"));
     REQUIRE(infostrip::fieldsFor(roundOf(2, 24, 2)).cards == QStringLiteral("2 cards"));
 
@@ -151,9 +138,8 @@ TEST_CASE("One card reads as one card", "[scoreboard]")
     REQUIRE(scoreboard::dealtText(6) == QStringLiteral("6 cards dealt"));
 }
 
-// Card's default is a REAL two of clubs, so a scoreboard that draws snapshot.trump
-// without checking hasTrump claims a trump in the one round that has none.
-// SnapshotLog.cpp carries the same trap and the same comment.
+// Card's default is a real two of clubs, so a scoreboard that draws snapshot.trump without
+// checking hasTrump claims a trump in the one round that has none.
 TEST_CASE("The eight-card round has no trump, and none is offered", "[scoreboard]")
 {
     GameSnapshot snapshot = roundOf(8, 24, 8);
@@ -194,10 +180,9 @@ TEST_CASE("A round with a trump carries the card itself", "[scoreboard]")
     REQUIRE(trump.card == Card(Rank::Queen, Suit::Spades));
 }
 
-// The user-facing spelling, which is NOT the log's. snapshotlog prints fixed
-// ASCII its own tests assert on and saved logs are read with; this one is read
-// by a player and goes through translate(). The client has exactly two switches
-// over RoundType, and this is the one for people.
+// The user-facing spelling, which is not the log's: snapshotlog prints fixed ASCII that its tests
+// assert on and saved logs are read with, where this one is read by a player and goes through
+// translate(). The client has exactly two switches over RoundType: the log's and this one.
 TEST_CASE("The round type is named for a player, not for a log", "[scoreboard]")
 {
     GameSnapshot snapshot = roundOf(25, 26, 1);
@@ -226,12 +211,9 @@ TEST_CASE("A default snapshot states a round of nothing and no trump", "[scorebo
 
 TEST_CASE("Forehead and Hidden are called out and Normal is not", "[scoreboard]")
 {
-    // Section 17's third line: the round type reads in an accent colour, so a
-    // blind round is identifiable before the cards are dealt.
-    //
-    // NEVER A COLOUR-ONLY CUE (section 18), and this case is also what says so:
-    // the WORD differs too, and it is the word that carries the information. The
-    // colour is reinforcement, which is what makes it safe to use at all.
+    // The round type reads in an accent colour, so a blind round is identifiable before the cards
+    // are dealt, but never by colour alone: the word differs too, and it is the word that carries
+    // the information.
     REQUIRE(infostrip::isCalledOut(RoundType::Forehead));
     REQUIRE(infostrip::isCalledOut(RoundType::Hidden));
     REQUIRE_FALSE(infostrip::isCalledOut(RoundType::Normal));
@@ -293,9 +275,9 @@ TEST_CASE("A one-trick round reads as one trick", "[scoreboard]")
 
 TEST_CASE("A translation may leave the trick count out of the bid line", "[scoreboard]")
 {
-    // EACH NUMBER INTO ITS OWN MARKER: the Romanian names the total and the
-    // difference, not the tricks ("S-a licitat 18 (cu 10 peste)"), and arg(),
-    // which fills the lowest marker still standing, put the trick count into %3.
+    // Each number goes into its own marker: the Romanian names the total and the difference, not
+    // the tricks ("S-a licitat 18 (cu 10 peste)"), and arg(), which fills the lowest marker still
+    // standing, would put the trick count into %3.
     const Wording wording({ { QStringLiteral("Bids total %1 for %2 tricks: over by %3"),
                               QStringLiteral("Total %1 (over by %3)") },
                             { QStringLiteral("Bids total %1 for %2 tricks: under by %3"),
@@ -312,10 +294,9 @@ TEST_CASE("A translation may leave the trick count out of the bid line", "[score
 
 TEST_CASE("The bid line is measured again when its wording changes", "[scoreboard]")
 {
-    // THE PANEL IS NEVER NARROWER THAN ITS BID LINE AT ITS WIDEST, and that width
-    // follows the language. It was measured once a run, so a Romanian scoreboard
-    // drawn after an English one took the English width (PR #42's review, finding
-    // #4). Short names, so the bid line, not the names, sets the width.
+    // The panel is never narrower than its bid line at its widest, and that width follows the
+    // language: a width measured once a run would give a Romanian scoreboard drawn after an English
+    // one the English width. Short names, so the bid line, not the names, sets the width.
     const auto width = []
     {
         return scoreboard::columnsFor(scoreboard::rowsFor(fourSeats())).sum();
@@ -337,9 +318,8 @@ TEST_CASE("The bid line is measured again when its wording changes", "[scoreboar
 
 TEST_CASE("In Romanian the bid line names the total and how far over or under", "[scoreboard]")
 {
-    // The owner's wording (2026-10-26): short enough that the Romanian scoreboard
-    // is no wider than the English (HudTests), with the trick count left to the
-    // line above it, "8 cărți împărțite".
+    // Short enough to keep the Romanian scoreboard within the mock-up's 236, with the trick count
+    // left to the line above it, "8 cărți împărțite".
     const RomanianTranslation romanian;
 
     const textruns::Line over = scoreboard::tensionFor(bidsIn(4, 18, 8));
@@ -352,7 +332,7 @@ TEST_CASE("In Romanian the bid line names the total and how far over or under", 
     REQUIRE(textruns::text(scoreboard::tensionFor(bidsIn(4, 2, 1)))
             == QStringLiteral("S-a licitat 2 (cu 1 peste)"));
 
-    // "Bids so far" keeps its wording (the owner's call).
+    // "Bids so far" names the tricks, unlike the bid line above.
     REQUIRE(textruns::text(scoreboard::tensionFor(bidsIn(2, 3, 6)))
             == QStringLiteral("Licitate până acum: 3 din 6 mâini"));
 }
@@ -383,7 +363,7 @@ TEST_CASE("A seat that has not bid shows a dash, not a zero", "[scoreboard]")
 
 TEST_CASE("Nobody has taken a trick while the round is being bid", "[scoreboard]")
 {
-    // A column of zeros under TAKEN would read as a result.
+    // A column of zeros in the taken column would read as a result.
     GameSnapshot snapshot = fourSeats();
 
     snapshot.phase = GamePhase::Betting;
@@ -455,10 +435,9 @@ TEST_CASE("The row on turn is marked and no other", "[scoreboard]")
         REQUIRE_FALSE(row.turn);
 }
 
-// The engine keeps the round score and the committed total apart, and inside
-// onRoundScored() they deliberately disagree - section 16.1's "34 -> 41" is that
-// gap drawn. A client that added them would be doing the engine's arithmetic,
-// and doing it wrong for one frame a round.
+// The engine keeps the round score and the committed total apart, and inside onRoundScored() they
+// deliberately disagree: the gap the round sheet draws as "34 -> 41". A client that added them
+// would be doing the engine's arithmetic, and doing it wrong for one frame a round.
 TEST_CASE("The total is the engine's, never the round added to it", "[scoreboard]")
 {
     GameSnapshot snapshot = fourSeats();
@@ -473,8 +452,8 @@ TEST_CASE("The total is the engine's, never the round added to it", "[scoreboard
     REQUIRE(rows[1].points == QStringLiteral("-3"));
 }
 
-// THE OWNER'S CALL OF 2026-10-20: the streak stays, as a W or an L and its length.
-// The letter carries which way it runs, so the colour is never the only cue.
+// The streak is a W or an L and its length. The letter carries which way it runs, so the colour is
+// never the only cue.
 TEST_CASE("A run reads as W or L and its length", "[scoreboard]")
 {
     GameSnapshot snapshot = fourSeats();
@@ -528,8 +507,8 @@ TEST_CASE("A snapshot with no seats produces no rows", "[scoreboard]")
 
 // ---- the trump ----
 
-// THE CARD SAYS ITS SUIT ITSELF (the owner's call, 2026-10-23): it is a hand
-// card's size, so the mock-up's "♣ Clubs" under it said nothing the card did not.
+// The card says its suit itself: at a hand card's size, the "♣ Clubs" the mock-up puts under it
+// would say nothing the card does not.
 TEST_CASE("A trump card has no suit named under it", "[scoreboard]")
 {
     GameSnapshot snapshot = roundOf(7, 24, 6);
@@ -548,9 +527,8 @@ TEST_CASE("A trump card has no suit named under it", "[scoreboard]")
 
 // ---- the columns ----
 
-// AS WIDE AS ITS COLUMNS, not the mock-up's 236 shared out: the owner's call of
-// 2026-10-20, so the panel clears the seat beside it in a narrow window - the
-// top-left seat then, the top-right since the corners swapped (2026-10-24).
+// As wide as its columns, not the mock-up's 236 shared out, so the panel clears the seat beside
+// it, the top-right one, in a narrow window.
 TEST_CASE("The panel is as wide as its columns", "[scoreboard]")
 {
     const scoreboard::Columns columns = scoreboard::columnsFor(scoreboard::rowsFor(fourSeats()));
@@ -584,9 +562,9 @@ TEST_CASE("A longer name widens the panel, up to the mock-up's width", "[scorebo
     REQUIRE(std::abs(tooLong - scoreboard::mockupWidth) < 1e-6);
 }
 
-// THE TENSION AT ITS WIDEST SETS THE LEAST WIDTH: with names as short as they come
-// the columns are narrower than its longest sentence, which would otherwise wrap
-// as the bids came in and push everything under it down a line.
+// The tension at its widest sets the least width: with names as short as they come the columns are
+// narrower than its longest sentence, which would otherwise wrap as the bids come in and push
+// everything under it down a line.
 TEST_CASE("The panel keeps its height as the bids come in", "[scoreboard]")
 {
     const CardRenderer cards;
@@ -610,11 +588,9 @@ TEST_CASE("The panel keeps its height as the bids come in", "[scoreboard]")
     REQUIRE(heightFor(4, 32) == bidding);
 }
 
-// AND AT EVERY TOTAL A GAME CAN REACH, not only the four above. The tension's
-// figures are proportional, so which number is widest is the font's to say: in
-// Alegreya Sans a 0 and a 4 are wider than an 8, and the widest sentence measured
-// with 8s fell a unit short of "Bids total 24 for 4 tricks: over by 20" (PR 34's
-// review, after its fixes). Six seats, so the totals run as high as they go.
+// Every total a game can reach, not only a few. The figures are proportional and in Alegreya Sans
+// a 0 and a 4 are wider than an 8, so a widest sentence measured with 8s would fall a unit short
+// of "Bids total 24 for 4 tricks: over by 20". Six seats, so the totals run as high as they go.
 TEST_CASE("No total a game can reach wraps the tension", "[scoreboard]")
 {
     const CardRenderer cards;
