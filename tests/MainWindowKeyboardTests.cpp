@@ -69,16 +69,15 @@ TEST_CASE("Resuming gives the keyboard back to the table and its digits bid", "[
     QPushButton* newGame = window.findChild<QPushButton*>("newGame");
     REQUIRE(newGame != nullptr);
 
-    // The dialog's defaults are a played game, so this accepts them unchanged.
+    // The dialog's defaults are a played game, so this accepts them unchanged. That is a seated
+    // game, which the strip needs: it is shown while the engine is parked in the provider waiting
+    // for a bid, as in a watched game it never is.
     QTimer::singleShot(300, &window, []
     {
         if(QDialog* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget()))
             dialog->done(QDialog::Accepted);
     });
 
-    // A seated game, because the strip is shown while the engine is parked in the provider waiting
-    // for a bid, which a watched game never is. The pause cannot be measured here, the thread being
-    // in the provider and not in pace(), but what is measured is the focus.
     newGame->click();
 
     TableScene* scene = window.findChild<TableScene*>();
@@ -100,6 +99,8 @@ TEST_CASE("Resuming gives the keyboard back to the table and its digits bid", "[
     QAction* pauseItem = window.findChild<QAction*>("pauseAction");
     REQUIRE(pauseItem != nullptr);
 
+    // The pause cannot be measured here, the thread being in the provider and not in pace(); what
+    // is measured is the focus.
     pauseItem->trigger();
     pump(100);
     REQUIRE(window.focusWidget() != table);

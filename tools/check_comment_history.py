@@ -4,7 +4,7 @@
 A comment says why the code is the way it is. Plan sections, phases, PR numbers and review
 findings are history, and history goes in the commit message (see "Comments" in CLAUDE.md).
 
-    python3 tools/check_comment_history.py src
+    python3 tools/check_comment_history.py src tests
 
 Reads .h, .cpp and .ui files. Prints one line per comment that holds a reference, as
 path:line: text, where the line is the comment's first. Exits 1 if it printed any, and 2 if a
@@ -114,4 +114,4 @@ def main(roots):
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:] or ["src"]))
+    sys.exit(main(sys.argv[1:] or ["src", "tests"]))

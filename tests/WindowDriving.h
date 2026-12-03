@@ -49,10 +49,10 @@ inline void pump(int ms)
     QElapsedTimer clock;
     clock.start();
 
+    // Not a spin: processEvents() with a time limit returns at once when the queue is empty, which
+    // would keep a core busy for the whole wait, on the machine whose game thread it is waiting
+    // for. WaitForMoreEvents blocks instead.
     while(clock.elapsed() < ms)
-        // Not a spin: processEvents() with a time limit returns at once when the queue is empty,
-        // which would keep a core busy for the whole wait, on the machine whose game thread it is
-        // waiting for. WaitForMoreEvents blocks instead.
         QCoreApplication::processEvents(QEventLoop::WaitForMoreEvents);
 }
 
@@ -179,8 +179,7 @@ Child* requireChild(QObject& parent, const QString& name = {},
 inline void answerModalWatching(QObject& context, int afterMs)
 {
     // `context` owns the timer, so one a failed test leaves queued goes with the window, not into
-    // the next test's dialog. Locals declared after the window are safe to capture: they die first,
-    // and ~MainWindow runs no events.
+    // the next test's dialog.
     QTimer::singleShot(afterMs, &context, []
     {
         QDialog* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget());

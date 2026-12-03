@@ -29,8 +29,7 @@ inline GameSnapshot fullTable()
     snapshot.leadSeat = 1;
     snapshot.seats.resize(6);
 
-    // Each seat wears the catalogue's avatar at its place, the six in order, so the pictures and
-    // the times taken over this table are comparable.
+    // Each seat wears the catalogue's avatar at its place, the six in order.
     const PlayerProfile faces[] = { { "", Gender::Male, "man-dark-hair-beard" },
                                     { "", Gender::Male, "man-hat-mustache" },
                                     { "", Gender::Female, "woman-long-brown-hair" },

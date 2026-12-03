@@ -738,7 +738,8 @@ namespace
 
 const char* const sheetNames[] = { "Player", "Ana", "Bogdan", "Cristina", "Dan", "Elena" };
 
-// A face of each player's own gender, as a dealt game gives them; Elena wears Ana's.
+// A face of each player's own gender, as a dealt game gives them, except that Elena repeats Ana's,
+// which a dealt game would not do while another woman's face is free.
 const PlayerProfile sheetFaces[] = {
     { "", Gender::Male, "man-dark-hair-beard" }, { "", Gender::Female, "woman-long-brown-hair" },
     { "", Gender::Male, "man-hat-mustache" },    { "", Gender::Female, "woman-long-red-hair" },
@@ -898,7 +899,7 @@ TEST_CASE("Screenshots of the sheets", "[.screenshot]")
     const QString dir = shotsDirectory();
     REQUIRE(QDir().mkpath(dir));
 
-    // The scene is declared first, so its card art is destroyed after the page and the last trick's
+    // Declared before the page, so its card art is destroyed after the page and the last trick's
     // sheet, which draws from it.
     TableScene scene;
     scene.setTheme(Theme::dark());

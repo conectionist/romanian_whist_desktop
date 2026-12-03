@@ -3,7 +3,7 @@
 make every comment shout, so the warnings that matter do not stand out (see "Comments" in
 CLAUDE.md).
 
-    python3 tools/check_comment_caps.py src
+    python3 tools/check_comment_caps.py src tests
 
 Reads .h, .cpp and .ui files with check_comment_history.py's tokenizer, so a string is never
 read as a comment. Prints one line per comment that holds such a word, as path:line: words,
@@ -81,4 +81,4 @@ def main(roots):
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:] or ["src"]))
+    sys.exit(main(sys.argv[1:] or ["src", "tests"]))

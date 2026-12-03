@@ -153,7 +153,7 @@ TEST_CASE("An unwaited game runs to the end with nobody watching", "[main-window
 
 TEST_CASE("The pause menu and the round sheet do not release each other", "[main-window]")
 {
-    // Two reasons hold the game, the pause menu and the round sheet, and applyHold() combines them
+    // The pause menu and the round sheet each hold the game, and applyHold() combines every hold
     // into one flag: a Resume that wrote it directly would release a sheet still holding the game.
     // A holding sheet refuses the pause menu: this pins the refusal, and that the game stays held.
     MainWindow window;
