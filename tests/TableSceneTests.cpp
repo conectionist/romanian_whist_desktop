@@ -828,8 +828,8 @@ TEST_CASE("A theme change during a play prompt leaves the prompt's fan standing"
     scene.handItem()->setPrompt(prompt);
     scene.handItem()->setPlayable(true);
 
-    // relayout() re-sources the fan from the snapshot and a theme change runs it, while the engine
-    // is parked in playCard() waiting to be told which card.
+    // The theme change is only this test's way of running relayout(), which re-sources the fan from
+    // the snapshot as every setSnapshot() does, while the engine is parked in playCard().
     scene.setTheme(Theme::dark());
 
     REQUIRE(scene.handItem()->slotCount() == 1);

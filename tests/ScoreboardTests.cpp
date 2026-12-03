@@ -318,8 +318,8 @@ TEST_CASE("The bid line is measured again when its wording changes", "[scoreboar
 
 TEST_CASE("In Romanian the bid line names the total and how far over or under", "[scoreboard]")
 {
-    // Short enough that the Romanian scoreboard is no wider than the English (HudTests), with the
-    // trick count left to the line above it, "8 cărți împărțite".
+    // Short enough to keep the Romanian scoreboard within the mock-up's 236, with the trick count
+    // left to the line above it, "8 cărți împărțite".
     const RomanianTranslation romanian;
 
     const textruns::Line over = scoreboard::tensionFor(bidsIn(4, 18, 8));

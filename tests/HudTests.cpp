@@ -558,9 +558,8 @@ void requireCornersClear(GameSnapshot (*tableFor)(unsigned int), const std::vect
 // menu bar takes height, and a wider viewport leaves the corners more room beside the table.
 TEST_CASE("The corner panels sit inside the window and clear of every seat", "[hud]")
 {
-    // 4:3 and 5:4 windows are here because, narrower than about 3:2, a scoreboard as wide as the
-    // mock-up's 236 reaches the seat beside it, the top-right one; so it is at its widest here
-    // (widestTableOf()), at its cap.
+    // Squarish windows (4:3, 5:4) are where the scoreboard comes closest to the top-right seat, so
+    // it is held at its widest here (widestTableOf(), its 236 cap) and must still clear that seat.
     {
         TableScene scene;
         scene.setTheme(Theme::dark());
@@ -573,9 +572,9 @@ TEST_CASE("The corner panels sit inside the window and clear of every seat", "[h
                                           QSize(1024, 768), QSize(1280, 1024), QSize(2560, 1440) });
 }
 
-// Ordinary names, in Romanian: a bid line wider than the English one would widen the scoreboard
-// past the mock-up's 236 and run it over the top-right player's panel in a squarish window, up to
-// 2048 x 1536. "S-a licitat 18 (cu 10 peste)" keeps it within the 236.
+// Ordinary names, in Romanian: a bid line wide enough to take the scoreboard past the mock-up's 236
+// would run it over the top-right player's panel in a squarish window, up to 2048 x 1536. "S-a
+// licitat 18 (cu 10 peste)" keeps it within 236.
 TEST_CASE("In Romanian the corner panels clear every seat too", "[hud]")
 {
     const RomanianTranslation romanian;

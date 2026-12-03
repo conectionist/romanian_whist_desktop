@@ -47,8 +47,8 @@ TEST_CASE("Asking for the cursor already shown changes nothing", "[cursor]")
     REQUIRE(probe.changes == 2);
     REQUIRE(probe.cursor().shape() == Qt::ForbiddenCursor);
 
-    // None: the arrow, set like any other cursor, because unsetting a cursor crashes a view that
-    // has had no mouse event.
+    // None: the arrow, set like any other cursor, because unsetting the topmost item's cursor can
+    // crash a view under a mouse that has not moved.
     itemcursor::show(probe, std::nullopt);
     REQUIRE(probe.changes == 3);
     REQUIRE(probe.cursor().shape() == Qt::ArrowCursor);
@@ -86,8 +86,8 @@ TEST_CASE("No cursor puts the arrow back at once, even under a child", "[cursor]
 }
 
 // A view under a mouse that has not moved since it appeared has had no mouse event, and
-// QGraphicsItem::unsetCursor() on the item topmost there, if it has a cursor, crashes inside Qt.
-// Only tests give an item its cursor through the scene, but "none" must be safe however it got one.
+// unsetCursor() on the item topmost there, if it has a cursor, crashes inside Qt. A corner button
+// has a cursor from its constructor, before any mouse event, so "none" must be safe then too.
 TEST_CASE("No cursor is safe under a mouse that has not moved", "[cursor]")
 {
     QGraphicsScene scene;

@@ -96,8 +96,8 @@ TEST_CASE("The table item keeps its picture until the ratio or the colours chang
     REQUIRE(second.cacheKey() != first.cacheKey());
     REQUIRE(item.renders() == 2);
 
-    // The last colour of the table top's own group in the palette: a comparison that stopped short
-    // would miss it first.
+    // The last of the palette's colours that the table top paints with, so a comparison that
+    // stopped short of the colours it paints with would miss it.
     Theme recoloured = Theme::dark();
     recoloured.table.logoOrnament = QColor(1, 2, 3);
     item.setTheme(recoloured);
