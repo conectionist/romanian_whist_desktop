@@ -224,7 +224,9 @@ TEST_CASE("The last trick shows each card over its player in play order", "[last
     // Drawn: the winner, first, ringed in gold-bright just outside its card's
     // left edge; the second card, which lost, has no ring there.
     const QImage image = sheet.grab().toImage();
-    const QPoint body = sheet.findChild<QWidget*>("lastTrickCards")->mapTo(&sheet, QPoint());
+    QWidget* cardRow = sheet.findChild<QWidget*>("lastTrickCards");
+    REQUIRE(cardRow != nullptr);
+    const QPoint body = cardRow->mapTo(&sheet, QPoint());
     const QColor gold = Theme::dark().table.goldBright;
 
     const auto goldAt = [&](qreal x)
@@ -325,7 +327,9 @@ TEST_CASE("The last trick's title cards and Close are centred", "[last-trick]")
     REQUIRE(offCentre(sheet, meta) <= 1);
 
     // The row of cards and Close in the middle.
-    REQUIRE(offCentre(sheet, sheet.findChild<QWidget*>("lastTrickCards")) <= 1);
+    QWidget* cardRow = sheet.findChild<QWidget*>("lastTrickCards");
+    REQUIRE(cardRow != nullptr);
+    REQUIRE(offCentre(sheet, cardRow) <= 1);
     REQUIRE(offCentre(sheet, close) <= 1);
 }
 
@@ -354,10 +358,12 @@ TEST_CASE("The last trick is as wide as its cards need", "[last-trick]")
             const QLabel* label = sheet.findChild<QLabel*>(name);
 
             INFO(name);
+            REQUIRE(label != nullptr);
             REQUIRE(label->width() >= label->sizeHint().width());
         }
 
         const QPushButton* close = sheet.findChild<QPushButton*>("closeLastTrick");
+        REQUIRE(close != nullptr);
         REQUIRE(close->width() >= close->sizeHint().width());
 
         return sheet.sheetRect().width();

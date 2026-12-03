@@ -47,6 +47,7 @@ using driving::answerModalWatching;
 using driving::clickBid;
 using driving::pump;
 using driving::pumpUntil;
+using driving::requireChild;
 }
 
 TEST_CASE("The client opens on the menu with no game running", "[main-window]")
@@ -92,14 +93,15 @@ TEST_CASE("The window can be closed while the game is paused", "[main-window]")
     window.show();
     pump(200);
 
-    answerModalWatching(300);
-    window.findChild<QPushButton*>("newGame")->click();
+    answerModalWatching(window, 300);
+    requireChild<QPushButton>(window, "newGame")->click();
     pump(2000);
 
-    window.findChild<QAction*>("pauseAction")->trigger();
+    requireChild<QAction>(window, "pauseAction")->trigger();
     pump(200);
 
-    REQUIRE(window.findChild<PauseOverlay*>()->isVisible());
+    PauseOverlay* pause = requireChild<PauseOverlay>(window);
+    REQUIRE(pause->isVisible());
 
     // NOTHING IS MODAL. This is the assertion the dialog would fail, and it is
     // what makes the window manager's close reach closeEvent() at all.
@@ -131,8 +133,8 @@ TEST_CASE("The window can be closed with the hand waiting on a card", "[main-win
     window.activateWindow();
     pump(200);
 
-    answerModalFastSeatedGame(300);
-    window.findChild<QPushButton*>("newGame")->click();
+    answerModalFastSeatedGame(window, 300);
+    requireChild<QPushButton>(window, "newGame")->click();
 
     TableScene* scene = window.findChild<TableScene*>();
     REQUIRE(scene != nullptr);
@@ -195,7 +197,7 @@ TEST_CASE("Abandoning to the main menu does not close the window", "[main-window
     REQUIRE(pages != nullptr);
     REQUIRE(newGame != nullptr);
 
-    answerModalWatching(300);
+    answerModalWatching(window, 300);
     newGame->click();
     pump(2000);
     REQUIRE(pages->currentIndex() == 1);
@@ -213,7 +215,9 @@ TEST_CASE("Abandoning to the main menu does not close the window", "[main-window
 
     REQUIRE(pages->currentIndex() == 0);
     REQUIRE(window.isVisible());
-    REQUIRE_FALSE(window.findChild<PauseOverlay*>()->isVisible());
+
+    PauseOverlay* pause = requireChild<PauseOverlay>(window);
+    REQUIRE_FALSE(pause->isVisible());
     REQUIRE_FALSE(pauseItem->isEnabled());
 }
 
@@ -235,20 +239,20 @@ TEST_CASE("A second game is dealt, and is neither stopped nor sprinting", "[main
     REQUIRE(pages != nullptr);
     REQUIRE(newGame != nullptr);
 
-    answerModalWatching(300);
+    answerModalWatching(window, 300);
     newGame->click();
     pump(2000);
 
     const int gameOne = log->blockCount();
     REQUIRE(gameOne > 1);
 
-    window.findChild<QAction*>("pauseAction")->trigger();
+    requireChild<QAction>(window, "pauseAction")->trigger();
     pump(100);
-    window.findChild<QPushButton*>("mainMenu")->click();
+    requireChild<QPushButton>(window, "mainMenu")->click();
     pump(500);
 
     // ---- game two ----
-    answerModalWatching(300);
+    answerModalWatching(window, 300);
     newGame->click();
     pump(800);
 
@@ -290,7 +294,7 @@ TEST_CASE("A watched game arrives at the scene as one", "[main-window]")
     QPushButton* newGame = window.findChild<QPushButton*>("newGame");
     REQUIRE(newGame != nullptr);
 
-    answerModalWatching(300);
+    answerModalWatching(window, 300);
     newGame->click();
     pump(2000);
 
@@ -327,7 +331,7 @@ TEST_CASE("An abandoned game does not repaint the menu behind it", "[main-window
     REQUIRE(pages != nullptr);
     REQUIRE(newGame != nullptr);
 
-    answerModalWatching(300);
+    answerModalWatching(window, 300);
     newGame->click();
     pump(2000);
     REQUIRE(pages->currentIndex() == 1);
@@ -350,7 +354,7 @@ TEST_CASE("An abandoned game does not repaint the menu behind it", "[main-window
     // case, not a contrived one - the queue is only ever drained by the window
     // going idle.
     pauseItem->trigger();
-    window.findChild<PauseOverlay*>()->findChild<QPushButton*>("mainMenu")->click();
+    requireChild<QPushButton>(*requireChild<PauseOverlay>(window), "mainMenu")->click();
 
     // THE PUMP IS THE MEASUREMENT. Everything the abandon does is synchronous,
     // so an assertion that ran straight away would pass with the whole backlog
@@ -395,7 +399,7 @@ TEST_CASE("The log dock survives a trip to the menu", "[main-window]")
     QPushButton* newGame = window.findChild<QPushButton*>("newGame");
     REQUIRE(newGame != nullptr);
 
-    answerModalWatching(300);
+    answerModalWatching(window, 300);
     newGame->click();
     pump(2000);
 
@@ -407,7 +411,7 @@ TEST_CASE("The log dock survives a trip to the menu", "[main-window]")
     REQUIRE(pauseItem != nullptr);
     pauseItem->trigger();
     pump(100);
-    window.findChild<PauseOverlay*>()->findChild<QPushButton*>("mainMenu")->click();
+    requireChild<QPushButton>(*requireChild<PauseOverlay>(window), "mainMenu")->click();
     pump(500);
 
     // Still open, and still checked - the two are one fact, which is why the
@@ -444,7 +448,7 @@ TEST_CASE("A finished game has a way back to the menu", "[main-window]")
 
     REQUIRE_FALSE(panel->isVisible());
 
-    answerModalShortWatchedGame(300);
+    answerModalShortWatchedGame(window, 300);
     newGame->click();
 
     // 18 rounds of two bots with every beat scaled to zero. The deadline is
@@ -465,13 +469,14 @@ TEST_CASE("A finished game has a way back to the menu", "[main-window]")
     // AND THE PAUSE STAYS SHUT UNDER IT. There is nothing left to hold, and a
     // Resume raised over a finished game would promise a game that has ended -
     // which is what the state this panel reads is for.
-    window.findChild<PauseOverlay*>()->hide();
+    PauseOverlay* pause = requireChild<PauseOverlay>(window);
+    pause->hide();
     QAction* pauseItem = window.findChild<QAction*>("pauseAction");
     REQUIRE(pauseItem != nullptr);
     REQUIRE_FALSE(pauseItem->isEnabled());
     pauseItem->trigger();
     pump(100);
-    REQUIRE_FALSE(window.findChild<PauseOverlay*>()->isVisible());
+    REQUIRE_FALSE(pause->isVisible());
 
     QPushButton* mainMenu = panel->findChild<QPushButton*>("gameOverMainMenu");
     REQUIRE(mainMenu != nullptr);
@@ -504,14 +509,14 @@ TEST_CASE("New Game over a finished game takes the standings down while it is op
     REQUIRE(panel != nullptr);
     REQUIRE(newGameItem != nullptr);
 
-    answerModalShortWatchedGame(300);
-    window.findChild<QPushButton*>("newGame")->click();
+    answerModalShortWatchedGame(window, 300);
+    requireChild<QPushButton>(window, "newGame")->click();
     REQUIRE(pumpUntil(30000, [panel] { return panel->isVisible(); }));
 
     // Looked at while the dialog is up, then cancelled.
     bool sawDialog = false;
     bool panelUnderDialog = true;
-    QTimer::singleShot(300, [&sawDialog, &panelUnderDialog, panel]
+    QTimer::singleShot(300, &window, [&sawDialog, &panelUnderDialog, panel]
     {
         if(QDialog* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget()))
         {
@@ -625,7 +630,7 @@ TEST_CASE("New Game from the menu bar replaces a running game", "[main-window]")
     // Live on the menu page as well, where it is the page's own button again.
     REQUIRE(newGameItem->isEnabled());
 
-    answerModalWatching(300);
+    answerModalWatching(window, 300);
     newGameItem->trigger();
     pump(2000);
 
@@ -638,7 +643,7 @@ TEST_CASE("New Game from the menu bar replaces a running game", "[main-window]")
     // trigger() returns once the dialog is answered and startGame() has run, and
     // before any frame of game two has been delivered: so the log is empty here
     // only if game one was replaced rather than left running beside it.
-    answerModalWatching(300);
+    answerModalWatching(window, 300);
     newGameItem->trigger();
 
     REQUIRE(log->blockCount() == 1);
@@ -649,5 +654,7 @@ TEST_CASE("New Game from the menu bar replaces a running game", "[main-window]")
     REQUIRE(window.isVisible());
     REQUIRE(pages->currentIndex() == 1);
     REQUIRE(log->blockCount() > 1);
-    REQUIRE(window.findChild<QAction*>("pauseAction")->isEnabled());
+
+    QAction* pauseItem = requireChild<QAction>(window, "pauseAction");
+    REQUIRE(pauseItem->isEnabled());
 }

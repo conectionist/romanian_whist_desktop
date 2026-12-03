@@ -285,7 +285,9 @@ TEST_CASE("Every sheet stays on the page at the smallest window and Rules scroll
     for(Overlay* sheet : roomy.sheets)
     {
         INFO(sheet->metaObject()->className());
-        REQUIRE(sheet->findChild<QScrollArea*>()->verticalScrollBar()->maximum() == 0);
+
+        QScrollArea* area = driving::requireChild<QScrollArea>(*sheet);
+        REQUIRE(area->verticalScrollBar()->maximum() == 0);
 
         if(qobject_cast<LastTrickSheet*>(sheet))
             REQUIRE(sheet->sheetRect().width() < sheet::width);
@@ -327,7 +329,8 @@ TEST_CASE("An open sheet stops laying itself out once it is laid out", "[overlay
         for(Overlay* sheet : every.sheets)
         {
             counted.push_back(std::make_unique<Requests>());
-            sheet->findChild<QScrollArea*>()->widget()->installEventFilter(counted.back().get());
+            driving::requireChild<QScrollArea>(*sheet)->widget()->installEventFilter(
+                counted.back().get());
         }
 
         driving::pump(300);
