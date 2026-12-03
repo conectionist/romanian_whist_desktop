@@ -61,7 +61,7 @@ TEST_CASE("The menu page is the room with the logo over its two buttons", "[menu
     const QImage image = ownPixels(page);
     const Theme::TablePalette palette = Theme::dark().table;
 
-    // The room: the mock-up's gradient, dark in the corners and brown rather than green.
+    // The room: the mock-up's gradient, dark in the corners and not green.
     const QColor corner = image.pixelColor(2, 2);
     REQUIRE(corner.lightness() < 30);
     REQUIRE(corner.red() >= corner.green());

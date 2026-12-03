@@ -142,9 +142,9 @@ public:
     }
 };
 
-// Starts an engine on a deal the way GameController::runGame() does: the observers first, then the
-// setup. A ReckonerStrategy never registered as an observer throws std::logic_error from its first
-// decision, on the game thread, so every site goes through this, even those that need none.
+// Starts an engine on a deal as GameController::runGame() does: observers first, then the setup. A
+// Reckoner or Cyborg strategy never registered as an observer throws std::logic_error from its
+// first decision, on the game thread, so every site goes through this, even those that need none.
 void startWith(GameEngine& engine, GameDeal deal)
 {
     for(IGameObserver* observer : deal.observers)
@@ -226,9 +226,9 @@ TEST_CASE("The human is seat 0, and only when there is one", "[new-game]")
 
 TEST_CASE("buildDeal() leaves the human's provider null and no other", "[new-game]")
 {
-    // GameController::start() fills the one null seat, addressed by the index humanSeatOf()
-    // returns, and it indexes with .at(), so the two disagreeing is a std::out_of_range on the GUI
-    // thread. Any other null seat makes GameEngine::start() throw, naming the seat.
+    // GameController::start() fills the one null seat by the index humanSeatOf() returns: past the
+    // table that throws std::out_of_range on the GUI thread, and on a bot's seat it would give the
+    // human that seat. Any other null seat makes GameEngine::start() throw, naming the seat.
     const newgame::Config config = playingConfig(3);
     const GameSetup setup = newgame::buildDeal(config).setup;
 
@@ -408,7 +408,7 @@ TEST_CASE("The avatar rule sees every seat's gender and strategy in seat order",
 
 TEST_CASE("A Cyborg bot wears a cyborg face and nobody else does", "[new-game]")
 {
-    // The cyborg art (avatars.json, "strategy": "cyborg"), a man's and a woman's: dealt from New
+    // The cyborg art (avatars.json, "strategy": "cyborg"), for men and for women: dealt from New
     // Game, a Cyborg of either gender wears one, and the other bots and you never do.
     newgame::Config config = playingConfig(4);
     config.bots[0].gender = Gender::Male;
@@ -928,9 +928,9 @@ TEST_CASE("Every Reckoner tooltip quotes the knobs its seat is built with", "[ne
 TEST_CASE("A Reckoner or Cyborg seat comes with an observer and the others come with none",
           "[new-game]")
 {
-    // A Reckoner or Cyborg seat is a provider and an observer, one object twice, and useless as the
-    // first unless registered as the second: it plays from a memory only the engine's callbacks
-    // fill. Providers alone would deal bots that refuse to play, with no warning.
+    // A Reckoner or Cyborg seat is one object, a provider and an observer, and useless as the first
+    // unless registered as the second: it plays from a memory only the engine's callbacks fill.
+    // Unregistered, nothing says so until its first decision throws std::logic_error.
     for(const newgame::BotLevel level : newgame::BotLevels)
     {
         newgame::Config config = watchingConfig(3);
@@ -1449,8 +1449,8 @@ TEST_CASE("Watching removes the human's seat from the dialog's answer", "[new-ga
     REQUIRE_FALSE(newgame::humanSeatOf(dialog.config()).has_value());
 
     // The count's floor moves with it: two bots watched, one played, since no human seat makes up
-    // the pair. It also fails when the radios are left to Qt, which makes all four one exclusive
-    // set, so toggling to watching emits nothing and the range never moves.
+    // the pair. It also fails when Qt groups all four radios: checking a structure radio unchecks
+    // "I'm playing", the one the range follows, so switching to watching moves nothing.
     QSpinBox* count = dialog.findChild<QSpinBox*>("opponents");
     REQUIRE(count != nullptr);
     REQUIRE(count->minimum() == static_cast<int>(newgame::MinimumSeats));

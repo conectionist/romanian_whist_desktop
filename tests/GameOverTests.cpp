@@ -14,12 +14,13 @@
 using romanian_whist::Seat;
 using romanian_whist::Standing;
 
-// What the panel says, then what it shows. The announcement is the terminal client's wording, and
-// its cases come from that client's tests/RendererTests.cpp, apart from the negative score's.
+// What the panel says, then what it shows. The announcement is the terminal client's wording, so
+// the two clients say the same, except for a negative score, which reads "a score of -12" here
+// where the terminal says "-12 points".
 namespace
 {
-// Built whole, so each Standing looks like one the engine could return, and a field added to it
-// later raises a missing-initializer warning instead of silently defaulting.
+// Built whole, so a field added to it later raises a missing-initializer warning instead of
+// silently defaulting.
 Standing standing(unsigned int seat, const std::string& name, int score, unsigned int place)
 {
     return Standing{ Seat{ seat }, name, score, place };
@@ -86,8 +87,7 @@ TEST_CASE("a draw names every winner", "[game-over]")
     SECTION("a table that draws outright is still one sentence")
     {
         // Every seat level, which is the state the game starts in and one a short game can end in.
-        // Nothing here special-cases it, and the loop that joins the names has to hold at the top
-        // end too.
+        // The loop that joins the names has to hold when every seat ties.
         const std::vector<Standing> winners{ standing(0, "Ana", 0, 1), standing(1, "Bogdan", 0, 1),
                                              standing(2, "Cristi", 0, 1),
                                              standing(3, "Dan", 0, 1) };
