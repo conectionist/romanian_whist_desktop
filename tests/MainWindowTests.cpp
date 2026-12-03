@@ -92,7 +92,7 @@ TEST_CASE("The window can be closed while the game is paused", "[main-window]")
     window.show();
     pump(200);
 
-    answerModalWatching(300);
+    answerModalWatching(window, 300);
     window.findChild<QPushButton*>("newGame")->click();
     pump(2000);
 
@@ -131,7 +131,7 @@ TEST_CASE("The window can be closed with the hand waiting on a card", "[main-win
     window.activateWindow();
     pump(200);
 
-    answerModalFastSeatedGame(300);
+    answerModalFastSeatedGame(window, 300);
     window.findChild<QPushButton*>("newGame")->click();
 
     TableScene* scene = window.findChild<TableScene*>();
@@ -195,7 +195,7 @@ TEST_CASE("Abandoning to the main menu does not close the window", "[main-window
     REQUIRE(pages != nullptr);
     REQUIRE(newGame != nullptr);
 
-    answerModalWatching(300);
+    answerModalWatching(window, 300);
     newGame->click();
     pump(2000);
     REQUIRE(pages->currentIndex() == 1);
@@ -235,7 +235,7 @@ TEST_CASE("A second game is dealt, and is neither stopped nor sprinting", "[main
     REQUIRE(pages != nullptr);
     REQUIRE(newGame != nullptr);
 
-    answerModalWatching(300);
+    answerModalWatching(window, 300);
     newGame->click();
     pump(2000);
 
@@ -248,7 +248,7 @@ TEST_CASE("A second game is dealt, and is neither stopped nor sprinting", "[main
     pump(500);
 
     // ---- game two ----
-    answerModalWatching(300);
+    answerModalWatching(window, 300);
     newGame->click();
     pump(800);
 
@@ -290,7 +290,7 @@ TEST_CASE("A watched game arrives at the scene as one", "[main-window]")
     QPushButton* newGame = window.findChild<QPushButton*>("newGame");
     REQUIRE(newGame != nullptr);
 
-    answerModalWatching(300);
+    answerModalWatching(window, 300);
     newGame->click();
     pump(2000);
 
@@ -327,7 +327,7 @@ TEST_CASE("An abandoned game does not repaint the menu behind it", "[main-window
     REQUIRE(pages != nullptr);
     REQUIRE(newGame != nullptr);
 
-    answerModalWatching(300);
+    answerModalWatching(window, 300);
     newGame->click();
     pump(2000);
     REQUIRE(pages->currentIndex() == 1);
@@ -395,7 +395,7 @@ TEST_CASE("The log dock survives a trip to the menu", "[main-window]")
     QPushButton* newGame = window.findChild<QPushButton*>("newGame");
     REQUIRE(newGame != nullptr);
 
-    answerModalWatching(300);
+    answerModalWatching(window, 300);
     newGame->click();
     pump(2000);
 
@@ -444,7 +444,7 @@ TEST_CASE("A finished game has a way back to the menu", "[main-window]")
 
     REQUIRE_FALSE(panel->isVisible());
 
-    answerModalShortWatchedGame(300);
+    answerModalShortWatchedGame(window, 300);
     newGame->click();
 
     // 18 rounds of two bots with every beat scaled to zero. The deadline is
@@ -504,14 +504,14 @@ TEST_CASE("New Game over a finished game takes the standings down while it is op
     REQUIRE(panel != nullptr);
     REQUIRE(newGameItem != nullptr);
 
-    answerModalShortWatchedGame(300);
+    answerModalShortWatchedGame(window, 300);
     window.findChild<QPushButton*>("newGame")->click();
     REQUIRE(pumpUntil(30000, [panel] { return panel->isVisible(); }));
 
     // Looked at while the dialog is up, then cancelled.
     bool sawDialog = false;
     bool panelUnderDialog = true;
-    QTimer::singleShot(300, [&sawDialog, &panelUnderDialog, panel]
+    QTimer::singleShot(300, &window, [&sawDialog, &panelUnderDialog, panel]
     {
         if(QDialog* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget()))
         {
@@ -625,7 +625,7 @@ TEST_CASE("New Game from the menu bar replaces a running game", "[main-window]")
     // Live on the menu page as well, where it is the page's own button again.
     REQUIRE(newGameItem->isEnabled());
 
-    answerModalWatching(300);
+    answerModalWatching(window, 300);
     newGameItem->trigger();
     pump(2000);
 
@@ -638,7 +638,7 @@ TEST_CASE("New Game from the menu bar replaces a running game", "[main-window]")
     // trigger() returns once the dialog is answered and startGame() has run, and
     // before any frame of game two has been delivered: so the log is empty here
     // only if game one was replaced rather than left running beside it.
-    answerModalWatching(300);
+    answerModalWatching(window, 300);
     newGameItem->trigger();
 
     REQUIRE(log->blockCount() == 1);

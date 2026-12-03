@@ -115,7 +115,7 @@ TEST_CASE("A sheet still covers the page when the log comes and goes", "[main-wi
     REQUIRE(rules != nullptr);
     REQUIRE(logDock != nullptr);
 
-    answerModalWatching(300);
+    answerModalWatching(window, 300);
     window.findChild<QPushButton*>("newGame")->click();
     pump(2000);
 
@@ -212,7 +212,7 @@ TEST_CASE("Settings on the menu page sets the next game's pace", "[main-window]"
     int dialogSpeed = -1;
     bool dialogWait = false;
 
-    QTimer::singleShot(300, [&]
+    QTimer::singleShot(300, &window, [&]
     {
         QDialog* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget());
         if(!dialog)
@@ -286,7 +286,7 @@ TEST_CASE("Settings' card animations change the table of a game in play", "[main
     REQUIRE(scene != nullptr);
     REQUIRE(settings != nullptr);
 
-    QTimer::singleShot(300, []
+    QTimer::singleShot(300, &window, []
     {
         QDialog* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget());
         if(!dialog)
@@ -335,7 +335,7 @@ TEST_CASE("Settings speeds up the game in play", "[main-window]")
     REQUIRE(panel != nullptr);
     REQUIRE(settings != nullptr);
 
-    QTimer::singleShot(300, []
+    QTimer::singleShot(300, &window, []
     {
         QDialog* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget());
         if(!dialog)
@@ -387,7 +387,7 @@ TEST_CASE("Round history counts the rounds and a new game empties it", "[main-wi
     REQUIRE(round != nullptr);
     REQUIRE(history != nullptr);
 
-    answerModalWaitingWatchedGame(300);
+    answerModalWaitingWatchedGame(window, 300);
     window.findChild<QPushButton*>("newGame")->click();
 
     REQUIRE(pumpUntil(20000, [round] { return round->isVisible(); }));
@@ -431,7 +431,7 @@ TEST_CASE("Round history counts the rounds and a new game empties it", "[main-wi
 
     // A NEW GAME STARTS WITH NO HISTORY: the table's own button finds nothing but
     // the line that says so.
-    answerModalFreshSeatedGame(300);
+    answerModalFreshSeatedGame(window, 300);
     window.findChild<QAction*>("newGameAction")->trigger();
 
     TableScene* scene = window.findChild<TableScene*>();
@@ -463,7 +463,7 @@ TEST_CASE("The standings open the whole history and its last round", "[main-wind
     REQUIRE(history != nullptr);
     REQUIRE(scene != nullptr);
 
-    answerModalShortWatchedGame(300);
+    answerModalShortWatchedGame(window, 300);
     window.findChild<QPushButton*>("newGame")->click();
 
     REQUIRE(pumpUntil(60000, [panel] { return panel->isVisible(); }));
@@ -509,7 +509,7 @@ TEST_CASE("Last trick keeps the trick just won and a new game starts with none",
     REQUIRE(scene != nullptr);
 
     // Held at the first round's sheet: its one trick, a card from every seat.
-    answerModalWaitingWatchedGame(300);
+    answerModalWaitingWatchedGame(window, 300);
     window.findChild<QPushButton*>("newGame")->click();
 
     REQUIRE(pumpUntil(20000, [round] { return round->isVisible(); }));
@@ -533,7 +533,7 @@ TEST_CASE("Last trick keeps the trick just won and a new game starts with none",
     // A NEW GAME'S FIRST ROUND IS ROUND 1 TOO, and the last trick outlasts its
     // round, so only the window's clearing forgets the old game's trick: a seated
     // game, parked at your first bid with nothing played.
-    answerModalFreshSeatedGame(300);
+    answerModalFreshSeatedGame(window, 300);
     window.findChild<QAction*>("newGameAction")->trigger();
 
     BidStripItem* bidStrip = scene->bidStripItem();
@@ -562,7 +562,7 @@ TEST_CASE("At a new round the last trick is the last round's and says so", "[mai
     REQUIRE(last != nullptr);
     REQUIRE(scene != nullptr);
 
-    answerModalFreshSeatedGame(300);
+    answerModalFreshSeatedGame(window, 300);
     window.findChild<QPushButton*>("newGame")->click();
 
     BidStripItem* bidStrip = scene->bidStripItem();
@@ -605,7 +605,7 @@ TEST_CASE("A corner button goes out under the sheet it opens", "[main-window]")
     REQUIRE(last != nullptr);
     REQUIRE(scene != nullptr);
 
-    answerModalWatching(300);
+    answerModalWatching(window, 300);
     window.findChild<QPushButton*>("newGame")->click();
 
     TableButtonItem* button = scene->lastTrickButton();
@@ -699,7 +699,7 @@ TEST_CASE("Rounds scored under the history leave the reader where they were", "[
     REQUIRE(round != nullptr);
     REQUIRE(scene != nullptr);
 
-    answerModalFreshSeatedGame(300);
+    answerModalFreshSeatedGame(window, 300);
     window.findChild<QPushButton*>("newGame")->click();
 
     BidStripItem* bidStrip = scene->bidStripItem();

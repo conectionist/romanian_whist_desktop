@@ -41,7 +41,7 @@ TEST_CASE("A game paused from Pause stops, and resumes", "[main-window]")
     REQUIRE(log != nullptr);
     REQUIRE(newGame != nullptr);
 
-    answerModalWatching(300);
+    answerModalWatching(window, 300);
     newGame->click();
     pump(3000);
 
@@ -100,7 +100,7 @@ TEST_CASE("A waited round sheet holds the game until Continue", "[main-window]")
     REQUIRE(log != nullptr);
     REQUIRE(sheet != nullptr);
 
-    answerModalWaitingWatchedGame(300);
+    answerModalWaitingWatchedGame(window, 300);
     window.findChild<QPushButton*>("newGame")->click();
 
     REQUIRE(pumpUntil(20000, [sheet] { return sheet->isVisible(); }));
@@ -142,7 +142,7 @@ TEST_CASE("An unwaited game runs to the end with nobody watching", "[main-window
     GameOverPanel* panel = window.findChild<GameOverPanel*>();
     REQUIRE(panel != nullptr);
 
-    answerModalShortWatchedGame(300);
+    answerModalShortWatchedGame(window, 300);
     window.findChild<QPushButton*>("newGame")->click();
 
     // The whole 18-round schedule, unattended.
@@ -175,7 +175,7 @@ TEST_CASE("The pause menu and the round sheet do not release each other", "[main
     REQUIRE(overlay != nullptr);
     REQUIRE(log != nullptr);
 
-    answerModalWaitingWatchedGame(300);
+    answerModalWaitingWatchedGame(window, 300);
     window.findChild<QPushButton*>("newGame")->click();
 
     REQUIRE(pumpUntil(20000, [sheet] { return sheet->isVisible(); }));
@@ -217,7 +217,7 @@ TEST_CASE("A cancelled New Game holds the game while open and leaves it running"
     REQUIRE(log != nullptr);
     REQUIRE(newGameItem != nullptr);
 
-    answerModalWatching(300);
+    answerModalWatching(window, 300);
     newGameItem->trigger();
     pump(2000);
 
@@ -233,9 +233,9 @@ TEST_CASE("A cancelled New Game holds the game while open and leaves it running"
     int held = 0;
     bool wasOpen = false;
 
-    QTimer::singleShot(600, [&] { settled = log->blockCount(); });
+    QTimer::singleShot(600, &window, [&] { settled = log->blockCount(); });
 
-    QTimer::singleShot(2400, [&]
+    QTimer::singleShot(2400, &window, [&]
     {
         held = log->blockCount();
 
@@ -280,7 +280,7 @@ TEST_CASE("Rules holds a watched game and Esc closes it", "[main-window]")
     REQUIRE(pause != nullptr);
     REQUIRE(rulesItem != nullptr);
 
-    answerModalWatching(300);
+    answerModalWatching(window, 300);
     window.findChild<QPushButton*>("newGame")->click();
     pump(2000);
     REQUIRE(log->blockCount() > 1);
@@ -331,7 +331,7 @@ TEST_CASE("Moving between Rules and Settings never lets the game go", "[main-win
     REQUIRE(rulesItem != nullptr);
     REQUIRE(settingsItem != nullptr);
 
-    answerModalWatching(300);
+    answerModalWatching(window, 300);
     window.findChild<QPushButton*>("newGame")->click();
     pump(2000);
     REQUIRE(log->blockCount() > 1);
@@ -370,7 +370,7 @@ TEST_CASE("Pause over Rules raises the pause menu in its place", "[main-window]"
     REQUIRE(rules != nullptr);
     REQUIRE(pause != nullptr);
 
-    answerModalWatching(300);
+    answerModalWatching(window, 300);
     window.findChild<QPushButton*>("newGame")->click();
     pump(2000);
 
@@ -410,7 +410,7 @@ TEST_CASE("The table's Round history holds a watched game and Esc closes it", "[
     REQUIRE(pause != nullptr);
     REQUIRE(scene != nullptr);
 
-    answerModalWatching(300);
+    answerModalWatching(window, 300);
     window.findChild<QPushButton*>("newGame")->click();
     pump(2000);
     REQUIRE(log->blockCount() > 1);

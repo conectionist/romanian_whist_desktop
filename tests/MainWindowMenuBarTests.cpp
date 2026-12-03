@@ -128,7 +128,7 @@ TEST_CASE("Pause in Game is greyed with nothing to pause", "[main-window]")
     REQUIRE_FALSE(game->isVisible());
 
     // In a game: live, and chosen from the menu it pauses.
-    answerModalWatching(300);
+    answerModalWatching(window, 300);
     window.findChild<QPushButton*>("newGame")->click();
     pump(1000);
 
@@ -152,7 +152,7 @@ TEST_CASE("Quit in File closes the window and stops the game", "[main-window]")
     window.show();
     pump(200);
 
-    answerModalWatching(300);
+    answerModalWatching(window, 300);
     window.findChild<QPushButton*>("newGame")->click();
     pump(1000);
 
@@ -198,7 +198,7 @@ TEST_CASE("A closed menu gives the keyboard back to the table", "[main-window]")
     window.activateWindow();
     pump(200);
 
-    answerModalWatching(300);
+    answerModalWatching(window, 300);
     window.findChild<QPushButton*>("newGame")->click();
     pump(1000);
 
@@ -370,7 +370,7 @@ TEST_CASE("The Alt shortcuts open the sheets and the menus", "[main-window]")
 
     // Alt+N opens the setup dialog, and Alt+X pauses the game it deals.
     bool dialogOpened = false;
-    QTimer::singleShot(300, [&dialogOpened]
+    QTimer::singleShot(300, &window, [&dialogOpened]
     {
         if(QDialog* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget()))
         {

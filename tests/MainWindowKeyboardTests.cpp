@@ -90,7 +90,7 @@ TEST_CASE("Resuming gives the keyboard back to the table and its digits bid", "[
     REQUIRE(newGame != nullptr);
 
     // The dialog's defaults are a played game, so this accepts them unchanged.
-    QTimer::singleShot(300, []
+    QTimer::singleShot(300, &window, []
     {
         if(QDialog* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget()))
             dialog->done(QDialog::Accepted);
@@ -153,7 +153,7 @@ TEST_CASE("Tab stays inside the sheet on top", "[main-window]")
     pump(200);
 
     // The dialog's defaults are a played game, so this accepts them unchanged.
-    QTimer::singleShot(300, []
+    QTimer::singleShot(300, &window, []
     {
         if(QDialog* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget()))
             dialog->done(QDialog::Accepted);
@@ -258,7 +258,7 @@ TEST_CASE("Closing a sheet gives the keyboard to the page and not the menu bar",
     rules->findChild<QPushButton*>("rulesClose")->click();
     keyboardOn(newGame);
 
-    answerModalWatching(300);
+    answerModalWatching(window, 300);
     newGame->click();
     pump(2000);
 
@@ -278,7 +278,7 @@ TEST_CASE("Closing a sheet gives the keyboard to the page and not the menu bar",
     // And Space there opens nothing. Armed to close a dialog that does open,
     // so a failure is an assertion rather than a test stuck in exec().
     bool dialogOpened = false;
-    QTimer::singleShot(300, [&dialogOpened]
+    QTimer::singleShot(300, &window, [&dialogOpened]
     {
         if(QDialog* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget()))
         {
@@ -318,7 +318,7 @@ TEST_CASE("Abandoning while you bid leaves nothing of the bid on the menu page",
     REQUIRE(rules != nullptr);
 
     // The dialog's defaults are a played game, so this accepts them unchanged.
-    QTimer::singleShot(300, []
+    QTimer::singleShot(300, &window, []
     {
         if(QDialog* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget()))
             dialog->done(QDialog::Accepted);
@@ -375,7 +375,7 @@ TEST_CASE("A held digit bids or plays once and its repeats do nothing", "[main-w
     QPushButton* newGame = window.findChild<QPushButton*>("newGame");
     REQUIRE(newGame != nullptr);
 
-    answerModalFastSeatedGame(300);
+    answerModalFastSeatedGame(window, 300);
     newGame->click();
 
     TableScene* scene = window.findChild<TableScene*>();
@@ -418,7 +418,7 @@ TEST_CASE("No card is played from the keyboard under Rules", "[main-window]")
     window.activateWindow();
     pump(200);
 
-    answerModalFastSeatedGame(300);
+    answerModalFastSeatedGame(window, 300);
     window.findChild<QPushButton*>("newGame")->click();
 
     TableScene* scene = window.findChild<TableScene*>();
@@ -466,7 +466,7 @@ TEST_CASE("A round sheet that goes by itself leaves the keyboard where it was", 
     window.activateWindow();
     pump(200);
 
-    answerModalWatching(300);
+    answerModalWatching(window, 300);
     window.findChild<QPushButton*>("newGame")->click();
 
     QDockWidget* logDock = window.findChild<QDockWidget*>("logDock");
@@ -508,7 +508,7 @@ TEST_CASE("Play again leaves the keyboard on the table and not the menu bar", "[
     REQUIRE(panel != nullptr);
     REQUIRE(table != nullptr);
 
-    answerModalShortWatchedGame(300);
+    answerModalShortWatchedGame(window, 300);
     window.findChild<QPushButton*>("newGame")->click();
     REQUIRE(pumpUntil(30000, [panel] { return panel->isVisible(); }));
 
@@ -519,7 +519,7 @@ TEST_CASE("Play again leaves the keyboard on the table and not the menu bar", "[
 
     // At the default pace, so the new game is still in its first round when this
     // looks: the dialog opens on the last game's, where every beat is zero.
-    QTimer::singleShot(300, []
+    QTimer::singleShot(300, &window, []
     {
         QDialog* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget());
         if(!dialog)
@@ -578,7 +578,7 @@ TEST_CASE("Main menu gives the keyboard to the menu page and not the menu bar", 
     // fastest speed: a game after it could end before the pause.
     //
     // A click on the button gives it the keyboard first.
-    answerModalWatching(300);
+    answerModalWatching(window, 300);
     newGame->click();
     pump(1000);
 
@@ -594,7 +594,7 @@ TEST_CASE("Main menu gives the keyboard to the menu page and not the menu bar", 
     keyboardOnNewGame();
 
     // AND FROM THE STANDINGS.
-    answerModalShortWatchedGame(300);
+    answerModalShortWatchedGame(window, 300);
     newGame->click();
     REQUIRE(pumpUntil(30000, [panel] { return panel->isVisible(); }));
 

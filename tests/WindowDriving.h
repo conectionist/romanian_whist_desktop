@@ -155,6 +155,10 @@ Control* need(QObject& parent, const QString& name, DialogAnswer& answer)
     return control;
 }
 
+// A timer in the window tests is owned by the window under test, so one a failed test leaves
+// queued is dropped with it, not run in the next test. Locals declared after the window die
+// first and ~MainWindow runs no events, so a lambda capturing them never fires on a dead one.
+
 // Answers the setup dialog FROM INSIDE ITS NESTED EVENT LOOP. QDialog::exec()
 // does not return until something answers it, so a test that clicked New Game
 // and then looked would never reach the looking - the only way in is a timer
@@ -170,9 +174,9 @@ Control* need(QObject& parent, const QString& name, DialogAnswer& answer)
 // the game thread is parked in makeBet() waiting for a bid, so nothing advances whether
 // it is paused or not. The pause holds pace(), and only a game with bots to pace is
 // ever inside one.
-inline void answerModalWatching(int afterMs)
+inline void answerModalWatching(QObject& context, int afterMs)
 {
-    QTimer::singleShot(afterMs, []
+    QTimer::singleShot(afterMs, &context, []
     {
         QDialog* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget());
         if(!dialog)
@@ -194,9 +198,9 @@ inline void answerModalWatching(int afterMs)
 // Every control is reached by NAME, which is D1's own finding - a positional
 // findChildren<QLineEdit*>() typed a bot name into the seed box and asserted
 // nothing, because every QSpinBox owns an editable QLineEdit of its own.
-inline void answerModalShortWatchedGame(int afterMs)
+inline void answerModalShortWatchedGame(QObject& context, int afterMs)
 {
-    QTimer::singleShot(afterMs, []
+    QTimer::singleShot(afterMs, &context, []
     {
         QDialog* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget());
         if(!dialog)
@@ -226,9 +230,9 @@ inline void answerModalShortWatchedGame(int afterMs)
 // rather than the spectator's 250 (section 4.1's split), so three bots bidding
 // is some two seconds of a test waiting for nothing before the human is asked
 // for a card.
-inline void answerModalFastSeatedGame(int afterMs)
+inline void answerModalFastSeatedGame(QObject& context, int afterMs)
 {
-    QTimer::singleShot(afterMs, []
+    QTimer::singleShot(afterMs, &context, []
     {
         QDialog* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget());
         if(!dialog)
@@ -250,9 +254,9 @@ inline void answerModalFastSeatedGame(int afterMs)
 // the human bids AND plays before anything is scored - and a case about the
 // HOLD would then be half a case about answering prompts. The setting is not
 // seated-only; a player watching bots may want to read each round just as much.
-inline void answerModalWaitingWatchedGame(int afterMs)
+inline void answerModalWaitingWatchedGame(QObject& context, int afterMs)
 {
-    QTimer::singleShot(afterMs, []
+    QTimer::singleShot(afterMs, &context, []
     {
         QDialog* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget());
         if(!dialog)
@@ -279,9 +283,9 @@ inline void answerModalWaitingWatchedGame(int afterMs)
 // bid, round 1's, with no trick won and no round scored. A new game's round 1 is
 // the same number as the last game's, which is what makes it the test of what the
 // window clears.
-inline void answerModalFreshSeatedGame(int afterMs)
+inline void answerModalFreshSeatedGame(QObject& context, int afterMs)
 {
-    QTimer::singleShot(afterMs, []
+    QTimer::singleShot(afterMs, &context, []
     {
         QDialog* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget());
         if(!dialog)
