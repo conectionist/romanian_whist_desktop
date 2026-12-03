@@ -38,11 +38,9 @@
 
 using namespace romanian_whist;
 
-// The split SnapshotLog.h argues for and the scoreboard follows, and the reason D1 needs
-// it more than either: the dialog's answers reach GameEngine::start(), which
-// throws five different ways by name, and every one of those is a crash on the
-// GUI thread rather than a message. The part with a right answer is tested here
-// without a window, and the window is tested after it.
+// The part with a right answer is tested without a window, and the window after it. The dialog's
+// answers reach GameEngine::start(), which throws five different ways by name, and each of those
+// would be a crash on the GUI thread rather than a message.
 namespace
 {
 // The opponents' names, as the cases below compare them.
@@ -68,9 +66,9 @@ std::vector<PlayerProfile> named(const QStringList& names)
     return players;
 }
 
-// WHETHER BOT `i`'S NAME IS ONE THE LIST GIVES A BOT OF ITS GENDER AND LEVEL, in
-// the app's language: one of its strategy's own names, or an ordinary one (which
-// it gets when its strategy has none, or none free).
+// Whether bot `i`'s name is one the list gives a bot of its gender and level, in the app's
+// language: one of its strategy's own names, or an ordinary one (which it gets when its strategy
+// has none, or none free).
 bool drawnFor(const newgame::Config& config, std::size_t i)
 {
     const PlayerProfile& bot = config.bots.at(i);
@@ -116,10 +114,9 @@ newgame::Config watchingConfig(int bots = 4)
     return config;
 }
 
-// Fills the human's seat the way GameController::start() does, so a setup built
-// for a player can be handed to a real engine. Not a SeatProvider, because there
-// is no QtMoveProvider here to forward to - only the engine's null check is
-// under test.
+// Fills the human's seat the way GameController::start() does, so a setup built for a player can be
+// handed to a real engine. Not a SeatProvider, because there is no QtMoveProvider here to forward
+// to; only the engine's null check is under test.
 class NullProvider : public IMoveProvider
 {
 public:
@@ -145,38 +142,24 @@ public:
     }
 };
 
-// Starts an engine on a deal the way GameController::runGame() does: the
-// observers first, then the setup.
-//
-// NOT A CONVENIENCE, AND NOT SKIPPABLE. Written without it, the all-levels case
-// below died with "Ana played a card that is not legal in this trick" - because an
-// unregistered ReckonerStrategy keeps its tracker's default four-handed table, and
-// the base policy then picks out of the wrong deck profile and against a led suit
-// it never saw. So the cost of dropping the observers is not a bot that plays
-// badly, as it would be for the memory alone: it is a std::logic_error out of the
-// engine, on the game thread, from a strategy the dialog offered as a menu row.
-// Every site here goes through this for that reason, including the ones whose
-// levels cannot produce an observer today.
+// Starts an engine on a deal the way GameController::runGame() does: the observers first, then the
+// setup. A ReckonerStrategy never registered as an observer throws std::logic_error from its first
+// decision, on the game thread, so every site goes through this, even those that need none.
 void startWith(GameEngine& engine, GameDeal deal)
 {
     for(IGameObserver* observer : deal.observers)
         engine.addObserver(observer);
 
-    // The setup's providers move INTO the engine here, so the deal this function
-    // destroys on its way out holds nothing the engine is using.
+    // The setup's providers move into the engine here, so the deal this function destroys on its
+    // way out holds nothing the engine is using.
     engine.start(std::move(deal.setup));
 }
 }
 
 TEST_CASE("The round count is the engine's own schedule", "[new-game]")
 {
-    // 3N + 12, plus the appended forehead and hidden pair - and the assertion
-    // that matters is not the arithmetic but that it AGREES WITH THE ENGINE,
-    // which is why every case below builds a real game and asks it.
-    //
-    // SECTION 13's MOCKUP SAYS 24 for the four-seat game with the box ticked,
-    // and this is what settles that it is 26: the engine is the authority and
-    // the mockup is stale.
+    // 3N + 12, plus the appended forehead and hidden pair. What matters is not the arithmetic but
+    // that it agrees with the engine, which is why this case builds a real game and asks it.
     for(int opponents = 1; opponents <= 5; opponents++)
     {
         for(const bool appended : { true, false })
@@ -198,10 +181,9 @@ TEST_CASE("The round count is the engine's own schedule", "[new-game]")
 
 TEST_CASE("The structure and the forehead rule do not change the round count", "[new-game]")
 {
-    // The counterweight to the case above, and the reason the formula names
-    // neither: S_818 is the same schedule read backwards, and
-    // all1GamesAreForehead retypes rounds rather than adding any. A roundCount()
-    // that consulted either would pass every case above and fail here.
+    // S_818 is the same schedule read backwards, and all1GamesAreForehead retypes rounds rather
+    // than adding any, so the formula names neither: a roundCount() that consulted either would
+    // pass with the defaults and fail here.
     newgame::Config config = playingConfig();
 
     const unsigned int base = newgame::roundCount(config);
@@ -212,8 +194,8 @@ TEST_CASE("The structure and the forehead rule do not change the round count", "
     config.all1GamesAreForehead = true;
     REQUIRE(newgame::roundCount(config) == base);
 
-    // And the one flag that DOES change it, so this case cannot pass by the
-    // function ignoring its argument altogether.
+    // And the one flag that does change it, so this case cannot pass by the function ignoring its
+    // argument altogether.
     config.endWithForeheadAndHidden = false;
     REQUIRE(newgame::roundCount(config) == base - 2);
 }
@@ -231,12 +213,9 @@ TEST_CASE("A watched game counts no seat for the human", "[new-game]")
 
 TEST_CASE("The human is seat 0, and only when there is one", "[new-game]")
 {
-    // C1 SEATED THE HUMAN AT 1 AND D1 MOVED THEM TO 0, which took away the
-    // diagnostic that seat choice was carrying: seatlayout puts seat 0 at
-    // bottom-centre when humanSeat is -1, so a client that dropped the human
-    // entirely now draws the same table it should. This assertion is what holds
-    // that property instead - it names the seat outright rather than relying on
-    // the index being unusual.
+    // seatlayout puts seat 0 at the bottom when humanSeat is -1, so a client that dropped the human
+    // entirely would still draw the same table and look correct. The seat is asserted outright
+    // instead.
     const newgame::Config playing = playingConfig();
 
     REQUIRE(newgame::humanSeatOf(playing).has_value());
@@ -247,11 +226,9 @@ TEST_CASE("The human is seat 0, and only when there is one", "[new-game]")
 
 TEST_CASE("buildDeal() leaves the human's provider null and no other", "[new-game]")
 {
-    // THE ONE SEAT GameController::start() FILLS, addressed by the index
-    // humanSeatOf() returns - and it indexes with .at(), so the two disagreeing
-    // is a std::out_of_range on the GUI thread. Any OTHER null seat is rejected
-    // by GameEngine::start() BY NAME, which the last case here proves is not
-    // what happens.
+    // GameController::start() fills the one null seat, addressed by the index humanSeatOf()
+    // returns, and it indexes with .at(), so the two disagreeing is a std::out_of_range on the GUI
+    // thread. Any other null seat makes GameEngine::start() throw, naming the seat.
     const newgame::Config config = playingConfig(3);
     const GameSetup setup = newgame::buildDeal(config).setup;
 
@@ -271,9 +248,9 @@ TEST_CASE("buildDeal() leaves the human's provider null and no other", "[new-gam
 
 TEST_CASE("A watched game leaves no seat for the controller to fill", "[new-game]")
 {
-    // The spectator half, and it has to be asserted separately: a buildDeal()
-    // that always left seat 0 null would pass every case above and then hand
-    // GameEngine::start() a nameless hole in a game with no provider to plug it.
+    // The spectator half, asserted separately: a buildDeal() that always left seat 0 null would
+    // pass the player cases and then hand GameEngine::start() a null seat in a game with no
+    // provider to fill it.
     GameDeal deal = newgame::buildDeal(watchingConfig(4));
 
     REQUIRE(deal.setup.seats.size() == 4);
@@ -292,9 +269,9 @@ TEST_CASE("A watched game leaves no seat for the controller to fill", "[new-game
 
 TEST_CASE("The deal carries a profile per seat in seat order", "[new-game]")
 {
-    // SEAT i IS PROFILE i, which is all GameBridge has to go on when it stamps a
-    // gender onto each seat: nothing matches them by name afterwards. So the two
-    // lists have to come out of buildDeal() side by side, with the human first.
+    // Seat i is profile i, which is all GameBridge has to go on when it stamps a gender onto each
+    // seat: nothing matches them by name afterwards. So the two lists come out of buildDeal() side
+    // by side, with the human first.
     SECTION("a seated game")
     {
         newgame::Config config = playingConfig(3);
@@ -310,8 +287,7 @@ TEST_CASE("The deal carries a profile per seat in seat order", "[new-game]")
         for(std::size_t seat = 0; seat < deal.setup.seats.size(); seat++)
             REQUIRE(deal.profiles.at(seat).name == deal.setup.seats.at(seat).name);
 
-        // Name and gender as the config has them; the avatar is the deal's own
-        // (the next case).
+        // Name and gender as the config has them; the avatar is the deal's own.
         for(std::size_t bot = 0; bot < config.bots.size(); bot++)
         {
             REQUIRE(deal.profiles.at(bot + 1).name == config.bots.at(bot).name);
@@ -338,18 +314,17 @@ TEST_CASE("The deal carries a profile per seat in seat order", "[new-game]")
 
 TEST_CASE("Every seat of a dealt game wears a face of its own gender", "[new-game]")
 {
-    // CHOSEN AS THE GAME IS DEALT, at random by the owner's rule
-    // (avatars::assign()): New Game's settings carry no face, the deal does.
+    // A face is chosen as the game is dealt, at random (avatars::assign()): New Game's settings
+    // carry no face, the deal does.
     newgame::Config config = newgame::defaults();
 
     REQUIRE(config.human.avatar.empty());
     for(const PlayerProfile& bot : config.bots)
         REQUIRE(bot.avatar.empty());
 
-    // TWO MEN AND TWO WOMEN, you among the men, pinned: the defaults' bots are a
-    // man or a woman at random, and three women would outnumber the catalogue's
-    // two women's faces. With two of each there are faces enough, so no two seats
-    // share one.
+    // Two men and two women, you among the men, pinned because the defaults' bots are a man or a
+    // woman at random. The catalogue has faces enough of each gender for this table, so no two
+    // seats share one.
     config.human.gender = Gender::Male;
     config.bots.at(0).gender = Gender::Female;
     config.bots.at(1).gender = Gender::Male;
@@ -384,9 +359,8 @@ TEST_CASE("Every seat of a dealt game wears a face of its own gender", "[new-gam
 
 TEST_CASE("Each level has its own name in the avatar catalogue", "[new-game]")
 {
-    // AN AVATAR DEDICATED TO A STRATEGY names it by these (avatars.json's
-    // "strategy"). Each Reckoner preset is a strategy of its own (the owner's
-    // call), so no two levels may share a name.
+    // An avatar dedicated to a strategy names it by these (avatars.json's "strategy"). Each
+    // Reckoner preset is a strategy of its own, so no two levels may share a name.
     std::set<std::string> names;
 
     for(const newgame::BotLevel level : newgame::BotLevels)
@@ -434,9 +408,8 @@ TEST_CASE("The avatar rule sees every seat's gender and strategy in seat order",
 
 TEST_CASE("A Cyborg bot wears a cyborg face and nobody else does", "[new-game]")
 {
-    // THE OWNER'S CYBORG ART (avatars.json, "strategy": "cyborg"), a man's and a
-    // woman's: dealt from New Game, a Cyborg of either gender wears one, and the
-    // other bots and you never do.
+    // The cyborg art (avatars.json, "strategy": "cyborg"), a man's and a woman's: dealt from New
+    // Game, a Cyborg of either gender wears one, and the other bots and you never do.
     newgame::Config config = playingConfig(4);
     config.bots[0].gender = Gender::Male;
     config.bots[2].gender = Gender::Female;
@@ -463,8 +436,8 @@ TEST_CASE("A Cyborg bot wears a cyborg face and nobody else does", "[new-game]")
 
 TEST_CASE("A fixed deal deals the same faces every time", "[new-game]")
 {
-    // SO A RENDERING CHANGE CAN STILL BE REVIEWED AS A DIFF: the screenshot tool
-    // deals fixed games, and its pictures must come out the same twice.
+    // The screenshot tool deals fixed games, and its pictures must come out the same twice, so a
+    // rendering change can be reviewed as a diff.
     newgame::Config config = newgame::defaults();
     config.shuffleSeed = 42u;
 
@@ -483,10 +456,9 @@ TEST_CASE("A fixed deal deals the same faces every time", "[new-game]")
 
 TEST_CASE("A setup the dialog would produce is one the engine accepts", "[new-game]")
 {
-    // THE ASSERTION THE WHOLE VALIDATION EXISTS FOR, at both ends of the clamp.
-    // GameEngine::start() throws five ways by name - already started, seat count
-    // out of range, an empty name, a null provider, a duplicate name - and every
-    // one of them reaches the GUI thread as an exception rather than a message.
+    // At both ends of the clamp. GameEngine::start() throws five ways by name (already started,
+    // seat count out of range, an empty name, a null provider, a duplicate name), and each would
+    // reach the GUI thread as an exception rather than a message.
     for(int opponents = 1; opponents <= 5; opponents++)
     {
         newgame::Config config = playingConfig(opponents);
@@ -504,19 +476,9 @@ TEST_CASE("A setup the dialog would produce is one the engine accepts", "[new-ga
 
 TEST_CASE("A seated game from the dialog reaches game over", "[new-game]")
 {
-    // PHASE C's OWN "DONE WHEN", re-asked against D1's setup builder - because
-    // D1 moved the human from seat 1 to seat 0, and the seat is the index
-    // GameController::start() fills and GameBridge stamps onto every snapshot.
-    //
-    // AND THE LAST TWO ROUNDS ARE THE POINT. With endWithForeheadAndHidden left
-    // at its default the schedule ends with a Forehead round and then a Hidden
-    // one, which section 8 names as the two rounds a client driving its hand
-    // from snapshots stops working in. A game that stops short of them has
-    // proved nothing about them.
-    //
-    // Synchronous, with the human's seat filled by a bot: which prompt carried
-    // what is HumanSeatTests' question, and this one is about the schedule
-    // completing from a setup this dialog built.
+    // A bot fills the human's seat, so this asks only whether the schedule completes from this
+    // dialog's setup, including the last two rounds, a Forehead and a Hidden one, where a hand
+    // driven from snapshots stops working: the snapshot's hand is empty in a blind round.
     for(int opponents = 1; opponents <= 5; opponents++)
     {
         newgame::Config config = playingConfig(opponents);
@@ -562,8 +524,8 @@ TEST_CASE("A name the engine would reject disables Deal first", "[new-game]")
 
     SECTION("a name of nothing but spaces")
     {
-        // ACCEPTED BY THE ENGINE and empty to a reader, which is why the check
-        // trims for the test and not for the value.
+        // Accepted by the engine and empty to a reader, which is why the check trims for the test
+        // and not for the value.
         config.human.name = "   ";
         REQUIRE(newgame::firstError(config).has_value());
     }
@@ -576,9 +538,9 @@ TEST_CASE("A name the engine would reject disables Deal first", "[new-game]")
 
     SECTION("a duplicate differing only in case")
     {
-        // STRICTER THAN THE ENGINE ON PURPOSE. GameEngine::start() compares byte
-        // for byte and would accept this; two seats reading Ana and ana share
-        // nothing there and everything on a scoreboard.
+        // Stricter than the engine on purpose: GameEngine::start() compares byte for byte and would
+        // accept this, but two seats reading Ana and ana share nothing there and everything on a
+        // scoreboard.
         config.bots[1].name = QString::fromStdString(config.bots[0].name).toUpper().toStdString();
         REQUIRE(newgame::firstError(config).has_value());
     }
@@ -620,9 +582,8 @@ TEST_CASE("The bot-speed slider runs from slow to instant", "[new-game]")
     REQUIRE(slowest.trickDwell > fastest.trickDwell);
     REQUIRE(fastest.beat == std::chrono::milliseconds(0));
 
-    // THE MIDDLE POSITION IS Pacing{}, which is what phases A to C were tuned
-    // at - so a player who touches nothing gets the game this client was
-    // designed against, and those three numbers still live in exactly one place.
+    // The middle position is Pacing{}, so a player who touches nothing gets its defaults, and those
+    // three numbers live in exactly one place.
     const Pacing middle = newgame::pacingFor(newgame::DefaultSpeed);
     const Pacing defaults;
 
@@ -644,17 +605,15 @@ TEST_CASE("The bot-speed slider runs from slow to instant", "[new-game]")
 
 TEST_CASE("The summary line names the round count it computed", "[new-game]")
 {
-    // Section 13's live line. Its minutes are a rule of thumb and not worth an
-    // assertion, but the COUNT in it is the same arithmetic the cases above pin
-    // against a real engine - so this is what catches the two ways the label goes
-    // wrong without looking wrong: coming back empty, and being built from
-    // something other than roundCount().
+    // The live line: its minutes are a rule of thumb and not worth an assertion, but its count is
+    // roundCount()'s, which is pinned against a real engine, so this catches the two ways the label
+    // goes wrong without looking wrong: coming back empty, and not being built from roundCount().
     newgame::Config config = playingConfig(3);
 
     REQUIRE(newgame::summaryText(config).contains(QString::number(newgame::roundCount(config))));
 
-    // It MOVES with the thing it reports, so it cannot be a fixed string that
-    // happens to contain the right number today.
+    // It moves with the thing it reports, so it cannot be a fixed string that happens to contain
+    // the right number.
     config.endWithForeheadAndHidden = false;
     REQUIRE(newgame::summaryText(config).contains(QString::number(newgame::roundCount(config))));
 
@@ -668,16 +627,14 @@ TEST_CASE("The summary line names the round count it computed", "[new-game]")
     REQUIRE(newgame::summaryText(config).contains(QString::number(newgame::roundCount(config))));
     REQUIRE_FALSE(newgame::summaryText(config).contains(QStringLiteral("minute")));
 
-    // NOT "26 round(s)". The parenthesised plural is an idiom that only resolves
-    // through a translator, so an untranslated build printed it verbatim - which
-    // no assertion here noticed until the dialog was rendered and read.
+    // Not "26 round(s)": the parenthesised plural only resolves through a translator, so an
+    // untranslated build would print it verbatim.
     REQUIRE_FALSE(newgame::summaryText(config).contains(QStringLiteral("(s)")));
 }
 
-// THE OWNER'S MEASURE, 2026-10-23: with a person at the table a game takes about
-// 30 minutes for two players and 5 more for each player added, with the bots at
-// the default speed. Worked out from the bots' pace alone, as a watched game's
-// is, it came out at a few minutes.
+// With a person at the table their own pace is most of a game: about 30 minutes for two players and
+// 5 more for each player added, with the bots at the default speed. The bots' pace alone would come
+// to a few minutes.
 TEST_CASE("A game you play in is about 30 minutes for two and 5 more a player", "[new-game]")
 {
     for(int opponents = 1; opponents <= 5; opponents++)
@@ -694,10 +651,9 @@ TEST_CASE("A game you play in is about 30 minutes for two and 5 more a player", 
     }
 }
 
-// THE BOTS' SPEED STILL COUNTS: they wait before every card and after every
-// trick, and the slider sets how long. What a speed adds or takes off is what the
-// bots then wait more or less than at the default - so the more bots, the wider
-// the spread.
+// The bots wait before every card and after every trick, and the slider sets how long. What a speed
+// adds or takes off is what the bots then wait more or less than at the default, so the more bots,
+// the wider the spread.
 TEST_CASE("A game you play in is longer with slower bots", "[new-game]")
 {
     for(int opponents = 1; opponents <= 5; opponents++)
@@ -727,11 +683,9 @@ TEST_CASE("A game you play in is longer with slower bots", "[new-game]")
         REQUIRE(newgame::estimatedMinutes(config) < measured);
     }
 
-    // At the ends of the slider, worked out by hand from the schedule (32 rounds
-    // and 116 tricks for six players; a beat of 700 ms and a dwell of 1.2 s at
-    // the default, twice that at the slowest and nothing at Instant): the bots
-    // wait about 12 minutes at the default, so 62 minutes at the slowest and 38 at
-    // Instant.
+    // Worked out by hand from the schedule: 32 rounds and 116 tricks for six players, a beat of 700
+    // ms and a dwell of 1.2 s at the default, twice that at the slowest and nothing at Instant. The
+    // bots wait about 12 minutes at the default, so 62 at the slowest and 38 at Instant.
     newgame::Config six = playingConfig(5);
 
     six.botSpeed = newgame::SlowestSpeed;
@@ -750,11 +704,9 @@ TEST_CASE("A game you play in is longer with slower bots", "[new-game]")
     REQUIRE(newgame::estimatedMinutes(two) == 27);
 }
 
-// WAITING AFTER EACH ROUND, the result is held until you go on and the bots take
-// no dwell there, so the speed moves the estimate by the tricks' dwells alone. By
-// hand, six players at the default: 772 beats of 700 ms and 116 trick dwells of
-// 1.2 s are 679.6 s, so 61 minutes at the slowest and 39 at Instant - where the
-// round dwells, counted when they never happen, made it 62 and 38.
+// Waiting after each round holds the result until you go on, so there is no dwell there. By hand,
+// six players at the default: 772 beats of 700 ms and 116 trick dwells of 1.2 s are 679.6 s, so 61
+// minutes at the slowest and 39 at Instant, against 62 and 38 with the round dwells.
 TEST_CASE("Waiting after each round leaves the round's dwell out of the estimate", "[new-game]")
 {
     newgame::Config six = playingConfig(5);
@@ -799,20 +751,9 @@ TEST_CASE("A watched game's estimate follows the bot speed", "[new-game]")
 
 TEST_CASE("A fixed deal seeds the bots that draw, so the game repeats", "[new-game]")
 {
-    // GameSetup::shuffleSeed REACHES THE SHUFFLE AND NOTHING ELSE - the engine's
-    // own header says a fully reproducible game additionally requires seeding
-    // every provider that draws. RandomCardStrategy and the Reckoner are the ones
-    // that do, and both have seeded constructors, so a fixed deal has to use
-    // them. The Reckoner's replay is the engine suite's to prove
-    // (ReckonerStrategyTests); this table keeps to the cheap one.
-    //
-    // Asserted as a whole game rather than by inspecting the provider, because
-    // the provider is a unique_ptr<IMoveProvider> with nothing to ask.
-    //
-    // BID FOR BID AND CARD FOR CARD, not by the standings alone. Two games that
-    // part ways can still end on the same scores, and a replay compared only at
-    // the end would call them one game - so a Cyborg that started to draw would
-    // pass here while real replays diverged under it.
+    // GameSetup::shuffleSeed reaches only the shuffle, so a fixed deal must seed the providers that
+    // draw too (RandomCardStrategy and the Reckoner). Asserted as a whole game, bid for bid and
+    // card for card: a provider has nothing to ask, and equal standings do not prove equal play.
     const auto transcript = [](std::optional<std::uint32_t> seed)
     {
         newgame::Config config = watchingConfig(3);
@@ -821,9 +762,8 @@ TEST_CASE("A fixed deal seeds the bots that draw, so the game repeats", "[new-ga
         for(auto& level : config.botLevels)
             level = newgame::BotLevel::Random;
 
-        // AND ONE SEAT GIVEN NO SEED AT ALL. The Cyborg draws nothing, so
-        // buildDeal() hands it nothing - and this replay is what says that is
-        // enough, rather than a seat the fixed deal forgot.
+        // One seat is given no seed at all: the Cyborg draws nothing, so buildDeal() hands it
+        // nothing, and this replay is what says that is enough, not a seat the fixed deal forgot.
         config.botLevels.at(1) = newgame::BotLevel::Cyborg;
 
         // Declared before the engine, so the engine - which keeps a pointer to
@@ -847,44 +787,23 @@ TEST_CASE("A fixed deal seeds the bots that draw, so the game repeats", "[new-ga
 
     REQUIRE(transcript(42u) == transcript(42u));
 
-    // And a different seed is a different game, so the case above cannot pass by
-    // the seed being ignored entirely.
+    // A different seed is a different game, so the equality above cannot pass by the seed being
+    // ignored entirely.
     REQUIRE(transcript(42u) != transcript(4242u));
 }
 
 TEST_CASE("Every bot level names a strategy that can be built", "[new-game]")
 {
-    // The list doubles as the combo's index - so a level added without a provider
-    // case is a table of names that silently plays something else.
-    //
-    // NOT A WHOLE GAME PER LEVEL ANY MORE, and that is a deliberate division of
-    // labour rather than a corner cut. The Reckoner's four presets are one code
-    // path and four tables of numbers, and the ENGINE's own suite already plays
-    // full games at Alpha, Gamma and Delta and asserts seeded replay
-    // (libs/RomanianWhistEngine/tests/ReckonerStrategyTests.cpp, and a tournament
-    // besides). Gamma samples two hundred imagined deals per card and Delta four
-    // hundred; playing two more full games here would re-test the engine at this
-    // suite's expense, three times over, because LOCAL_VERIFICATION.md builds this
-    // binary under three sanitizers.
-    //
-    // WHAT THIS SUITE OWES IS THE WIRING: that every level names something
-    // buildable, and that the thing it builds reaches a seat. The game below is
-    // what proves a provider actually answers rather than parking the engine, and
-    // ReckonerAlpha is free enough to carry that for all four presets - its K_play
-    // and K_bid are 0, so the rollout engine short-circuits and it is the base
-    // policy plus an epsilon roll.
-    //
-    // THE CYBORG PLAYS ITS WHOLE GAME, being no Reckoner: it samples nothing and
-    // decides in about half a microsecond, so there is no preset to stand in for
-    // it and no cost to save by trying.
-    //
-    // ALPHA'S ZEROES ARE CHECKED, not only stated: a retune that gives it a search
-    // fails the build here, rather than quietly running rollouts in this case
-    // under three sanitizers.
+    // ReckonerAlpha carries the full game for all four presets: its K_play and K_bid are 0, so it
+    // samples nothing. A retune that gives it a search fails the build here instead of running
+    // rollouts under three sanitizers.
     static_assert(reckoner::ReckonerKnobs::alpha().K_play == 0
                       && reckoner::ReckonerKnobs::alpha().K_bid == 0,
                   "the comment above relies on Alpha sampling nothing");
 
+    // The list doubles as the combo's index, so a level added without a provider case would be a
+    // table of names that silently plays something else: every level has to name something
+    // buildable, and what it builds has to reach a seat.
     for(const newgame::BotLevel level : newgame::BotLevels)
     {
         newgame::Config config = watchingConfig(2);
@@ -907,6 +826,9 @@ TEST_CASE("Every bot level names a strategy that can be built", "[new-game]")
             REQUIRE(seat.moveProvider != nullptr);
         }
 
+        // The Reckoner presets are one code path and four tables of numbers, and the engine's suite
+        // plays Gamma (200 deals per card) and Delta (400) in full: Alpha stands in for them here.
+        // The Cyborg samples nothing, so it plays its whole game.
         if(newgame::isReckoner(level) && level != newgame::BotLevel::ReckonerAlpha)
             continue;
 
@@ -920,20 +842,9 @@ TEST_CASE("Every bot level names a strategy that can be built", "[new-game]")
 
 TEST_CASE("Every Reckoner tooltip quotes the knobs its seat is built with", "[new-game]")
 {
-    // THE NUMBERS ARE ARGUMENTS, and this is what keeps them so. tooltipFor()
-    // reads each preset's figures off the same ReckonerKnobs that providerFor()
-    // builds its seat with. A case that read a neighbour's table, or a figure
-    // typed in by hand, would still read well and be wrong - and a retune is
-    // exactly when nobody rereads a tooltip.
-    //
-    // EVERY FIGURE A PLAYER CAN FEEL: the deals it imagines, how often it plays
-    // or bids at random, and the weight it gives an opponent's points. A zero is
-    // skipped, because its sentence says "no" or "never" instead - and that is
-    // what the static_asserts beside each sentence are for.
-    //
-    // AND ONLY THOSE. A knob the engine never acts on is a figure nobody can
-    // feel, and quoting one is the other way these tooltips have gone wrong:
-    // Alpha's first rewrite quoted a bid noise that its preset never rolls.
+    // tooltipFor() reads each preset's figures off the same ReckonerKnobs that providerFor() builds
+    // its seat with. A tooltip that read a neighbour's table, or a figure typed in by hand, would
+    // still read well and be wrong, and a retune is when nobody rereads one.
     struct Preset
     {
         newgame::BotLevel level;
@@ -952,8 +863,8 @@ TEST_CASE("Every Reckoner tooltip quotes the knobs its seat is built with", "[ne
         return QStringLiteral("%1%").arg(qRound(fraction * 100.0f));
     };
 
-    // AS A WHOLE FIGURE, so Beta's 5% cannot pass by sitting inside its 15%,
-    // nor a sample count inside a percentage.
+    // As a whole figure, so Beta's 5% cannot pass by sitting inside its 15%, nor a sample count
+    // inside a percentage.
     const auto quotes = [](const QString& tooltip, const QString& figure)
     {
         return tooltip.contains(QRegularExpression(
@@ -969,19 +880,21 @@ TEST_CASE("Every Reckoner tooltip quotes the knobs its seat is built with", "[ne
 
         QStringList figures;
 
+        // Only the figures a player can feel: the deals it imagines, how often it plays or bids at
+        // random, and the weight it gives an opponent's points. A zero is skipped, because its
+        // sentence says "no" or "never" instead.
         if(preset.knobs.epsilon > 0.0f)
             figures << percent(preset.knobs.epsilon);
 
-        // BID NOISE ONLY WHERE THE ENGINE ROLLS IT. RolloutEngine::chooseBid()
-        // returns before its noise when K_bid is 0, so at Alpha the knob is
-        // inert whatever it holds.
+        // Bid noise only where the engine rolls it: RolloutEngine::chooseBid() returns before its
+        // noise when K_bid is 0, so at Alpha the knob is inert whatever it holds.
         const bool bidNoiseActs = preset.knobs.bidNoise > 0.0f && preset.knobs.K_bid > 0;
 
         if(bidNoiseActs)
             figures << percent(preset.knobs.bidNoise);
 
-        // THE WEIGHTS ACT ONLY INSIDE ROLLOUTS, so a preset that imagines no
-        // deals has none to quote, whatever its lambdas hold.
+        // The weights act only inside rollouts, so a preset that imagines no deals has none to
+        // quote, whatever its lambdas hold.
         if(preset.knobs.K_play > 0)
         {
             figures << QString::number(preset.knobs.K_play);
@@ -991,7 +904,7 @@ TEST_CASE("Every Reckoner tooltip quotes the knobs its seat is built with", "[ne
                     figures << percent(weight);
         }
 
-        // AND SOMETHING WAS CHECKED, so a preset cannot pass by quoting nothing.
+        // Something has to be checked, so a preset cannot pass by quoting nothing.
         REQUIRE_FALSE(figures.isEmpty());
 
         for(const QString& figure : figures)
@@ -1000,8 +913,8 @@ TEST_CASE("Every Reckoner tooltip quotes the knobs its seat is built with", "[ne
             REQUIRE(quotes(tooltip, figure));
         }
 
-        // AND NOT THE NOISE IT NEVER ROLLS - unless another knob shares the
-        // figure, which the loop above has already required the tooltip to quote.
+        // And not the noise it never rolls, unless another knob shares the figure, in which case
+        // the tooltip has to quote it anyway.
         const QString inert = percent(preset.knobs.bidNoise);
 
         if(preset.knobs.bidNoise > 0.0f && !bidNoiseActs && !figures.contains(inert))
@@ -1015,12 +928,9 @@ TEST_CASE("Every Reckoner tooltip quotes the knobs its seat is built with", "[ne
 TEST_CASE("A Reckoner or Cyborg seat comes with an observer and the others come with none",
           "[new-game]")
 {
-    // WHAT A RECKONER OR CYBORG SEAT IS: a provider AND an observer, the same
-    // object twice, and it is useless as the first without being registered as
-    // the second - it plays out of a memory only the engine's callbacks fill. A
-    // buildDeal() that returned the providers alone would deal a table of bots
-    // that refuse to play, and nothing before the first decision would say so.
-    // This is the case that notices.
+    // A Reckoner or Cyborg seat is a provider and an observer, one object twice, and useless as the
+    // first unless registered as the second: it plays from a memory only the engine's callbacks
+    // fill. Providers alone would deal bots that refuse to play, with no warning.
     for(const newgame::BotLevel level : newgame::BotLevels)
     {
         newgame::Config config = watchingConfig(3);
@@ -1035,15 +945,9 @@ TEST_CASE("A Reckoner or Cyborg seat comes with an observer and the others come 
 
         for(IGameObserver* observer : deal.observers)
         {
-            // dynamic_cast AND NOT A NULL CHECK, which is the whole assertion.
-            // Both strategies derive from IStrategy and IGameObserver, so the two
-            // base subobjects sit at different addresses inside each - upcasting
-            // from the wrong one compiles and yields a non-null pointer to the
-            // wrong vtable. This is what pins down that the engine is being handed
-            // the IGameObserver subobject of a real strategy.
-            //
-            // AND TO THE LEVEL'S OWN TYPE, not to either of the two: a Cyborg row
-            // that built a Reckoner would pass a cast to "something that watches".
+            // A dynamic_cast, not a null check: a strategy's IStrategy and IGameObserver subobjects
+            // sit at different addresses, so an upcast from the wrong one is non-null with the
+            // wrong vtable. To the level's own type, so a Cyborg row that built a Reckoner fails.
             if(level == newgame::BotLevel::Cyborg)
                 REQUIRE(dynamic_cast<CyborgStrategy*>(observer) != nullptr);
             else
@@ -1051,10 +955,9 @@ TEST_CASE("A Reckoner or Cyborg seat comes with an observer and the others come 
         }
     }
 
-    // AND A MIXED TABLE, because every case above sets one level across all three
-    // seats - so a buildDeal() that pushed an observer per SEAT rather than per
-    // watching seat would pass all nine. Both kinds that watch sit at it, each
-    // right after a seat that does not.
+    // A mixed table too, because every case above sets one level across all three seats, so a
+    // buildDeal() that pushed an observer per seat rather than per watching seat would pass all
+    // nine. Both kinds that watch sit at it, each right after a seat that does not.
     newgame::Config mixed = watchingConfig(4);
     mixed.botLevels = { newgame::BotLevel::LowRisk, newgame::BotLevel::ReckonerGamma,
                         newgame::BotLevel::Ducking, newgame::BotLevel::Cyborg };
@@ -1069,12 +972,9 @@ TEST_CASE("A Reckoner or Cyborg seat comes with an observer and the others come 
 
 TEST_CASE("Every combo row is the level its index names", "[new-game]")
 {
-    // THE RUNTIME HALF OF NewGameDialog.h's static_assert, and the widget half it
-    // cannot see: rebuildOpponentRows() writes a row with
-    // setCurrentIndex(static_cast<int>(level)) and refresh() reads it back with
-    // BotLevels[currentIndex()], so the enum's value, the array's order and the
-    // combo's rows are one fact in three places. A level appended to the enum but
-    // not to the array builds fine and offers a shorter menu than it has levels.
+    // The widget half of NewGameDialog.h's static_assert: rebuildOpponentRows() sets a row's index
+    // to the level's value and refresh() reads it back through BotLevels, so the enum, the array
+    // and the combo's rows have to agree.
     for(std::size_t i = 0; i < std::size(newgame::BotLevels); i++)
         REQUIRE(static_cast<std::size_t>(newgame::BotLevels[i]) == i);
 
@@ -1095,11 +995,9 @@ TEST_CASE("Every combo row is the level its index names", "[new-game]")
 
 TEST_CASE("The dialog opens on a Reckoner at Beta, the Cyborg and LowRisk", "[new-game]")
 {
-    // THE TERMINAL'S LINE-UPS BUT FOR ONE PRESET, which is the whole of what
-    // defaults() and defaultLevel() decide: its quick game with Beta where the
-    // terminal seats Gamma - see defaultLevel() for why. Pinned here because
-    // nothing else would notice it drift - every other case that opens on
-    // defaults() overrides its levels or only counts them.
+    // The terminal's quick game, but with the Reckoner at Beta: its Gamma is often no stronger and
+    // samples over three times the deals. Pinned because nothing else would notice defaults()
+    // drift: every other case that opens on it overrides its levels or only counts them.
     const newgame::Config config = newgame::defaults();
 
     REQUIRE_FALSE(config.spectator);
@@ -1109,9 +1007,7 @@ TEST_CASE("The dialog opens on a Reckoner at Beta, the Cyborg and LowRisk", "[ne
                                                newgame::BotLevel::LowRisk });
     REQUIRE(newgame::roundCount(config) == 26);
 
-    // AND A FOURTH ROW MAKES THE DEMO'S FOUR BOTS, the Reckoner there at Gamma
-    // since the first seat took Beta - rather than a second copy of the first
-    // seat.
+    // A fourth row is a Reckoner at Gamma, not a second copy of the first seat's Beta.
     NewGameDialog dialog(config);
 
     QSpinBox* count = dialog.findChild<QSpinBox*>("opponents");
@@ -1125,30 +1021,26 @@ TEST_CASE("The dialog opens on a Reckoner at Beta, the Cyborg and LowRisk", "[ne
 
 TEST_CASE("The dialog's rows follow the opponent count", "[new-game]")
 {
-    // The widget half, constructible because TestApp is a QApplication on the
-    // offscreen platform. Section 13: changing the count "adds a fourth row with
-    // a pre-filled default name; it does not open another dialog".
+    // The widget half, constructible because TestApp is a QApplication on the offscreen platform.
+    // Changing the count adds a row with a pre-filled default name.
     NewGameDialog dialog(newgame::defaults());
 
-    // AGAINST defaults() RATHER THAN A LITERAL, because this case is about the
-    // rows FOLLOWING THE SPINNER and not about how many the dialog opens with.
-    // The default table has changed before and will again; a literal here
-    // would make each change come and find this line for no reason.
+    // Against defaults() rather than a literal, because this case is about the rows following the
+    // spinner, not about how many the dialog opens with: a literal would break whenever the default
+    // table changes.
     REQUIRE(dialog.config().bots.size() == newgame::defaults().bots.size());
 
-    // BY NAME, not by position in findChildren(). Every QSpinBox owns an
-    // editable QLineEdit of its own, so a positional lookup over either list
-    // finds a control the dialog did not create - which is how this file's first
-    // run typed a bot name into the seed box and asserted nothing.
+    // By name, not by position in findChildren(): every QSpinBox owns an editable QLineEdit of its
+    // own, so a positional lookup over the line edits can land on one the dialog did not create,
+    // such as the seed box's.
     QSpinBox* count = dialog.findChild<QSpinBox*>("opponents");
     REQUIRE(count != nullptr);
 
     count->setValue(5);
     REQUIRE(dialog.config().bots.size() == 5);
 
-    // AND THE NAMES ALREADY THERE SURVIVE, which is the half a rebuild would
-    // lose - and the reason rebuildOpponentRows() adds and removes rather than
-    // clearing.
+    // The names already there survive, which a rebuild would lose: rebuildOpponentRows() adds and
+    // removes rows rather than clearing them.
     const QStringList before = namesOf(dialog.config().bots);
 
     count->setValue(4);
@@ -1166,15 +1058,9 @@ TEST_CASE("The dialog's rows follow the opponent count", "[new-game]")
 
 TEST_CASE("Every row of the largest table is pre-filled with a real name", "[new-game]")
 {
-    // THE LARGEST TABLE IS A WATCHED ONE, which is the whole of this case: six
-    // bots where a played game has five, because nobody is taking a chair. The
-    // stock list was five long - sized for the played maximum - so the sixth row
-    // fell through to a "Bot 6" placeholder, found by rendering a six-seat game
-    // rather than by anything here.
-    //
-    // AND THE DIALOG IS STILL DEALABLE at that size, which is the assertion that
-    // makes this about more than tidiness: a placeholder name that collided with
-    // a stock one would disable Deal outright.
+    // The largest table is a watched one, six bots where a played game has five, and the sixth row
+    // must not fall back to a "Bot 6" placeholder. The dialog stays dealable too: a placeholder
+    // that collided with another name would disable Deal.
     NewGameDialog dialog(newgame::defaults());
 
     QRadioButton* watch = dialog.findChild<QRadioButton*>("watching");
@@ -1203,14 +1089,9 @@ TEST_CASE("Every row of the largest table is pre-filled with a real name", "[new
 
 TEST_CASE("Reopening on a config offers back the game it describes", "[new-game]")
 {
-    // WHAT "PLAY AGAIN PRE-FILLS WITH THE SAME SETTINGS" HAS TO MEAN (section
-    // 16.2), and what it did not: every control read the config it was opened on
-    // except the opponent rows, which were built from the stock names and levels
-    // regardless - and refresh() then wrote those defaults back over the config,
-    // so a second game was dealt against three seats the player never chose.
-    //
-    // THE NAMES ARE DRAWN AFRESH since the owner's call of 2026-10-23: each row
-    // keeps its gender and its level, and is given a new name to match.
+    // Play again opens the dialog on the last game's config, so the opponent rows must read it too,
+    // or refresh() would write defaults back over it. Each row keeps its gender and level and gets
+    // a new name to match.
     newgame::Config config = newgame::defaults();
 
     config.bots = { { "Zoltan", Gender::Female }, { "Yvette", Gender::Male } };
@@ -1230,8 +1111,8 @@ TEST_CASE("Reopening on a config offers back the game it describes", "[new-game]
         REQUIRE(drawnFor(offered, i));
     }
 
-    // The rows themselves, not only what config() computes from them - the
-    // player has to SEE the game they are being offered.
+    // The rows themselves, not only what config() computes from them: the player has to see the
+    // game they are being offered.
     QComboBox* firstGender = dialog.findChild<QComboBox*>("botGender0");
     QComboBox* firstLevel = dialog.findChild<QComboBox*>("botLevel0");
     REQUIRE(firstGender != nullptr);
@@ -1240,8 +1121,8 @@ TEST_CASE("Reopening on a config offers back the game it describes", "[new-game]
     REQUIRE(firstGender->currentIndex() == static_cast<int>(Gender::Female));
     REQUIRE(newgame::BotLevels[firstLevel->currentIndex()] == newgame::BotLevel::Ducking);
 
-    // A SEAT THE CONFIG NEVER HAD still gets a name rather than a blank, which
-    // would disable Deal for a reason the player did not cause.
+    // A seat the config never had still gets a name rather than a blank, which would disable Deal
+    // for a reason the player did not cause.
     QSpinBox* count = dialog.findChild<QSpinBox*>("opponents");
     REQUIRE(count != nullptr);
 
@@ -1256,9 +1137,8 @@ TEST_CASE("Reopening on a config offers back the game it describes", "[new-game]
 
 TEST_CASE("The default table's bots are named to match their genders", "[new-game]")
 {
-    // CHOSEN, NEVER READ OFF THE NAME: each bot is a man or a woman at random,
-    // and its name is drawn to match. You start as Male, as "Player" ("Jucător")
-    // is masculine.
+    // A gender is chosen, never read off the name: each bot is a man or a woman at random, and its
+    // name is drawn to match. You start as Male, as "Player" ("Jucător") is masculine.
     for(int open = 0; open < 20; open++)
     {
         const newgame::Config config = newgame::defaults();
@@ -1282,8 +1162,7 @@ TEST_CASE("The default table's bots are named to match their genders", "[new-gam
 
 TEST_CASE("A Romanian game draws Romanian names and an English one English", "[new-game]")
 {
-    // IN THE LIST FOR THAT LANGUAGE (or for any): a name can be in both, as Laura
-    // is.
+    // In the list for that language, or for any: a name can be in both, as Laura is.
     const auto listedIn = [](const PlayerProfile& bot, language::Language language)
     {
         for(const playernames::Name& entry : playernames::catalogue())
@@ -1360,7 +1239,7 @@ TEST_CASE("A row's gender outlives the count changing and new rows are named to 
     QSpinBox* count = dialog.findChild<QSpinBox*>("opponents");
     REQUIRE(count != nullptr);
 
-    // A ROW ADDED PAST THE CONFIG is a man or a woman at random, named to match.
+    // A row added past the config is a man or a woman at random, named to match.
     count->setValue(5);
 
     for(std::size_t i = 0; i < 5; i++)
@@ -1381,8 +1260,8 @@ TEST_CASE("A row's gender outlives the count changing and new rows are named to 
     REQUIRE(dialog.config().bots.size() == 3);
     REQUIRE(dialog.config().bots.at(0).gender == Gender::Male);
 
-    // The rows removed and added again take their gender from the config the
-    // dialog opened on, as a removed row's level always did, with fresh names.
+    // The rows removed and added again take their gender from the config the dialog opened on, as a
+    // removed row's level does, with fresh names.
     REQUIRE(dialog.config().bots.at(1).gender == Gender::Male);
     REQUIRE(dialog.config().bots.at(2).gender == Gender::Female);
     REQUIRE(drawnFor(dialog.config(), 1));
@@ -1391,7 +1270,7 @@ TEST_CASE("A row's gender outlives the count changing and new rows are named to 
 
 TEST_CASE("A name typed into a row is kept when its gender or level changes", "[new-game]")
 {
-    // A NAME YOU TYPED IS YOURS: only a name the dialog drew is drawn again.
+    // A name you typed is yours: only a name the dialog drew is drawn again.
     NewGameDialog dialog(newgame::defaults());
 
     QLineEdit* name = dialog.findChild<QLineEdit*>("botName0");
@@ -1412,9 +1291,8 @@ TEST_CASE("A name typed into a row is kept when its gender or level changes", "[
 
 TEST_CASE("Every time New Game opens its bots get fresh names that never repeat", "[new-game]")
 {
-    // FIVE WOMEN AT ONE TABLE, and you named as one of the list's women: the names
-    // drawn are five different ones, none of them yours, and they change from one
-    // opening to the next.
+    // Five women at one table, and you named as one of the list's women: the names drawn are five
+    // different ones, none of them yours, and they change from one opening to the next.
     newgame::Config config = newgame::defaults();
     config.human.name = "Emma";
     config.bots = std::vector<PlayerProfile>(5, PlayerProfile{ "x", Gender::Female });
@@ -1479,14 +1357,9 @@ TEST_CASE("Your gender is greyed out with your name while watching", "[new-game]
 
 TEST_CASE("The spinner opens on the range its own game allows", "[new-game]")
 {
-    // THE RANGE WAS SET ONCE FOR A PLAYED GAME AND THEN MAINTAINED CORRECTLY,
-    // which is the shape that hides: every later change goes through the radio's
-    // handler, and only the initial state had nothing maintaining it - the
-    // handler is connected after this runs.
-    //
-    // A WATCHED GAME OF SIX IS THE LARGEST TABLE THERE IS. Clamped to the played
-    // ceiling of five, the dialog silently offers a different game from the one
-    // it was opened on.
+    // The radio's handler is not connected yet when the constructor sets the first range, so
+    // nothing re-applies it. A watched game of six is the largest table: clamped to the played
+    // ceiling of five, the dialog would offer a different game from the one it was opened on.
     newgame::Config config = newgame::defaults();
     config.spectator = true;
     config.bots = named({ "A", "B", "C", "D", "E", "F" });
@@ -1500,9 +1373,8 @@ TEST_CASE("The spinner opens on the range its own game allows", "[new-game]")
     REQUIRE(count->value() == static_cast<int>(newgame::MaximumSeats));
     REQUIRE(dialog.config().bots.size() == newgame::MaximumSeats);
 
-    // And the floor is the watched one, so the spinner cannot reach a table the
-    // engine would refuse - section 13 wants the control to make the illegal
-    // value unreachable rather than the message to explain it.
+    // And the floor is the watched one, so the spinner cannot reach a table the engine would
+    // refuse: the control makes the illegal value unreachable instead of a message explaining it.
     REQUIRE(count->minimum() == static_cast<int>(newgame::MinimumSeats));
 }
 
@@ -1519,8 +1391,8 @@ TEST_CASE("The dialog refuses to deal a game the engine would reject", "[new-gam
     REQUIRE(second != nullptr);
     REQUIRE(deal->isEnabled());
 
-    // Two names the same, TYPED rather than set on the Config - so this goes
-    // through the same textChanged path a player does.
+    // Two names the same, typed rather than set on the Config, so this goes through the same
+    // textChanged path a player does.
     first->setText(second->text());
     REQUIRE_FALSE(deal->isEnabled());
 
@@ -1542,8 +1414,8 @@ TEST_CASE("The dialog refuses to deal a game the engine would reject", "[new-gam
 
 TEST_CASE("The dialog's error shows a typed name as typed, never as markup", "[new-game]")
 {
-    // PR #42's review, finding #6. The message quotes the name, and a label left at
-    // Qt's default read "<b>Ana</b>" as Ana in bold, with the tags gone.
+    // The message quotes the name, and a label left at Qt's default format would read "<b>Ana</b>"
+    // as Ana in bold, with the tags gone.
     NewGameDialog dialog(newgame::defaults());
 
     QLabel* error = dialog.findChild<QLabel*>("dealError");
@@ -1563,9 +1435,7 @@ TEST_CASE("The dialog's error shows a typed name as typed, never as markup", "[n
 
 TEST_CASE("Watching removes the human's seat from the dialog's answer", "[new-game]")
 {
-    // "I'm watching" is not a mode bolted on later (section 13) - it is
-    // humanSeat == std::nullopt, which is the state sections 4.3 and 6
-    // null-check for and which nothing in this client has run since phase B.
+    // Watching is not a mode bolted on: it is humanSeat == std::nullopt, a game with no human seat.
     NewGameDialog dialog(newgame::defaults());
 
     REQUIRE_FALSE(dialog.config().spectator);
@@ -1578,14 +1448,9 @@ TEST_CASE("Watching removes the human's seat from the dialog's answer", "[new-ga
     REQUIRE(dialog.config().spectator);
     REQUIRE_FALSE(newgame::humanSeatOf(dialog.config()).has_value());
 
-    // The bot count's floor moves with it: a watched game needs two bots where a
-    // played one needs one, because there is no human seat making up the pair.
-    //
-    // THIS IS THE ASSERTION THAT FOUND THE RADIO GROUPING. All four radios are
-    // children of the dialog, so Qt auto-grouped them into ONE exclusive set and
-    // checking a game shape in the constructor unchecked "I'm playing" - after
-    // which toggling to watching emitted nothing and the range never moved. The
-    // dialog looked entirely correct.
+    // The count's floor moves with it: two bots watched, one played, since no human seat makes up
+    // the pair. It also fails when the radios are left to Qt, which makes all four one exclusive
+    // set, so toggling to watching emits nothing and the range never moves.
     QSpinBox* count = dialog.findChild<QSpinBox*>("opponents");
     REQUIRE(count != nullptr);
     REQUIRE(count->minimum() == static_cast<int>(newgame::MinimumSeats));

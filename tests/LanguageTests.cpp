@@ -11,8 +11,7 @@
 
 #include <cstdlib>
 
-// THE LANGUAGE THE CLIENT RUNS IN (the redesign's phase 13, the owner's call of
-// 2026-10-23): --language en|ro on the command line, or the dialog that asks
+// The language the client runs in: --language en|ro on the command line, or the dialog that asks
 // before the main window is built.
 using language::Language;
 
@@ -110,9 +109,9 @@ TEST_CASE("The Union Flag has its blue field its white and red crosses", "[langu
     REQUIRE(near(at(18.0, 3.0), blue));
     REQUIRE(near(at(45.0, 27.0), blue));
 
-    // COUNTERCHANGED: in the upper hoist the red runs below the white diagonal's
-    // middle line, and in the upper fly above it - so the same distance off the
-    // diagonal is red on one side and white on the other.
+    // Counterchanged: in the upper hoist the red runs below the white diagonal's middle line, and
+    // in the upper fly above it, so the same distance off the diagonal is red on one side and white
+    // on the other.
     REQUIRE(near(at(10.0, 6.5), red));
     REQUIRE(near(at(10.0, 3.5), Qt::white));
     REQUIRE(near(at(50.0, 3.5), red));
@@ -135,8 +134,7 @@ TEST_CASE("The language dialog offers a flag per language with Romanian first an
     REQUIRE(romanian->text() == QStringLiteral("Română"));
     REQUIRE(english->text() == QStringLiteral("English"));
 
-    // Romanian is Enter's answer, and the choice until another is made (the owner's
-    // call).
+    // Romanian is Enter's answer, and the choice until another is made.
     REQUIRE(romanian->isDefault());
     REQUIRE_FALSE(english->isDefault());
     REQUIRE(dialog.choice() == Language::Romanian);
@@ -165,7 +163,6 @@ TEST_CASE("Choosing a language answers the dialog with it", "[language]")
 {
     LanguageDialog dialog;
 
-    // A count rather than QSignalSpy, which lives in Qt6::Test.
     int accepted = 0;
     QObject::connect(&dialog, &QDialog::accepted, [&accepted] { accepted++; });
 

@@ -16,9 +16,8 @@
 
 #include <vector>
 
-// The menu bar's Settings (the redesign's phase 9): the bot speed and the round
-// sheet's wait, announced as they change so the window can apply them live - and,
-// since phase 12, the cards' animations.
+// The menu bar's Settings: the bot speed, the round sheet's wait and the cards' animations,
+// announced as they change so the window can apply them live.
 namespace
 {
 struct Announced
@@ -49,7 +48,7 @@ TEST_CASE("Settings opens on the values it is given without announcing them", "[
     REQUIRE(speed->value() == 1);
     REQUIRE(wait->isChecked());
 
-    // THE ANIMATIONS' SLIDER: four stops, Off to Slow, on the pace it was given.
+    // The animations' slider: four stops, Off to Slow, on the pace it was given.
     QSlider* animations = sheet.findChild<QSlider*>(QStringLiteral("settingsAnimations"));
     REQUIRE(animations != nullptr);
     REQUIRE(animations->minimum() == 0);
@@ -59,7 +58,7 @@ TEST_CASE("Settings opens on the values it is given without announcing them", "[
     // Filling the sheet is not a change: nothing to apply to the game.
     REQUIRE(announced.empty());
 
-    // The setup dialog's five positions.
+    // The New Game dialog's five positions.
     REQUIRE(speed->minimum() == newgame::SlowestSpeed);
     REQUIRE(speed->maximum() == newgame::FastestSpeed);
 }
@@ -89,8 +88,8 @@ TEST_CASE("Each change to Settings is announced at once", "[settings]")
     REQUIRE(announced.back().speed == newgame::FastestSpeed);
     REQUIRE(announced.back().wait);
 
-    // AND THE ANIMATIONS' SLIDER, announced as the pace its stop is, the other two
-    // settings carried along as they stand.
+    // The animations' slider is announced as the pace its stop is, with the other two settings
+    // carried along as they stand.
     sheet.findChild<QSlider*>(QStringLiteral("settingsAnimations"))
         ->setValue(motion::stopOf(motion::Pace::Off));
 
@@ -108,8 +107,8 @@ TEST_CASE("Each change to Settings is announced at once", "[settings]")
 
 TEST_CASE("Settings and the setup dialog build the same pace controls", "[settings]")
 {
-    // PR #35's review, finding #12: the two were copies, free to drift apart.
-    // Both now come from newgame::buildSpeedRow() and buildWaitCheckBox().
+    // Both are built by newgame::buildSpeedRow() and buildWaitCheckBox(); two hand-built copies
+    // would be free to drift apart.
     SettingsSheet sheet;
     NewGameDialog dialog(newgame::defaults());
 
@@ -149,9 +148,8 @@ TEST_CASE("Settings and the setup dialog build the same pace controls", "[settin
     REQUIRE(sheetWait->text() == dialogWait->text());
 }
 
-// THE TWO SLIDERS LINE UP: "Bot speed" and "Card animations" are not the same
-// length, nor are Slow and Off, and a slider that began where its words ended would
-// leave the two rows ragged.
+// "Bot speed" and "Card animations" are not the same length, nor are Slow and Off, and a slider
+// that began where its words ended would leave the two rows ragged.
 TEST_CASE("The two sliders start and end together", "[settings]")
 {
     QWidget page;

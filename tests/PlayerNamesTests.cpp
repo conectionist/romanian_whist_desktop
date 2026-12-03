@@ -19,9 +19,9 @@
 #include <string>
 #include <vector>
 
-// THE NAMES NEW GAME DRAWS (resources/names.qrc, :/names/player_names.json), and
-// the owner's rules for drawing one: the bot's gender and language, its strategy's
-// own names when it has any free, and never a name already at the table.
+// The names New Game draws (resources/names.qrc, :/names/player_names.json), and the rules for
+// drawing one: the bot's gender and language, its strategy's own names when it has any free, and
+// never a name already at the table.
 
 using language::Language;
 using avatars::Wearer;
@@ -30,7 +30,7 @@ using avatars::Wearer;
 
 TEST_CASE("Every entry in the names list is read", "[names]")
 {
-    // A BAD ENTRY IS SKIPPED with a warning at run time; here it fails.
+    // A bad entry is skipped with a warning at run time; here it fails.
     QFile list(QStringLiteral(":/names/player_names.json"));
     REQUIRE(list.open(QIODevice::ReadOnly));
 
@@ -58,8 +58,8 @@ TEST_CASE("Every dedicated name names a strategy the game has", "[names]")
 
 TEST_CASE("Each language has names enough for the largest table of one gender", "[names]")
 {
-    // A WATCHED GAME SEATS SIX BOTS, and they may all be men or all women: six names
-    // each, or the sixth would be a "Bot 6".
+    // A watched game seats six bots, and they may all be men or all women: six names each, or the
+    // sixth would be a "Bot 6".
     for(const Language language : { Language::English, Language::Romanian })
     {
         for(const Gender gender : { Gender::Male, Gender::Female })
@@ -111,7 +111,7 @@ TEST_CASE("A names list entry can be for either gender, either language and one 
     REQUIRE(read[3].language == Language::English);
 }
 
-// ---- the owner's rules ----
+// ---- the rules for drawing a name ----
 
 namespace
 {
@@ -163,7 +163,7 @@ TEST_CASE("A strategy's own names go to its bots and to nobody else", "[names]")
             playernames::draw(man, Language::English, madeUp(), {}, 2, random)));
     }
 
-    // A FEMALE CYBORG, and the cyborg names a man's: an ordinary woman's name.
+    // A female cyborg gets an ordinary woman's name, because the cyborg names are men's.
     std::mt19937 random(1);
     REQUIRE(QStringList{ "Bella", "Dora", "Alex" }.contains(playernames::draw(
         Wearer{ Gender::Female, "cyborg" }, Language::English, madeUp(), {}, 2, random)));
@@ -171,7 +171,7 @@ TEST_CASE("A strategy's own names go to its bots and to nobody else", "[names]")
 
 TEST_CASE("A name already at the table is never drawn again", "[names]")
 {
-    // COMPARED IGNORING CASE, as New Game compares names: "adam" is Adam taken.
+    // Compared ignoring case, as New Game compares names: "adam" is Adam taken.
     for(std::uint32_t seed = 0; seed < 50; seed++)
     {
         std::mt19937 random(seed);
@@ -215,7 +215,6 @@ TEST_CASE("In Romanian the placeholder is a robot", "[names]")
 
 TEST_CASE("Every name of a group is sometimes the one drawn", "[names]")
 {
-    // RANDOM, NOT THE LIST'S FIRST.
     std::map<QString, int> drawn;
 
     for(std::uint32_t seed = 0; seed < 200; seed++)

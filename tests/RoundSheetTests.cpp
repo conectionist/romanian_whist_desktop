@@ -14,8 +14,7 @@
 
 #include <string>
 
-// The split SnapshotLog.h argues for and NewGameTests follows: the half with a
-// right answer tested without a window, the widget after it.
+// The half with a right answer is tested without a window, then the widget.
 namespace
 {
 RoundSeatResult seatResult(const std::string& name, int roundScore, int totalScore,
@@ -33,8 +32,8 @@ RoundSeatResult seatResult(const std::string& name, int roundScore, int totalSco
     return seat;
 }
 
-// A round whose NEXT round counts for streaks, which is the ordinary case - the
-// exception is what the warning cases below turn off deliberately.
+// A round whose next round counts for streaks, the ordinary case: only the one-card case below
+// turns it off.
 RoundResult roundResult(std::vector<RoundSeatResult> seats)
 {
     RoundResult result;
@@ -56,11 +55,8 @@ TEST_CASE("The sheet's title names the round it reports", "[round-sheet]")
 
     REQUIRE(title.contains(QStringLiteral("7")));
 
-    // THE CARD COUNT IN THE INFO STRIP'S OWN WORDS, which is what stops the
-    // sheet growing a second spelling of it. The first version built its own
-    // "%1 cards" and drew "Round 1 - 1 cards - Normal" directly beneath a strip
-    // that said "1 card" - found by rendering it, and this is what would catch
-    // the copy coming back.
+    // The card count in the info strip's own words, so the sheet cannot grow a second spelling: a
+    // copy that built "%1 cards" would draw "1 cards" directly beneath a strip that says "1 card".
     REQUIRE(title.contains(infostrip::cardsText(6)));
 
     RoundResult oneCard = result;
@@ -69,9 +65,8 @@ TEST_CASE("The sheet's title names the round it reports", "[round-sheet]")
     REQUIRE(roundsheet::titleFor(oneCard).contains(infostrip::cardsText(1)));
     REQUIRE_FALSE(roundsheet::titleFor(oneCard).contains(QStringLiteral("1 cards")));
 
-    // THE ROUND TYPE IN THE INFO STRIP'S OWN WORDS, not a second spelling. Two
-    // switches over RoundType is exactly the drift section 7 warns about, and
-    // this is what would catch a copy being made.
+    // The round type in the info strip's own words, not a second spelling: two switches over
+    // RoundType would be two sources for the same words, free to drift apart.
     REQUIRE(title.contains(infostrip::roundTypeText(romanian_whist::RoundType::Normal)));
 
     RoundResult forehead = result;
@@ -83,15 +78,13 @@ TEST_CASE("The sheet's title names the round it reports", "[round-sheet]")
 
 TEST_CASE("The arrow shows the total before and after this round", "[round-sheet]")
 {
-    // SECTION 16.1's "34 -> 41", and the reason it is an arrow rather than one
-    // number: inside onRoundScored() the total has NOT been folded into yet, so
-    // either number alone reads differently on the two sides of the commit.
+    // "34 -> 41" rather than one number: inside onRoundScored() the total does not include this
+    // round yet, so either number alone reads differently on the two sides of the commit.
     REQUIRE(roundsheet::arrowFor(seatResult("Ana", 7, 34)).contains(QStringLiteral("34")));
     REQUIRE(roundsheet::arrowFor(seatResult("Ana", 7, 34)).contains(QStringLiteral("41")));
 
-    // A LOSING ROUND GOES DOWN, which is the case an implementation that summed
-    // the wrong way round still passes above - 34 and 41 both appear whichever
-    // way they are ordered, and 34 -> 33 does not.
+    // A losing round goes down, which a sum that ignored the score's sign would get wrong: 34 and a
+    // round of -1 read 33, not 35.
     const QString down = roundsheet::arrowFor(seatResult("Ana", -1, 34));
     REQUIRE(down.contains(QStringLiteral("33")));
     REQUIRE_FALSE(down.contains(QStringLiteral("35")));
@@ -99,13 +92,12 @@ TEST_CASE("The arrow shows the total before and after this round", "[round-sheet
 
 TEST_CASE("The round score carries its own sign", "[round-sheet]")
 {
-    // SECTION 18: no cue is colour alone. The widget colours this column as
-    // well, and the sign is what survives a player who cannot tell the two
-    // colours apart.
+    // No cue is colour alone: the widget colours this column as well, and the sign is what survives
+    // a player who cannot tell the two colours apart.
     REQUIRE(roundsheet::roundScoreFor(seatResult("Ana", 7, 0)) == QStringLiteral("+7"));
 
-    // SECTION 2.13's MINUS SIGN, U+2212, and not a hyphen: it is as wide as the
-    // plus in tabular figures, so the column of scores lines up.
+    // The minus sign is U+2212, not a hyphen: it is as wide as the plus in tabular figures, so the
+    // column of scores lines up.
     REQUIRE(roundsheet::roundScoreFor(seatResult("Ana", -1, 0)) == QStringLiteral("\u22121"));
 
     // Zero went neither way and takes neither sign.
@@ -114,9 +106,8 @@ TEST_CASE("The round score carries its own sign", "[round-sheet]")
 
 TEST_CASE("A negative total takes the round column's minus sign", "[round-sheet]")
 {
-    // PR #36's review, finding #6. The Round column wrote U+2212 and the Total
-    // column a hyphen, so the two minus signs of one sheet differed in glyph and
-    // width beside each other.
+    // The Round and Total columns write the same minus sign, U+2212: a hyphen in one would put two
+    // minus signs of different glyph and width beside each other on one sheet.
     REQUIRE(roundsheet::arrowFor(seatResult("Ana", 5, -3)) == QStringLiteral("\u22123 \u2192 2"));
     REQUIRE(roundsheet::arrowFor(seatResult("Ana", -4, 1)) == QStringLiteral("1 \u2192 \u22123"));
 }
@@ -134,8 +125,8 @@ TEST_CASE("The line under the title names the trump or says there is none", "[ro
     REQUIRE(meta.startsWith(QStringLiteral("Trump K\u2665")));
     REQUIRE(meta.contains(QStringLiteral("exact bid scores 5 + bid")));
 
-    // AN EIGHT-CARD ROUND HAS NO TRUMP, and `trump` is then Card's default - a real
-    // two of clubs - which the sheet must not name.
+    // An eight-card round has no trump, and `trump` is then Card's default, a real two of clubs,
+    // which the sheet must not name.
     result.hasTrump = false;
 
     REQUIRE(roundsheet::metaFor(result).startsWith(QStringLiteral("No trump")));
@@ -175,10 +166,9 @@ TEST_CASE("The sheet's table has the mock-up's five headings", "[round-sheet]")
 
 TEST_CASE("The streak warning fires on four, and only on four", "[round-sheet]")
 {
-    // The engine pays out on the FIFTH, so four is the round at which a player
-    // can still do something about it - and the counts already include the round
-    // being reported, because calculateScores() updates them before
-    // onRoundScored() fires.
+    // The engine pays out on the fifth, so four is the round at which a player can still do
+    // something about it. The counts already include the round being reported, because
+    // calculateScores() updates them before onRoundScored() fires.
     const auto warnsAtLoss = [](unsigned int streak)
     {
         return !roundsheet::streakWarnings(roundResult({ seatResult("Ana", -1, 30, 0, streak) }))
@@ -189,8 +179,8 @@ TEST_CASE("The streak warning fires on four, and only on four", "[round-sheet]")
     REQUIRE_FALSE(warnsAtLoss(3));
     REQUIRE(warnsAtLoss(4));
 
-    // FIVE HAS ALREADY PAID OUT. A warning there would be telling the player
-    // about something that has happened rather than something coming.
+    // Five has already paid out: a warning there would tell the player about something that has
+    // happened, not something coming.
     REQUIRE_FALSE(warnsAtLoss(5));
 }
 
@@ -216,15 +206,9 @@ TEST_CASE("The streak warning names the seat and both directions", "[round-sheet
 
 TEST_CASE("Every seat on four is warned, not just the first", "[round-sheet]")
 {
-    // D2'S REVIEW FINDING. The first version returned from inside the loop, so a
-    // round where two players are both on four warned about one of them - and
-    // the other never learned that their fifth costs or earns 10, which is the
-    // whole reason this payload is built on the game thread at all.
-    //
-    // ONE OF EACH DIRECTION, which is what also catches the sharper half of the
-    // bug: an earlier seat's WIN streak used to silence a later seat's LOSS
-    // streak, and a fix that collected the seats but reused one sentence for
-    // both would still be wrong.
+    // A loop that returned at the first seat on four would leave the other of two such players
+    // never learning that their fifth costs or earns 10. One of each direction also catches an
+    // earlier win streak silencing a later loss streak, and one sentence reused for both.
     const QStringList lines = roundsheet::streakWarnings(
         roundResult({ seatResult("Ana", 7, 30, 4, 0), seatResult("Bogdan", 3, 30), // on neither
                       seatResult("Cristina", -1, 30, 0, 4) }));
@@ -237,20 +221,16 @@ TEST_CASE("Every seat on four is warned, not just the first", "[round-sheet]")
     // The seat on neither is not named anywhere in either line.
     REQUIRE_FALSE(lines.join(QLatin1Char('\n')).contains(QStringLiteral("Bogdan")));
 
-    // Ana is up and Cristina is down, so these must be the two DIFFERENT
-    // sentences rather than one sentence with two names in it.
+    // Ana is up and Cristina is down, so these are two different sentences, not one sentence with
+    // two names in it.
     REQUIRE(lines.at(0) != lines.at(1));
 }
 
 TEST_CASE("The streak warning is silent when the next round deals one card", "[round-sheet]")
 {
-    // THE CASE THE WHOLE PAYLOAD EXISTS FOR, and the one that is wrong in a way
-    // no eye would catch: one-card rounds count for NEITHER direction of a
-    // streak - they neither advance one nor break it - so "a fifth costs 10" is
-    // simply false when the next round is one.
-    //
-    // The flag is the only way to know, because it is a fact about the NEXT
-    // round: no snapshot carries it, and the GUI thread may not ask the engine.
+    // One-card rounds count for neither direction of a streak, so "a fifth costs 10" is false when
+    // the next round is one, in a way no eye would catch. The flag is the only way to know: no
+    // snapshot carries a fact about the next round, and the GUI thread may not ask the engine.
     RoundResult result = roundResult({ seatResult("Ana", -1, 30, 0, 4) });
 
     REQUIRE_FALSE(roundsheet::streakWarnings(result).isEmpty());
@@ -280,16 +260,16 @@ TEST_CASE("The sheet draws a row for every seat, and rebuilds between rounds", "
     REQUIRE(labelsSaying(QStringLiteral("Ana")) == 1);
     REQUIRE(labelsSaying(QStringLiteral("Cristina")) == 1);
 
-    // A SECOND ROUND REPLACES THE FIRST rather than appending to it. The grid is
-    // reused across every round of a game, and QGridLayout::rowCount() never
-    // shrinks - which is the trap clearRows() counts its own rows to avoid.
+    // A second round replaces the first rather than appending to it: the grid is reused across
+    // every round of a game, and QGridLayout::rowCount() never shrinks, which is the trap
+    // SheetTable::addRow() counts its own rows to avoid.
     sheet.showResult(roundResult({ seatResult("Ana", 2, 41), seatResult("Bogdan", -3, 33),
                                    seatResult("Cristina", 5, 28) }));
 
     REQUIRE(labelsSaying(QStringLiteral("Ana")) == 1);
 
-    // And a game with FEWER seats after one with more, which is what a second
-    // game through the same window can be.
+    // And a game with fewer seats after one with more, which is what a second game through the same
+    // window can be.
     sheet.showResult(roundResult({ seatResult("Ana", 1, 43) }));
 
     REQUIRE(labelsSaying(QStringLiteral("Ana")) == 1);
@@ -312,24 +292,23 @@ TEST_CASE("The sheet shows the streak warning only when there is one", "[round-s
     sheet.showResult(roundResult({ seatResult("Ana", -1, 34, 0, 4) }));
     REQUIRE(warningLabel()->text().contains(QStringLiteral("Ana")));
 
-    // TWO SEATS ON FOUR PUT BOTH IN THE LABEL, joined rather than one of them
-    // dropped - the widget half of the case above.
+    // Two seats on four both go in the label, joined rather than one of them dropped.
     sheet.showResult(roundResult({ seatResult("Ana", -1, 34, 0, 4),
                                    seatResult("Bogdan", 7, 34, 4, 0) }));
 
     REQUIRE(warningLabel()->text().contains(QStringLiteral("Ana")));
     REQUIRE(warningLabel()->text().contains(QStringLiteral("Bogdan")));
 
-    // AND IT GOES AWAY AGAIN. A warning left standing from the round before is
-    // worse than none at all - it names a streak that has just been broken.
+    // The warning goes away again: one left standing from the round before is worse than none,
+    // since it names a streak that has just been broken.
     sheet.showResult(roundResult({ seatResult("Ana", 7, 33) }));
     REQUIRE(warningLabel()->text().isEmpty());
 }
 
 TEST_CASE("The round sheet's quiet Round history sits before Continue", "[round-sheet]")
 {
-    // The mock-up's [Round history] beside its deal button (phase 11): the whole
-    // game so far, without taking Enter from Continue.
+    // The mock-up's [Round history] beside its deal button: the whole game so far, without taking
+    // Enter from Continue.
     RoundSheet sheet;
     sheet.showResult(roundResult({ seatResult("Ana", 7, 34) }));
 

@@ -11,8 +11,8 @@
 #include <QStringList>
 #include <QTextDocumentFragment>
 
-// The menu bar's Rules (the redesign's phase 9): the mock-up's showRules(), and the
-// engine's docs/RULES.md behind it, for the game the client actually deals.
+// The menu bar's Rules: the mock-up's showRules(), and the engine's docs/RULES.md behind it, for
+// the game the client actually deals.
 namespace
 {
 using romanian_whist::GameStructure;
@@ -144,10 +144,9 @@ TEST_CASE("The rules name the special rounds only when the game deals them", "[r
         QStringLiteral("In a Forehead round you see everyone's card but your own while you bid.")));
     REQUIRE_FALSE(anyLineHas(lines, QStringLiteral("Hidden")));
 
-    // BOTH, and the appended Hidden round is a 1-card round that is NOT
-    // Forehead: the engine keeps its type (Scoreboard's "all1GamesAreForehead"
-    // case). The sheet said every 1-card round was, and in the app the last
-    // round of such a game was Hidden (PR #35's review, finding #5).
+    // With both options the appended Hidden round is a 1-card round that is not Forehead, because
+    // the engine keeps its type (Scoreboard::initialize()), so the sheet must not say every 1-card
+    // round is Forehead.
     config.endWithForeheadAndHidden = true;
     config.all1GamesAreForehead = true;
 
@@ -200,7 +199,6 @@ TEST_CASE("The rules sheet shows every rule and its Close asks to close", "[rule
     QPushButton* closeButton = sheet.findChild<QPushButton*>(QStringLiteral("rulesClose"));
     REQUIRE(closeButton != nullptr);
 
-    // A lambda rather than QSignalSpy, which lives in Qt6::Test.
     int closed = 0;
     QObject::connect(&sheet, &RulesSheet::closeRequested, [&closed] { closed++; });
 
