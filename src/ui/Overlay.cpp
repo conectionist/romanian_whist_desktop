@@ -480,7 +480,7 @@ void SheetTable::addNote(const QString& text)
     update();
 }
 
-void SheetTable::fitHeadingsTo(int width)
+std::vector<int> SheetTable::cellWidths() const
 {
     // What each column's cells need, which do not shorten. A note row spans every
     // column and asks for nothing of any one.
@@ -495,6 +495,11 @@ void SheetTable::fitHeadingsTo(int width)
         }
     }
 
+    return cells;
+}
+
+std::vector<int> SheetTable::sharedWidths(const std::vector<int>& cells, int width) const
+{
     // The columns that may not give way take what they need first, heading and
     // cells alike; the ones that may share the rest.
     int available = width;
@@ -507,9 +512,6 @@ void SheetTable::fitHeadingsTo(int width)
         else
             available -= std::max(cells[c], headings[c]->sizeHint().width());
     }
-
-    if(sharing == 0)
-        return;
 
     // Each sharing column's width: an even share - or, where its cells are wider
     // than that, its cells' width, and the others share what that leaves.
@@ -542,30 +544,42 @@ void SheetTable::fitHeadingsTo(int width)
         }
     }
 
+    return target;
+}
+
+void SheetTable::elideHeading(std::size_t column, int target, const QFontMetrics& metrics)
+{
+    QLabel* label = headings[column];
+    const QString whole = columns[column].heading;
+
+    // Measured as the layout measures it, by the label's own size and not by
+    // the font's advance, which it can exceed on Windows. So the name is
+    // shortened, a pixel at a time, until the label fits.
+    QString shown = whole;
+    label->setText(shown);
+
+    for(int room = target - 2 * cellPaddingX; label->sizeHint().width() > target && room >= 0;
+        room--)
+    {
+        shown = metrics.elidedText(whole, Qt::ElideRight, room);
+        label->setText(shown);
+    }
+
+    label->setToolTip(shown == whole ? QString() : whole);
+}
+
+void SheetTable::fitHeadingsTo(int width)
+{
+    if(std::ranges::none_of(columns, &Column::elide))
+        return;
+
+    const std::vector<int> target = sharedWidths(cellWidths(), width);
     const QFontMetrics metrics(headingFont());
 
     for(std::size_t c = 0; c < columns.size(); c++)
     {
-        if(!columns[c].elide)
-            continue;
-
-        QLabel* label = headings[c];
-        const QString whole = columns[c].heading;
-
-        // Measured as the layout measures it, by the label's own size and not by
-        // the font's advance, which it can exceed on Windows. So the name is
-        // shortened, a pixel at a time, until the label fits.
-        QString shown = whole;
-        label->setText(shown);
-
-        for(int room = target[c] - 2 * cellPaddingX;
-            label->sizeHint().width() > target[c] && room >= 0; room--)
-        {
-            shown = metrics.elidedText(whole, Qt::ElideRight, room);
-            label->setText(shown);
-        }
-
-        label->setToolTip(shown == whole ? QString() : whole);
+        if(columns[c].elide)
+            elideHeading(c, target[c], metrics);
     }
 
     // The sheet hears of the new width now, not when this table's own layout next

@@ -19,6 +19,7 @@
 #include <algorithm>
 #include <cmath>
 #include <numbers>
+#include <optional>
 
 int menubar::shadowHeight()
 {
@@ -447,6 +448,69 @@ void MenuBar::open(std::size_t index, bool fromKeyboard)
         menu->setActiveAction(*first);
 }
 
+bool MenuBar::switchByKey(std::size_t index, const QKeyEvent& key)
+{
+    // Left and Right go to the menu beside, round from one end to the other.
+    if(key.key() != Qt::Key_Left && key.key() != Qt::Key_Right)
+        return false;
+
+    const std::size_t count = menus.size();
+    open(key.key() == Qt::Key_Right ? (index + 1) % count : (index + count - 1) % count, true);
+    return true;
+}
+
+std::optional<std::size_t> MenuBar::buttonAt(QPoint global) const
+{
+    for(std::size_t i = 0; i < items.size(); i++)
+    {
+        const MenuBarButton* button = items.at(i);
+
+        if(button->isVisible() && button->rect().contains(button->mapFromGlobal(global)))
+            return i;
+    }
+
+    return std::nullopt;
+}
+
+bool MenuBar::switchByMouse(std::size_t index, const QMouseEvent& mouse)
+{
+    const bool press = mouse.type() == QEvent::MouseButtonPress;
+    const QPoint global = mouse.globalPosition().toPoint();
+
+    // A menu with no room below the bar opens over it, and there its rows come before
+    // the buttons they cover.
+    if(menus.at(index)->panelRect().contains(mouse.position().toPoint()))
+        return false;
+
+    const std::optional<std::size_t> under = buttonAt(global);
+
+    if(!under)
+        return false;
+
+    // A press on the open menu's own button closes it, and replayed to the button
+    // it would open it again.
+    if(*under == index)
+    {
+        if(press)
+            menus.at(index)->setAttribute(Qt::WA_NoMouseReplay);
+
+        return false;
+    }
+
+    // A tap reaches Qt as a made-up move and then a press: switching on that move,
+    // the press would land on the new menu's own button and close it.
+    const bool realMove = mouse.source() == Qt::MouseEventNotSynthesized
+                       || mouse.buttons() != Qt::NoButton;
+
+    if(items.at(*under)->isEnabled() && (press || realMove))
+    {
+        open(*under, false);
+        return true;
+    }
+
+    return false;
+}
+
 bool MenuBar::eventFilter(QObject* watched, QEvent* event)
 {
     const auto found = std::ranges::find(menus, watched);
@@ -464,63 +528,14 @@ bool MenuBar::eventFilter(QObject* watched, QEvent* event)
             button->update();
     }
 
-    // Left and Right go to the menu beside, round from one end to the other.
-    if(event->type() == QEvent::KeyPress)
-    {
-        const int key = static_cast<QKeyEvent*>(event)->key();
-
-        if(key == Qt::Key_Left || key == Qt::Key_Right)
-        {
-            const std::size_t count = menus.size();
-            open(key == Qt::Key_Right ? (index + 1) % count : (index + count - 1) % count, true);
-            return true;
-        }
-    }
+    if(event->type() == QEvent::KeyPress && switchByKey(index, *static_cast<QKeyEvent*>(event)))
+        return true;
 
     // The open menu has the mouse, so it is here that the cursor reaching another button
     // is seen, and a press on a button.
-    if(event->type() == QEvent::MouseMove || event->type() == QEvent::MouseButtonPress)
-    {
-        const QMouseEvent* mouse = static_cast<QMouseEvent*>(event);
-        const bool press = event->type() == QEvent::MouseButtonPress;
-        const QPoint global = mouse->globalPosition().toPoint();
-
-        // A menu with no room below the bar opens over it, and there its rows come before
-        // the buttons they cover.
-        if(menus.at(index)->panelRect().contains(mouse->position().toPoint()))
-            return QWidget::eventFilter(watched, event);
-
-        for(std::size_t i = 0; i < items.size(); i++)
-        {
-            MenuBarButton* button = items.at(i);
-
-            if(!button->isVisible() || !button->rect().contains(button->mapFromGlobal(global)))
-                continue;
-
-            // A press on the open menu's own button closes it, and replayed to the button
-            // it would open it again.
-            if(i == index)
-            {
-                if(press)
-                    menus.at(index)->setAttribute(Qt::WA_NoMouseReplay);
-
-                break;
-            }
-
-            // A tap reaches Qt as a made-up move and then a press: switching on that move,
-            // the press would land on the new menu's own button and close it.
-            const bool realMove = mouse->source() == Qt::MouseEventNotSynthesized
-                               || mouse->buttons() != Qt::NoButton;
-
-            if(button->isEnabled() && (press || realMove))
-            {
-                open(i, false);
-                return true;
-            }
-
-            break;
-        }
-    }
+    if((event->type() == QEvent::MouseMove || event->type() == QEvent::MouseButtonPress)
+       && switchByMouse(index, *static_cast<QMouseEvent*>(event)))
+        return true;
 
     return QWidget::eventFilter(watched, event);
 }

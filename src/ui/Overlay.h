@@ -15,6 +15,7 @@
 #include <vector>
 
 QT_BEGIN_NAMESPACE
+class QFontMetrics;
 class QGridLayout;
 class QHBoxLayout;
 class QLabel;
@@ -192,6 +193,17 @@ protected:
 private:
     QLabel* addLabel(const QString& text, int row, int column, bool heading);
     void colour(QLabel* label, Tone tone) const;
+
+    // Each column's widest cell, a note row left out.
+    [[nodiscard]] std::vector<int> cellWidths() const;
+
+    // The width each eliding column's heading may take within `width`, given the
+    // columns' `cells`; -1 for a column that may not elide.
+    [[nodiscard]] std::vector<int> sharedWidths(const std::vector<int>& cells, int width) const;
+
+    // Shortens a column's heading until it fits `target`, and keeps the whole text as
+    // its tooltip if it had to.
+    void elideHeading(std::size_t column, int target, const QFontMetrics& metrics);
 
     QGridLayout* grid = nullptr;
     std::vector<Column> columns;

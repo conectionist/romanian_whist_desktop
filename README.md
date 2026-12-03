@@ -241,8 +241,7 @@ reads another build directory. If another clang-tidy comes first on your `PATH`,
 at pipx's with `CLANG_TIDY=~/.local/bin/clang-tidy`.
 
 Fix a hit rather than silence it. For a false positive, put `// NOLINTNEXTLINE(check-name)` above
-the line, with the reason. `.clang-tidy` lists the checks that are off and why. Those that are off
-until fixed are turned on one at a time, each in a change of its own.
+the line, with the reason. `.clang-tidy` lists the checks that are off and why.
 
 ### Project layout
 
