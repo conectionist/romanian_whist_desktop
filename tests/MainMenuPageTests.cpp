@@ -12,10 +12,9 @@
 
 #include <cstdlib>
 
-// The page the client opens on, in the table's look since the redesign's phase 10:
-// the room, the logo plaque for a title, and New Game and Quit as the corner
-// buttons' panels. Where things are has a right answer; how they look is checked
-// by eye in menu.png.
+// The page the client opens on, in the table's look: the room, the logo plaque for a title, and
+// New Game and Quit as the corner buttons' panels. Where things are has a right answer; how they
+// look is checked by eye in menu.png.
 namespace
 {
 
@@ -62,13 +61,12 @@ TEST_CASE("The menu page is the room with the logo over its two buttons", "[menu
     const QImage image = ownPixels(page);
     const Theme::TablePalette palette = Theme::dark().table;
 
-    // THE ROOM, section 2.2's gradient, dark to its corners: not the old green.
+    // The room: the mock-up's gradient, dark in the corners and not green.
     const QColor corner = image.pixelColor(2, 2);
     REQUIRE(corner.lightness() < 30);
     REQUIRE(corner.red() >= corner.green());
 
-    // THE LOGO, the table's plaque: its green, between its fine inner line and its
-    // left-hand club.
+    // The logo, the table's plaque: its green, between its fine inner line and its left-hand club.
     const QRect logo = page.logoRect();
     const QColor plaque = image.pixelColor(logo.left() + 22, logo.center().y());
     REQUIRE(plaque.green() > plaque.red());
@@ -117,11 +115,9 @@ TEST_CASE("A menu page button lights under the cursor and when Tab brings the ke
 
 TEST_CASE("Space on a menu page button repaints the glow behind it", "[menu-page]")
 {
-    // PR #36's review, finding #8. Space holds a button down, which lights it
-    // (LitButton::isLit()), and the page paints the lit panel behind it - glow and
-    // all, reaching past the button's rect. Qt repaints the page under a button that
-    // paints only its face, but only inside the button's rect, so the glow has to
-    // be asked for: no event the page watched said the button had gone down.
+    // Holding Space lights a button (LitButton::isLit()), and the page paints the lit panel, glow
+    // included, past the button's rect. Qt repaints the page under a button only inside its rect,
+    // so the glow has to be asked for: no event the page watches says the button went down.
     MainMenuPage page;
     page.resize(1280, 800);
     page.show();

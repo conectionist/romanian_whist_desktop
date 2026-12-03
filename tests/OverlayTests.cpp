@@ -32,9 +32,8 @@
 #include <string>
 #include <vector>
 
-// What every sheet over the page shares (PR #35's review, finding #11): the pause
-// menu, the round sheet, the game-over panel, Rules and Settings - and since phase
-// 11 the Round history and the Last trick.
+// What every sheet over the page shares: the pause menu, the round sheet, the game-over panel,
+// Rules, Settings, the Round history and the Last trick.
 namespace
 {
 // The smallest sheet: one button on the plaque.
@@ -76,9 +75,8 @@ QImage ownPixels(QWidget& widget)
 // `size`: every one the window raises. Rules is the fourth.
 struct EverySheet
 {
-    // The last trick's art, FIRST so that it outlives the sheet drawn from it:
-    // members are destroyed in the reverse of their order here, and the pages
-    // delete the sheets (PR #37's review, finding #9).
+    // The last trick's art comes first so that it outlives the sheet drawn from it: members are
+    // destroyed in the reverse of their order here, and the pages delete the sheets.
     CardRenderer cards;
 
     std::vector<std::unique_ptr<QWidget>> pages;
@@ -140,8 +138,8 @@ struct EverySheet
 
         sheets.push_back(new SettingsSheet(page()));
 
-        // Three rounds of a six-seat game of the longest names the setup dialog
-        // takes: the widest history there can be, short enough to fit unscrolled.
+        // Three rounds of a six-seat game of the longest names the New Game dialog takes: the
+        // widest history there can be, short enough to fit unscrolled.
         HistorySheet* history = new HistorySheet(page());
         std::vector<RoundResult> rounds;
         std::vector<QString> names;
@@ -200,13 +198,13 @@ TEST_CASE("An overlay dims what is behind it in the theme's colour", "[overlay]"
 
     const QImage image = ownPixels(sheet);
 
-    // A corner, well away from the sheet in the middle: section 2.13's scrim.
+    // A corner, well away from the sheet in the middle: the scrim.
     REQUIRE(near(image.pixelColor(2, 2), Theme::dark().table.scrim, 1));
 }
 
-// SECTION 2.13's PANEL, the table's own (section 2.2), round the sheet - not a
-// widget's background: the plaque the words sit on is transparent, and the gold
-// border and dark gradient are painted round it.
+// The panel is the table's own, painted round the sheet and not as a widget's background: the
+// plaque the words sit on is transparent, and the gold border and dark gradient are painted round
+// it.
 TEST_CASE("A sheet is drawn in the table's panel and its words in cream", "[overlay]")
 {
     QWidget page;
@@ -251,9 +249,9 @@ TEST_CASE("A sheet is section 2.13's 720 wide and centred on the page", "[overla
     REQUIRE(std::abs(frame.center().y() - page.rect().center().y()) <= 1);
 }
 
-// IN A WINDOW TOO SMALL FOR IT, a sheet narrows to the page less its margins, and
-// what does not fit scrolls, as the mock-up's .sheet does past its max-height. The
-// smallest page is the table's minimum viewport, 709 x 495.
+// In a window too small for it, a sheet narrows to the page less its margins, and what does not fit
+// scrolls, as the mock-up's .sheet does past its max-height. The smallest page is the table's
+// minimum viewport, 709 x 495.
 TEST_CASE("Every sheet stays on the page at the smallest window and Rules scrolls there",
           "[overlay]")
 {
@@ -280,8 +278,7 @@ TEST_CASE("Every sheet stays on the page at the smallest window and Rules scroll
     // And at the screenshot's size, none does.
     EverySheet roomy(QSize(1920, 1034));
 
-    // Each at section 2.13's 720 - but the last trick, which is as wide as its
-    // cards (the owner's call, 2026-10-23), and narrower.
+    // Each is 720 wide, except the last trick, which is as wide as its cards and so narrower.
     for(Overlay* sheet : roomy.sheets)
     {
         INFO(sheet->metaObject()->className());
@@ -296,10 +293,9 @@ TEST_CASE("Every sheet stays on the page at the smallest window and Rules scroll
     }
 }
 
-// AN OPEN SHEET AT REST LAYS NOTHING OUT. placeSheet() runs on each of the body's
-// layout requests and invalidates the body's layouts, which posts another: a sheet
-// left open was laid out again on every turn of the event loop, about 1,300 times
-// a second, keeping a core busy (found during PR #37's review fixes).
+// placeSheet() runs on each of the body's layout requests and invalidates the body's layouts, which
+// posts another request: left in the queue, that would lay an open sheet out again on every turn of
+// the event loop and keep a core busy.
 TEST_CASE("An open sheet stops laying itself out once it is laid out", "[overlay]")
 {
     // A layout request counted as it reaches the body.
@@ -344,11 +340,9 @@ TEST_CASE("An open sheet stops laying itself out once it is laid out", "[overlay
     }
 }
 
-// THE WINDOW'S ORDER, NOT A TEST'S: MainWindow builds Rules at start-up, the event
-// loop lays it out with no rules in it, and the rules arrive when the bar's Rules is
-// first pressed. The list sits in a row of its own, which kept the height it had
-// measured empty - one line - so in the app the sheet opened as a sliver with a
-// scroll bar (found in the running app, phase 10).
+// The window's order: Rules is built at start-up and laid out with no rules in it, and its rules
+// arrive when the bar's Rules is first pressed. Its list sits in a row that would keep the height
+// it measured empty, one line, and open the sheet as a sliver with a scroll bar.
 TEST_CASE("A sheet filled after it was laid out is sized to what it then holds", "[overlay]")
 {
     QWidget page;
@@ -395,8 +389,8 @@ TEST_CASE("A sheet button lights under the cursor and when Tab brings the keyboa
     REQUIRE_FALSE(button->underMouse());
     REQUIRE_FALSE(button->isLit());
 
-    // THE FOCUS A SHEET GIVES ITS DEFAULT BUTTON IS NOT A RING: a browser draws no
-    // :focus-visible for focus the page moved there itself.
+    // The focus a sheet gives its default button is not a ring: a browser draws no :focus-visible
+    // for focus the page moved there itself.
     button->setFocus(Qt::OtherFocusReason);
     REQUIRE(page.focusWidget() == button);
     REQUIRE_FALSE(button->isLit());
@@ -520,14 +514,9 @@ TEST_CASE("A sheet table rules its headings and every row", "[overlay]")
 
 TEST_CASE("The keyboard scrolls a sheet whose body does not fit", "[overlay]")
 {
-    // PR #36's review, finding #7, which this showed to be a false alarm. The body
-    // scrolls in a short window, and its scroll area is never a Tab stop, so the
-    // keyboard is always on one of the sheet's buttons. A button takes neither Page
-    // Up nor Home, so Qt passes them up to its parents, and the buttons sit inside
-    // the scrolled body: the scroll area takes them. Pinned, because a sheet whose
-    // actions moved out of the scroll area - a footer that stays put, say - would
-    // put the top of the rules out of the keyboard's reach once a Tab to Close had
-    // scrolled to the bottom.
+    // The scroll area is never a Tab stop, so the keyboard is on a button, which takes neither Page
+    // Up nor Home and passes them to the scroll area it sits in. A footer outside the scroll area
+    // would leave the top of the rules out of reach once a Tab to Close had scrolled to the bottom.
     EverySheet every(QSize(709, 495));
     Overlay* rules = every.sheets[3];
 
@@ -567,11 +556,9 @@ TEST_CASE("The keyboard scrolls a sheet whose body does not fit", "[overlay]")
 
 TEST_CASE("A sheet's words are plain text unless the line asks for rich", "[overlay]")
 {
-    // PR #36's review, finding #5, for every line rather than the table's cells
-    // alone. A QLabel's default AutoText reads anything with a tag on its first line
-    // as markup, and the announcement, the streak warning and a crash's message all
-    // carry what a player typed or an exception said. Only the two lines that build
-    // their own markup, escaped, are rich.
+    // A QLabel's default AutoText reads anything with a tag on its first line as markup, and the
+    // announcement, the streak warning and a crash's message all carry what a player typed or an
+    // exception said. Only the two lines that build their own markup, escaped, are rich.
     EverySheet every(QSize(1920, 1034));
 
     for(Overlay* sheet : every.sheets)
@@ -591,9 +578,9 @@ TEST_CASE("A sheet's words are plain text unless the line asks for rich", "[over
 
 TEST_CASE("A sheet table shows a name as typed, markup and all", "[overlay]")
 {
-    // PR #36's review, finding #5. A QLabel's default AutoText reads a string that
-    // looks like markup as rich text, so a player who named themselves <b>Dan</b>
-    // in the setup dialog showed in bold - or <img src=x>, as a broken picture.
+    // A QLabel's default AutoText reads a string that looks like markup as rich text, so a player
+    // named <b>Dan</b> in the New Game dialog would show in bold, or <img src=x> as a broken
+    // picture.
     SheetTable table;
     table.setColumns({ { QStringLiteral("Player"), Qt::AlignLeft }, { QStringLiteral("Total") } });
     table.addRow({ { QStringLiteral("<b>Dan</b>") }, { QStringLiteral("41") } });
@@ -604,9 +591,8 @@ TEST_CASE("A sheet table shows a name as typed, markup and all", "[overlay]")
 
 TEST_CASE("A cell's note follows its text in muted type and both stay plain", "[overlay]")
 {
-    // Phase 11's history writes "+6 1/1": the round's score in its tone, and after
-    // it - on the same line, smaller - taken over bid in .note's muted, whatever
-    // the score's colour.
+    // The history writes "+6 1/1": the round's score in its tone, and after it, on the same line
+    // and smaller, taken over bid in .note's muted, whatever the score's colour.
     SheetTable table;
     table.setColumns({ { QStringLiteral("Round"), Qt::AlignLeft }, { QStringLiteral("Ana") } });
     table.addRow({ { QStringLiteral("1") },
@@ -690,9 +676,8 @@ TEST_CASE("A note row runs across the whole table", "[overlay]")
 
 TEST_CASE("Names give way in their headings for the table to fit its width", "[overlay]")
 {
-    // A six-seat history of names as long as the setup dialog takes: the sheet
-    // never scrolls across, so the names shorten, and keep their whole selves for
-    // the tooltip.
+    // A six-seat history of names as long as the New Game dialog takes: the sheet never scrolls
+    // across, so the names shorten, and keep their whole selves for the tooltip.
     const QString longest = QStringLiteral("Bartholomew Fairbank");
     REQUIRE(longest.size() == newgame::MaximumNameLength);
 
@@ -737,10 +722,9 @@ TEST_CASE("Names give way in their headings for the table to fit its width", "[o
 TEST_CASE("A column wider than its share keeps its cells and the other names give way more",
           "[overlay]")
 {
-    // Six long names over one column whose cell is far wider than an even share.
-    // That column keeps its cell's width, and the other five share what is left,
-    // so the table still fits. The first build gave every other column the even
-    // share regardless, and the wide column pushed the table past its width.
+    // Six long names over one column whose cell is far wider than an even share. That column keeps
+    // its cell's width and the other five share what is left, so the table still fits; an even
+    // share for each of them would push it past its width.
     const QString longest = QStringLiteral("Bartholomew Fairbank");
 
     std::vector<SheetTable::Column> columns = { { QStringLiteral("Round"), Qt::AlignLeft },
@@ -789,11 +773,9 @@ TEST_CASE("A press on an overlay goes no further", "[overlay]")
 
 TEST_CASE("An overlay covers its parent at every size", "[overlay]")
 {
-    // PR #35's review, finding #2. The parent is the window's page stack, which
-    // changes size with the window and also when the log dock comes and goes. A
-    // sheet sized only on the window's resizes kept its old size: too tall and
-    // off-centre, or short of the bottom - uncovering the hand, and leaving it
-    // clickable, under a sheet that was holding the game.
+    // The parent is the window's page stack, which resizes with the window and when the log dock
+    // comes and goes. A sheet sized only on the window's resizes would keep its old size: too tall
+    // and off-centre, or short of the bottom, which uncovers a hand that can still be clicked.
     QWidget window;
     window.resize(800, 600);
     window.show();
@@ -822,8 +804,8 @@ TEST_CASE("An overlay covers its parent at every size", "[overlay]")
 
 TEST_CASE("Tab inside an overlay wraps round and skips what it cannot stop on", "[overlay]")
 {
-    // PR #35's review, finding #4: Tab must not leave a sheet for what is under
-    // its dim. The window hands Tab to focusNextInside() for the sheet on top.
+    // Tab must not leave a sheet for what is under its dim. The window hands Tab to
+    // focusNextInside() for the sheet on top.
     QWidget window;
     window.resize(400, 300);
 
@@ -871,10 +853,9 @@ TEST_CASE("Tab inside an overlay wraps round and skips what it cannot stop on", 
     REQUIRE(window.focusWidget() == third);
 }
 
-// .sheet .actions button: `cursor: pointer` (phase 12), and the plain arrow on a
-// greyed one - Qt's, as the menu bar's is (MenuBarTests): a disabled widget shows
-// its parent's cursor, so the button sets its pointing hand once (PR #38's review,
-// finding #10). Read off the window, under a mouse resting on the button.
+// The mock-up's .sheet .actions button has `cursor: pointer`, and a greyed one shows the plain
+// arrow, which is Qt's: a disabled widget shows its parent's cursor, so the button sets its
+// pointing hand once. Read off the window, under a mouse resting on the button.
 TEST_CASE("A sheet button points only while it can be pressed", "[overlay]")
 {
     QWidget page;
