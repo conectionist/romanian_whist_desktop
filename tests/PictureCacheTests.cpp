@@ -5,11 +5,9 @@
 
 #include <QPixmap>
 
-// THE ONE CACHE POLICY behind the panels', the racks' and the played cards'
-// pictures: one ratio and one style at a time, a picture per key, and - since
-// PHASE5_REVIEW_FINDINGS.md #10 and #15 - only the one least recently asked for
-// dropped when it is full, where it used to clear everything and draw again what it
-// had just been asked for.
+// The one cache policy behind the panels', the racks' and the played cards' pictures: one ratio and
+// one style at a time, a picture per key, and only the one least recently asked for dropped when it
+// is full, so what was just asked for is not drawn again.
 namespace
 {
 
@@ -62,8 +60,8 @@ TEST_CASE("A full cache drops only one picture", "[picture-cache]")
     REQUIRE(cache.renders() == 5);
 }
 
-// PHASE5_REVIEW_FINDINGS.md #15: the oldest drawn went first, even when it had just
-// been asked for - a rack's backs, every frame, before faces never seen again.
+// If the oldest drawn went first, even when it had just been asked for, a rack's backs, asked for
+// every frame, would be dropped before faces never seen again.
 TEST_CASE("A full cache drops the picture least recently asked for", "[picture-cache]")
 {
     Cache cache;
@@ -85,8 +83,8 @@ TEST_CASE("A full cache drops the picture least recently asked for", "[picture-c
     REQUIRE(cache.renders() == 5);
 }
 
-// PHASE5_REVIEW_FINDINGS.md #13: the cache held a null picture as it held any
-// other, so the item asking for it was handed the null on every later paint too.
+// A null picture held like any other would be handed to the item on every later paint, so it would
+// draw nothing.
 TEST_CASE("A null picture is never held", "[picture-cache]")
 {
     Cache cache;
@@ -126,11 +124,7 @@ TEST_CASE("A new ratio or style starts the cache again", "[picture-cache]")
     REQUIRE(cache.renders() == 4);
 }
 
-// ---- one item's picture, kept between paints (PHASE5_REVIEW_FINDINGS.md #12) ----
-//
-// The panels, the racks, the played cards' shadows and the lead rhombus each kept
-// a copy of this, and the copies had drifted: two of them kept a null picture as
-// current (#3), so an item with something to show could go on drawing nothing.
+// ---- one item's picture, kept between paints ----
 
 namespace
 {
@@ -192,8 +186,8 @@ TEST_CASE("A null picture is never kept as current", "[picture-memo]")
     REQUIRE(item.calls == 2);
 }
 
-// PHASE5_REVIEW_FINDINGS.md #14: a null composed at a degenerate ratio replaced the
-// picture kept, so the next paint at the real ratio composed it all again.
+// A null composed at a degenerate ratio must not replace the picture kept, or the next paint at the
+// real ratio composes it all again.
 TEST_CASE("A null picture leaves the one kept alone", "[picture-memo]")
 {
     Composer item;

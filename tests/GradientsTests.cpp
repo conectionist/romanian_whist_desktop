@@ -10,14 +10,11 @@
 #include <QPointF>
 #include <QRectF>
 
-// CSS'S radial-gradient(), as the redesign draws it.
-//
-// THROUGH A TRANSPARENT STOP WITHOUT TURNING GREY. CSS blends gradient stops
-// premultiplied, so white fading to `transparent` stays white as its alpha falls.
-// Qt's default ColorInterpolation does the same - and the felt's vignette, which
-// fades white out and black in through one transparent stop, relies on it.
-// ComponentInterpolation would pass through grey halfway, which is what this
-// would catch.
+// CSS's radial-gradient(), as the redesign draws it.
+
+// CSS blends stops premultiplied, so white fading to `transparent` stays white as its alpha falls.
+// Qt's default ColorInterpolation does too, which the felt's vignette relies on, fading white out
+// and black in through one transparent stop; ComponentInterpolation goes grey halfway.
 TEST_CASE("A gradient fades through a transparent stop without turning grey", "[gradients]")
 {
     QImage image(101, 1, QImage::Format_ARGB32_Premultiplied);

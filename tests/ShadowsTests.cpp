@@ -99,11 +99,9 @@ TEST_CASE("A circle's inset shadow mirrors the outer one inside the circle", "[s
     REQUIRE(alphaAt(image, centre + QPointF(radius + 5.0, 0.0)) == 0.0);
 }
 
-// BENEATH, for an opaque circle painted over its own shadow - the table's rim.
-// The shadow fills the disc, its inside at the edge's value, so the circle over it
-// meets one anti-aliased edge. A ring's inner edge under the circle's would leave
-// the rim's pixels each half-covered twice, and more of what is below showing
-// through them than through either.
+// Beneath is for an opaque circle painted over its own shadow, the table's rim. The shadow fills
+// the disc at the edge's value, so the circle meets one anti-aliased edge; a ring's inner edge
+// under the circle's would half-cover each rim pixel twice, letting more show through.
 TEST_CASE("A circle over its shadow from beneath meets it in one edge", "[shadows]")
 {
     const QColor shade(0, 0, 0, 191);
@@ -174,11 +172,9 @@ TEST_CASE("A shape's shadow is the same profile and lies outside the shape only"
     REQUIRE(alphaAt(image, QPointF(120.0, 200.0)) < 0.01);
 }
 
-// BENEATH, for a shape painted opaque straight over its own shadow - the rack's row
-// of cards, whose drop-shadow CSS composites under it (PHASE5_REVIEW_FINDINGS.md
-// #1). Cut to outside the shape, the shadow under an anti-aliased edge pixel was
-// reduced once by the cut and again by the shape over it: c + s(1 - c)^2 where the
-// eye expects c + s(1 - c), a light seam round the shape.
+// Beneath is for an opaque shape over its own shadow, the rack's row of cards, whose drop-shadow
+// CSS composites under it. Cut to outside the shape, an edge pixel's shadow would be reduced by the
+// cut and by the shape over it: c + s(1 - c)^2 where CSS gives c + s(1 - c), a light seam.
 TEST_CASE("A shape over its shadow from beneath meets it in one edge", "[shadows]")
 {
     const QColor shade(0, 0, 0, 191);
@@ -214,7 +210,7 @@ TEST_CASE("A shape over its shadow from beneath meets it in one edge", "[shadows
     const qreal edge = shade.alphaF() * 0.5;
     const qreal rim = image.pixelColor(200, 200).alphaF();
 
-    // 0.69 here; cut to outside the square, it was 0.59.
+    // 0.69 here; a shadow cut to outside the square would give 0.59.
     REQUIRE(rim == Catch::Approx(0.5 + 0.5 * edge).margin(0.03));
 }
 
@@ -239,9 +235,9 @@ TEST_CASE("A shape's shadow moves with its offset", "[shadows]")
 
 TEST_CASE("A shadow is rasterized at the pixels it lands on", "[shadows]")
 {
-    // At a ratio of 2 the same shadow covers twice the pixels, and its profile
-    // lands at the same LOGICAL distances - the mask is made at the device's
-    // resolution, not at the painter's units and then stretched.
+    // At a ratio of 2 the same shadow covers twice the pixels, and its profile lands at the same
+    // logical distances: the mask is made at the device's resolution, not at the painter's units
+    // and then stretched.
     QImage image(800, 800, QImage::Format_ARGB32_Premultiplied);
     image.setDevicePixelRatio(2.0);
     image.fill(Qt::transparent);
@@ -259,11 +255,9 @@ TEST_CASE("A shadow is rasterized at the pixels it lands on", "[shadows]")
             == Catch::Approx(profile(10.0, blur)).margin(0.04));
 }
 
-// OFF THE PIXEL GRID, the shadow and its cut-out land where the shape does. A
-// shape whose left edge falls 0.3 into a pixel and whose right edge falls 0.7 into
-// one has rims that mirror each other, so its shadow does too - but only if the
-// shadow's picture is laid on the device's pixels. Laid at the fraction and
-// rounded by the blit, the whole shadow slides, the hole with it, toward one side.
+// Off the pixel grid, the shadow and its cut-out must land where the shape does. The rims mirror
+// each other (left edge 0.3 into a pixel, right edge 0.7 into one), so the shadow must too; laid at
+// the fraction and rounded by the blit, the whole shadow slides, the hole with it, toward one side.
 TEST_CASE("A shape's shadow off the pixel grid is laid where the shape is", "[shadows]")
 {
     QImage image = canvas();

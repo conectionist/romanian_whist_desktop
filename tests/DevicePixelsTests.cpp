@@ -15,9 +15,8 @@
 #include <cmath>
 #include <optional>
 
-// THE ONE RULE FOR HOW MANY PIXELS A PIXMAP NEEDS, and the one quantization every
-// pixmap cache keys that number on. Both have a right answer that does not need a
-// scene or a widget to check.
+// The one rule for how many pixels a pixmap needs, and the one quantization every pixmap cache keys
+// that number on. Both have a right answer that does not need a scene or a widget to check.
 
 namespace
 {
@@ -87,8 +86,8 @@ TEST_CASE("The effective ratio ignores rotation and translation", "[device-pixel
     REQUIRE(devicepixels::effectiveRatio(painter) == Catch::Approx(0.75));
 }
 
-// A RESIZE'S FREEZE, which every pixmap item on a frozen view gets without asking:
-// the live ratio times the factor, until the freeze is lifted.
+// A resize's freeze reaches every pixmap item on a frozen view without asking it: the live ratio
+// times the factor, until the freeze is lifted.
 TEST_CASE("A frozen widget's painters get its live ratio times the freeze", "[device-pixels]")
 {
     RatioProbe probe;
@@ -121,9 +120,9 @@ TEST_CASE("A freeze on a widget leaves a painter on an image alone", "[device-pi
     REQUIRE(devicepixels::effectiveRatio(painter) == Catch::Approx(1.5));
 }
 
-// THE DEVICE'S PIXELS, not the painter's units: at a ratio of 2 and a painter
-// moved 0.3, the point 10.1 lands 20.8 pixels in, rounds to 21, and comes back as
-// 10.2. A snap that ignored the ratio would give 9.7.
+// The snap is to the device's pixels, not the painter's units: at a ratio of 2 and a painter moved
+// 0.3, the point 10.1 lands 20.8 pixels in, rounds to 21, and comes back as 10.2. A snap that
+// ignored the ratio would give 9.7.
 TEST_CASE("A snapped point lands on a whole device pixel", "[device-pixels]")
 {
     QImage image = canvas(2.0);
@@ -141,7 +140,7 @@ TEST_CASE("A snapped point lands on a whole device pixel", "[device-pixels]")
 // number of pixels from an anchor - at a ratio where the two grids differ.
 TEST_CASE("A canvas covers its area from a whole pixel of its anchor", "[device-pixels]")
 {
-    // 0.78 is a resized window's; 1.5 and 2 are the HiDPI screens' (phase 12).
+    // 0.78 is a resized window's; 1.5 and 2 are the HiDPI screens'.
     const qreal ratio = GENERATE(0.78, 1.5, 2.0);
 
     INFO("ratio " << ratio);

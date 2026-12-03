@@ -14,14 +14,9 @@
 #include <string>
 #include <vector>
 
-// Theme is mostly a palette, and a palette has no test worth writing - a colour
-// is right or wrong by eye. What IS testable is the part with a rule: the
-// properties that make swapping the art later cheap rather than a rewrite, and
-// the caches that keep a repaint from costing a paint.
-//
-// The card height every table metric used to derive from was tested here too,
-// until the table redesign's phase 2 replaced it with fixed table space
-// (TableSpaceTests.cpp).
+// Theme is mostly a palette, and a palette has no test worth writing: a colour is right or wrong by
+// eye. What is testable is the part with a rule: the properties that make swapping the art cheap
+// rather than a rewrite, and the caches that keep a repaint from costing a paint.
 
 namespace
 {
@@ -38,9 +33,8 @@ TEST_CASE("Light and dark are different palettes", "[theme]")
     REQUIRE(light.tableSurface != dark.tableSurface);
     REQUIRE(light.textPrimary != dark.textPrimary);
 
-    // Not merely different: the text inverts, which is what makes it a dark mode
-    // rather than a second light one. A copied palette passes the two above only
-    // if someone nudged a channel.
+    // Not merely different: the text inverts, which is what makes it a dark mode rather than a
+    // second light one. A copy with one nudged channel would pass a plain inequality.
     REQUIRE(light.textPrimary.lightness() < dark.textPrimary.lightness());
     REQUIRE(dark.tableSurface.lightness() < light.tableSurface.lightness());
 }
@@ -67,10 +61,8 @@ TEST_CASE("The background and the avatar fill the box they are given", "[theme]"
     REQUIRE(theme.avatar(firstAvatar, QSize(), 1.0).isNull());
 }
 
-// THE PROPERTY THAT MATTERS WHEN THE ART ARRIVES. Theme is a copyable value that
-// widgets hold by value; a per-copy cache means every copy repainting - or, once
-// background() is loading and rescaling a photograph rather than filling a
-// gradient, every copy re-loading it.
+// Theme is a copyable value that widgets hold by value; a per-copy cache means every copy
+// repainting the background, or re-loading it if it is ever a rescaled photograph.
 TEST_CASE("Copies of a theme share one background cache", "[theme]")
 {
     const Theme theme = Theme::light();
@@ -88,10 +80,9 @@ TEST_CASE("Copies of a theme share one background cache", "[theme]")
     REQUIRE(theme.background(QSize(640, 400), 1.0).cacheKey() != first.cacheKey());
 }
 
-// The avatars are cached for ONE box size, and a second size discards the first
-// set rather than joining it. Every seat's plaque reserves the same box at any
-// moment, so a new size means the window was resized and the old set is dead -
-// and a map that kept both would grow for as long as a resize drag lasted.
+// The avatars are cached for one box size, and a second size discards the first set: every seat
+// reserves the same box, so a new size means a resize and the old set is dead, and a map that kept
+// both would grow for as long as a resize drag lasted.
 TEST_CASE("Avatars are cached, and a new box size replaces the set", "[theme]")
 {
     const Theme theme = Theme::light();
@@ -126,10 +117,7 @@ TEST_CASE("Recolouring a theme invalidates its cached background", "[theme]")
     REQUIRE(theme.background(view, 1.0).cacheKey() != before.cacheKey());
 }
 
-// EVERY AVATAR IS ITS OWN PERSON: no two files in the catalogue draw the same
-// picture. Since the owner's call of 2026-10-23 the portraits are files
-// (avatars::catalogue()), and the six the table mock-up drew in code are the
-// first six.
+// Every avatar is its own person: no two files in the catalogue draw the same picture.
 TEST_CASE("Every avatar in the catalogue is a different picture", "[theme]")
 {
     const Theme theme = Theme::dark();
@@ -154,8 +142,8 @@ TEST_CASE("Every avatar in the catalogue is a different picture", "[theme]")
     }
 }
 
-// A MISSING FACE SHOWS AND HARMS NOTHING: an id the catalogue does not have, or
-// none, draws the box's bare dark, through the same filter as every portrait.
+// An id the catalogue does not have, or none, draws the box's bare dark, through the same filter as
+// every portrait: a missing face harms nothing.
 TEST_CASE("An avatar the catalogue does not have draws the bare box", "[theme]")
 {
     const Theme theme = Theme::dark();
@@ -177,11 +165,9 @@ TEST_CASE("An avatar the catalogue does not have draws the bare box", "[theme]")
     }
 }
 
-// THE SAME CONTRACT CardRenderer HAS, and it has to be the same one: the table
-// and the cards are drawn beside each other in one frame, so a Theme that
-// rasterizes at the logical size is a soft background behind crisp cards, which
-// is the half of "cards soften on a HiDPI display" that the card cache's own dpr
-// key does not cover.
+// The same contract CardRenderer has, so the table and the cards drawn beside each other in one
+// frame are equally crisp: a Theme that rasterized at the logical size would be a soft background
+// behind crisp cards.
 TEST_CASE("The background and the avatar are rasterized at the device pixel ratio", "[theme]")
 {
     const Theme theme = Theme::light();
@@ -204,9 +190,8 @@ TEST_CASE("The background and the avatar are rasterized at the device pixel rati
     REQUIRE(avatar.deviceIndependentSize().toSize() == box);
 }
 
-// Rasterizing at the ratio is only half of it: without the ratio in the KEY, a
-// window dragged from a retina screen to a plain one - or the reverse - keeps
-// the pixmap painted for the screen it left.
+// Without the ratio in the key, a window dragged from a retina screen to a plain one, or the
+// reverse, keeps the pixmap painted for the screen it left.
 TEST_CASE("The theme's caches are keyed on the device pixel ratio", "[theme]")
 {
     const Theme theme = Theme::light();
@@ -224,10 +209,8 @@ TEST_CASE("The theme's caches are keyed on the device pixel ratio", "[theme]")
     REQUIRE(theme.avatar(firstAvatar, box, -1.0).isNull());
 }
 
-// Section 18 asks for green and red by name - a gain and a loss on the round
-// sheet, the pill on target and over - and since the table redesign's phase 10
-// moved the last of them across, those are the table's own good and bad, the
-// same in every scheme.
+// Green for a gain and red for a loss on the round sheet, and for the pill on target and over: the
+// table's own good and bad, the same in every scheme.
 TEST_CASE("The table's good and bad are a green and a red", "[theme]")
 {
     for(const Theme& theme : { Theme::light(), Theme::dark() })
@@ -237,16 +220,9 @@ TEST_CASE("The table's good and bad are a green and a red", "[theme]")
     }
 }
 
-// A NUMBER, because "does that read?" was answered by eye once and answered
-// wrong. C4 painted section 17's round-type label in `accent`, and against the
-// plaque the light theme's amber measures 2.0:1 - under the 3:1 floor even for
-// large text, and far under the 14.97:1 the three labels beside it kept. The
-// word was still legible-ish and the mistake still shipped, which is the whole
-// argument for asserting the ratio rather than trusting a look at a screenshot.
-//
-// WCAG 2.x relative luminance, spelled out here rather than pulled in: it is
-// eight lines, Qt has no equivalent, and a contrast rule nothing can evaluate is
-// a comment rather than a constraint.
+// Contrast is asserted as a number because a colour that reads by eye can still fail its floor.
+// Relative luminance as the Web Content Accessibility Guidelines 2.x define it, spelled out here
+// because Qt has none.
 static double relativeLuminance(const QColor& colour)
 {
     auto channel = [](double srgb)
@@ -266,16 +242,12 @@ static double contrastRatio(const QColor& text, const QColor& background)
     return (std::max(one, two) + 0.05) / (std::min(one, two) + 0.05);
 }
 
-// ---------------------------------------------------------------------------
-// The table redesign (docs/ui-redesign/), phase 1: the textures and the palette
-// arrive before anything draws them, so these assert what can be asserted of an
-// input - that it is there, that it is shared, and that the key sees it.
-// ---------------------------------------------------------------------------
+// ---- the table's textures and palette, asserted as inputs: that each is there, that it is
+// ---- shared, and that the cache key sees it
 
-// RESOURCE EMBEDDING FAILS SILENTLY, and CMakeLists.txt lists the ways. A size is
-// the cheapest assertion that the right file was compiled into the right binary
-// and decoded - a null pixmap is 0x0, and the two textures differ in size from
-// each other, so a swapped alias fails too.
+// A size is the cheapest assertion that the right file was compiled into this binary and decoded:
+// embedding fails silently, as a null pixmap, which is 0x0, and the two textures differ in size, so
+// a swapped alias fails too.
 TEST_CASE("The table textures load from the resources at their native sizes", "[theme]")
 {
     const Theme theme = Theme::dark();
@@ -283,9 +255,9 @@ TEST_CASE("The table textures load from the resources at their native sizes", "[
     const QPixmap wood = theme.woodTexture();
     REQUIRE(wood.size() == QSize(1020, 1020));
 
-    // THE RIM IS A RING. Its middle is transparent so the felt can show through,
-    // and its corners are outside the table; a load that dropped the alpha would
-    // paint a brown square over everything. The rim itself is opaque.
+    // The rim is a ring: its middle is transparent so the felt shows through, and its corners are
+    // outside the table, so a load that dropped the alpha would paint a brown square over
+    // everything. The rim itself is opaque.
     REQUIRE(wood.hasAlphaChannel());
     const QImage woodImage = wood.toImage();
     REQUIRE(woodImage.pixelColor(510, 510).alpha() == 0);
@@ -315,12 +287,9 @@ TEST_CASE("Copies of a theme share one load of each texture", "[theme]")
     const QPixmap wood = theme.woodTexture();
     const QPixmap felt = theme.feltTexture();
 
-    // THE CONTROL: a theme with no cache of its own loads afresh and gets
-    // different pixels. Without it, every identity below could hold with Theme
-    // caching nothing at all. It is also the line that fails if the load goes
-    // back to QPixmap(path), which files every file it reads in the process-wide
-    // QPixmapCache and would hand this load the same pixels (Theme.cpp has why
-    // that cache is avoided).
+    // The control: a theme with no cache loads afresh, so its pixels differ; without it, every
+    // identity below could hold with nothing cached. It fails too if the load used QPixmap(path),
+    // whose process-wide QPixmapCache would hand this load the same pixels.
     REQUIRE(Theme().woodTexture().cacheKey() != wood.cacheKey());
 
     REQUIRE(theme.woodTexture().cacheKey() == wood.cacheKey());
@@ -329,37 +298,31 @@ TEST_CASE("Copies of a theme share one load of each texture", "[theme]")
     REQUIRE(copy.woodTexture().cacheKey() == wood.cacheKey());
     REQUIRE(copy.feltTexture().cacheKey() == felt.cacheKey());
 
-    // And a recolour does not reload: a texture is not a colour, so the palette
-    // is no part of its key. The base colour UNDER it changes; the grain does not.
+    // And a recolour does not reload: a texture is not a colour, so the palette is no part of its
+    // key. The base colour under it changes; the grain does not.
     Theme recoloured = theme;
     recoloured.table.woodBase = Theme::light().table.feltBase;
     REQUIRE(recoloured.woodTexture().cacheKey() == wood.cacheKey());
 }
 
-// Q1, decided by the owner on 2026-10-17: the redesign is dark only, so the
-// table page does not follow the system scheme. The case that matters is the
-// first one - a player whose desktop is light still gets the dark table.
+// The mock-up is a dark room with no light variant, so the table page does not follow the system
+// scheme: a player whose desktop is light still gets the dark table.
 TEST_CASE("The table page is the same dark palette in every scheme", "[theme]")
 {
     REQUIRE(Theme::light().table == Theme::dark().table);
     REQUIRE(Theme::forScheme(Qt::ColorScheme::Unknown).table == Theme::dark().table);
 
-    // Not merely the same, but dark: light text on darker surfaces. Two copies
-    // of a LIGHT palette would pass the equality above.
+    // Not merely the same, but dark: light text on darker surfaces, since two copies of a light
+    // palette would be equal too.
     const Theme::TablePalette table = Theme::light().table;
     REQUIRE(table.cream.lightness() > table.panelTop.lightness());
     REQUIRE(table.cream.lightness() > table.roomCentre.lightness());
     REQUIRE(table.cream.lightness() > table.feltBase.lightness());
 }
 
-// THE CACHES COMPARE EVERY COLOUR BY CONSTRUCTION: what they store is a copy of
-// ThemeColours, compared with its defaulted operator==, so no list of members
-// exists anywhere for a new colour to be left off. One table colour stands for
-// all forty-four here - a case per member would test the compiler.
-//
-// The LAST member, because a hand-written comparison that stopped short would
-// miss it first; and every cache, because each keeps its own copy - the room's
-// since the table redesign's phase 2.
+// The caches compare every colour by construction: each stores a copy of ThemeColours and compares
+// it with its defaulted operator==, so no member list exists for a new colour to be left off. One
+// table colour stands for all of them, and every cache is checked because each keeps its own copy.
 TEST_CASE("Recolouring a table colour invalidates every cache", "[theme]")
 {
     Theme theme = Theme::light();
@@ -380,7 +343,7 @@ TEST_CASE("Recolouring a table colour invalidates every cache", "[theme]")
     REQUIRE(theme.avatar(firstAvatar, box, 1.0).cacheKey() != avatar.cacheKey());
 }
 
-// ---- the room behind the table, added in the table redesign's phase 2 ----
+// ---- the room behind the table ----
 
 // background()'s contract, held for the room: the box asked for, rasterized at
 // the ratio and laid out at the box, one paint shared by every copy, and a new
@@ -420,12 +383,9 @@ bool roughly(const QColor& got, const QColor& want)
 }
 }
 
-// page.html's `radial-gradient(ellipse at 50% 42%, ...)`, whose size is CSS's
-// default, farthest-corner. That puts the centre colour at (50%, 42%) and the
-// edge colour exactly at the two BOTTOM corners, the farthest from a centre above
-// the middle - and NOT at the top two, which are nearer and so still lighter.
-// A circle, or an ellipse sized to the box's half-width and half-height, puts the
-// edge colour somewhere else, which is what the last two assertions would see.
+// page.html's `radial-gradient(ellipse at 50% 42%, ...)` is sized farthest-corner, which puts the
+// edge colour at the two bottom corners and leaves the top two lighter; a circle, or an ellipse of
+// the box's half-width and half-height, puts it elsewhere, which the last two assertions would see.
 TEST_CASE("The room is section 2.2's gradient", "[theme]")
 {
     const Theme theme = Theme::dark();
@@ -456,16 +416,9 @@ static QColor over(const QColor& top, const QColor& backdrop)
                             blend(top.blueF(), backdrop.blueF()));
 }
 
-// The plaque case above, for the redesign's panel - the surface every word on
-// the new table page is written on. Both ends of its gradient.
-//
-// COMPOSITED OVER WHITE, because the panel is translucent and its backdrop is
-// the worst case, not the panel's own colour. At 0.95 a panel lets a little of
-// whatever is under it through - the room's centre, the wood, the felt, a card -
-// and every one of those is lighter than panelTop, so the panel as drawn is
-// lighter than the panel as declared. White is the lightest backdrop there is,
-// which makes this a bound for wherever a later phase puts a panel. It costs
-// about a tenth of each ratio, and every colour here clears its floor anyway.
+// Both ends of the panel's gradient, since every word on the table page is written on it. Over
+// white because whatever lies under a translucent panel is lighter than it, so white is the worst
+// case; it costs about a tenth of each ratio, and every colour here clears its floor anyway.
 TEST_CASE("Every table-page text colour holds AA against the panel", "[theme]")
 {
     const Theme::TablePalette table = Theme::dark().table;
@@ -481,20 +434,16 @@ TEST_CASE("Every table-page text colour holds AA against the panel", "[theme]")
             REQUIRE(contrastRatio(text, panel) >= 4.5);
         }
 
-        // THE RED SUIT IS A MARK, NOT A WORD - the argument the old palette's
-        // text accent was split out on, the other way round. A ♥ or ♦ is
-        // recognised by its shape, which says the suit on
-        // its own, so it is held to the 3:1 non-text floor rather than to AA.
-        // It measures about 3.7:1 on the lighter end; if a later phase starts
-        // writing words in it, this is the line that needs to become 4.5.
+        // A ♥ or ♦ is a mark, not a word: its shape says the suit on its own, so it is held to the
+        // 3:1 non-text floor, not the 4.5:1 one. It measures about 3.7:1 on the lighter end, so
+        // words written in it would need this line to become 4.5.
         REQUIRE(contrastRatio(table.redSuit, panel) >= 3.0);
     }
 }
 
-// page.html's .portrait filter is on the WHOLE ELEMENT, its gold border included,
-// so the frame is #a3824a through sepia(0.18) contrast(1.05): about rgb(168, 136,
-// 81), worked through by hand. Painted raw, every frame was cooler and darker than
-// the mock-up's.
+// page.html's .portrait filter is on the whole element, its gold border included, so the frame is
+// #a3824a through sepia(0.18) contrast(1.05): about rgb(168, 136, 81), worked through by hand.
+// Painted raw, the frame would be darker than the mock-up's.
 TEST_CASE("A portrait's frame is filtered as its picture is", "[theme]")
 {
     for(const Theme& theme : { Theme::light(), Theme::dark() })
