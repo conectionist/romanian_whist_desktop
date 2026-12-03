@@ -73,49 +73,22 @@ add_executable(desktop_tests
     TestApp.cpp
 )
 
-# The card art, the table textures and the fonts, compiled into the test binary.
-# CardRendererTests.cpp loads ":/cards/..." for real, ThemeTests.cpp loads
-# ":/table/...", and TestApp.cpp registers ":/fonts/..." exactly as main() does -
-# and the parent CMakeLists.txt attaches its own qt_add_resources output to the
-# application target only. Resources belong to a binary, not to the desktop_core
-# both binaries link.
+# The tests load ":/cards/...", ":/table/..." and ":/fonts/..." for real, and resources belong to a
+# binary, not to desktop_core, so the .qrc files are compiled again for this one. Attaching the
+# parent's ${APP_RESOURCES} instead passes a full build but breaks `--target desktop_tests` builds
+# ("No rule to make target 'qrc_cards.cpp'"): the rule that generates it belongs to the parent's
+# scope.
 #
-# A SECOND qt_add_resources ON THE SAME .qrc, which looks like duplication and
-# is the only form that works. Two tidier-looking arrangements were tried:
-#
-#   1. Attaching the parent's ${APP_RESOURCES} to this target - either from
-#      here or from the parent after add_subdirectory(). The path resolves and
-#      `cmake --build build` succeeds, which is what makes this one dangerous.
-#      `cmake --build <dir> --target desktop_tests` then fails outright with
-#      "No rule to make target 'qrc_cards.cpp'": the rule that GENERATES that
-#      file belongs to the scope that declared it, and this directory's makefile
-#      has no copy of it. The by-target build is not an edge case - it is what
-#      docs/LOCAL_VERIFICATION.md uses for every sanitizer run.
-#   2. Moving the resources into desktop_core, which the parent's Resources
-#      block rejects on its own grounds: a static library's qrc_*.cpp is a
-#      translation unit nothing references, and a linker may drop it.
-#
-# So the .qrc is consumed twice, once per binary, and each generated file lives
-# in the scope of the target that uses it. The cost is compiling ~30 MB of
-# generated source a second time; the alternative is a suite that cannot be run
-# under a sanitizer.
-#
-# THE INPUT LIST IS SHARED; THE OUTPUT IS NOT. WHIST_DESKTOP_RESOURCES is the
-# parent's list of .qrc files - plain paths, which any scope can read - while
-# TEST_RESOURCES is this scope's own generated files, which is the distinction
-# attempt 1 above failed on. A second copy of the list would drift, and a .qrc
-# left off it is not a build error: it is a test that loads nothing and fails as
+# The list of .qrc files is shared, the generated files are not. A second copy of the list would
+# drift, and a .qrc left off it is no build error: it is a test that loads nothing and fails as
 # though the code under it were broken.
 qt_add_resources(TEST_RESOURCES ${WHIST_DESKTOP_RESOURCES})
 target_sources(desktop_tests PRIVATE ${TEST_RESOURCES})
 
-# THE ROMANIAN TRANSLATION, compiled again from the parent's .ts files and
-# embedded where the app embeds it (:/i18n/), so a test loads it by
-# language::translationResource() exactly as main() does (RomanianTranslation.h).
-# Compiled HERE, for this target, for the reason the .qrc files above are: a
-# generated file belongs to the scope that made it. The tests it is for check
-# that every sentence said of a man or a woman shows its Romanian (PR #40's
-# review, finding #4).
+# The Romanian translation, compiled again from the parent's .ts files (a generated file belongs
+# to the scope that made it) and embedded under :/i18n/, so a test loads it through
+# language::translationResource() as main() does. The tests check that every sentence said of a
+# man or a woman shows its Romanian.
 qt_add_lrelease(
     LRELEASE_TARGET desktop_tests_lrelease
     TS_FILES ${WHIST_DESKTOP_TS_FILES}
