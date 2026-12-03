@@ -27,6 +27,7 @@
 
 #include <functional>
 #include <memory>
+#include <string>
 
 // What every test that drives the real window needs, in one place: two copies of a
 // helper are two places a fix has to reach.
@@ -153,6 +154,22 @@ Control* need(QObject& parent, const QString& name, DialogAnswer& answer)
         answer.problems << QStringLiteral("no control named %1").arg(name);
 
     return control;
+}
+
+// A child of `parent` by type and, when given, name; a missing one fails this case rather than
+// crashing the binary. A null name matches any. Not for a timer's lambda or a nested exec(): a
+// REQUIRE throwing out of a slot ends the binary, so those keep need() or an if.
+template<class Child>
+Child* requireChild(QObject& parent, const QString& name = {})
+{
+    Child* child = parent.findChild<Child*>(name);
+
+    INFO("no " << Child::staticMetaObject.className() << " named "
+               << (name.isNull() ? std::string("(any)") : name.toStdString()) << " under a "
+               << parent.metaObject()->className());
+    REQUIRE(child != nullptr);
+
+    return child;
 }
 
 // A timer in the window tests is owned by the window under test, so one a failed test leaves

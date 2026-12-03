@@ -27,6 +27,7 @@ using driving::answerModalWatching;
 using driving::clickCorner;
 using driving::pump;
 using driving::pumpUntil;
+using driving::requireChild;
 }
 
 TEST_CASE("A game paused from Pause stops, and resumes", "[main-window]")
@@ -101,7 +102,7 @@ TEST_CASE("A waited round sheet holds the game until Continue", "[main-window]")
     REQUIRE(sheet != nullptr);
 
     answerModalWaitingWatchedGame(window, 300);
-    window.findChild<QPushButton*>("newGame")->click();
+    requireChild<QPushButton>(window, "newGame")->click();
 
     REQUIRE(pumpUntil(20000, [sheet] { return sheet->isVisible(); }));
 
@@ -143,7 +144,7 @@ TEST_CASE("An unwaited game runs to the end with nobody watching", "[main-window
     REQUIRE(panel != nullptr);
 
     answerModalShortWatchedGame(window, 300);
-    window.findChild<QPushButton*>("newGame")->click();
+    requireChild<QPushButton>(window, "newGame")->click();
 
     // The whole 18-round schedule, unattended.
     REQUIRE(pumpUntil(60000, [panel] { return panel->isVisible(); }));
@@ -151,7 +152,7 @@ TEST_CASE("An unwaited game runs to the end with nobody watching", "[main-window
     // AND THE SHEET IS NOT LEFT STANDING UNDER IT. The final round of an
     // unwaited game is skipped outright - its numbers are the ones the panel is
     // about to show in full - so there is nothing there to hide.
-    REQUIRE_FALSE(window.findChild<RoundSheet*>()->isVisible());
+    REQUIRE_FALSE(requireChild<RoundSheet>(window)->isVisible());
 }
 
 TEST_CASE("The pause menu and the round sheet do not release each other", "[main-window]")
@@ -176,7 +177,7 @@ TEST_CASE("The pause menu and the round sheet do not release each other", "[main
     REQUIRE(log != nullptr);
 
     answerModalWaitingWatchedGame(window, 300);
-    window.findChild<QPushButton*>("newGame")->click();
+    requireChild<QPushButton>(window, "newGame")->click();
 
     REQUIRE(pumpUntil(20000, [sheet] { return sheet->isVisible(); }));
 
@@ -192,7 +193,7 @@ TEST_CASE("The pause menu and the round sheet do not release each other", "[main
     // anyone asks (PR 34's review, #4). It is not triggered here. Qt drops the
     // trigger of a disabled action before it reaches the window, so the refusal
     // would pass whatever setPauseMenuVisible() did; Esc above is what reaches it.
-    REQUIRE_FALSE(window.findChild<QAction*>("pauseAction")->isEnabled());
+    REQUIRE_FALSE(requireChild<QAction>(window, "pauseAction")->isEnabled());
 
     // THE GAME IS STILL HELD after both attempts, which is what the hazard is
     // actually about: a menu that had opened and closed would have cleared the
@@ -281,7 +282,7 @@ TEST_CASE("Rules holds a watched game and Esc closes it", "[main-window]")
     REQUIRE(rulesItem != nullptr);
 
     answerModalWatching(window, 300);
-    window.findChild<QPushButton*>("newGame")->click();
+    requireChild<QPushButton>(window, "newGame")->click();
     pump(2000);
     REQUIRE(log->blockCount() > 1);
 
@@ -332,7 +333,7 @@ TEST_CASE("Moving between Rules and Settings never lets the game go", "[main-win
     REQUIRE(settingsItem != nullptr);
 
     answerModalWatching(window, 300);
-    window.findChild<QPushButton*>("newGame")->click();
+    requireChild<QPushButton>(window, "newGame")->click();
     pump(2000);
     REQUIRE(log->blockCount() > 1);
 
@@ -371,13 +372,13 @@ TEST_CASE("Pause over Rules raises the pause menu in its place", "[main-window]"
     REQUIRE(pause != nullptr);
 
     answerModalWatching(window, 300);
-    window.findChild<QPushButton*>("newGame")->click();
+    requireChild<QPushButton>(window, "newGame")->click();
     pump(2000);
 
-    window.findChild<QAction*>("rulesAction")->trigger();
+    requireChild<QAction>(window, "rulesAction")->trigger();
     REQUIRE(rules->isVisible());
 
-    QAction* pauseItem = window.findChild<QAction*>("pauseAction");
+    QAction* pauseItem = requireChild<QAction>(window, "pauseAction");
     REQUIRE(pauseItem->isEnabled());
     pauseItem->trigger();
 
@@ -411,7 +412,7 @@ TEST_CASE("The table's Round history holds a watched game and Esc closes it", "[
     REQUIRE(scene != nullptr);
 
     answerModalWatching(window, 300);
-    window.findChild<QPushButton*>("newGame")->click();
+    requireChild<QPushButton>(window, "newGame")->click();
     pump(2000);
     REQUIRE(log->blockCount() > 1);
 

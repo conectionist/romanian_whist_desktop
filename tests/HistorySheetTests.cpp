@@ -257,7 +257,7 @@ TEST_CASE("A long history opens at its foot with Close in view", "[history]")
     sheet.focusDefault();
     QCoreApplication::processEvents();
 
-    QScrollBar* bar = sheet.findChild<QScrollArea*>()->verticalScrollBar();
+    QScrollBar* bar = driving::requireChild<QScrollArea>(sheet)->verticalScrollBar();
     REQUIRE(bar->maximum() > 0);
     REQUIRE(bar->value() == bar->maximum());
 
@@ -345,7 +345,7 @@ TEST_CASE("An open history keeps the reader's place as a round is added", "[hist
     sheet.focusDefault();
     driving::pump(50);
 
-    QScrollBar* bar = sheet.findChild<QScrollArea*>()->verticalScrollBar();
+    QScrollBar* bar = driving::requireChild<QScrollArea>(sheet)->verticalScrollBar();
     REQUIRE(bar->maximum() > 0);
     REQUIRE(bar->value() == bar->maximum());
 

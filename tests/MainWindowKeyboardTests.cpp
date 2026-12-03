@@ -37,6 +37,7 @@ using driving::answerModalWatching;
 using driving::clickBid;
 using driving::pump;
 using driving::pumpUntil;
+using driving::requireChild;
 }
 
 TEST_CASE("Esc on the menu page does nothing", "[main-window]")
@@ -123,7 +124,7 @@ TEST_CASE("Resuming gives the keyboard back to the table and its digits bid", "[
     pump(100);
     REQUIRE(window.focusWidget() != table);
 
-    window.findChild<PauseOverlay*>()->findChild<QPushButton*>("resume")->click();
+    requireChild<QPushButton>(*requireChild<PauseOverlay>(window), "resume")->click();
     pump(100);
 
     // The strip is still the thing being waited on, so the keyboard is back where
@@ -159,7 +160,7 @@ TEST_CASE("Tab stays inside the sheet on top", "[main-window]")
             dialog->done(QDialog::Accepted);
     });
 
-    window.findChild<QPushButton*>("newGame")->click();
+    requireChild<QPushButton>(window, "newGame")->click();
 
     TableScene* scene = window.findChild<TableScene*>();
     QPlainTextEdit* log = window.findChild<QPlainTextEdit*>();
@@ -185,32 +186,34 @@ TEST_CASE("Tab stays inside the sheet on top", "[main-window]")
             REQUIRE(from != nullptr);
             QCoreApplication::sendEvent(from, &tab);
 
-            INFO("step " << step << ", on " << window.focusWidget()->objectName().toStdString());
-            REQUIRE(sheet->isAncestorOf(window.focusWidget()));
+            QWidget* now = window.focusWidget();
+            INFO("step " << step << ", on "
+                         << (now ? now->objectName().toStdString() : std::string("nothing")));
+            REQUIRE(sheet->isAncestorOf(now));
         }
     };
 
     QKeyEvent escape(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
 
-    window.findChild<QAction*>("rulesAction")->trigger();
-    RulesSheet* rules = window.findChild<RulesSheet*>();
+    requireChild<QAction>(window, "rulesAction")->trigger();
+    RulesSheet* rules = requireChild<RulesSheet>(window);
     REQUIRE(rules->isVisible());
     tabAround(rules);
     QCoreApplication::sendEvent(&window, &escape);
     REQUIRE_FALSE(rules->isVisible());
 
-    window.findChild<QAction*>("settingsAction")->trigger();
-    SettingsSheet* settings = window.findChild<SettingsSheet*>();
+    requireChild<QAction>(window, "settingsAction")->trigger();
+    SettingsSheet* settings = requireChild<SettingsSheet>(window);
     REQUIRE(settings->isVisible());
     tabAround(settings);
     QCoreApplication::sendEvent(&window, &escape);
     REQUIRE_FALSE(settings->isVisible());
 
-    window.findChild<QAction*>("pauseAction")->trigger();
-    PauseOverlay* pause = window.findChild<PauseOverlay*>();
+    requireChild<QAction>(window, "pauseAction")->trigger();
+    PauseOverlay* pause = requireChild<PauseOverlay>(window);
     REQUIRE(pause->isVisible());
     tabAround(pause);
-    pause->findChild<QPushButton*>("resume")->click();
+    requireChild<QPushButton>(*pause, "resume")->click();
     pump(100);
 
     // Nothing was bid underneath, and the table, where the strip's digits are
@@ -235,9 +238,9 @@ TEST_CASE("Closing a sheet gives the keyboard to the page and not the menu bar",
 
     TableView* table = window.findChild<TableView*>();
     QPushButton* newGame = window.findChild<QPushButton*>("newGame");
-    RulesSheet* rules = window.findChild<RulesSheet*>();
-    SettingsSheet* settings = window.findChild<SettingsSheet*>();
-    PauseOverlay* pause = window.findChild<PauseOverlay*>();
+    RulesSheet* rules = requireChild<RulesSheet>(window);
+    SettingsSheet* settings = requireChild<SettingsSheet>(window);
+    PauseOverlay* pause = requireChild<PauseOverlay>(window);
     REQUIRE(table != nullptr);
     REQUIRE(newGame != nullptr);
 
@@ -254,8 +257,8 @@ TEST_CASE("Closing a sheet gives the keyboard to the page and not the menu bar",
     };
 
     // On the menu page: back to its New Game.
-    window.findChild<QAction*>("rulesAction")->trigger();
-    rules->findChild<QPushButton*>("rulesClose")->click();
+    requireChild<QAction>(window, "rulesAction")->trigger();
+    requireChild<QPushButton>(*rules, "rulesClose")->click();
     keyboardOn(newGame);
 
     answerModalWatching(window, 300);
@@ -263,16 +266,16 @@ TEST_CASE("Closing a sheet gives the keyboard to the page and not the menu bar",
     pump(2000);
 
     // On a watched game: to the table, whichever way the sheet went.
-    window.findChild<QAction*>("rulesAction")->trigger();
-    rules->findChild<QPushButton*>("rulesClose")->click();
+    requireChild<QAction>(window, "rulesAction")->trigger();
+    requireChild<QPushButton>(*rules, "rulesClose")->click();
     keyboardOn(table);
 
-    window.findChild<QAction*>("settingsAction")->trigger();
-    settings->findChild<QPushButton*>("settingsDone")->click();
+    requireChild<QAction>(window, "settingsAction")->trigger();
+    requireChild<QPushButton>(*settings, "settingsDone")->click();
     keyboardOn(table);
 
-    window.findChild<QAction*>("pauseAction")->trigger();
-    pause->findChild<QPushButton*>("resume")->click();
+    requireChild<QAction>(window, "pauseAction")->trigger();
+    requireChild<QPushButton>(*pause, "resume")->click();
     keyboardOn(table);
 
     // And Space there opens nothing. Armed to close a dialog that does open,
@@ -289,8 +292,10 @@ TEST_CASE("Closing a sheet gives the keyboard to the page and not the menu bar",
 
     QKeyEvent press(QEvent::KeyPress, Qt::Key_Space, Qt::NoModifier);
     QKeyEvent release(QEvent::KeyRelease, Qt::Key_Space, Qt::NoModifier);
-    QCoreApplication::sendEvent(window.focusWidget(), &press);
-    QCoreApplication::sendEvent(window.focusWidget(), &release);
+    QWidget* focus = window.focusWidget();
+    REQUIRE(focus != nullptr);
+    QCoreApplication::sendEvent(focus, &press);
+    QCoreApplication::sendEvent(focus, &release);
     pump(500);
 
     REQUIRE_FALSE(dialogOpened);
@@ -332,9 +337,9 @@ TEST_CASE("Abandoning while you bid leaves nothing of the bid on the menu page",
     BidStripItem* bidStrip = scene->bidStripItem();
     REQUIRE(pumpUntil(10000, [bidStrip] { return bidStrip->isVisible(); }));
 
-    window.findChild<QAction*>("pauseAction")->trigger();
+    requireChild<QAction>(window, "pauseAction")->trigger();
     pump(100);
-    window.findChild<QPushButton*>("mainMenu")->click();
+    requireChild<QPushButton>(window, "mainMenu")->click();
     pump(500);
 
     REQUIRE(pages->currentIndex() == 0);
@@ -343,15 +348,17 @@ TEST_CASE("Abandoning while you bid leaves nothing of the bid on the menu page",
 
     // A digit on the menu page is nobody's bid.
     QKeyEvent zero(QEvent::KeyPress, Qt::Key_0, Qt::NoModifier);
-    QCoreApplication::sendEvent(window.focusWidget(), &zero);
+    QWidget* target = window.focusWidget();
+    REQUIRE(target != nullptr);
+    QCoreApplication::sendEvent(target, &zero);
     pump(50);
 
     REQUIRE(pages->currentIndex() == 0);
     REQUIRE_FALSE(bidStrip->isVisible());
 
     // And a sheet closed there gives the keyboard to New Game, not the menu bar.
-    window.findChild<QAction*>("rulesAction")->trigger();
-    rules->findChild<QPushButton*>("rulesClose")->click();
+    requireChild<QAction>(window, "rulesAction")->trigger();
+    requireChild<QPushButton>(*rules, "rulesClose")->click();
     pump(50);
 
     QWidget* focus = window.focusWidget();
@@ -390,7 +397,9 @@ TEST_CASE("A held digit bids or plays once and its repeats do nothing", "[main-w
     const auto press = [&window](int key, bool repeated)
     {
         QKeyEvent event(QEvent::KeyPress, key, Qt::NoModifier, QString(), repeated);
-        QCoreApplication::sendEvent(window.focusWidget(), &event);
+        QWidget* focus = window.focusWidget();
+        REQUIRE(focus != nullptr);
+        QCoreApplication::sendEvent(focus, &event);
     };
 
     press(Qt::Key_0, true);
@@ -419,7 +428,7 @@ TEST_CASE("No card is played from the keyboard under Rules", "[main-window]")
     pump(200);
 
     answerModalFastSeatedGame(window, 300);
-    window.findChild<QPushButton*>("newGame")->click();
+    requireChild<QPushButton>(window, "newGame")->click();
 
     TableScene* scene = window.findChild<TableScene*>();
     REQUIRE(scene != nullptr);
@@ -432,9 +441,9 @@ TEST_CASE("No card is played from the keyboard under Rules", "[main-window]")
 
     REQUIRE(pumpUntil(10000, [scene] { return scene->handItem()->isPlayable(0); }));
 
-    window.findChild<QAction*>("rulesAction")->trigger();
+    requireChild<QAction>(window, "rulesAction")->trigger();
 
-    RulesSheet* rules = window.findChild<RulesSheet*>();
+    RulesSheet* rules = requireChild<RulesSheet>(window);
     REQUIRE(rules->isVisible());
 
     QKeyEvent one(QEvent::KeyPress, Qt::Key_1, Qt::NoModifier);
@@ -467,7 +476,7 @@ TEST_CASE("A round sheet that goes by itself leaves the keyboard where it was", 
     pump(200);
 
     answerModalWatching(window, 300);
-    window.findChild<QPushButton*>("newGame")->click();
+    requireChild<QPushButton>(window, "newGame")->click();
 
     QDockWidget* logDock = window.findChild<QDockWidget*>("logDock");
     QPlainTextEdit* log = window.findChild<QPlainTextEdit*>();
@@ -509,7 +518,7 @@ TEST_CASE("Play again leaves the keyboard on the table and not the menu bar", "[
     REQUIRE(table != nullptr);
 
     answerModalShortWatchedGame(window, 300);
-    window.findChild<QPushButton*>("newGame")->click();
+    requireChild<QPushButton>(window, "newGame")->click();
     REQUIRE(pumpUntil(30000, [panel] { return panel->isVisible(); }));
 
     QPushButton* playAgain = panel->findChild<QPushButton*>("playAgain");
@@ -582,7 +591,7 @@ TEST_CASE("Main menu gives the keyboard to the menu page and not the menu bar", 
     newGame->click();
     pump(1000);
 
-    window.findChild<QAction*>("pauseAction")->trigger();
+    requireChild<QAction>(window, "pauseAction")->trigger();
     pump(100);
 
     QPushButton* pauseMenu = pause->findChild<QPushButton*>("mainMenu");

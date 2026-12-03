@@ -45,6 +45,7 @@ using driving::clickBid;
 using driving::clickCorner;
 using driving::pump;
 using driving::pumpUntil;
+using driving::requireChild;
 
 // WHAT Qt DOES IN A LIVE WINDOW when the widget with the keyboard is hidden: it
 // hands the keyboard on through the window's own Tab handling, which under a sheet
@@ -116,10 +117,10 @@ TEST_CASE("A sheet still covers the page when the log comes and goes", "[main-wi
     REQUIRE(logDock != nullptr);
 
     answerModalWatching(window, 300);
-    window.findChild<QPushButton*>("newGame")->click();
+    requireChild<QPushButton>(window, "newGame")->click();
     pump(2000);
 
-    window.findChild<QAction*>("rulesAction")->trigger();
+    requireChild<QAction>(window, "rulesAction")->trigger();
     REQUIRE(rules->isVisible());
     REQUIRE(rules->geometry() == pages->rect());
 
@@ -157,7 +158,7 @@ TEST_CASE("Rules opens on the menu page for the game New Game offers", "[main-wi
 
     // Live with no game, unlike Pause.
     REQUIRE(rulesItem->isEnabled());
-    REQUIRE_FALSE(window.findChild<QAction*>("pauseAction")->isEnabled());
+    REQUIRE_FALSE(requireChild<QAction>(window, "pauseAction")->isEnabled());
 
     rulesItem->trigger();
     REQUIRE(rules->isVisible());
@@ -170,7 +171,7 @@ TEST_CASE("Rules opens on the menu page for the game New Game offers", "[main-wi
     const QString first = rulessheet::linesFor(newgame::defaults()).front();
     REQUIRE(text->text().contains(first.toHtmlEscaped()));
 
-    rules->findChild<QPushButton*>("rulesClose")->click();
+    requireChild<QPushButton>(*rules, "rulesClose")->click();
     REQUIRE_FALSE(rules->isVisible());
     REQUIRE(pages->currentIndex() == 0);
 }
@@ -205,7 +206,7 @@ TEST_CASE("Settings on the menu page sets the next game's pace", "[main-window]"
     speed->setValue(newgame::FastestSpeed);
     wait->setChecked(true);
 
-    settings->findChild<QPushButton*>("settingsDone")->click();
+    requireChild<QPushButton>(*settings, "settingsDone")->click();
     REQUIRE_FALSE(settings->isVisible());
 
     // Read from inside the dialog's own event loop, then cancelled.
@@ -227,7 +228,7 @@ TEST_CASE("Settings on the menu page sets the next game's pace", "[main-window]"
         dialog->reject();
     });
 
-    window.findChild<QAction*>("newGameAction")->trigger();
+    requireChild<QAction>(window, "newGameAction")->trigger();
 
     REQUIRE(dialogSpeed == newgame::FastestSpeed);
     REQUIRE(dialogWait);
@@ -262,14 +263,14 @@ TEST_CASE("Settings' card animations reach the table at once and are remembered"
     REQUIRE(scene->motionPace() == motion::Pace::Off);
 
     // Closed and opened again, it opens on what was chosen.
-    settings->findChild<QPushButton*>("settingsDone")->click();
+    requireChild<QPushButton>(*settings, "settingsDone")->click();
     settingsItem->trigger();
     REQUIRE(animations->value() == motion::stopOf(motion::Pace::Off));
 
     animations->setValue(motion::stopOf(motion::Pace::Slow));
     REQUIRE(scene->motionPace() == motion::Pace::Slow);
 
-    settings->findChild<QPushButton*>("settingsDone")->click();
+    requireChild<QPushButton>(*settings, "settingsDone")->click();
 }
 
 // AND IN PLAY: a watched game running, the slider moved from Settings, reaches the
@@ -301,20 +302,20 @@ TEST_CASE("Settings' card animations change the table of a game in play", "[main
         dialog->done(QDialog::Accepted);
     });
 
-    window.findChild<QAction*>("newGameAction")->trigger();
+    requireChild<QAction>(window, "newGameAction")->trigger();
     pump(1000);
 
     REQUIRE(scene->lastSnapshot() != nullptr);
     REQUIRE(scene->motionPace() == motion::Pace::Normal);
 
-    window.findChild<QAction*>("settingsAction")->trigger();
+    requireChild<QAction>(window, "settingsAction")->trigger();
     REQUIRE(settings->isVisible());
 
-    settings->findChild<QSlider*>("settingsAnimations")
+    requireChild<QSlider>(*settings, "settingsAnimations")
         ->setValue(motion::stopOf(motion::Pace::Quick));
     REQUIRE(scene->motionPace() == motion::Pace::Quick);
 
-    settings->findChild<QPushButton*>("settingsDone")->click();
+    requireChild<QPushButton>(*settings, "settingsDone")->click();
     REQUIRE(scene->motionPace() == motion::Pace::Quick);
 }
 
@@ -353,19 +354,19 @@ TEST_CASE("Settings speeds up the game in play", "[main-window]")
         dialog->done(QDialog::Accepted);
     });
 
-    window.findChild<QAction*>("newGameAction")->trigger();
+    requireChild<QAction>(window, "newGameAction")->trigger();
     pump(1000);
 
     REQUIRE_FALSE(panel->isVisible());
 
-    window.findChild<QAction*>("settingsAction")->trigger();
+    requireChild<QAction>(window, "settingsAction")->trigger();
     REQUIRE(settings->isVisible());
 
-    QSlider* speed = settings->findChild<QSlider*>("settingsSpeed");
+    QSlider* speed = requireChild<QSlider>(*settings, "settingsSpeed");
     REQUIRE(speed->value() == newgame::SlowestSpeed);
 
     speed->setValue(newgame::FastestSpeed);
-    settings->findChild<QPushButton*>("settingsDone")->click();
+    requireChild<QPushButton>(*settings, "settingsDone")->click();
 
     REQUIRE(pumpUntil(30000, [panel] { return panel->isVisible(); }));
 }
@@ -388,7 +389,7 @@ TEST_CASE("Round history counts the rounds and a new game empties it", "[main-wi
     REQUIRE(history != nullptr);
 
     answerModalWaitingWatchedGame(window, 300);
-    window.findChild<QPushButton*>("newGame")->click();
+    requireChild<QPushButton>(window, "newGame")->click();
 
     REQUIRE(pumpUntil(20000, [round] { return round->isVisible(); }));
 
@@ -432,7 +433,7 @@ TEST_CASE("Round history counts the rounds and a new game empties it", "[main-wi
     // A NEW GAME STARTS WITH NO HISTORY: the table's own button finds nothing but
     // the line that says so.
     answerModalFreshSeatedGame(window, 300);
-    window.findChild<QAction*>("newGameAction")->trigger();
+    requireChild<QAction>(window, "newGameAction")->trigger();
 
     TableScene* scene = window.findChild<TableScene*>();
     REQUIRE(scene != nullptr);
@@ -443,8 +444,10 @@ TEST_CASE("Round history counts the rounds and a new game empties it", "[main-wi
     clickCorner(scene->historyButton());
     REQUIRE(history->isVisible());
 
-    SheetTable* rows = history->findChild<SheetTable*>("historyRows");
-    REQUIRE(rows->cell(0, 0)->text() == QStringLiteral("No rounds finished yet."));
+    SheetTable* rows = requireChild<SheetTable>(*history, "historyRows");
+    QLabel* notice = rows->cell(0, 0);
+    REQUIRE(notice != nullptr);
+    REQUIRE(notice->text() == QStringLiteral("No rounds finished yet."));
 }
 
 TEST_CASE("The standings open the whole history and its last round", "[main-window]")
@@ -464,28 +467,30 @@ TEST_CASE("The standings open the whole history and its last round", "[main-wind
     REQUIRE(scene != nullptr);
 
     answerModalShortWatchedGame(window, 300);
-    window.findChild<QPushButton*>("newGame")->click();
+    requireChild<QPushButton>(window, "newGame")->click();
 
     REQUIRE(pumpUntil(60000, [panel] { return panel->isVisible(); }));
 
     const unsigned int rounds = scene->lastSnapshot()->roundCount;
     REQUIRE(rounds > 0);
 
-    panel->findChild<QPushButton*>("gameOverHistory")->click();
+    requireChild<QPushButton>(*panel, "gameOverHistory")->click();
 
     REQUIRE(history->isVisible());
     REQUIRE(historyRows(history) == static_cast<int>(rounds) + 1);
 
-    SheetTable* rows = history->findChild<SheetTable*>("historyRows");
-    REQUIRE(rows->cell(static_cast<int>(rounds) - 1, 0)->text() == QString::number(rounds));
+    SheetTable* rows = requireChild<SheetTable>(*history, "historyRows");
+    QLabel* lastRound = rows->cell(static_cast<int>(rounds) - 1, 0);
+    REQUIRE(lastRound != nullptr);
+    REQUIRE(lastRound->text() == QString::number(rounds));
 
     // Closed, back to the standings, the keyboard on Play again - not on Main
     // menu, their first button, where Qt hands it as the history goes and where
     // Enter would leave the game.
-    KeyboardMovedOnHide qtsMove(panel->findChild<QPushButton*>("gameOverMainMenu"));
+    KeyboardMovedOnHide qtsMove(requireChild<QPushButton>(*panel, "gameOverMainMenu"));
     history->installEventFilter(&qtsMove);
 
-    history->findChild<QPushButton*>("closeHistory")->click();
+    requireChild<QPushButton>(*history, "closeHistory")->click();
     pump(50);
 
     history->removeEventFilter(&qtsMove);
@@ -510,7 +515,7 @@ TEST_CASE("Last trick keeps the trick just won and a new game starts with none",
 
     // Held at the first round's sheet: its one trick, a card from every seat.
     answerModalWaitingWatchedGame(window, 300);
-    window.findChild<QPushButton*>("newGame")->click();
+    requireChild<QPushButton>(window, "newGame")->click();
 
     REQUIRE(pumpUntil(20000, [round] { return round->isVisible(); }));
 
@@ -534,7 +539,7 @@ TEST_CASE("Last trick keeps the trick just won and a new game starts with none",
     // round, so only the window's clearing forgets the old game's trick: a seated
     // game, parked at your first bid with nothing played.
     answerModalFreshSeatedGame(window, 300);
-    window.findChild<QAction*>("newGameAction")->trigger();
+    requireChild<QAction>(window, "newGameAction")->trigger();
 
     BidStripItem* bidStrip = scene->bidStripItem();
     REQUIRE(pumpUntil(10000, [bidStrip] { return bidStrip->isVisible(); }));
@@ -543,7 +548,7 @@ TEST_CASE("Last trick keeps the trick just won and a new game starts with none",
 
     REQUIRE(last->isVisible());
     REQUIRE_FALSE(last->shownTrick().has_value());
-    REQUIRE(last->findChild<QLabel*>("lastTrickMeta")->text()
+    REQUIRE(requireChild<QLabel>(*last, "lastTrickMeta")->text()
             == QStringLiteral("No trick has finished yet."));
 }
 
@@ -563,7 +568,7 @@ TEST_CASE("At a new round the last trick is the last round's and says so", "[mai
     REQUIRE(scene != nullptr);
 
     answerModalFreshSeatedGame(window, 300);
-    window.findChild<QPushButton*>("newGame")->click();
+    requireChild<QPushButton>(window, "newGame")->click();
 
     BidStripItem* bidStrip = scene->bidStripItem();
     HandItem* hand = scene->handItem();
@@ -585,7 +590,8 @@ TEST_CASE("At a new round the last trick is the last round's and says so", "[mai
     REQUIRE(last->shownTrick().has_value());
     REQUIRE(last->shownTrick()->roundNumber == 1);
     REQUIRE(last->shownTrick()->cards.size() == scene->lastSnapshot()->seats.size());
-    REQUIRE(last->findChild<QLabel*>("lastTrickMeta")->text().endsWith(QStringLiteral("round 1")));
+    REQUIRE(
+        requireChild<QLabel>(*last, "lastTrickMeta")->text().endsWith(QStringLiteral("round 1")));
 }
 
 TEST_CASE("A corner button goes out under the sheet it opens", "[main-window]")
@@ -606,7 +612,7 @@ TEST_CASE("A corner button goes out under the sheet it opens", "[main-window]")
     REQUIRE(scene != nullptr);
 
     answerModalWatching(window, 300);
-    window.findChild<QPushButton*>("newGame")->click();
+    requireChild<QPushButton>(window, "newGame")->click();
 
     TableButtonItem* button = scene->lastTrickButton();
     REQUIRE(pumpUntil(10000, [button] { return button->isVisible(); }));
@@ -700,7 +706,7 @@ TEST_CASE("Rounds scored under the history leave the reader where they were", "[
     REQUIRE(scene != nullptr);
 
     answerModalFreshSeatedGame(window, 300);
-    window.findChild<QPushButton*>("newGame")->click();
+    requireChild<QPushButton>(window, "newGame")->click();
 
     BidStripItem* bidStrip = scene->bidStripItem();
     REQUIRE(pumpUntil(10000, [bidStrip] { return bidStrip->isVisible(); }));
@@ -710,7 +716,7 @@ TEST_CASE("Rounds scored under the history leave the reader where they were", "[
 
     QPushButton* close = history->findChild<QPushButton*>("closeHistory");
     QPushButton* continueButton = round->findChild<QPushButton*>("continueRound");
-    QScrollBar* bar = history->findChild<QScrollArea*>()->verticalScrollBar();
+    QScrollBar* bar = requireChild<QScrollArea>(*history)->verticalScrollBar();
     REQUIRE(close != nullptr);
     REQUIRE(continueButton != nullptr);
     REQUIRE(window.focusWidget() == close);
@@ -746,7 +752,7 @@ TEST_CASE("Rounds scored under the history leave the reader where they were", "[
 
     // Closed, the keyboard goes to the waiting sheet's Continue - though Qt hands it
     // to that sheet's first button as the history goes.
-    KeyboardMovedOnHide qtsMove(round->findChild<QPushButton*>("roundHistory"));
+    KeyboardMovedOnHide qtsMove(requireChild<QPushButton>(*round, "roundHistory"));
     history->installEventFilter(&qtsMove);
 
     close->click();

@@ -31,6 +31,7 @@ namespace
 using driving::answerModalWatching;
 using driving::pump;
 using driving::pumpUntil;
+using driving::requireChild;
 
 // A key as the player presses it: sent to whatever has the keyboard, which is where Qt
 // looks for a shortcut first.
@@ -70,12 +71,12 @@ TEST_CASE("The menu bar holds File Game and View with their rows in order", "[ma
     REQUIRE(bar->menu(MenuBar::Menu::Game) == game);
     REQUIRE(bar->menu(MenuBar::Menu::View) == view);
 
-    QAction* newGame = window.findChild<QAction*>("newGameAction");
-    QAction* quit = window.findChild<QAction*>("quitAction");
-    QAction* pause = window.findChild<QAction*>("pauseAction");
-    QAction* settings = window.findChild<QAction*>("settingsAction");
-    QAction* rules = window.findChild<QAction*>("rulesAction");
-    QAction* log = window.findChild<QDockWidget*>("logDock")->toggleViewAction();
+    QAction* newGame = requireChild<QAction>(window, "newGameAction");
+    QAction* quit = requireChild<QAction>(window, "quitAction");
+    QAction* pause = requireChild<QAction>(window, "pauseAction");
+    QAction* settings = requireChild<QAction>(window, "settingsAction");
+    QAction* rules = requireChild<QAction>(window, "rulesAction");
+    QAction* log = requireChild<QDockWidget>(window, "logDock")->toggleViewAction();
 
     // File: New Game, Quit.
     REQUIRE(rowsOf(file) == QList<QAction*>({ newGame, quit }));
@@ -110,10 +111,10 @@ TEST_CASE("Pause in Game is greyed with nothing to pause", "[main-window]")
     window.show();
     pump(200);
 
-    MenuBar* bar = window.findChild<MenuBar*>();
+    MenuBar* bar = requireChild<MenuBar>(window);
     DropdownMenu* game = bar->menu(MenuBar::Menu::Game);
-    QAction* pause = window.findChild<QAction*>("pauseAction");
-    QAction* settings = window.findChild<QAction*>("settingsAction");
+    QAction* pause = requireChild<QAction>(window, "pauseAction");
+    QAction* settings = requireChild<QAction>(window, "settingsAction");
 
     // On the menu page: greyed, and the keyboard opens Game on Settings past it.
     REQUIRE_FALSE(pause->isEnabled());
@@ -129,7 +130,7 @@ TEST_CASE("Pause in Game is greyed with nothing to pause", "[main-window]")
 
     // In a game: live, and chosen from the menu it pauses.
     answerModalWatching(window, 300);
-    window.findChild<QPushButton*>("newGame")->click();
+    requireChild<QPushButton>(window, "newGame")->click();
     pump(1000);
 
     REQUIRE(pause->isEnabled());
@@ -142,7 +143,7 @@ TEST_CASE("Pause in Game is greyed with nothing to pause", "[main-window]")
     pump(100);
 
     REQUIRE_FALSE(game->isVisible());
-    REQUIRE(window.findChild<PauseOverlay*>()->isVisible());
+    REQUIRE(requireChild<PauseOverlay>(window)->isVisible());
 }
 
 TEST_CASE("Quit in File closes the window and stops the game", "[main-window]")
@@ -153,18 +154,18 @@ TEST_CASE("Quit in File closes the window and stops the game", "[main-window]")
     pump(200);
 
     answerModalWatching(window, 300);
-    window.findChild<QPushButton*>("newGame")->click();
+    requireChild<QPushButton>(window, "newGame")->click();
     pump(1000);
 
-    QStackedWidget* pages = window.findChild<QStackedWidget*>();
-    QPlainTextEdit* log = window.findChild<QPlainTextEdit*>();
+    QStackedWidget* pages = requireChild<QStackedWidget>(window);
+    QPlainTextEdit* log = requireChild<QPlainTextEdit>(window);
     REQUIRE(pages->currentIndex() == 1);
 
     // A game being played: its log grows.
     const int before = log->blockCount();
     REQUIRE(pumpUntil(5000, [&] { return log->blockCount() > before; }));
 
-    MenuBar* bar = window.findChild<MenuBar*>();
+    MenuBar* bar = requireChild<MenuBar>(window);
     DropdownMenu* file = bar->menu(MenuBar::Menu::File);
     QAction* quit = window.findChild<QAction*>("quitAction");
     REQUIRE(quit != nullptr);
@@ -199,11 +200,11 @@ TEST_CASE("A closed menu gives the keyboard back to the table", "[main-window]")
     pump(200);
 
     answerModalWatching(window, 300);
-    window.findChild<QPushButton*>("newGame")->click();
+    requireChild<QPushButton>(window, "newGame")->click();
     pump(1000);
 
     TableView* table = window.findChild<TableView*>();
-    MenuBar* bar = window.findChild<MenuBar*>();
+    MenuBar* bar = requireChild<MenuBar>(window);
     REQUIRE(table != nullptr);
 
     const auto keyboardOnTable = [&window, table]
@@ -277,9 +278,9 @@ TEST_CASE("Choosing Rules from Game leaves the keyboard on the sheet", "[main-wi
     window.activateWindow();
     pump(200);
 
-    MenuBar* bar = window.findChild<MenuBar*>();
-    RulesSheet* rules = window.findChild<RulesSheet*>();
-    QPushButton* newGame = window.findChild<QPushButton*>("newGame");
+    MenuBar* bar = requireChild<MenuBar>(window);
+    RulesSheet* rules = requireChild<RulesSheet>(window);
+    QPushButton* newGame = requireChild<QPushButton>(window, "newGame");
 
     bar->showMenu(MenuBar::Menu::Game);
     pump(20);
@@ -300,7 +301,7 @@ TEST_CASE("Choosing Rules from Game leaves the keyboard on the sheet", "[main-wi
     REQUIRE(rules->isAncestorOf(focus));
 
     // And closed, back to the menu page's New Game.
-    rules->findChild<QPushButton*>("rulesClose")->click();
+    requireChild<QPushButton>(*rules, "rulesClose")->click();
     pump(50);
     REQUIRE(window.focusWidget() == newGame);
 }
@@ -313,10 +314,10 @@ TEST_CASE("The Alt shortcuts open the sheets and the menus", "[main-window]")
     window.activateWindow();
     pump(200);
 
-    MenuBar* bar = window.findChild<MenuBar*>();
-    RulesSheet* rules = window.findChild<RulesSheet*>();
-    SettingsSheet* settings = window.findChild<SettingsSheet*>();
-    PauseOverlay* pause = window.findChild<PauseOverlay*>();
+    MenuBar* bar = requireChild<MenuBar>(window);
+    RulesSheet* rules = requireChild<RulesSheet>(window);
+    SettingsSheet* settings = requireChild<SettingsSheet>(window);
+    PauseOverlay* pause = requireChild<PauseOverlay>(window);
 
     const auto keyboard = [&window]
     {
@@ -334,7 +335,7 @@ TEST_CASE("The Alt shortcuts open the sheets and the menus", "[main-window]")
     REQUIRE(settings->isVisible());
     REQUIRE_FALSE(rules->isVisible());
 
-    settings->findChild<QPushButton*>("settingsDone")->click();
+    requireChild<QPushButton>(*settings, "settingsDone")->click();
     pump(50);
 
     // Alt+X with nothing to pause does nothing.
@@ -386,7 +387,7 @@ TEST_CASE("The Alt shortcuts open the sheets and the menus", "[main-window]")
     pressKey(keyboard(), Qt::Key_N, Qt::AltModifier);
     pump(1000);
     REQUIRE(dialogOpened);
-    REQUIRE(window.findChild<QAction*>("pauseAction")->isEnabled());
+    REQUIRE(requireChild<QAction>(window, "pauseAction")->isEnabled());
 
     // The offscreen platform does not hand activation back when the dialog goes, as a
     // window manager does, and a window shortcut needs an active window.
@@ -407,11 +408,11 @@ TEST_CASE("The menu bar's menus and rows read in Romanian", "[main-window][langu
     window.show();
     pump(100);
 
-    MenuBar* bar = window.findChild<MenuBar*>();
+    MenuBar* bar = requireChild<MenuBar>(window);
     REQUIRE(bar->button(MenuBar::Menu::File)->label() == QStringLiteral("Fișier"));
     REQUIRE(bar->button(MenuBar::Menu::Game)->label() == QStringLiteral("Joc"));
     REQUIRE(bar->button(MenuBar::Menu::View)->label() == QStringLiteral("Vizualizare"));
 
-    REQUIRE(window.findChild<QAction*>("pauseAction")->text() == QStringLiteral("Pauză"));
-    REQUIRE(window.findChild<QAction*>("quitAction")->text() == QStringLiteral("Ieșire"));
+    REQUIRE(requireChild<QAction>(window, "pauseAction")->text() == QStringLiteral("Pauză"));
+    REQUIRE(requireChild<QAction>(window, "quitAction")->text() == QStringLiteral("Ieșire"));
 }
