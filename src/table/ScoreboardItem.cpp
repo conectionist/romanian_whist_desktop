@@ -161,6 +161,75 @@ struct Canvas
     qreal ratio = 1.0;
 };
 
+// Where the table's columns are: the names from `left`, and each number column
+// right-aligned at its own edge.
+struct Edges
+{
+    qreal left;
+    qreal bid;
+    qreal taken;
+    qreal points;
+    qreal run;
+};
+
+Edges edgesFor(qreal left, const scoreboard::Columns& columns)
+{
+    const qreal playerRight = left + columns.player;
+    const qreal bidRight = playerRight + columns.bid;
+    const qreal takenRight = bidRight + columns.taken;
+    const qreal pointsRight = takenRight + columns.points;
+
+    return { left, bidRight, takenRight, pointsRight, pointsRight + columns.run };
+}
+
+void rightAligned(QPainter& painter, const QString& text, const textruns::Style& style, qreal right,
+                  qreal baseline)
+{
+    if(text.isEmpty())
+        return;
+
+    const textruns::Line line{ textruns::Run{ text } };
+    textruns::paint(painter, QPointF(right - textruns::width(line, style), baseline), line, style);
+}
+
+// One row of the table on `baseline`. `nameWidth` is the names' column.
+void paintRow(QPainter& painter, const Theme::TablePalette& palette, const textruns::Style& base,
+              const scoreboard::Row& row, qreal nameWidth, const Edges& edges, qreal baseline)
+{
+    // The row being asked to move, gold-bright, its name after a "▸".
+    textruns::Style cell = base;
+    cell.plainColour = cell.strongColour = row.turn ? palette.goldBright : palette.cream;
+
+    qreal x = edges.left;
+
+    if(row.turn)
+    {
+        const textruns::Line mark{ textruns::Run{ turnMarker() } };
+        textruns::paint(painter, QPointF(x, baseline), mark, cell);
+        x += textruns::width(mark, cell);
+    }
+
+    // Elided, because a name is arbitrary text from the setup dialog and a
+    // column is a fixed width. The width is the turn's too, so a long name
+    // does not change length as the turn reaches it.
+    const qreal room = nameWidth - widthOf(turnMarker(), cell);
+    const QFontMetricsF names(cell.plain);
+    const QString name = names.elidedText(row.name, Qt::ElideRight, room * cell.scale);
+
+    textruns::paint(painter, QPointF(x, baseline), { textruns::Run{ name } }, cell);
+
+    rightAligned(painter, row.bid, cell, edges.bid, baseline);
+    rightAligned(painter, row.taken, cell, edges.taken, baseline);
+    rightAligned(painter, row.points, cell, edges.points, baseline);
+
+    // The run in its own colour, on the turn's row as on any other: the
+    // colour means something here, which the turn's gold would hide.
+    textruns::Style run = base;
+    run.plainColour = row.streak == scoreboard::Streak::Losing ? palette.bad : palette.good;
+
+    rightAligned(painter, row.run, run, edges.run, baseline);
+}
+
 // Lays the panel out from its top-left, painting as it goes if there is a painter,
 // and returns its height. `columns` are columnsFor()'s for the rows, worked out
 // once and handed to both the walk that sizes the panel and the one that paints it.
@@ -223,22 +292,7 @@ qreal layOut(const scoreboard::Shown& shown, const scoreboard::Columns& columns,
     // edge, worked out once for the headings and the rows alike.
     y += tableGap;
 
-    const qreal playerRight = left + columns.player;
-    const qreal bidRight = playerRight + columns.bid;
-    const qreal takenRight = bidRight + columns.taken;
-    const qreal pointsRight = takenRight + columns.points;
-    const qreal runRight = pointsRight + columns.run;
-
-    const auto rightAligned =
-        [&](const QString& text, const textruns::Style& style, qreal right, qreal baseline)
-    {
-        if(painter && !text.isEmpty())
-        {
-            const textruns::Line line{ textruns::Run{ text } };
-            textruns::paint(*painter, QPointF(right - textruns::width(line, style), baseline), line,
-                            style);
-        }
-    };
+    const Edges edges = edgesFor(left, columns);
 
     const qreal headLine = textruns::metrics(styles.head).lineSpacing;
     const qreal headHeight = 2.0 * headPadding + headLine + ruleWidth;
@@ -250,10 +304,10 @@ qreal layOut(const scoreboard::Shown& shown, const scoreboard::Columns& columns,
         textruns::paint(*painter, QPointF(left, baseline),
                         { textruns::Run{ scoreboard::headingPlayer() } }, styles.head);
 
-        rightAligned(scoreboard::headingBid(), styles.head, bidRight, baseline);
-        rightAligned(scoreboard::headingTaken(), styles.head, takenRight, baseline);
-        rightAligned(scoreboard::headingPoints(), styles.head, pointsRight, baseline);
-        rightAligned(scoreboard::headingRun(), styles.head, runRight, baseline);
+        rightAligned(*painter, scoreboard::headingBid(), styles.head, edges.bid, baseline);
+        rightAligned(*painter, scoreboard::headingTaken(), styles.head, edges.taken, baseline);
+        rightAligned(*painter, scoreboard::headingPoints(), styles.head, edges.points, baseline);
+        rightAligned(*painter, scoreboard::headingRun(), styles.head, edges.run, baseline);
 
         painter->fillRect(QRectF(left, y + headHeight - ruleWidth, width, ruleWidth),
                           canvas.palette->hudRule);
@@ -268,41 +322,8 @@ qreal layOut(const scoreboard::Shown& shown, const scoreboard::Columns& columns,
     {
         if(painter)
         {
-            const Theme::TablePalette& palette = *canvas.palette;
             const qreal baseline = textruns::baselineIn(styles.cell, y + cellPadding, cellLine);
-
-            // The row being asked to move, gold-bright, its name after a "▸".
-            textruns::Style cell = styles.cell;
-            cell.plainColour = cell.strongColour = row.turn ? palette.goldBright : palette.cream;
-
-            qreal x = left;
-
-            if(row.turn)
-            {
-                const textruns::Line mark{ textruns::Run{ turnMarker() } };
-                textruns::paint(*painter, QPointF(x, baseline), mark, cell);
-                x += textruns::width(mark, cell);
-            }
-
-            // Elided, because a name is arbitrary text from the setup dialog and a
-            // column is a fixed width. The width is the turn's too, so a long name
-            // does not change length as the turn reaches it.
-            const qreal room = columns.player - widthOf(turnMarker(), cell);
-            const QFontMetricsF names(cell.plain);
-            const QString name = names.elidedText(row.name, Qt::ElideRight, room * cell.scale);
-
-            textruns::paint(*painter, QPointF(x, baseline), { textruns::Run{ name } }, cell);
-
-            rightAligned(row.bid, cell, bidRight, baseline);
-            rightAligned(row.taken, cell, takenRight, baseline);
-            rightAligned(row.points, cell, pointsRight, baseline);
-
-            // The run in its own colour, on the turn's row as on any other: the
-            // colour means something here, which the turn's gold would hide.
-            textruns::Style run = styles.cell;
-            run.plainColour = row.streak == scoreboard::Streak::Losing ? palette.bad : palette.good;
-
-            rightAligned(row.run, run, runRight, baseline);
+            paintRow(*painter, *canvas.palette, styles.cell, row, columns.player, edges, baseline);
         }
 
         y += rowHeight;

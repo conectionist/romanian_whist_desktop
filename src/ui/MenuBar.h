@@ -10,6 +10,7 @@
 #include <QToolButton>
 #include <QWidget>
 
+#include <optional>
 #include <vector>
 
 class DropdownMenu;
@@ -193,6 +194,16 @@ private:
     // Opens the menu at `index`, closing any other. From the keyboard, its first item is
     // chosen, as a QMenuBar's is.
     void open(std::size_t index, bool fromKeyboard);
+
+    // A key pressed in the menu at `index`: true if it opened the menu beside.
+    bool switchByKey(std::size_t index, const QKeyEvent& key);
+
+    // The cursor moved or pressed over the menu at `index`: true if it opened the
+    // menu of the button it reached.
+    bool switchByMouse(std::size_t index, const QMouseEvent& mouse);
+
+    // The first visible button under `global`, as an index into items.
+    [[nodiscard]] std::optional<std::size_t> buttonAt(QPoint global) const;
 
     Theme theme = Theme::light();
 

@@ -211,83 +211,71 @@ QString trickpanel::yourTurn(const PlayPrompt& prompt, const GameSnapshot& snaps
     return QCoreApplication::translate("trickpanel", "Your turn. No %1, you must trump.").arg(lead);
 }
 
-trickpanel::Fields trickpanel::fieldsFor(const GameSnapshot& snapshot, const PlayPrompt* yourPrompt)
+namespace
 {
-    // "You" for your own seat, as the mock-up writes every sentence: "You win the
-    // trick", "First to bid: You". A spectator has no seat, so is never "You".
-    const auto nameOf = [&](unsigned int seat)
+
+// "You" for your own seat, as the mock-up writes every sentence: "You win the
+// trick", "First to bid: You". A spectator has no seat, so is never "You".
+QString nameOf(const GameSnapshot& snapshot, unsigned int seat)
+{
+    if(snapshot.isHumanSeat(seat))
+        return QCoreApplication::translate("trickpanel", "You");
+
+    return seat < snapshot.seats.size() ? QString::fromStdString(snapshot.seats[seat].name)
+                                        : QString();
+}
+
+textruns::Line thinkingLine(const GameSnapshot& snapshot)
+{
+    return onOneLine(nameOf(snapshot, static_cast<unsigned int>(snapshot.activeSeat)),
+                     measuring().prompt, textruns::Emphasis::Plain, [](const QString& name)
     {
-        if(snapshot.isHumanSeat(seat))
-            return QCoreApplication::translate("trickpanel", "You");
+        return textruns::Line{ textruns::Run{
+            QCoreApplication::translate("trickpanel", "%1 is thinking…").arg(name) } };
+    });
+}
 
-        return seat < snapshot.seats.size() ? QString::fromStdString(snapshot.seats[seat].name)
-                                            : QString();
-    };
-
-    const bool yoursActive = snapshot.humanSeat >= 0 && snapshot.activeSeat == snapshot.humanSeat;
-    const bool anotherActive = snapshot.activeSeat >= 0 && !yoursActive;
-
+trickpanel::Fields biddingFields(const GameSnapshot& snapshot, bool yoursActive, bool anotherActive)
+{
     // Every line with a name in it is kept to one line, the name giving way.
     const Styles& styles = measuring();
 
-    const auto thinking = [&]
+    trickpanel::Fields fields;
+    fields.title = QCoreApplication::translate("trickpanel", "Bidding");
+
+    for(std::size_t seat = 0; seat < snapshot.seats.size(); seat++)
     {
-        return onOneLine(nameOf(static_cast<unsigned int>(snapshot.activeSeat)), styles.prompt,
-                         textruns::Emphasis::Plain, [](const QString& name)
+        if(snapshot.seats[seat].bidOrder == 1)
         {
-            return textruns::Line{ textruns::Run{
-                QCoreApplication::translate("trickpanel", "%1 is thinking…").arg(name) } };
-        });
-    };
+            const unsigned int first = static_cast<unsigned int>(seat);
 
-    Fields fields;
-
-    if(snapshot.phase == GamePhase::RoundScored)
-    {
-        fields.title = QCoreApplication::translate("trickpanel", "Round over");
-        fields.prompt = { textruns::Run{
-            QCoreApplication::translate("trickpanel", "Scores are in.") } };
-        return fields;
-    }
-
-    if(snapshot.phase == GamePhase::GameOver)
-    {
-        fields.title = QCoreApplication::translate("trickpanel", "Game over");
-        fields.prompt = { textruns::Run{
-            QCoreApplication::translate("trickpanel", "Final scores are in.") } };
-        return fields;
-    }
-
-    if(snapshot.phase != GamePhase::Playing)
-    {
-        fields.title = QCoreApplication::translate("trickpanel", "Bidding");
-
-        for(std::size_t seat = 0; seat < snapshot.seats.size(); seat++)
-        {
-            if(snapshot.seats[seat].bidOrder == 1)
+            fields.rows.push_back(onOneLine(nameOf(snapshot, first), styles.row,
+                                            textruns::Emphasis::Strong,
+                                            [&snapshot, first](const QString& name)
             {
-                const unsigned int first = static_cast<unsigned int>(seat);
-
-                fields.rows.push_back(onOneLine(nameOf(first), styles.row,
-                                                textruns::Emphasis::Strong,
-                                                [&snapshot, first](const QString& name)
-                {
-                    return textruns::emphasised(persontext::translate(firstToBidSentence, snapshot,
-                                                                      first),
-                                                name);
-                }));
-                break;
-            }
+                return textruns::emphasised(persontext::translate(firstToBidSentence, snapshot,
+                                                                  first),
+                                            name);
+            }));
+            break;
         }
-
-        if(yoursActive)
-            fields.prompt = { textruns::Run{
-                QCoreApplication::translate("trickpanel", "Your bid. How many tricks?") } };
-        else if(anotherActive)
-            fields.prompt = thinking();
-
-        return fields;
     }
+
+    if(yoursActive)
+        fields.prompt = { textruns::Run{
+            QCoreApplication::translate("trickpanel", "Your bid. How many tricks?") } };
+    else if(anotherActive)
+        fields.prompt = thinkingLine(snapshot);
+
+    return fields;
+}
+
+trickpanel::Fields playFields(const GameSnapshot& snapshot, const PlayPrompt* yourPrompt,
+                              bool yoursActive, bool anotherActive)
+{
+    const Styles& styles = measuring();
+
+    trickpanel::Fields fields;
 
     // The play. Trick 0 is "dealt and bid, nothing played yet", which the engine
     // reports between the last bid and the first trick: that trick is the first.
@@ -317,8 +305,8 @@ trickpanel::Fields trickpanel::fieldsFor(const GameSnapshot& snapshot, const Pla
             return row;
         };
 
-        fields.rows.push_back(onOneLine(nameOf(*leader), styles.row, textruns::Emphasis::Strong,
-                                        leaderLine));
+        fields.rows.push_back(onOneLine(nameOf(snapshot, *leader), styles.row,
+                                        textruns::Emphasis::Strong, leaderLine));
     }
 
     // Who is winning: the engine's ranking, never recomputed, from the first card
@@ -339,7 +327,7 @@ trickpanel::Fields trickpanel::fieldsFor(const GameSnapshot& snapshot, const Pla
     {
         const QString card = cardtext::label(winning->card);
 
-        fields.rows.push_back(onOneLine(nameOf(winning->seatIndex), styles.row,
+        fields.rows.push_back(onOneLine(nameOf(snapshot, winning->seatIndex), styles.row,
                                         textruns::Emphasis::Strong, [&](const QString& name)
         { return winningLine(name + QStringLiteral(", ") + card); }));
     }
@@ -358,7 +346,7 @@ trickpanel::Fields trickpanel::fieldsFor(const GameSnapshot& snapshot, const Pla
         }
         else
         {
-            fields.prompt = onOneLine(nameOf(winning->seatIndex), styles.prompt,
+            fields.prompt = onOneLine(nameOf(snapshot, winning->seatIndex), styles.prompt,
                                       textruns::Emphasis::Plain, [](const QString& name)
             {
                 return textruns::Line{ textruns::Run{
@@ -368,7 +356,7 @@ trickpanel::Fields trickpanel::fieldsFor(const GameSnapshot& snapshot, const Pla
     }
     else if(yourPrompt)
     {
-        fields.prompt = { textruns::Run{ yourTurn(*yourPrompt, snapshot) } };
+        fields.prompt = { textruns::Run{ trickpanel::yourTurn(*yourPrompt, snapshot) } };
     }
     else if(yoursActive)
     {
@@ -379,10 +367,41 @@ trickpanel::Fields trickpanel::fieldsFor(const GameSnapshot& snapshot, const Pla
     }
     else if(anotherActive)
     {
-        fields.prompt = thinking();
+        fields.prompt = thinkingLine(snapshot);
     }
 
     return fields;
+}
+
+}
+
+trickpanel::Fields trickpanel::fieldsFor(const GameSnapshot& snapshot, const PlayPrompt* yourPrompt)
+{
+    const bool yoursActive = snapshot.humanSeat >= 0 && snapshot.activeSeat == snapshot.humanSeat;
+    const bool anotherActive = snapshot.activeSeat >= 0 && !yoursActive;
+
+    Fields fields;
+
+    if(snapshot.phase == GamePhase::RoundScored)
+    {
+        fields.title = QCoreApplication::translate("trickpanel", "Round over");
+        fields.prompt = { textruns::Run{
+            QCoreApplication::translate("trickpanel", "Scores are in.") } };
+        return fields;
+    }
+
+    if(snapshot.phase == GamePhase::GameOver)
+    {
+        fields.title = QCoreApplication::translate("trickpanel", "Game over");
+        fields.prompt = { textruns::Run{
+            QCoreApplication::translate("trickpanel", "Final scores are in.") } };
+        return fields;
+    }
+
+    if(snapshot.phase != GamePhase::Playing)
+        return biddingFields(snapshot, yoursActive, anotherActive);
+
+    return playFields(snapshot, yourPrompt, yoursActive, anotherActive);
 }
 
 QSizeF trickpanel::sizeFor(const Fields& fields)

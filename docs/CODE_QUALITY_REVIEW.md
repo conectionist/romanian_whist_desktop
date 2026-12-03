@@ -321,7 +321,9 @@ bar and the log dock stay in the window.
   and run it on `desktop_core` in the Linux job. **Done** (#119), in a job of its own:
   `tools/tidy.py` runs the pinned clang-tidy on `src/`. The checks that are off for good and the
   ones that are off until fixed are listed, with a reason each, at the top of `.clang-tidy`. Those
-  off until fixed are turned on one at a time, each with the fixes it needs.
+  off until fixed are turned on one at a time, each with the fixes it needs. **Done** (#124): the
+  last check that was off until fixed, `readability-function-cognitive-complexity`, is on, and
+  none is left. The four functions over its threshold are split into named helpers.
 - Add an option such as `WHIST_DESKTOP_WERROR` that appends `-Werror` / `/WX` to
   `WHIST_DESKTOP_WARNINGS`. It stays off by default, as the comment in `CMakeLists.txt` wants, and
   CI turns it on. That keeps the engine's and Catch2's own sources out of it, which
