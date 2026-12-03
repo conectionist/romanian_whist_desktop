@@ -29,7 +29,7 @@
 #include <memory>
 
 // The menu bar and its menus on their own, in a bare window. The window's use of them is
-// MainWindowTests'.
+// MainWindowMenuBarTests'.
 namespace
 {
 using driving::pump;
