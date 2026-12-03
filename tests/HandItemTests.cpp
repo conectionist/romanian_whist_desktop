@@ -743,9 +743,9 @@ TEST_CASE("A snapshot hand replaces a prompt's, and is never playable", "[hand]"
 
 TEST_CASE("A snapshot arriving mid-prompt does not take the fan", "[hand]")
 {
-    // A snapshot's hand must not take the fan mid-prompt, or the game hangs: TableScene::relayout()
-    // re-sources it on every theme change, and the colour scheme can flip while the engine is
-    // parked in playCard() waiting for this fan to be answered.
+    // A prompt outranks the snapshot's hand: TableScene::setSnapshot() runs relayout() on every
+    // snapshot, which re-sources the fan, and one can land while the engine is parked in playCard()
+    // waiting for this fan to be answered.
     Fanned fan(promptOf({ true, false, true }));
 
     // The hand holds the same three cards the prompt does and calls them all legal, as every
@@ -759,9 +759,9 @@ TEST_CASE("A snapshot arriving mid-prompt does not take the fan", "[hand]")
 
 TEST_CASE("A snapshot arriving mid-prompt leaves a blind round's backs standing", "[hand]")
 {
-    // The same call in a blind round, where it hangs the game rather than lighting a dimmed card: a
-    // Forehead or Hidden round sends no hand, so the snapshot's is empty, and a fan emptied here
-    // has no card to click or digit key in range while the engine waits.
+    // The same call in a Forehead or Hidden round hangs the game: no hand is sent, so the
+    // snapshot's is empty, and a fan emptied here has no card to click or digit key in range while
+    // the engine waits.
     PlayPrompt prompt;
 
     prompt.promptId = 11;

@@ -363,9 +363,9 @@ TEST_CASE("A face is laid on the rack's card half round, and a back is not", "[r
 
 TEST_CASE("A Forehead face is drawn with its top at the raised end", "[rack]")
 {
-    // Measured in what render() draws, so render() is held to artTransform(). The seven of hearts
-    // is top-heavy - its seventh pip sits above the middle - so whichever half of the rack's card
-    // holds more of its red is where its top went.
+    // Measured in the picture render() draws. The seven of hearts is top-heavy - its seventh pip
+    // sits above the middle - so whichever half of the rack's card holds more of its red is where
+    // the face's top went, and it has to be the raised end.
     const CardRenderer renderer;
     const Card seven(Rank::Seven, Suit::Hearts);
     const qreal ratio = 4.0;

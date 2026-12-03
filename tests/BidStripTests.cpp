@@ -586,8 +586,8 @@ TEST_CASE("A long note wraps and the strip grows to hold it", "[bid-strip]")
 TEST_CASE("A bid under a still cursor lights when you are asked", "[bid-strip]")
 {
     // The scene lights nothing until the mouse moves, and the strip appears wherever the cursor was
-    // left - over it, often, in a round dealt from the setup dialog's Deal. The mock-up's browser
-    // lights the bid at once.
+    // left - over it, often, in a round dealt from the New Game dialog's Deal. The mock-up's
+    // browser lights the bid at once.
     TableScene scene;
     scene.setTheme(Theme::dark());
 
@@ -644,7 +644,7 @@ TEST_CASE("A bid lit under a still cursor goes out when the cursor leaves the st
     hoverAt(scene, QPointF(-500.0, -500.0));
     REQUIRE_FALSE(strip->hoveredBid().has_value());
 
-    // Off the view, with a leave that names the viewport as a view's does: one naming none crashes.
+    // Off the view, with a leave that names the viewport as a view's does.
     strip->clearPrompt();
     hoverAt(scene, one);
     strip->setPrompt(prompt);

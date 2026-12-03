@@ -314,8 +314,8 @@ TEST_CASE("A trick entry the table cannot place hides its card rather than stran
     REQUIRE(cards[1]->isVisible());
 
     // Frame two: the same two entries, but the first names a seat this table does not have. The
-    // table has not shrunk - it is still two entries long - so the hide pass below the loop starts
-    // at index 2 and never touches index 0.
+    // table is still two entries long, so nothing past index 1 is hidden and only the skip can hide
+    // index 0.
     setTrickOf(trick,
                tableOf(4, 0,
                        { played(99, romanian_whist::Rank::Queen),
