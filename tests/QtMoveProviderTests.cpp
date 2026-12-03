@@ -24,12 +24,9 @@
 
 using namespace romanian_whist;
 
-// Headless: no QThread, no event loop, no engine. The provider parks on a condition variable and
-// submit() answers it on another thread, which is the shape a click has, so two std::threads are
-// all the Qt machinery these tests need.
-
-// The bridge is real but inert: its signals have no connections, so raising a prompt through it
-// returns at once. A bridge with GUI-thread affinity and a queued connection is not covered here.
+// Headless: no engine, no QThread, no event loop. The provider parks on a condition variable and
+// submit() answers it from another thread, which is the shape a click has, so two std::threads are
+// all these tests need.
 
 namespace
 {
@@ -49,13 +46,8 @@ unsigned int waitForPrompt(const std::atomic<unsigned int>& promptId, unsigned i
     return promptId.load();
 }
 
-// What ParkedPlay's destructor does, for the tests that drive a worker directly
-// rather than through the fixture. Same hazard, one step quieter: a bare
-// std::thread destroyed while joinable calls std::terminate rather than hanging,
-// which still takes the run down mid-report.
-//
-// The worker lambdas it guards have to swallow GameAbandoned, or the abandon()
-// below throws off a std::thread and terminates anyway.
+// Abandons, then joins, when a failed `REQUIRE` unwinds with the worker still parked: a joinable
+// std::thread destroyed unjoined calls std::terminate, which takes the run down mid-report.
 class JoinGuard
 {
 public:
@@ -68,6 +60,8 @@ public:
     {
         if(worker.joinable())
         {
+            // The worker lambdas have to swallow the GameAbandoned this raises in them, or it
+            // escapes a std::thread and terminates anyway.
             provider.abandon();
             worker.join();
         }
@@ -160,6 +154,9 @@ private:
 
 TEST_CASE("A submission for the live prompt is accepted", "[provider]")
 {
+    // The bridge is real, with only direct connections: each handler runs on the thread raising the
+    // prompt and just records or answers. A bridge with GUI-thread affinity and a queued connection
+    // is not covered here.
     GameBridge bridge(Seat{ 0 }, Pacing{});
     QtMoveProvider provider(&bridge);
 
@@ -617,7 +614,7 @@ TEST_CASE("A bet prompt may be answered inline, on the emitting thread", "[provi
     {
         ++prompts;
 
-        // The forbidden bet first, for the reason above.
+        // The forbidden bet first, so the re-prompt runs inline too, from inside the first handler.
         provider.submit(prompt.promptId, prompts == 1 ? 2 : 1);
     });
 

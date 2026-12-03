@@ -91,9 +91,8 @@ TEST_CASE("Illegal cards are greyed but still drawn, and still addressable", "[h
     REQUIRE_FALSE(layout.entries[2].legal);
     REQUIRE_FALSE(layout.entries[3].legal);
 
-    // The whole hand is still mapped. The terminal's `choices` covered the two
-    // legal cards only; a display slot that cannot be played still has to know
-    // which card it is drawing, or it cannot draw it.
+    // The whole hand is still mapped: a display slot that cannot be played still has to know which
+    // card it draws, or it cannot draw it.
     REQUIRE(layout.positions == std::vector<std::size_t>{ 1, 3, 2, 0 });
 
     requireEverySlotLeadsBackToItsCard(layout, Hand);

@@ -82,8 +82,8 @@ struct Latches
     std::atomic<unsigned int> mostCompletedTricks{ 0 };
 };
 
-// One latch serves both strategies: ReckonerTracker derives from common::RoundMemory, and so does
-// the Cyborg's getMemory().
+// One latch serves both strategies: ReckonerTracker derives from common::RoundMemory, and the
+// Cyborg's getMemory() returns one.
 void latch(Latches& into, const common::RoundMemory& memory)
 {
     into.mySeat = memory.mySeat;
@@ -201,10 +201,6 @@ TEST_CASE("A Reckoner seat is registered with the engine before it starts", "[co
     // What buildDeal() cannot prove alone: NewGameTests asserts that a Reckoner level yields an
     // observer, and this asserts the observer reaches the engine before start(), which fires
     // onGameStarted() as its last act, where the strategy resolves its own seat from its name.
-
-    // Observed through the tracker: its playerCount, mySeat and completedTricks change only through
-    // observer callbacks, and default to values a three-seat game at seat 2 cannot produce (4, 0,
-    // empty), so an unregistered Reckoner reports all three defaults.
     static_assert(reckoner::ReckonerKnobs::alpha().K_play == 0
                       && reckoner::ReckonerKnobs::alpha().K_bid == 0,
                   "the seat below relies on Alpha sampling nothing");
@@ -226,8 +222,6 @@ TEST_CASE("A Reckoner seat is registered with the engine before it starts", "[co
         return config;
     };
 
-    // The tracker is read on the game thread, through a direct connection: the strategy dies with
-    // the engine, so it cannot be read once the game is over.
     SECTION("registered, it knows the table it is sitting at")
     {
         GameController controller;
@@ -259,6 +253,8 @@ TEST_CASE("A Reckoner seat is registered with the engine before it starts", "[co
         // values, so the engine being gone by then does not matter.
         controller.stop();
 
+        // The tracker leaves its defaults (4 players, seat 0, no completed trick) only through
+        // observer callbacks, so a Reckoner that never heard them cannot satisfy these.
         REQUIRE(latches.playerCount == 3);
         REQUIRE(latches.mySeat == 2);
         REQUIRE(latches.mostCompletedTricks > 0);
@@ -304,12 +300,8 @@ TEST_CASE("A Reckoner seat is registered with the engine before it starts", "[co
 
 TEST_CASE("A Cyborg seat is registered with the engine before it starts", "[controller]")
 {
-    // The case above, for the other strategy that watches: same table, latches and negative
-    // control, since registration is the same code. This one says only what differs.
-
-    // The Cyborg counts decisions it handed to LowRisk's heuristics when its memory disagreed with
-    // the position, and zero over a game is healthy. Finishing proves nothing: registered after
-    // start() it reads the wrong seat all game and still reaches gameOver, raising nothing.
+    // The other strategy that watches, at the same table: registration is the same code, so a level
+    // that bypassed it would break the Cyborg the same way.
     const auto cyborgConfig = []
     {
         newgame::Config config;
@@ -338,7 +330,9 @@ TEST_CASE("A Cyborg seat is registered with the engine before it starts", "[cont
 
         Latches latches;
 
-        // Both start where a healthy game cannot leave them, as the latches do.
+        // Both start where a healthy game cannot leave them. Finishing proves nothing: a Cyborg
+        // registered after start() reads the wrong seat, hands decisions to LowRisk's heuristics,
+        // and still reaches gameOver.
         std::atomic<bool> seated{ false };
         std::atomic<std::size_t> fallbacks{ 99 };
 
@@ -377,9 +371,8 @@ TEST_CASE("A Cyborg seat is registered with the engine before it starts", "[cont
 
     SECTION("unregistered, it refuses to play at all rather than playing badly")
     {
-        // The Reckoner case's mutation, for its reason: without it nothing here
-        // would notice the observers going missing. The Cyborg was built with this
-        // guard from the start, and it names its own fix.
+        // Dropping the observers is the mutation that has to make the section above fail: nothing
+        // else here would notice them going missing.
         GameController controller;
         controller.prepare(std::nullopt, instant());
 
@@ -410,10 +403,6 @@ TEST_CASE("A Cyborg seat is registered with the engine before it starts", "[cont
     {
         // Unreachable through buildDeal(), which gives the strategy and its seat one name, so the
         // rename below is the whole setup. Only the Cyborg throws on a name that matches no seat.
-
-        // Where the throw lands is the point: other refusals come before start() moves anything,
-        // but this one comes out of onGameStarted(), after the seats moved into the engine's
-        // Players. Only a sanitizer run shows that the strategies' destruction is clean.
         GameController controller;
         controller.prepare(std::nullopt, instant());
 
@@ -427,6 +416,9 @@ TEST_CASE("A Cyborg seat is registered with the engine before it starts", "[cont
 
         Outcome outcome(controller);
 
+        // Other refusals come before start() moves anything, but this one comes out of
+        // onGameStarted(), after the seats moved into the engine's Players. Only a sanitizer run
+        // shows that the strategies' destruction is clean.
         controller.start(std::move(deal));
 
         REQUIRE(outcome.await());
@@ -445,12 +437,9 @@ TEST_CASE("A Cyborg seat is registered with the engine before it starts", "[cont
 
 TEST_CASE("The default table registers every one of its watching seats", "[controller]")
 {
-    // The game the client opens on, which the cases above do not cover: they are three-seat watched
-    // tables with one watching strategy, and newgame::defaults() is a four-seat played one with
-    // two, then a LowRisk that watches nothing.
-
-    // Three things hold only here: two observers of two types registered in one run, a seat after
-    // them that has none, and a human seat that start() fills by index.
+    // The game the client opens on: four seats, a human, a Reckoner, a Cyborg and a LowRisk that
+    // watches nothing. The cases above have one watching strategy and no human seat, so two
+    // observer types in one run and a human seat that start() fills by index are tested only here.
     static_assert(reckoner::ReckonerKnobs::alpha().K_play == 0
                       && reckoner::ReckonerKnobs::alpha().K_bid == 0,
                   "the override below relies on Alpha sampling nothing");
@@ -499,11 +488,9 @@ TEST_CASE("The default table registers every one of its watching seats", "[contr
 
     QObject latchContext;
 
-    // The human's seat has to be answered, unlike in the all-bot cases above: the engine parks in
-    // QtMoveProvider waiting for a player who is not here and await() times out.
-
-    // Answered inline on the game thread, with the fixtures' lowest-legal helpers: an illegal
-    // answer is re-prompted, which loops rather than failing the test.
+    // The human's seat has to be answered, unlike in the all-bot cases: the engine parks in
+    // QtMoveProvider and await() times out. Answered inline on the game thread with the fixtures'
+    // lowest-legal helpers, as an illegal answer is re-prompted instead of failing.
     QObject::connect(controller.bridge(), &GameBridge::betRequested,
                      &latchContext, [&controller](BetPrompt prompt) {
         controller.provider()->submit(prompt.promptId, fixtures::lowestLegalBid(prompt));
@@ -540,10 +527,8 @@ TEST_CASE("The default table registers every one of its watching seats", "[contr
     REQUIRE(tableSize == 4);
 
     // Seats 1 and 2 and no other: neither thinks it is the other, the Reckoner did not fall back to
-    // the seat-0 default of an unresolved name (the human's seat), and seat 3 is LowRisk's.
-
-    // A Cyborg that never hears onGameStarted() also sits at seat 0, so registered after start()
-    // both land on seat 0 and the mask reads 0b0001.
+    // the seat-0 default (the human's), and seat 3 is LowRisk's. A Cyborg that never hears
+    // onGameStarted() also sits at seat 0, so registered after start() the mask reads 0b0001.
     REQUIRE(seatsSeen == 0b0110);
 }
 
@@ -570,14 +555,14 @@ TEST_CASE("stop() after the game finished on its own is safe", "[controller]")
 
 TEST_CASE("A stop while the game is parked on a prompt ends it", "[controller]")
 {
-    // The one path that should produce GameAbandoned: the engine sits in makeBet() for as long as
-    // the player takes to decide, so the window must stay closable. That is why the bid strip is a
-    // panel rather than a QDialog, whose exec() would take the close button with it.
-
-    // Every other shutdown case here is a spectator or all-bot game and never parks: they sleep in
-    // pace(), which cancelPacing() returns from. A parked provider is woken by abandon(), which
-    // throws.
+    // Both parked cases, this and the card one after it, are the GameAbandoned path; every other
+    // shutdown case never parks and only sleeps in pace(), which cancelPacing() returns from. A
+    // parked provider is woken by abandon(), which throws.
     GameController controller;
+
+    // The engine sits in makeBet() for as long as the player takes to decide, so the window must
+    // stay closable: that is why the bid strip is a panel rather than a QDialog, whose exec() would
+    // take the close button.
     controller.prepare(Seat{ 1u }, instant());
 
     REQUIRE(controller.provider() != nullptr);
@@ -604,13 +589,9 @@ TEST_CASE("A stop while the game is parked on a prompt ends it", "[controller]")
     while(!parked && std::chrono::steady_clock::now() < deadline)
         std::this_thread::sleep_for(std::chrono::milliseconds(1));
 
-    // The deadline is asserted outside the spin: a `REQUIRE` inside the loop throws, and unwinding
-    // destroys `outcome`, `parked` and `prompts` under a game thread still writing to them through
-    // direct connections (`controller` is declared first, so it joins last).
-
-    // `CHECK`, not `REQUIRE`, so the message is out before stop(): a game that never reached its
-    // prompt in ten seconds may not answer stop() either. stop() is safe in whatever state it
-    // finds.
+    // A `CHECK` outside the spin, not a `REQUIRE`: a throw would unwind `outcome`, `parked` and
+    // `prompts` under a game thread still writing to them. The message goes out before stop(),
+    // which a game that never parked may not answer.
     CHECK(parked.load());
 
     if(!parked)
@@ -620,8 +601,8 @@ TEST_CASE("A stop while the game is parked on a prompt ends it", "[controller]")
     }
 
     // The join is the assertion, on another thread because stop() fails here by never returning: if
-    // abandon() misses the parked provider it sits in thread.wait() forever, as requestStop() is
-    // only read at boundaries and the game thread is inside a condition variable.
+    // abandon() misses the parked provider, stop() sits in thread.wait() forever, as requestStop()
+    // is only read at boundaries and the game thread is inside a condition variable.
     std::atomic<bool> returned{ false };
 
     std::thread stopper([&controller, &returned]
@@ -659,35 +640,30 @@ TEST_CASE("A stop while the game is parked on a prompt ends it", "[controller]")
 
 TEST_CASE("A stop while the game is parked on a CARD ends it", "[controller]")
 {
-    // The sibling above parks in makeBet() and this one in playCard(). QtMoveProviderTests abandons
-    // a provider parked in playCard() and the sibling stops one parked in makeBet(), but neither
-    // says that stop() reaches a hand.
-
-    // Insurance rather than discovery: makeBet() and playCard() share one mutex, one condition
-    // variable and one `abandoned` flag, with a symmetric check-and-throw around each wait. A bug
-    // that reaches one and not the other is a typo in one of four lines.
+    // Insurance rather than discovery: the sibling above stops a provider parked in makeBet() and
+    // QtMoveProviderTests abandons one parked in playCard(), but nothing says that stop() reaches a
+    // hand.
     GameController controller;
+
+    // makeBet() and playCard() share one mutex, one condition variable and one `abandoned` flag,
+    // with a symmetric check-and-throw around each wait: a bug reaching one and not the other is a
+    // typo in one of four lines.
     controller.prepare(Seat{ 1u }, instant());
 
     REQUIRE(controller.provider() != nullptr);
 
-    // The bet is answered because nothing plays a card until the bidding is done, which is the
-    // difference from the sibling: it parks on the first prompt the game raises.
     QObject prompts;
 
-    // A legal bid, through the fixture: makeBet() re-prompts rather than passing an illegal answer
-    // to the engine, so an answerer that keeps giving a bad one is asked forever and the run hangs.
-
-    // Answered inline on the thread that raised it, as QtMoveProviderTests does in each direction:
-    // submit() takes only a mutex and a condition variable, so it does not care which thread calls
-    // it.
+    // The bet is answered inline, as nothing plays a card until bidding is done; submit() takes
+    // only a mutex and a condition variable, so any thread may call it. The bid is legal, because
+    // makeBet() re-prompts an illegal one forever and the run hangs.
     QObject::connect(controller.bridge(), &GameBridge::betRequested,
                      &prompts, [&controller](BetPrompt prompt) {
         controller.provider()->submit(prompt.promptId, fixtures::lowestLegalBid(prompt));
     }, Qt::DirectConnection);
 
-    // And the card is not: this only reports that the engine reached the prompt, and leaving it
-    // unanswered parks the game thread inside playCard() for the stop below to land on.
+    // The card is left unanswered: this only reports that the engine reached the prompt, which
+    // parks the game thread inside playCard() for the stop below to land on.
     std::atomic<bool> parked{ false };
 
     QObject::connect(controller.bridge(), &GameBridge::cardRequested, &prompts,
@@ -705,9 +681,8 @@ TEST_CASE("A stop while the game is parked on a CARD ends it", "[controller]")
     while(!parked && std::chrono::steady_clock::now() < deadline)
         std::this_thread::sleep_for(std::chrono::milliseconds(1));
 
-    // Outside the spin and before the join, for the sibling's reason: a `REQUIRE` that throws from
-    // inside the loop unwinds `outcome`, `parked` and `prompts` out from under a game thread that
-    // is still writing to them.
+    // A `REQUIRE` that threw from inside the loop would unwind `outcome`, `parked` and `prompts`
+    // under a game thread still writing to them, so the deadline is a `CHECK` outside the spin.
     CHECK(parked.load());
 
     if(!parked)
@@ -778,16 +753,9 @@ TEST_CASE("A stop with no engine to tell is latched and honoured", "[controller]
 
 TEST_CASE("A stop landing before the engine is published still ends the game", "[controller]")
 {
-    // The same latch, but racing a running game thread, which is the window a close actually lands
-    // in.
-
-    // Reachable with no test hook: onGameStarted() fires inside GameEngine::start() and publish()
-    // emits stateChanged from it, so a direct-connected handler runs on the game thread in the gap
-    // before the run slot publishes the engine pointer.
-
-    // stop() must be called from another thread: it joins the game thread, which is the one held in
-    // the gap, so calling it from here deadlocks until the handler's own wait times out, a pass
-    // that takes ten seconds to arrive.
+    // The same latch, racing the game thread, with no test hook: onGameStarted() fires inside
+    // GameEngine::start() and publish() emits stateChanged from it, so a direct-connected handler
+    // runs on the game thread before the run slot publishes the engine pointer.
     GameController controller;
     controller.prepare(std::nullopt, instant());
 
@@ -826,16 +794,14 @@ TEST_CASE("A stop landing before the engine is published still ends the game", "
         REQUIRE(cv.wait_for(lock, std::chrono::seconds(10), [&] { return inTheGap; }));
     }
 
-    // The engine exists but its pointer is not published, so this can only land
-    // in the latch. It blocks in thread.wait() until the handler lets go.
+    // The engine exists but its pointer is not published, so this can only land in the latch.
+    // stop() blocks in thread.wait() until the handler lets go, so it runs on another thread:
+    // called from here it deadlocks until the handler's own wait times out.
     std::thread stopper([&] { controller.stop(); });
 
-    // Spun on the latch, not on a flag the stopper sets before entering stop(): that store comes
-    // before the latch is raised, so the game thread could be released first and, with instant()
-    // pacing, run to onGameOver() without exercising the gap.
-
-    // Deadlined like every other wait in this file: a broken handshake fails the `REQUIRE` below
-    // instead of spinning forever.
+    // Spun on the latch, not on a flag the stopper sets before entering stop(): that store precedes
+    // the latch, so the game thread could be released first and run to onGameOver() without
+    // exercising the gap. Deadlined, so a broken handshake fails instead of spinning.
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
 
     while(!controller.isStopRequested() && std::chrono::steady_clock::now() < deadline)
@@ -866,10 +832,9 @@ TEST_CASE("A stop landing before the engine is published still ends the game", "
 
 TEST_CASE("setPaused() on a controller with no game is a no-op", "[controller]")
 {
-    // The bridge is built by prepare(), and the pause is reached from a menu -
-    // which is on screen precisely when no game is running. So this is the
-    // ordinary state for the caller rather than a defensive case, and the same
-    // reasoning stop()'s two null guards are written from.
+    // The bridge is built by prepare(), and the pause is reached from a menu, which is on screen
+    // precisely when no game is running. A null bridge is therefore the ordinary state for the
+    // caller, and setPaused() must guard it.
     GameController controller;
 
     controller.setPaused(true);
@@ -880,9 +845,9 @@ TEST_CASE("setPaused() on a controller with no game is a no-op", "[controller]")
 
 TEST_CASE("A stop while the game is paused still ends it", "[controller]")
 {
-    // A pause is an indefinite pace(), released only by cancelPacing(). The bridge test proves that
-    // release; this proves stop() gets there: a pause sitting between a close and the join would
-    // hang thread.wait() instead of failing.
+    // A pause is an indefinite pace(), and on the close path only cancelPacing() can release it, as
+    // requestStop() cannot reach a thread inside pace(). This proves stop() gets there; if it did
+    // not, a close would hang in thread.wait().
     GameController controller;
 
     // A real pacing, not instant(): a paused game has to be held somewhere, and with a zero dwell
@@ -937,9 +902,8 @@ TEST_CASE("A stop while the game is paused still ends it", "[controller]")
 TEST_CASE("prepare() clears the latch, so a second game is not stopped by the first",
           "[controller]")
 {
-    // The same flag from the other side. Between this and the test above, the
-    // pair pin a latch that is wrong when it is missing and wrong when it is
-    // left set - the second failing as a game that deals one round and stops.
+    // A latch is wrong when it is missing, which loses a stop, and wrong when it is left set, which
+    // makes the next game deal one round and stop. This case pins the second.
     GameController controller;
 
     controller.prepare(std::nullopt, instant());
@@ -1151,10 +1115,6 @@ TEST_CASE("A second game is not handed the first game's undelivered events", "[c
     // The reuse leak, from the GUI's side: Qt purges a posted QMetaCallEvent only when its receiver
     // dies, never its sender, so without the purge in prepare() game one's queued events land after
     // game two starts, painting its final table over game two's deal.
-
-    // The backlog is guaranteed: this thread never pumps its event loop while game one runs, which
-    // is the state a play-again click is handled in, since prepare() is called without returning to
-    // it.
     GameController controller;
 
     // Connected once, before the first prepare(), to the controller's mirrors, which is their
@@ -1182,8 +1142,9 @@ TEST_CASE("A second game is not handed the first game's undelivered events", "[c
     { gameOne.push_back(std::move(snapshot)); });
 
     {
-        // Direct, so this knows the game ended without the loop being pumped -
-        // which is the state the assertions below need.
+        // Direct, so this knows the game ended without the loop being pumped. This thread never
+        // pumps it while game one runs, which is the state a play-again click is handled in, so the
+        // backlog is guaranteed.
         Outcome first(controller);
         controller.start(buildSetup());
         REQUIRE(first.await());

@@ -31,10 +31,6 @@ using namespace romanian_whist;
 // QtMoveProvider parking in a real game, and the half of refreshFromEngine() that needs a viewer.
 // All are silent when wrong: a dropped humanSeat renders a correct table with an empty hand.
 
-// The first two cases drive a real GameController on a real thread. The rest run the engine
-// synchronously on this thread, as the snapshot sequence tests do: which prompt carried what is
-// not a threading question, and a thread only adds a chance to hang.
-
 namespace
 {
 constexpr std::size_t kSeats = 4;
@@ -73,8 +69,8 @@ struct Transcript
     std::vector<PlayRecord> plays;
     std::vector<GameSnapshot> frames;
 
-    // Set when the ceiling below was hit and the game was abandoned out from
-    // under the engine rather than allowed to run on. See kPromptCeiling.
+    // Set when the prompt ceiling was hit, which means an answerer kept giving illegal answers, and
+    // the game was abandoned out from under the engine rather than left to loop.
     bool looped = false;
 };
 
@@ -83,8 +79,9 @@ struct Transcript
 // legality) hangs the suite with no output. A game raises about 120 prompts: only a loop gets here.
 constexpr std::size_t kPromptCeiling = 5000;
 
-// Plays a whole seated game on this thread and returns everything it was asked and everything
-// it published.
+// Plays a whole seated game synchronously on this thread, as the snapshot sequence tests do, and
+// returns everything it was asked and published: which prompt carried what is not a threading
+// question, and a thread only adds a chance to hang.
 Transcript playSeatedGame()
 {
     Transcript transcript;
@@ -245,13 +242,12 @@ TEST_CASE("Both prompts reach the GUI through the controller's queued relay", "[
     // The production path: prompts raised on the game thread, marshalled across, and answered by
     // submit() from the GUI thread while the game thread is parked. It guards the two relay
     // connects in prepare(): deleting either parks the game forever, with nothing printed.
-
-    // Nothing here guards the prompts' qRegisterMetaType calls and Q_DECLARE_METATYPE lines: Qt 6
-    // registers the types itself, so deleting them still passes. They stay for a Qt that does not,
-    // where the game hangs on the player's turn. Do not read this case as cover for deleting them.
     GameController controller;
     controller.prepare(Seat{ static_cast<unsigned int>(kHumanSeat) }, fixtures::instant());
 
+    // Nothing here guards the qRegisterMetaType calls and Q_DECLARE_METATYPE lines for the prompts:
+    // Qt 6 registers the types itself, so deleting them still passes. They stay for a Qt that does
+    // not, where the game would hang on the player's turn.
     QObject context;
     std::atomic<int> bets{ 0 };
     std::atomic<int> cards{ 0 };
@@ -278,9 +274,9 @@ TEST_CASE("Both prompts reach the GUI through the controller's queued relay", "[
     // the table.
     controller.start(fixtures::buildSetup(2, 42u, kHumanSeat));
 
-    // Pumped, not awaited: Outcome::await() would deadlock here. The game thread is parked in the
-    // prompt waiting for an answer only this thread can deliver, by running its event loop, so a
-    // blocking wait would last until the 30 second timeout. A bot game needs nothing from here.
+    // Pumped, not awaited: the game thread is parked on a prompt only this thread's event loop can
+    // deliver an answer to, so Outcome::await() would block until its own timeout with the prompt
+    // unanswered. A bot game needs nothing from here.
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(30);
 
     while(outcome.overCount == 0 && outcome.stoppedCount == 0 && outcome.failedCount == 0

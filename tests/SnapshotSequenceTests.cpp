@@ -25,9 +25,6 @@ using namespace romanian_whist;
 // them. Not a re-test of the engine: a projection that drops a card or names the wrong seat fails
 // here while the engine stays correct. Why not a diff against the terminal: docs/DECISIONS.md.
 
-// An invariant below names the mutation that must make it fail, and each was checked by applying
-// it: a test nobody has watched fail can pass for the wrong reason, as a 0 == 0 comparison does.
-
 namespace
 {
 constexpr std::size_t kSeats = 4;
@@ -108,15 +105,9 @@ bool tableIsComplete(const GameSnapshot& frame)
 
 TEST_CASE("A game publishes a stream at all", "[sequence]")
 {
-    // The floor every case below stands on. If the stream were empty or a
-    // handful of frames, every "for every frame ..." assertion in this file
-    // would pass by iterating nothing - which is exactly the failure mode this
-    // suite exists to avoid.
-    //
-    // playAndCollect() now enforces the same floor for every case, so no case
-    // depends on this one having run first. It is restated here because this is
-    // where a reader looks for it, and because the full-schedule check below
-    // belongs nowhere else.
+    // The floor every case below stands on: a short stream would make every "for every frame ..."
+    // assertion pass by iterating nothing. playAndCollect() enforces it too; it is restated here
+    // with the full-schedule check, which belongs nowhere else.
     const std::vector<GameSnapshot> frames = playAndCollect();
 
     REQUIRE(frames.size() > 500);
@@ -128,6 +119,8 @@ TEST_CASE("A game publishes a stream at all", "[sequence]")
     REQUIRE(frames.back().roundNumber == frames.back().roundCount);
 }
 
+// Each invariant below names the mutation that must make it fail, and each was checked by applying
+// it: a test nobody has watched fail can pass for the wrong reason, as a 0 == 0 comparison does.
 TEST_CASE("The lead seat never drifts to the winner", "[sequence]")
 {
     // Mutation: rebuildTable() using getTrickLeaderSeat().index unconditionally instead of
@@ -438,11 +431,8 @@ TEST_CASE("The bids never sum to the trick count", "[sequence]")
 TEST_CASE("A seated player's hand and their played cards partition the deal", "[sequence]")
 {
     // Mutation: in refreshFromEngine(), lay out a different seat's hand than the human's. A
-    // spectator game fills no hand, so every hand assertion above would be vacuous; here `hand`
-    // and the played cards come from different code, so their agreeing is a real cross-check.
-
-    // Seat 0 is still driven by an AiMoveProvider: humanSeat only decides whose hand the snapshot
-    // is built for.
+    // spectator game fills no hand, so seat 0 is made the human, still driven by an AiMoveProvider.
+    // `hand` and the played cards come from different code, so agreeing cross-checks them.
     const std::vector<GameSnapshot> frames = playAndCollect(Seat{ 0 });
 
     unsigned int roundsChecked = 0;

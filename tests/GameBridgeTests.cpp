@@ -243,8 +243,8 @@ TEST_CASE("cancelPacing() releases a PAUSED pace(), and still does not throw", "
         }
     });
 
-    // Observed rather than asserted, for the reason the case above gives at
-    // length: an assertion here unwinds past an unjoined thread.
+    // Observed rather than asserted: a `REQUIRE` here would unwind past an unjoined std::thread,
+    // which is std::terminate.
     std::this_thread::sleep_for(fixtures::kStaysBlocked);
     const bool heldWhilePaused = !returnedNormally && !threw;
 
@@ -279,8 +279,8 @@ TEST_CASE("cancelPacing() releases a PAUSED pace(), and still does not throw", "
 TEST_CASE("A resumed game is not still paused at its next beat", "[bridge]")
 {
     // The counterweight: the two tests above would pass against a setPaused() that latched on its
-    // first true or consulted the flag only once. This pins that the flag is read at every wait, so
-    // a game paused and resumed paces normally, which is all a player sees after Resume.
+    // first true and cleared on its first false, or consulted the flag only once. This pins that
+    // the flag is read at every wait, so a game paused and resumed paces normally.
     GameEngine engine;
     engine.start(buildSetup());
 
@@ -483,9 +483,8 @@ TEST_CASE("Every snapshot carries each seat's gender and face from its profile",
 
 TEST_CASE("A game that ends on its own reports winners, not a first row", "[bridge]")
 {
-    // getWinners() rather than standings.front(): a drawn game has more than one
-    // winner, and reading the first row quietly names one of them. That bug
-    // shipped once already, in the terminal's 2.1.0.
+    // getWinners() rather than standings.front(): a drawn game has more than one winner, and
+    // reading the first row quietly names one of them.
     GameBridge bridge(std::nullopt, instant());
 
     std::vector<Standing> standings;
@@ -526,9 +525,9 @@ TEST_CASE("A game that ends on its own reports winners, not a first row", "[brid
 
 TEST_CASE("The round result reports the round it was scored in", "[bridge]")
 {
-    // roundScored carries a payload because the engine stores no per-round score. The assertion is
-    // about when it is built: onRoundScored() is the last callback at which getCurrentRoundIndex()
-    // names the round being reported; by onRoundComplete() every number would be the next round's.
+    // roundScored carries a payload because the engine keeps only the current round's score, and
+    // committing clears it. It is built in onRoundScored(), the last callback where
+    // getCurrentRoundIndex() names that round; by onRoundComplete() it would name the next.
     GameEngine engine;
     // Driven through a real seeded game rather than a hand-built engine, so the numbers are the
     // engine's own.
@@ -817,7 +816,8 @@ TEST_CASE("The lead rhombus marks the seat the engine has leading, across a real
                      [&latest](std::shared_ptr<const GameSnapshot> snapshot)
     { latest = std::move(snapshot); });
 
-    // After the bridge, so the latest snapshot is this callback's own - see above.
+    // After the bridge, so the latest snapshot is this callback's own: observers are called in
+    // registration order, so the bridge has already published.
     class LeadChecker : public IGameObserver
     {
     public:
@@ -969,9 +969,9 @@ TEST_CASE("setPacing() lengthens the beats that follow", "[bridge]")
 
 TEST_CASE("setPacing() turns the wait after each round on for the next round", "[bridge]")
 {
-    // Settings' "Wait for me after each round", turned on mid-game: the bridge
-    // holds itself at the next result, before its window could, as a game dealt
-    // with it on does (Pacing::waitAfterEachRound says why it must be here).
+    // Settings' "Wait for me after each round", turned on mid-game: the bridge holds itself at the
+    // next result, as a game dealt with it on does, because its queued signal would reach the
+    // window after a zero-dwell game thread had passed the wait.
     GameEngine engine;
     engine.start(buildSetup());
 
