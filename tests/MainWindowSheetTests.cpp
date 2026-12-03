@@ -158,7 +158,8 @@ TEST_CASE("Rules opens on the menu page for the game New Game offers", "[main-wi
 
     // Live with no game, unlike Pause.
     REQUIRE(rulesItem->isEnabled());
-    REQUIRE_FALSE(requireChild<QAction>(window, "pauseAction")->isEnabled());
+    QAction* pauseItem = requireChild<QAction>(window, "pauseAction");
+    REQUIRE_FALSE(pauseItem->isEnabled());
 
     rulesItem->trigger();
     REQUIRE(rules->isVisible());
@@ -548,8 +549,9 @@ TEST_CASE("Last trick keeps the trick just won and a new game starts with none",
 
     REQUIRE(last->isVisible());
     REQUIRE_FALSE(last->shownTrick().has_value());
-    REQUIRE(requireChild<QLabel>(*last, "lastTrickMeta")->text()
-            == QStringLiteral("No trick has finished yet."));
+
+    QLabel* meta = requireChild<QLabel>(*last, "lastTrickMeta");
+    REQUIRE(meta->text() == QStringLiteral("No trick has finished yet."));
 }
 
 TEST_CASE("At a new round the last trick is the last round's and says so", "[main-window]")
@@ -590,8 +592,9 @@ TEST_CASE("At a new round the last trick is the last round's and says so", "[mai
     REQUIRE(last->shownTrick().has_value());
     REQUIRE(last->shownTrick()->roundNumber == 1);
     REQUIRE(last->shownTrick()->cards.size() == scene->lastSnapshot()->seats.size());
-    REQUIRE(
-        requireChild<QLabel>(*last, "lastTrickMeta")->text().endsWith(QStringLiteral("round 1")));
+
+    QLabel* meta = requireChild<QLabel>(*last, "lastTrickMeta");
+    REQUIRE(meta->text().endsWith(QStringLiteral("round 1")));
 }
 
 TEST_CASE("A corner button goes out under the sheet it opens", "[main-window]")

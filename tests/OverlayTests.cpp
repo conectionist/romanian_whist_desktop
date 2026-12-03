@@ -285,7 +285,9 @@ TEST_CASE("Every sheet stays on the page at the smallest window and Rules scroll
     for(Overlay* sheet : roomy.sheets)
     {
         INFO(sheet->metaObject()->className());
-        REQUIRE(driving::requireChild<QScrollArea>(*sheet)->verticalScrollBar()->maximum() == 0);
+
+        QScrollArea* area = driving::requireChild<QScrollArea>(*sheet);
+        REQUIRE(area->verticalScrollBar()->maximum() == 0);
 
         if(qobject_cast<LastTrickSheet*>(sheet))
             REQUIRE(sheet->sheetRect().width() < sheet::width);

@@ -143,7 +143,9 @@ TEST_CASE("Pause in Game is greyed with nothing to pause", "[main-window]")
     pump(100);
 
     REQUIRE_FALSE(game->isVisible());
-    REQUIRE(requireChild<PauseOverlay>(window)->isVisible());
+
+    PauseOverlay* overlay = requireChild<PauseOverlay>(window);
+    REQUIRE(overlay->isVisible());
 }
 
 TEST_CASE("Quit in File closes the window and stops the game", "[main-window]")
@@ -387,7 +389,9 @@ TEST_CASE("The Alt shortcuts open the sheets and the menus", "[main-window]")
     pressKey(keyboard(), Qt::Key_N, Qt::AltModifier);
     pump(1000);
     REQUIRE(dialogOpened);
-    REQUIRE(requireChild<QAction>(window, "pauseAction")->isEnabled());
+
+    QAction* pauseItem = requireChild<QAction>(window, "pauseAction");
+    REQUIRE(pauseItem->isEnabled());
 
     // The offscreen platform does not hand activation back when the dialog goes, as a
     // window manager does, and a window shortcut needs an active window.
@@ -413,6 +417,8 @@ TEST_CASE("The menu bar's menus and rows read in Romanian", "[main-window][langu
     REQUIRE(bar->button(MenuBar::Menu::Game)->label() == QStringLiteral("Joc"));
     REQUIRE(bar->button(MenuBar::Menu::View)->label() == QStringLiteral("Vizualizare"));
 
-    REQUIRE(requireChild<QAction>(window, "pauseAction")->text() == QStringLiteral("Pauză"));
-    REQUIRE(requireChild<QAction>(window, "quitAction")->text() == QStringLiteral("Ieșire"));
+    QAction* pauseItem = requireChild<QAction>(window, "pauseAction");
+    QAction* quitItem = requireChild<QAction>(window, "quitAction");
+    REQUIRE(pauseItem->text() == QStringLiteral("Pauză"));
+    REQUIRE(quitItem->text() == QStringLiteral("Ieșire"));
 }

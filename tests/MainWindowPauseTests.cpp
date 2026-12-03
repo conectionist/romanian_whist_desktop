@@ -152,7 +152,8 @@ TEST_CASE("An unwaited game runs to the end with nobody watching", "[main-window
     // AND THE SHEET IS NOT LEFT STANDING UNDER IT. The final round of an
     // unwaited game is skipped outright - its numbers are the ones the panel is
     // about to show in full - so there is nothing there to hide.
-    REQUIRE_FALSE(requireChild<RoundSheet>(window)->isVisible());
+    RoundSheet* sheet = requireChild<RoundSheet>(window);
+    REQUIRE_FALSE(sheet->isVisible());
 }
 
 TEST_CASE("The pause menu and the round sheet do not release each other", "[main-window]")
@@ -193,7 +194,8 @@ TEST_CASE("The pause menu and the round sheet do not release each other", "[main
     // anyone asks (PR 34's review, #4). It is not triggered here. Qt drops the
     // trigger of a disabled action before it reaches the window, so the refusal
     // would pass whatever setPauseMenuVisible() did; Esc above is what reaches it.
-    REQUIRE_FALSE(requireChild<QAction>(window, "pauseAction")->isEnabled());
+    QAction* pauseItem = requireChild<QAction>(window, "pauseAction");
+    REQUIRE_FALSE(pauseItem->isEnabled());
 
     // THE GAME IS STILL HELD after both attempts, which is what the hazard is
     // actually about: a menu that had opened and closed would have cleared the

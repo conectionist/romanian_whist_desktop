@@ -27,7 +27,9 @@
 
 #include <functional>
 #include <memory>
+#include <source_location>
 #include <string>
+#include <string_view>
 
 // What every test that drives the real window needs, in one place: two copies of a
 // helper are two places a fix has to reach.
@@ -156,25 +158,28 @@ Control* need(QObject& parent, const QString& name, DialogAnswer& answer)
     return control;
 }
 
-// A child of `parent` by type and, when given, name; a missing one fails this case rather than
-// crashing the binary. A null name matches any. Not for a timer's lambda or a nested exec(): a
-// REQUIRE throwing out of a slot ends the binary, so those keep need() or an if.
+// A child of `parent` by type and, when given, name; a missing one fails this case, naming the
+// caller's line, not the binary. A null name matches any. Not inside a REQUIRE, which would
+// report it twice, nor a timer or nested exec(): a throw out of a slot ends the binary.
 template<class Child>
-Child* requireChild(QObject& parent, const QString& name = {})
+Child* requireChild(QObject& parent, const QString& name = {},
+                    std::source_location where = std::source_location::current())
 {
     Child* child = parent.findChild<Child*>(name);
 
-    INFO("no " << Child::staticMetaObject.className() << " named "
-               << (name.isNull() ? std::string("(any)") : name.toStdString()) << " under a "
-               << parent.metaObject()->className());
-    REQUIRE(child != nullptr);
+    if(!child)
+    {
+        const std::string_view path = where.file_name();
+        const std::string_view file = path.substr(path.find_last_of("/\\") + 1);
+
+        FAIL("no " << Child::staticMetaObject.className() << " named "
+                   << (name.isNull() ? std::string("(any)") : name.toStdString()) << " under a "
+                   << parent.metaObject()->className() << ", looked up at " << file << ":"
+                   << where.line());
+    }
 
     return child;
 }
-
-// A timer in the window tests is owned by the window under test, so one a failed test leaves
-// queued is dropped with it, not run in the next test. Locals declared after the window die
-// first and ~MainWindow runs no events, so a lambda capturing them never fires on a dead one.
 
 // Answers the setup dialog FROM INSIDE ITS NESTED EVENT LOOP. QDialog::exec()
 // does not return until something answers it, so a test that clicked New Game
@@ -191,6 +196,10 @@ Child* requireChild(QObject& parent, const QString& name = {})
 // the game thread is parked in makeBet() waiting for a bid, so nothing advances whether
 // it is paused or not. The pause holds pace(), and only a game with bots to pace is
 // ever inside one.
+//
+// `context` owns the timer, so one a failed test leaves queued goes with the window, not into
+// the next test's dialog. Locals declared after the window are safe to capture: they die first,
+// and ~MainWindow runs no events.
 inline void answerModalWatching(QObject& context, int afterMs)
 {
     QTimer::singleShot(afterMs, &context, []

@@ -100,7 +100,8 @@ TEST_CASE("The window can be closed while the game is paused", "[main-window]")
     requireChild<QAction>(window, "pauseAction")->trigger();
     pump(200);
 
-    REQUIRE(requireChild<PauseOverlay>(window)->isVisible());
+    PauseOverlay* pause = requireChild<PauseOverlay>(window);
+    REQUIRE(pause->isVisible());
 
     // NOTHING IS MODAL. This is the assertion the dialog would fail, and it is
     // what makes the window manager's close reach closeEvent() at all.
@@ -214,7 +215,9 @@ TEST_CASE("Abandoning to the main menu does not close the window", "[main-window
 
     REQUIRE(pages->currentIndex() == 0);
     REQUIRE(window.isVisible());
-    REQUIRE_FALSE(requireChild<PauseOverlay>(window)->isVisible());
+
+    PauseOverlay* pause = requireChild<PauseOverlay>(window);
+    REQUIRE_FALSE(pause->isVisible());
     REQUIRE_FALSE(pauseItem->isEnabled());
 }
 
@@ -466,13 +469,14 @@ TEST_CASE("A finished game has a way back to the menu", "[main-window]")
     // AND THE PAUSE STAYS SHUT UNDER IT. There is nothing left to hold, and a
     // Resume raised over a finished game would promise a game that has ended -
     // which is what the state this panel reads is for.
-    requireChild<PauseOverlay>(window)->hide();
+    PauseOverlay* pause = requireChild<PauseOverlay>(window);
+    pause->hide();
     QAction* pauseItem = window.findChild<QAction*>("pauseAction");
     REQUIRE(pauseItem != nullptr);
     REQUIRE_FALSE(pauseItem->isEnabled());
     pauseItem->trigger();
     pump(100);
-    REQUIRE_FALSE(requireChild<PauseOverlay>(window)->isVisible());
+    REQUIRE_FALSE(pause->isVisible());
 
     QPushButton* mainMenu = panel->findChild<QPushButton*>("gameOverMainMenu");
     REQUIRE(mainMenu != nullptr);
@@ -650,5 +654,7 @@ TEST_CASE("New Game from the menu bar replaces a running game", "[main-window]")
     REQUIRE(window.isVisible());
     REQUIRE(pages->currentIndex() == 1);
     REQUIRE(log->blockCount() > 1);
-    REQUIRE(requireChild<QAction>(window, "pauseAction")->isEnabled());
+
+    QAction* pauseItem = requireChild<QAction>(window, "pauseAction");
+    REQUIRE(pauseItem->isEnabled());
 }
