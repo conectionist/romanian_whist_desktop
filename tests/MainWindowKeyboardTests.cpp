@@ -71,7 +71,7 @@ TEST_CASE("Resuming gives the keyboard back to the table and its digits bid", "[
 
     // The dialog's defaults are a played game, so this accepts them unchanged. That is a seated
     // game, which the strip needs: it is shown while the engine is parked in the provider waiting
-    // for a bid, as in a watched game it never is.
+    // for a bid, which never happens in a watched game.
     QTimer::singleShot(300, &window, []
     {
         if(QDialog* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget()))
