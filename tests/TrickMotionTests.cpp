@@ -31,12 +31,9 @@ using romanian_whist::Card;
 using romanian_whist::Rank;
 using romanian_whist::Suit;
 
-// A CARD FLIES TO THE FELT (the table redesign's phase 12): from the owner's panel
-// for a bot, from the fan for you, worked out from two frames side by side.
-//
-// THE CLOCK IS THE TEST'S. Each flight is a QVariantAnimation, paused as soon as it
-// is found and moved with setCurrentTime(): no sleeps, and no event loop turning
-// that could move it on its own.
+// A card flies to the felt: from its seat's panel for a bot, from the fan for you, worked out from
+// two frames side by side. Each flight is a QVariantAnimation, paused when found and moved with
+// setCurrentTime(): no sleeps, and no event loop turning that could move it on its own.
 namespace
 {
 
@@ -146,13 +143,13 @@ TEST_CASE("A bot's card flies from its panel to its place", "[trick-motion]")
     const tablespace::Placement landing = *trickitem::cardPlacement(4, 0, 1);
     CardItem* card = cardsOf(trick).at(0);
 
-    // AT ITS OWNER'S PANEL, small and faint, already turned as it will lie.
+    // At its owner's panel, small and faint, already turned as it will lie.
     REQUIRE(card->pos() == places[1]->panel.center());
     REQUIRE(card->scale() == Approx(0.55));
     REQUIRE(card->opacity() == Approx(0.3));
     REQUIRE(card->rotation() == Approx(landing.rotation));
 
-    // HALF THE TIME, MOST OF THE WAY: the curve eases out.
+    // Half the time, most of the way: the curve eases out.
     flight->setCurrentTime(flight->duration() / 2);
 
     const qreal progress = (card->scale() - 0.55) / 0.45;
@@ -161,7 +158,7 @@ TEST_CASE("A bot's card flies from its panel to its place", "[trick-motion]")
     REQUIRE(card->opacity() > 0.3);
     REQUIRE(card->opacity() < 1.0);
 
-    // AND DOWN where a card at rest would be.
+    // And down where a card at rest would be.
     flight->setCurrentTime(flight->duration());
 
     REQUIRE(trick.flight(0) == nullptr);
@@ -172,9 +169,9 @@ TEST_CASE("A bot's card flies from its panel to its place", "[trick-motion]")
     REQUIRE(card->opacity() == 1.0);
 }
 
-// THE BRIDGE PUBLISHES THE NEXT SEAT'S TURN microseconds after a card lands, over
-// the same felt. That frame must not cut the flight short, and a second card down
-// while the first is still flying flies too.
+// The bridge publishes the next seat's turn microseconds after a card lands, over the same felt.
+// That frame must not cut the flight short, and a second card down while the first is still flying
+// flies too.
 TEST_CASE("A frame that takes nothing away leaves a flight running", "[trick-motion]")
 {
     LoneTrick lone;
@@ -282,7 +279,7 @@ TEST_CASE("The first frame has nothing to fly from", "[trick-motion]")
     REQUIRE_FALSE(trick.isFlying());
 }
 
-// THE SLOWER PACE TAKES LONGER, and the faster shorter: the clock is set per flight.
+// The slower pace takes longer, and the faster shorter: the clock is set per flight.
 TEST_CASE("A flight takes the pace's time", "[trick-motion]")
 {
     for(const motion::Pace pace : { motion::Pace::Quick, motion::Pace::Normal, motion::Pace::Slow })
@@ -299,8 +296,8 @@ TEST_CASE("A flight takes the pace's time", "[trick-motion]")
     }
 }
 
-// YOURS LEAVES THE FAN where it stood, at the fan's size, and passes over the fan's
-// other cards on its way; the trick goes back under the fan once it is down.
+// Yours leaves the fan where it stood, at the fan's size, and passes over the fan's other cards on
+// its way; the trick goes back under the fan once it is down.
 TEST_CASE("Your card flies from where it stood in your fan", "[trick-motion]")
 {
     TableScene scene;
@@ -342,8 +339,8 @@ TEST_CASE("Your card flies from where it stood in your fan", "[trick-motion]")
     REQUIRE(trick->zValue() == tablespace::z::playedCards);
 }
 
-// A BLIND ROUND'S FAN IS BACKS, and the card it held is the one played: the flight
-// starts at the fan's only card.
+// A blind round's fan is backs, and the card it held is the one played: the flight starts at the
+// fan's only card.
 TEST_CASE("Your blind card flies from the fan of backs", "[trick-motion]")
 {
     TableScene scene;
@@ -369,8 +366,8 @@ TEST_CASE("Your blind card flies from the fan of backs", "[trick-motion]")
     REQUIRE(cardsOf(*scene.trickItem()).at(0)->pos() == only.centre);
 }
 
-// A SCALED CARD IS DRAWN FROM THE PICTURE IT LANDS WITH. Asked for at each frame's
-// own size, it would be rasterized again on every frame of its flight.
+// A scaled card is drawn from the picture it lands with. Asked for at each frame's own size, it
+// would be rasterized again on every frame of its flight.
 TEST_CASE("A card in flight is not rasterized again", "[trick-motion]")
 {
     LoneTrick lone;
@@ -406,8 +403,8 @@ TEST_CASE("A card in flight is not rasterized again", "[trick-motion]")
     }
 }
 
-// THE FLIGHT IS IN TABLE SPACE: a window resized under it changes how big it is
-// drawn, not where it goes.
+// The flight is in table space: a window resized under it changes how big it is drawn, not where it
+// goes.
 TEST_CASE("A resize mid-flight lands the card in the right place", "[trick-motion]")
 {
     TableScene scene;
@@ -440,11 +437,11 @@ TEST_CASE("A resize mid-flight lands the card in the right place", "[trick-motio
     REQUIRE(card->pos() == trickitem::cardPlacement(4, 0, 2)->centre);
 }
 
-// ---- the sweep (phase 12, step 5) ----
+// ---- the sweep ----
 
 namespace
 {
-// A full trick of four in round `round`, seat `winner`'s card the engine's winner.
+// A full trick of four, seat `winner`'s card the engine's winner.
 std::vector<PlayedCardView> fullTrick(unsigned int winner)
 {
     std::vector<PlayedCardView> trick;
@@ -477,8 +474,8 @@ TEST_CASE("A cleared trick sweeps to its winner's panel and goes", "[trick-motio
     const std::vector<CardItem*> cards = cardsOf(trick);
     const QPointF start = cards.at(1)->pos();
 
-    // THE CLEARING FRAME, and the next seat's turn straight after it: the same bare
-    // felt twice, which must not cut the sweep short.
+    // The clearing frame, and the next seat's turn straight after it: the same bare felt twice,
+    // which must not cut the sweep short.
     setTrickOf(trick, tableOf(4, 0, {}, {}, 5));
     setTrickOf(trick, tableOf(4, 0, {}, {}, 5));
 
@@ -495,7 +492,7 @@ TEST_CASE("A cleared trick sweeps to its winner's panel and goes", "[trick-motio
         sweeps.push_back(sweep);
     }
 
-    // HALF THE TIME, LITTLE OF THE WAY (the curve eases in), and toward the winner.
+    // Half the time, little of the way (the curve eases in), and toward the winner.
     const QPointF target = seatlayout::places(4, 0)[2]->panel.center();
 
     sweeps[1]->setCurrentTime(sweeps[1]->duration() / 2);
@@ -553,8 +550,8 @@ TEST_CASE("The next trick's first card ends the sweep", "[trick-motion]")
     REQUIRE(cards.at(0)->opacity() == 1.0);
 }
 
-// THE ROUND'S LAST TRICK STAYS UNDER THE ROUND SHEET, and the next round's bare felt
-// clears it at once.
+// The round's last trick stays under the round sheet, and the next round's bare felt clears it at
+// once.
 TEST_CASE("No sweep across rounds", "[trick-motion]")
 {
     LoneTrick lone;
@@ -601,10 +598,10 @@ TEST_CASE("Turning motion off mid-sweep takes the cards off at once", "[trick-mo
         REQUIRE_FALSE(card->isVisible());
 }
 
-// ---- a new game (PR #38's review, findings #1 and #3) ----
+// ---- a new game ----
 
-// THE NEXT GAME'S FIRST FRAME LOOKS LIKE THE FRAME THAT CLEARS A TRICK: the same
-// round, as many seats, and a bare felt. clear() is what tells them apart.
+// The next game's first frame looks like the frame that clears a trick: the same round, as many
+// seats, and a bare felt. clear() is what tells them apart.
 TEST_CASE("A new game forgets the last game's trick", "[trick-motion]")
 {
     LoneTrick lone;
@@ -641,8 +638,8 @@ TEST_CASE("A sweep under way ends with the game", "[trick-motion]")
         REQUIRE_FALSE(card->isVisible());
 }
 
-// The review's case, through the scene as MainWindow::startGame() drives it: a game
-// left during the dwell after a round-1 trick, and another dealt for as many seats.
+// Through the scene, as MainWindow::startGame() drives it: a game left during the dwell after a
+// round-1 trick, and another dealt for as many seats.
 TEST_CASE("A new game's first frame sweeps nothing of the last game's", "[trick-motion]")
 {
     TableScene scene;

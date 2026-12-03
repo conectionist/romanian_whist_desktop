@@ -34,25 +34,14 @@
 
 using namespace romanian_whist;
 
-// The fan, and the two things about it that are not obvious.
-//
-// THE FIRST IS THE HIT TEST. The cards overlap by about half, so most of the fan
-// is covered by its neighbour - and the card a player is pointing at is the LAST
-// one that contains the cursor, not the first. Walking forwards returns the card
-// underneath, and every click in an overlap plays a neighbour. That is the same
-// defect PlayPrompt::handIndex exists to prevent, arriving from the geometry
-// instead of from the indexing. Since the redesign's phase 7 every card is turned,
-// so "contains" is asked in each card's own frame.
-//
-// THE SECOND IS THAT THE FAN HAS TWO SOURCES. Between turns it is the snapshot's
-// hand and is never playable; on your turn it is the prompt, with legality that
-// means something - or, in a blind round, a count of face-down backs and nothing
-// else (sections 4.0 and 17).
+// The cards overlap by about half, so a click means the last card that contains the cursor: a
+// forward walk would play the one underneath. The fan has two sources: the snapshot's hand, never
+// playable, and a turn's prompt, or in a blind round a count of face-down backs.
 
 namespace
 {
-// The table's own: section 2.8's steps and arc are fixed numbers, so at another
-// size the cards would no longer overlap the way the mock-up's do.
+// The table's own height: the fan's steps and arc are fixed numbers, so at another size the cards
+// would no longer overlap the way the mock-up's do.
 constexpr qreal kCardHeight = tablespace::handCardHeight;
 
 const Card SpadesAce(Rank::Ace, Suit::Spades);
@@ -77,22 +66,17 @@ PlayPrompt promptOf(std::vector<bool> legality)
     prompt.promptId = 7;
     prompt.entries = handOf(legality);
 
-    // Deliberately NOT the identity, for the reason the C1 tests give: a caller
-    // that returned a hand position where a display slot was wanted would agree
-    // with the identity and with nothing else.
+    // Not the identity: a caller that returned a hand position where a display slot was wanted
+    // would agree with the identity and with nothing else.
     for(std::size_t i = 0; i < legality.size(); i++)
         prompt.handIndex.push_back(legality.size() - 1 - i);
 
     return prompt;
 }
 
-// A fan built and ready to be asked about.
-//
-// DECLARATION ORDER IS LOAD-BEARING TWICE OVER, and members are destroyed in
-// reverse of it. `item` holds a pointer to `renderer`, so the renderer must
-// outlive it; and `item` is added to `scene`, so it has to be destroyed while
-// the scene still exists - a QGraphicsItem removes itself from its scene on the
-// way out, and a scene destroyed first would delete a member instead.
+// A fan built and ready to be asked about. Members are destroyed in reverse of declaration: `item`
+// holds a pointer to `renderer`, which must outlive it, and `item` must go before `scene`, which
+// would otherwise delete a member.
 struct Fanned
 {
     QGraphicsScene scene;
@@ -108,10 +92,8 @@ struct Fanned
         scene.addItem(&item);
     }
 
-    // A CLICK AT A POINT, which is the only way to reach slotAt() - it is private,
-    // and it should be: nothing outside the item has any business asking which
-    // card is under a pixel. Going through the real event is also the only
-    // version of this test that would notice the hit test walking the wrong way.
+    // A click at a point is the only way to reach slotAt(), which is private. Going through the
+    // real event is also the only version that would notice the hit test walking the wrong way.
     void clickAt(QPointF where)
     {
         QGraphicsSceneMouseEvent event(QEvent::GraphicsSceneMousePress);
@@ -122,10 +104,9 @@ struct Fanned
         scene.sendEvent(&item, &event);
     }
 
-    // A PRESS THROUGH THE SCENE, which is where the button is checked: the scene
-    // hands a press only to an item that accepts its button. clickAt() goes to
-    // the item directly and would not notice. The fan stands at the scene's
-    // origin, so its points are the scene's.
+    // A press through the scene, which is where the button is checked: the scene hands a press only
+    // to an item that accepts its button, and clickAt() goes to the item directly. The fan stands
+    // at the scene's origin, so its points are the scene's.
     void pressThroughScene(QPointF where, Qt::MouseButton button)
     {
         QGraphicsSceneMouseEvent event(QEvent::GraphicsSceneMousePress);
@@ -195,12 +176,9 @@ bool anyRaised(const std::vector<CardItem*>& cards)
                        [](const CardItem* card) { return card->isRaised(); });
 }
 
-// TABLE.JS'S OWN TRANSFORM FOR A CARD, written out the way CSS builds it rather than
-// the way HandItem does: the card's box at (x, y), turned about
-// transform-origin: 50% 130% - so `translate(x, y) rotate(rot)` with the origin
-// moved there and back. It maps a point measured from the card's top-left corner.
-// renderHand(): step = min(84, (720 - CW) / (n - 1)), x = 768 - total / 2 + i * step,
-// y = 850 + (i - mid)^2 * 1.6, rot = (i - mid) * 1.9deg.
+// table.js's transform for a card, built the way CSS builds it rather than the way HandItem does:
+// the box at renderHand()'s (x, y), turned about `transform-origin: 50% 130%`. It maps a point
+// measured from the card's top-left corner.
 QTransform cssTransform(std::size_t count, std::size_t slot, QSizeF card)
 {
     const qreal n = static_cast<qreal>(count);
@@ -241,16 +219,15 @@ TEST_CASE("The fan draws one card per slot where cardPlacement() puts it", "[han
         REQUIRE(cards[i]->pos().y() == Catch::Approx(place.centre.y()));
         REQUIRE(cards[i]->rotation() == Catch::Approx(place.rotation).margin(1e-12));
 
-        // LATER CARDS ON TOP, the order slotAt() walks backwards.
+        // Later cards are on top, the order slotAt() walks backwards.
         REQUIRE(cards[i]->zValue() == static_cast<qreal>(i));
     }
 }
 
 TEST_CASE("The fan is mirrored about the middle of the table", "[hand]")
 {
-    // Section 14: "the fan is centred". Every card's mirror image across x = 768 is
-    // the card as many slots from the other end, turned the other way - for every
-    // size of hand, odd and even.
+    // The fan is centred on the table: every card's mirror image across x = 768 is the card as many
+    // slots from the other end, turned the other way, for every size of hand, odd and even.
     CardRenderer renderer;
     const QSizeF card = renderer.sizeForHeight(kCardHeight);
 
@@ -271,8 +248,7 @@ TEST_CASE("The fan is mirrored about the middle of the table", "[hand]")
         }
     }
 
-    // The middle card of an odd hand is square to the table, its top at section
-    // 2.8's 850.
+    // The middle card of an odd hand is square to the table, its top at the mock-up's 850.
     const tablespace::Placement middle = handitem::cardPlacement(5, 2, card);
 
     REQUIRE(middle.rotation == 0.0);
@@ -282,10 +258,9 @@ TEST_CASE("The fan is mirrored about the middle of the table", "[hand]")
 
 TEST_CASE("Each card in the fan stands where table.js puts it", "[hand]")
 {
-    // THE HINGE, CHECKED AGAINST CSS. HandItem turns each card about its own middle
-    // and moves the middle to where turning about the hinge would have carried it;
-    // cssTransform() turns about the hinge directly, as the browser does. Every
-    // corner of every card has to land on the same point both ways.
+    // The hinge, checked against CSS: HandItem turns each card about its own middle, placed where
+    // turning about the hinge would carry it, and cssTransform() turns about the hinge directly, as
+    // the browser does. Every corner of every card has to land on the same point both ways.
     for(const std::size_t count : { std::size_t(1), std::size_t(4), std::size_t(8) })
     {
         Fanned fan(promptOf(std::vector<bool>(count, true)));
@@ -322,11 +297,9 @@ TEST_CASE("Each card in the fan stands where table.js puts it", "[hand]")
 
 TEST_CASE("The fan steps 84 apart until eight cards close it to 720", "[hand]")
 {
-    // THE OVERLAP, measured where it is set: at each card's hinge, 1.3 card heights
-    // below its top and under its middle, which the turn leaves where it was. The
-    // step is section 2.8's 84 up to seven cards, and a full hand of eight closes up
-    // so the fan is 720 wide in all. Either way a card covers part of the one
-    // before it - without that a full hand would not fit the rim.
+    // Measured at each card's hinge, which the turn leaves where it was. The step is the mock-up's
+    // 84 up to seven cards; eight at 84 would be wider than 720, so a full hand closes up to 720.
+    // Either way a card covers part of the one before it.
     CardRenderer renderer;
     const QSizeF card = renderer.sizeForHeight(kCardHeight);
 
@@ -359,9 +332,9 @@ TEST_CASE("The fan steps 84 apart until eight cards close it to 720", "[hand]")
 
 TEST_CASE("A card wider than the fan stacks the hand rather than reversing it", "[hand]")
 {
-    // (720 - 800) / 7 is a NEGATIVE step: each card would sit left of the one before
-    // it and still be drawn on top of it, and the hit test's "the last match is the
-    // topmost card" would play the card underneath. Clamped, the hand stacks.
+    // (720 - 800) / 7 is a negative step: each card would sit left of the one before it and still
+    // be drawn on top of it, and the hit test's "the last match is the topmost card" would play the
+    // card underneath. Clamped, the hand stacks.
     const QSizeF card(800.0, 1100.0);
 
     const auto hingeX = [&card](std::size_t slot)
@@ -382,9 +355,9 @@ TEST_CASE("A card wider than the fan stacks the hand rather than reversing it", 
 
 TEST_CASE("The slot under an overlap is the upper card, not the lower", "[hand]")
 {
-    // THE CASE THIS FILE EXISTS FOR. Card i+1 covers the right part of card i, so
-    // a point inside that strip is on BOTH cards - and the one the player can see,
-    // and therefore the one they mean, is i+1. A forward walk returns i.
+    // The case this file exists for: card i+1 covers the right part of card i, so a point inside
+    // that strip is on both cards, and the one the player can see, and so means, is i+1. A forward
+    // walk returns i.
     Fanned fan(promptOf({ true, true, true }));
 
     const std::vector<CardItem*> cards = fan.cards();
@@ -396,9 +369,8 @@ TEST_CASE("The slot under an overlap is the upper card, not the lower", "[hand]"
     const QSizeF size = cards[1]->cardSize();
     const QPointF where = cards[1]->mapToParent(QPointF(-size.width() / 2.0 + 2.0, 0.0));
 
-    // THE PREMISE, asserted rather than assumed: this point really is on both
-    // cards. Without that the case would pass on a fan that did not overlap at all
-    // and would be saying nothing.
+    // The premise, asserted rather than assumed: this point really is on both cards. Without that
+    // the case would pass on a fan that did not overlap at all and would be saying nothing.
     REQUIRE(onCard(*cards[0], where));
     REQUIRE(onCard(*cards[1], where));
 
@@ -407,10 +379,8 @@ TEST_CASE("The slot under an overlap is the upper card, not the lower", "[hand]"
     QObject::connect(&fan.item, &HandItem::cardClicked,
                      [&clicked](std::size_t slot) { clicked.push_back(slot); });
 
-    // THROUGH A REAL EVENT, so the private hit test actually runs. Calling
-    // activate(1) here would assert only that the signal carries what it was
-    // handed - which it does whichever way slotAt() walks, and that version of
-    // this case passed the mutation it was written to catch.
+    // Through a real event, so the private hit test runs. Calling activate(1) here would assert
+    // only that the signal carries what it was handed, which it does whichever way slotAt() walks.
     fan.clickAt(where);
 
     REQUIRE(clicked.size() == 1);
@@ -419,11 +389,9 @@ TEST_CASE("The slot under an overlap is the upper card, not the lower", "[hand]"
 
 TEST_CASE("A raised card stays raised over the strip it rose from", "[hand]")
 {
-    // THE FLICKER. A card rises 30 under the cursor, so a cursor near its bottom
-    // edge is off the card once it has risen. Asked about the risen card alone, the
-    // next move finds nothing there and drops it, the move after finds it at rest
-    // and raises it again. The mock-up's browser hovers the card's resting place as
-    // well as its risen face, and so does the fan.
+    // Asked about the risen card alone, a cursor near its bottom edge flickers: the card rises 30,
+    // the cursor is off it, the next move drops it and the one after raises it again. The mock-up's
+    // browser hovers the card's resting place as well as its risen face, and so does the fan.
     Fanned fan(promptOf({ true, true, true }));
 
     const std::vector<CardItem*> cards = fan.cards();
@@ -499,8 +467,8 @@ TEST_CASE("A raised card rises along its own tilt and is hit where it rose to", 
 
     REQUIRE(clicked == std::vector<std::size_t>{ 0 });
 
-    // THE RISE IS THE CARD'S OWN UP, turned with it: 30 along it, which leans left
-    // of straight up by the card's turn.
+    // The rise is the card's own up, turned with it: 30 along it, leaning left of straight up by
+    // the card's turn.
     const QPointF rise = cards[0]->mapToParent(QPointF(0.0, -cardshadow::raisedLift))
                        - cards[0]->mapToParent(QPointF(0.0, 0.0));
     const qreal turn = qDegreesToRadians(cards[0]->rotation());
@@ -515,11 +483,9 @@ TEST_CASE("A raised card rises along its own tilt and is hit where it rose to", 
 
 TEST_CASE("The next card still wins where it covers the raised card's risen face", "[hand]")
 {
-    // THE ORDER INSIDE slotAt(): each card's resting place first, walking down from
-    // the top, and the raised card's risen part only at its own turn. The card above
-    // it is drawn over its risen face, so a point on both is that card's. Testing the
-    // risen part first - for the raised card, or for every card - would hand it the
-    // raised one, and no other case here would notice.
+    // The order inside slotAt(): each card's resting place from the top down, the raised card's
+    // risen part only at its own turn. The card above it is drawn over its risen face, so a point
+    // on both is that card's; testing the risen part first would hand it the raised one.
     Fanned fan(promptOf({ true, true, true }));
 
     const std::vector<CardItem*> cards = fan.cards();
@@ -592,10 +558,9 @@ TEST_CASE("Only a playable card is raised", "[hand]")
 
 TEST_CASE("A card under a still cursor rises when the hand becomes playable", "[hand]")
 {
-    // YOUR TURN ARRIVING WHILE YOU REST ON A CARD. MainWindow arms the fan a line
-    // after setPrompt() rebuilds it, and neither is a mouse move, so the scene sends
-    // no hover: without the fan remembering the cursor, the card under it stayed
-    // down until the mouse was nudged. The mock-up's browser raises it at once.
+    // Your turn arriving while you rest on a card: MainWindow arms the fan a line after setPrompt()
+    // rebuilds it, and neither is a mouse move, so the scene sends no hover. Without the fan
+    // remembering the cursor the card stays down until the mouse is nudged.
     Fanned fan(promptOf({ false, true, false }), false);
 
     const std::vector<CardItem*> cards = fan.cards();
@@ -619,8 +584,8 @@ TEST_CASE("A card under a still cursor rises when the hand becomes playable", "[
 
 TEST_CASE("A fan rebuilt under a still cursor raises the card under it again", "[hand]")
 {
-    // A REBUILD IS NOT A MOUSE MOVE EITHER. A theme change replaces every card, and
-    // the card the cursor rests on has to rise again without waiting for the mouse.
+    // A rebuild is not a mouse move either: a theme change replaces every card, and the card the
+    // cursor rests on has to rise again without waiting for the mouse.
     Fanned fan(promptOf({ true, true, true }));
 
     fan.hoverAt(fan.cards()[1]->mapToParent(QPointF(0.0, 0.0)));
@@ -658,8 +623,8 @@ TEST_CASE("A cursor that has left the fan raises nothing when the fan changes", 
 
 TEST_CASE("Only the left button plays a card", "[hand]")
 {
-    // A press plays at once and cannot be taken back, so a right click looking for
-    // a menu, or a middle click, must play nothing (PR #42's review, finding #3).
+    // A press plays at once and cannot be taken back, so a right click looking for a menu, or a
+    // middle click, must play nothing.
     Fanned fan(promptOf({ true, true, true }));
 
     const std::vector<CardItem*> cards = fan.cards();
@@ -679,8 +644,8 @@ TEST_CASE("Only the left button plays a card", "[hand]")
 
     REQUIRE(clicked.empty());
 
-    // THE PREMISE: the same press with the left button reaches the card, so the
-    // two above were refused for their button and not for missing the fan.
+    // The premise: the same press with the left button reaches the card, so the two above were
+    // refused for their button and not for missing the fan.
     fan.pressThroughScene(where, Qt::LeftButton);
 
     REQUIRE(clicked.size() == 1);
@@ -717,10 +682,9 @@ TEST_CASE("An illegal slot is not playable and a legal one is", "[hand]")
 
 TEST_CASE("A hand that is not playable refuses every slot", "[hand]")
 {
-    // BETWEEN TURNS, which is most of a game. Section 4.4: the fan is drawn from
-    // the snapshot and DISABLED, always - a snapshot carries no legality, so
-    // every entry reads legal and only this flag stands between a stray click and
-    // a submission.
+    // Between turns, which is most of a game, the fan is drawn from the snapshot and disabled: a
+    // snapshot carries no legality, so every entry reads legal and only this flag stands between a
+    // stray click and a submission.
     Fanned fan(promptOf({ true, true, true }), false);
 
     REQUIRE(fan.item.slotCount() == 3);
@@ -729,10 +693,9 @@ TEST_CASE("A hand that is not playable refuses every slot", "[hand]")
 
 TEST_CASE("A blind prompt fans backs, playable, with no card shown", "[hand]")
 {
-    // SECTION 17, asserted on the item. The hand is not sent and then not drawn -
-    // it is not sent - so all the fan has is a count of positions. And the back
-    // is still a button: a widget that drew nothing clickable here stalls the
-    // last two rounds of every default game.
+    // A blind round, asserted on the item: the hand is not sent, so all the fan has is a count of
+    // positions. And the back is still a button: a widget that drew nothing clickable here stalls
+    // the last two rounds of every default game.
     PlayPrompt prompt;
     prompt.promptId = 11;
     prompt.blind = true;
@@ -748,10 +711,9 @@ TEST_CASE("A blind prompt fans backs, playable, with no card shown", "[hand]")
 
 TEST_CASE("A shorter hand leaves no cards from the longer one", "[hand]")
 {
-    // The hand loses a card every trick, so nearly every rebuild is smaller than
-    // the last. The trap the bid strip's "A second prompt leaves no bids from the
-    // first" guards against, one layer down: a child item that was hidden rather
-    // than deleted still belongs to the parent and still answers a hit test.
+    // The hand loses a card every trick, so nearly every rebuild is smaller than the last. A child
+    // item that was hidden rather than deleted still belongs to the parent and still answers a hit
+    // test.
     Fanned fan(promptOf({ true, true, true, true, true, true }));
 
     REQUIRE(fan.cards().size() == 6);
@@ -765,11 +727,9 @@ TEST_CASE("A shorter hand leaves no cards from the longer one", "[hand]")
 
 TEST_CASE("A snapshot hand replaces a prompt's, and is never playable", "[hand]")
 {
-    // THE TWO SOURCES, in the order a real turn runs them: the prompt arrives,
-    // the card is played, and the next snapshot draws what is left. The second
-    // must not inherit the first's legality - every entry on a snapshot reads
-    // legal, and a fan still playable from the last prompt is a live hand while
-    // a bot is thinking.
+    // The two sources, in the order a real turn runs them: the prompt arrives, the card is played,
+    // and the next snapshot draws what is left. The second must not inherit the first's legality: a
+    // fan still playable from the last prompt is a live hand while a bot is thinking.
     Fanned fan(promptOf({ true, false, true }));
 
     REQUIRE(fan.item.isPlayable(0));
@@ -783,17 +743,13 @@ TEST_CASE("A snapshot hand replaces a prompt's, and is never playable", "[hand]"
 
 TEST_CASE("A snapshot arriving mid-prompt does not take the fan", "[hand]")
 {
-    // THE RESIZE THAT HUNG THE GAME. TableScene::relayout() re-sources the fan
-    // from the snapshot, and it runs on every theme change - and, until the table
-    // redesign's phase 2, on every viewport resize - including while the engine
-    // is parked in playCard() waiting for this fan to be answered. This is that
-    // call, made at that moment.
-    //
-    // The hand below holds the same three cards the prompt does and calls them
-    // all legal, which is what every snapshot hand says. Taking it would light up
-    // the card the prompt dimmed.
+    // A prompt outranks the snapshot's hand: TableScene::setSnapshot() runs relayout() on every
+    // snapshot, which re-sources the fan, and one can land while the engine is parked in playCard()
+    // waiting for this fan to be answered.
     Fanned fan(promptOf({ true, false, true }));
 
+    // The hand holds the same three cards the prompt does and calls them all legal, as every
+    // snapshot hand does. Taking it would light up the card the prompt dimmed.
     fan.item.setHand(handOf({ true, true, true }));
 
     REQUIRE(fan.item.slotCount() == 3);
@@ -803,11 +759,9 @@ TEST_CASE("A snapshot arriving mid-prompt does not take the fan", "[hand]")
 
 TEST_CASE("A snapshot arriving mid-prompt leaves a blind round's backs standing", "[hand]")
 {
-    // THE SAME CALL, in the round where it cost the whole game rather than the
-    // dimming: a Forehead or Hidden round sends no hand at all, so the snapshot
-    // hand a relayout would draw from is EMPTY. A fan emptied here has no card to
-    // click and no digit key in range, and the engine waits for an answer that
-    // can no longer be given (sections 4.0 and 17).
+    // The same call in a Forehead or Hidden round hangs the game: no hand is sent, so the
+    // snapshot's is empty, and a fan emptied here has no card to click or digit key in range while
+    // the engine waits.
     PlayPrompt prompt;
 
     prompt.promptId = 11;
@@ -824,12 +778,9 @@ TEST_CASE("A snapshot arriving mid-prompt leaves a blind round's backs standing"
 
 TEST_CASE("The same snapshot hand twice does not rebuild the fan", "[hand]")
 {
-    // About 1300 snapshots reach the fan in a game and most carry a hand that has
-    // not changed since the last one - every frame between two plays is one - and
-    // every resize frame arrives here too. Rebuilding for them deletes and re-news
-    // every CardItem, which is the churn TableScene's class comment rules out for
-    // the seats and the trick, and from 18.2 on it is a card deleted out from
-    // under the animation moving it.
+    // About 1300 snapshots reach the fan in a game and most carry a hand that has not changed since
+    // the last one: every frame between two plays is one. Rebuilding for each would delete and
+    // re-new every CardItem each time.
     Fanned fan(promptOf({ true, true, true }));
 
     fan.item.setPlayable(false);
@@ -839,10 +790,9 @@ TEST_CASE("The same snapshot hand twice does not rebuild the fan", "[hand]")
 
     REQUIRE(built.size() == 4);
 
-    // MARKED RATHER THAN COMPARED BY ADDRESS. A rebuild deletes these and news
-    // the replacements straight away, so the allocator may well hand back the
-    // same pointers - a test that compared them could pass over the very churn it
-    // is here to catch. Nothing carries a mark across a delete.
+    // Marked, not compared by address: a rebuild deletes these and news the replacements at once,
+    // so the allocator may hand back the same pointers and a test that compared them could pass
+    // over the churn it is here to catch. Nothing carries a mark across a delete.
     for(CardItem* card : built)
         card->setData(0, QStringLiteral("kept"));
 
@@ -851,8 +801,8 @@ TEST_CASE("The same snapshot hand twice does not rebuild the fan", "[hand]")
     for(CardItem* card : fan.cards())
         REQUIRE(card->data(0).toString() == QStringLiteral("kept"));
 
-    // AND A HAND THAT HAS CHANGED still rebuilds, which is the half a guard like
-    // this quietly breaks: the fan loses a card every trick.
+    // A hand that has changed still rebuilds, which is the half a guard like this quietly breaks:
+    // the fan loses a card every trick.
     fan.item.setHand(handOf({ true, true, true }));
 
     REQUIRE(fan.item.slotCount() == 3);
@@ -861,11 +811,10 @@ TEST_CASE("The same snapshot hand twice does not rebuild the fan", "[hand]")
         REQUIRE(card->data(0).toString().isEmpty());
 }
 
-// ---- what a card in your hand casts (section 2.8) ----
-//
-// page.html's .hcard .face: a shadow down and to the left at rest, and under the
-// cursor a deeper one below, a glow and the gold-bright ring, the card risen 30
-// along its own tilt.
+// ---- what a card in your hand casts ----
+
+// page.html's .hcard .face: a shadow down and to the left at rest, and under the cursor a deeper
+// one below, a glow and the gold-bright ring, the card risen 30 along its own tilt.
 
 TEST_CASE("A card in your hand casts its shadow down and to the left", "[hand]")
 {
@@ -949,9 +898,9 @@ TEST_CASE("A card in your hand reaches as far as its look", "[hand]")
 
 TEST_CASE("A card's own rect is its size centred on its origin", "[hand]")
 {
-    // WRITTEN OUT, not asked of cardshadow::cardRect(): every other test here, the
-    // fan's hit test and the shadows all take "on the card" from that one function,
-    // so this is the one place that says what it has to be.
+    // Written out, not asked of cardshadow::cardRect(): every other test here, the fan's hit test
+    // and the shadows take what is on the card from that one function, so this is the one place
+    // that says what it has to be.
     CardRenderer renderer;
 
     CardItem card(&renderer);
@@ -995,12 +944,9 @@ TEST_CASE("Your hand's shadows are pictures of their own in the shared cache", "
 }
 
 // ---- the answer the seated-game tests play with ----
-//
-// These moved here from PromptStandInTests when C3 deleted it, with the function
-// they cover: HandItem took chooseSlot()'s only production caller, so it became
-// fixtures::firstLegalSlot(). They are still worth keeping - HumanSeatTests
-// answers every card of three whole games with it, and a wrong answer there is a
-// re-prompt loop rather than a failure.
+
+// These cover fixtures::firstLegalSlot(): HumanSeatTests answers every card of its whole games with
+// it, and a wrong answer there is a re-prompt loop rather than a failure.
 
 TEST_CASE("The tests' own player picks the first LEGAL slot", "[hand]")
 {
@@ -1016,8 +962,8 @@ TEST_CASE("The tests' own player picks slot zero in a blind round", "[hand]")
     REQUIRE(fixtures::firstLegalSlot(prompt) == 0);
 }
 
-// WHERE A CARD STANDS IN THE FAN (phase 12), which the trick flies it from when it is
-// played: its slot's placement, the slot the card is in rather than any other.
+// Where a card stands in the fan, which the trick flies it from when it is played: its slot's
+// placement, the slot the card is in rather than any other.
 TEST_CASE("A card's resting place in the fan is its own slot's", "[hand]")
 {
     Fanned fan(promptOf({ true, true, true }));
@@ -1061,10 +1007,9 @@ TEST_CASE("A hidden or empty fan has no resting place to give", "[hand]")
     REQUIRE_FALSE(fan.item.restingPlacement(SpadesAce).has_value());
 }
 
-// .hcard.playable `cursor: pointer` and .hcard.illegal `not-allowed`, on your turn
-// only (phase 12). The last card is on top, so its middle is on it alone.
-//
-// Asked through QGraphicsItem: HandItem's own `cursor` is where the mouse last was.
+// page.html's .hcard.playable `cursor: pointer` and .hcard.illegal `not-allowed`, on your turn
+// only. The last card is on top, so its middle is on it alone. pointerOf() asks through
+// QGraphicsItem: HandItem's own `cursor` is where the mouse last was.
 namespace
 {
 Qt::CursorShape pointerOf(const QGraphicsItem& item)
@@ -1114,11 +1059,9 @@ TEST_CASE("The cursor points at a card you can play and refuses one you cannot",
     }
 }
 
-// AND WHAT THE VIEW SHOWS, which the case above cannot see. A card is a child of the
-// fan, drawn over it, and QGraphicsItem::unsetCursor() puts the view's cursor back
-// only when the item itself is topmost under the mouse: the pointing hand stayed
-// over a fan that could no longer be clicked until the mouse moved (PR #38's review,
-// finding #4).
+// The cursor the view shows, which the case above cannot see: a card is a child of the fan, drawn
+// over it, and unsetCursor() restores the view's cursor only when the item itself is topmost under
+// the mouse. Otherwise the pointing hand stays over an unclickable fan until the mouse moves.
 TEST_CASE("The pointing hand goes the moment your turn ends", "[hand]")
 {
     Fanned fan(promptOf({ true, true, true }));

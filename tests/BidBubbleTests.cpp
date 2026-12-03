@@ -15,9 +15,8 @@
 
 using Catch::Approx;
 
-// A BID, SAID OUT LOUD (the table redesign's phase 12): page.html's .bubble over the
-// seat that has just bid. Its English is safe to assert on, as the strip's is: no
-// translator is installed in the tests.
+// A bid said out loud is page.html's .bubble over the seat that has just bid. Its English is safe
+// to assert on: no translator is installed in the tests.
 namespace
 {
 
@@ -219,8 +218,7 @@ TEST_CASE("A new game and a new round say nothing of the last", "[bubble]")
         REQUIRE_FALSE(scene.bidBubble(3)->isVisible());
     }
 
-    // PR #38's review, finding #2: the round number cannot tell this game from the
-    // last, so newGame() is what does.
+    // The round number cannot tell this game from the last, so newGame() is what does.
     SECTION("a new game in the same round clears it too, and says its own bids")
     {
         scene.newGame();

@@ -38,16 +38,9 @@
 #include <optional>
 #include <vector>
 
-// Section 15.1's strip, in two halves.
-//
-// FIRST, what it says and what a key means - fieldsFor() and answerKey(), the
-// parts with a right answer, tested without a scene, which is the split the
-// scoreboard and SnapshotLog both argue for. THEN the strip on the table: where it
-// sits, and what a click and the cursor do to it.
-//
-// THE ENGLISH IS SAFE TO ASSERT ON for the reason ScoreboardTests states: these
-// strings go through QCoreApplication::translate() and TestApp installs no
-// translator, so translate() returns its source text.
+// The bid strip in two halves: what it says and what a key means (fieldsFor(), answerKey()), tested
+// without a scene, then the strip on the table. Its English is safe to assert on: TestApp installs
+// no translator, so QCoreApplication::translate() returns its source text.
 
 namespace
 {
@@ -89,8 +82,7 @@ bidstrip::Fields fieldsOf(std::size_t handSize,
     return bidstrip::fieldsFor(promptFor(handSize, forbidden), biddingTable(4));
 }
 
-// THROUGH THE SCENE, as HudTests' presses go: which item takes the event is part of
-// the question.
+// Through the scene: which item takes the event is part of the question.
 void pressAndRelease(QGraphicsScene& scene, QPointF press, QPointF release)
 {
     QGraphicsSceneMouseEvent down(QEvent::GraphicsSceneMousePress);
@@ -118,9 +110,7 @@ void hoverAt(QGraphicsScene& scene, QPointF where)
     QCoreApplication::sendEvent(&scene, &hover);
 }
 
-// A strip on a scene of its own, at its place in table space, with what it bids
-// recorded. A lambda rather than QSignalSpy, which lives in Qt6::Test and would be
-// a whole module linked for one assertion.
+// A strip on a scene of its own, at its place in table space, with the bids it emits recorded.
 struct LoneStrip
 {
     QGraphicsScene scene;
@@ -148,9 +138,8 @@ struct LoneStrip
 
 TEST_CASE("The strip offers every bid from zero to the hand size", "[bid-strip]")
 {
-    // INCLUSIVE at both ends, which is the off-by-one to get right: an 8-card
-    // round has nine legal bids, because bidding zero is a real choice rather
-    // than the absence of one.
+    // Inclusive at both ends, which is the off-by-one to get right: an 8-card round has nine legal
+    // bids, because bidding zero is a real choice rather than the absence of one.
     const bidstrip::Fields fields = fieldsOf(8);
 
     REQUIRE(fields.highest == 8);
@@ -172,8 +161,8 @@ TEST_CASE("A forbidden bid is carried with the reason for it", "[bid-strip]")
     REQUIRE(fields.forbidden == 3u);
     REQUIRE_FALSE(bidstrip::offers(fields, 3));
 
-    // BOTH NUMBERS, because either alone is unreadable: "3 is not allowed" does
-    // not say why, and "the bids would add up to 6" does not say which bid.
+    // Both numbers, because either alone is unreadable: "3 is not allowed" does not say why, and
+    // "the bids would add up to 6" does not say which bid.
     REQUIRE(fields.note
             == QStringLiteral("You bid last. 3 would make the bids add up to 6, "
                               "and somebody has to be wrong."));
@@ -181,8 +170,8 @@ TEST_CASE("A forbidden bid is carried with the reason for it", "[bid-strip]")
 
 TEST_CASE("You bid last is said as a man or as a woman", "[bid-strip]")
 {
-    // ROMANIAN AGREES WITH YOU: "Licitezi ultimul", "Licitezi ultima". The
-    // translator reports which variant was asked for; English reads the same.
+    // Romanian agrees with you: "Licitezi ultimul", "Licitezi ultima". The translator reports which
+    // variant was asked for; English reads the same.
     const DisambiguationTranslator translator;
 
     GameSnapshot snapshot = biddingTable(4);
@@ -205,10 +194,8 @@ TEST_CASE("You bid last is said as a man or as a woman", "[bid-strip]")
 
 TEST_CASE("You bid last is in Romanian as a man and as a woman", "[bid-strip]")
 {
-    // BOTH VARIANTS, IN THE APP'S OWN ROMANIAN (PR #40's review, finding #4): its
-    // context is written in the QT_TRANSLATE_NOOP3s and again where it is looked
-    // up, and copies that disagree show English in the Romanian app. TrickPanelTests
-    // says the whole of it.
+    // The sentence's translation context is written in the QT_TRANSLATE_NOOP3s and again where it
+    // is looked up; copies that disagree show English in the Romanian app.
     const RomanianTranslation romanian;
 
     GameSnapshot snapshot = biddingTable(4);
@@ -226,10 +213,9 @@ TEST_CASE("You bid last is in Romanian as a man and as a woman", "[bid-strip]")
 
 TEST_CASE("A forbidden bid of zero is still a forbidden bid", "[bid-strip]")
 {
-    // THE OFF-BY-ONE THIS EXISTS TO CATCH: zero is a legal bid, so an optional
-    // holding 0 must not be read as "nothing forbidden". A strip that tested the
-    // value rather than the engagement would leave the one illegal button live
-    // in exactly the round where the bids are tightest.
+    // The off-by-one this exists to catch: zero is a legal bid, so an optional holding 0 must not
+    // be read as "nothing forbidden". A strip that tested the value rather than the engagement
+    // would leave the one illegal button live in exactly the round where the bids are tightest.
     const bidstrip::Fields fields = fieldsOf(4, 0u);
 
     REQUIRE(fields.forbidden == 0u);
@@ -247,7 +233,7 @@ TEST_CASE("Without a forbidden bid the note says how the bids stand", "[bid-stri
 
     REQUIRE(six.note == QStringLiteral("2 bid so far, totalling 3 of 6 tricks."));
 
-    // ONE TRICK IS ONE TRICK, as the scoreboard's tension line says it.
+    // A round of one trick says trick, not tricks.
     const bidstrip::Fields one = bidstrip::fieldsFor(promptFor(1), biddingTable(4));
 
     REQUIRE(one.note == QStringLiteral("0 bid so far, totalling 0 of 1 trick."));
@@ -255,10 +241,9 @@ TEST_CASE("Without a forbidden bid the note says how the bids stand", "[bid-stri
 
 TEST_CASE("A blind round's strip is built from the count, never from a card", "[bid-strip]")
 {
-    // Forehead and Hidden are 1-trick rounds, so the strip is 0 and 1 - and
-    // BetPrompt::hand is EMPTY there, because the bidder is not entitled to
-    // their own hand. Fields carries no card of any kind, which is what makes
-    // that leak impossible here rather than merely avoided.
+    // Forehead and Hidden are 1-trick rounds, so the strip is 0 and 1 - and BetPrompt::hand is
+    // empty there, because the bidder is not entitled to their own hand. Fields carries no card of
+    // any kind, which is what makes that leak impossible here rather than merely avoided.
     BetPrompt prompt = promptFor(1);
     prompt.roundType = romanian_whist::RoundType::Hidden;
 
@@ -269,7 +254,7 @@ TEST_CASE("A blind round's strip is built from the count, never from a card", "[
     REQUIRE(fields.highest == 1);
 }
 
-// ---- the keyboard half of section 15.1, answerKey(), no window ----
+// ---- the keyboard half, answerKey(), no window ----
 
 TEST_CASE("A digit key bids that digit", "[bid-strip]")
 {
@@ -278,16 +263,16 @@ TEST_CASE("A digit key bids that digit", "[bid-strip]")
     REQUIRE(bidstrip::answerKey(Qt::Key_2, Qt::NoModifier, fields)
             == bidstrip::KeyAnswer{ bidstrip::KeyAnswer::Kind::Bid, 2 });
 
-    // ZERO-BASED: a 0 bids nothing tricks, where the fan's 1 is its first card.
+    // Zero-based: a 0 bids no tricks, where the fan's 1 is its first card.
     REQUIRE(bidstrip::answerKey(Qt::Key_0, Qt::NoModifier, fields)
             == bidstrip::KeyAnswer{ bidstrip::KeyAnswer::Kind::Bid, 0 });
 }
 
 TEST_CASE("A digit held with a modifier bids nothing", "[bid-strip]")
 {
-    // A BID IS IRREVOCABLE, so this is not a cosmetic miss: Ctrl+2 reaching the
-    // strip submits a two and the round proceeds on it. The chord belongs to
-    // whatever the window binds it to, so it is passed on, not swallowed.
+    // A bid is irrevocable, so this is not a cosmetic miss: Ctrl+2 reaching the strip submits a two
+    // and the round proceeds on it. The chord belongs to whatever the window binds it to, so it is
+    // passed on, not swallowed.
     const bidstrip::Fields fields = fieldsOf(8);
 
     REQUIRE(bidstrip::answerKey(Qt::Key_2, Qt::ControlModifier, fields).kind
@@ -295,17 +280,16 @@ TEST_CASE("A digit held with a modifier bids nothing", "[bid-strip]")
     REQUIRE(bidstrip::answerKey(Qt::Key_2, Qt::AltModifier, fields).kind
             == bidstrip::KeyAnswer::Kind::Pass);
 
-    // THE KEYPAD'S OWN MODIFIER IS NOT ONE OF THEM. Keypad 2 is the same 2 to
-    // the person pressing it, and platforms tag it - so a guard written as a
-    // flat comparison against NoModifier would take the numpad out with Ctrl.
+    // The keypad's own modifier is not one of them. Keypad 2 is the same 2 to the person pressing
+    // it, and platforms tag it - so a guard written as a flat comparison against NoModifier would
+    // take the numpad out with Ctrl.
     REQUIRE(bidstrip::answerKey(Qt::Key_2, Qt::KeypadModifier, fields)
             == bidstrip::KeyAnswer{ bidstrip::KeyAnswer::Kind::Bid, 2 });
 }
 
 TEST_CASE("The forbidden digit's key does nothing", "[bid-strip]")
 {
-    // The keyboard asks offers(), the rule the mouse goes through, so this is the
-    // case that holds the two halves of section 15.1 to the same rule.
+    // The keyboard asks offers(), the rule the mouse goes through, so this holds both to one rule.
     const bidstrip::Fields fields = fieldsOf(8, 3u);
 
     REQUIRE(bidstrip::answerKey(Qt::Key_3, Qt::NoModifier, fields).kind
@@ -340,8 +324,7 @@ TEST_CASE("The strip builds one button per bid", "[bid-strip]")
 
     REQUIRE(lone.strip->isVisible());
 
-    // NINE BIDS FIT AN 8-CARD ROUND, side by side inside the strip's padding, and
-    // none overlaps the next.
+    // Nine bids fit an 8-card round side by side inside the strip's padding, none overlapping.
     const QRectF content(23.0, 0.0, 634.0, lone.strip->size().height());
 
     for(unsigned int bet = 0; bet <= 8; bet++)
@@ -387,10 +370,9 @@ TEST_CASE("Only the forbidden bid refuses a click", "[bid-strip]")
 
 TEST_CASE("Clicking a button reports that button's bid", "[bid-strip]")
 {
-    // THE BID, NOT THE POSITION. They are equal here because the buttons run
-    // 0..highest with none missing - which is exactly what makes the mistake
-    // invisible - and it is the same class of error as submitting a display slot
-    // where the engine wants a hand position.
+    // The bid, not the position. They are equal here because the buttons run 0..highest with none
+    // missing - which is exactly what makes the mistake invisible - and it is the same class of
+    // error as submitting a display slot where the engine wants a hand position.
     LoneStrip lone;
     lone.strip->setPrompt(promptFor(6, 3u));
 
@@ -408,9 +390,9 @@ TEST_CASE("Clicking a button reports that button's bid", "[bid-strip]")
 
 TEST_CASE("A second prompt leaves no bids from the first", "[bid-strip]")
 {
-    // The schedule runs 1 card up to 8 and back down, so the strip is rebuilt
-    // every round and most rebuilds are SMALLER than the last. A strip that kept
-    // the old buttons would offer bids the round does not have.
+    // The hand size runs up and down between 1 and 8, so the strip is rebuilt every round and a
+    // rebuild can be smaller than the last. A strip that kept the old buttons would offer bids the
+    // round does not have.
     LoneStrip lone;
     lone.strip->setPrompt(promptFor(8));
 
@@ -492,10 +474,9 @@ TEST_CASE("A press on the strip between its bids goes no further", "[bid-strip]"
 
 TEST_CASE("The strip lies on the felt clear of your hand and your panel", "[bid-strip]")
 {
-    // SECTION 2.13's place, over the logo. The strip used to be bottom-aligned
-    // above your hand, which C2's first run drew straight through your plaque; on
-    // the felt it clears both by construction, and this holds it to that for every
-    // table and for the taller strip a forbidden bid's note makes.
+    // The strip lies on the felt, over the logo, so it clears your hand and your panel by
+    // construction; this holds it to that for every table and for the taller strip a forbidden
+    // bid's note makes.
     for(unsigned int seats = 2; seats <= 6; seats++)
     {
         TableScene scene;
@@ -517,7 +498,7 @@ TEST_CASE("The strip lies on the felt clear of your hand and your panel", "[bid-
             REQUIRE(placed.topLeft() == tablespace::bidStripOrigin);
             REQUIRE(placed.width() == tablespace::bidStripWidth);
 
-            // ON THE FELT: every corner inside its circle.
+            // On the felt: every corner inside its circle.
             for(const QPointF corner :
                 { placed.topLeft(), placed.topRight(), placed.bottomLeft(), placed.bottomRight() })
             {
@@ -537,10 +518,9 @@ TEST_CASE("The strip lies on the felt clear of your hand and your panel", "[bid-
     }
 }
 
-// THE CORNER PANELS FOLLOW THE WINDOW and the strip does not: it is in table space
-// on the felt, and they are pinned to the window's corners. At a shape the panels
-// reach furthest into the table, the strip must still lie clear of all four, or the
-// strip (drawn over them) would hide a part of the scoreboard.
+// The corner panels are pinned to the window's corners and the strip is in table space, so at a
+// window shape where the panels reach furthest into the table the strip must still clear all four,
+// or, drawn over them, it would hide part of the scoreboard.
 TEST_CASE("The strip clears the corner panels at the sizes people play at", "[bid-strip]")
 {
     const QSize windows[] = { QSize(1920, 1080), QSize(2560, 1440), QSize(1920, 1200),
@@ -570,8 +550,7 @@ TEST_CASE("The strip clears the corner panels at the sizes people play at", "[bi
             view.resize(window);
             QCoreApplication::processEvents();
 
-            // The panel's own rect, as HudTests measures it: its shadow is not part of
-            // what a reader loses to the strip.
+            // The panel's own rect: its shadow is not part of what a reader loses to the strip.
             const auto clear = [&placed](const auto& corner)
             {
                 REQUIRE(corner.isVisible());
@@ -589,8 +568,8 @@ TEST_CASE("The strip clears the corner panels at the sizes people play at", "[bi
 
 TEST_CASE("A long note wraps and the strip grows to hold it", "[bid-strip]")
 {
-    // A translation may need two lines where English needs one. The strip keeps its
-    // width - section 2.13's 680 - and grows down instead.
+    // A translation may need two lines where English needs one. The strip keeps its width, 680, and
+    // grows down instead.
     bidstrip::Fields shortNote = fieldsOf(6);
     bidstrip::Fields longNote = shortNote;
 
@@ -606,10 +585,9 @@ TEST_CASE("A long note wraps and the strip grows to hold it", "[bid-strip]")
 
 TEST_CASE("A bid under a still cursor lights when you are asked", "[bid-strip]")
 {
-    // THE SCENE LIGHTS NOTHING UNTIL THE MOUSE MOVES, and the strip appears wherever
-    // the cursor was left - over it, often, in a round dealt from the setup
-    // dialog's Deal. The mock-up's browser lights the bid at once; phase 7 found
-    // the same on the hand.
+    // The scene lights nothing until the mouse moves, and the strip appears wherever the cursor was
+    // left - over it, often, in a round dealt from the New Game dialog's Deal. The mock-up's
+    // browser lights the bid at once.
     TableScene scene;
     scene.setTheme(Theme::dark());
 
@@ -644,10 +622,9 @@ TEST_CASE("A bid under a still cursor lights when you are asked", "[bid-strip]")
 
 TEST_CASE("A bid lit under a still cursor goes out when the cursor leaves the strip", "[bid-strip]")
 {
-    // PR #36's review, finding #3. A strip lit by setPrompt() was never in the
-    // scene's hover list - the cursor had not moved over it - so the scene sent it
-    // no hover leave: a cursor that left in one jump, or left the view, left the
-    // bid lit with nothing on it.
+    // A strip lit by setPrompt() is not in the scene's hover list - the cursor has not moved over
+    // it - so the scene sends it no hover leave, and a cursor that leaves in one jump, or leaves
+    // the view, would leave the bid lit with nothing on it.
     TableScene scene;
     scene.setTheme(Theme::dark());
 
@@ -667,8 +644,7 @@ TEST_CASE("A bid lit under a still cursor goes out when the cursor leaves the st
     hoverAt(scene, QPointF(-500.0, -500.0));
     REQUIRE_FALSE(strip->hoveredBid().has_value());
 
-    // Off the view. As a view sends it - see "A bid under a still cursor lights
-    // when you are asked".
+    // Off the view, with a leave that names the viewport as a view's does.
     strip->clearPrompt();
     hoverAt(scene, one);
     strip->setPrompt(prompt);
@@ -685,9 +661,8 @@ TEST_CASE("A bid lit under a still cursor goes out when the cursor leaves the st
 
 TEST_CASE("A bid lit under a still cursor stays lit when the note changes", "[bid-strip]")
 {
-    // PR #36's review, finding #3, the other way round: refresh() put the light out
-    // for any change to what the strip says, and nothing lit it again until the
-    // mouse moved. The bids do not move when the note does.
+    // A change to what the strip says must not put the light out, or nothing lights it again until
+    // the mouse moves. The bids do not move when the note does.
     TableScene scene;
     scene.setTheme(Theme::dark());
 
@@ -748,12 +723,9 @@ TEST_CASE("A snapshot that changes nothing does not compose the strip again", "[
 }
 
 // ---- the answer the seated-game tests bid with ----
-//
-// These three moved here from PromptStandInTests in C2, with the function they
-// cover: BidStrip took chooseBet()'s only production caller, so it became
-// fixtures::lowestLegalBid(). They are still worth keeping - HumanSeatTests
-// answers every bid of three whole games with it, and a wrong answer there is a
-// re-prompt loop rather than a failure.
+
+// These cover fixtures::lowestLegalBid(): HumanSeatTests answers every bid of its whole games with
+// it, and a wrong answer there is a re-prompt loop rather than a failure.
 
 TEST_CASE("The tests' own bidder bids zero when zero is allowed", "[bid-strip]")
 {
@@ -771,8 +743,7 @@ TEST_CASE("The tests' own bidder bids zero when nothing is forbidden", "[bid-str
     REQUIRE(fixtures::lowestLegalBid(promptFor(1)) == 0);
 }
 
-// .opt `cursor: pointer`, .opt:disabled `not-allowed`, the plain arrow between them
-// (phase 12).
+// .opt `cursor: pointer`, .opt:disabled `not-allowed`, the plain arrow between them.
 TEST_CASE("The cursor points at a bid and refuses the struck-out one", "[bid-strip]")
 {
     LoneStrip lone;
@@ -790,9 +761,8 @@ TEST_CASE("The cursor points at a bid and refuses the struck-out one", "[bid-str
     REQUIRE(lone.strip->cursor().shape() == Qt::ArrowCursor);
 }
 
-// THE STRIP GOES WHEN YOU BID, and the pointing hand with it. Hiding an item never
-// touches the view's cursor, so the hand stayed over the felt where the strip had
-// been until the mouse moved (PR #38's review, finding #4).
+// Hiding an item never touches the view's cursor, so the pointing hand would stay over the felt
+// where the strip was until the mouse moved.
 TEST_CASE("The pointing hand goes with the strip once you bid", "[bid-strip]")
 {
     LoneStrip lone;
@@ -807,12 +777,9 @@ TEST_CASE("The pointing hand goes with the strip once you bid", "[bid-strip]")
     REQUIRE(mouse.shown() == Qt::ArrowCursor);
 }
 
-// AND WHEN THE VIEW HAS HAD NO MOUSE EVENT, though the mouse rests on it: the strip lit
-// through the scene alone, as the window tests' clicks reach it. The strip is the topmost
-// item under the mouse, and unsetting its cursor as it went had Qt look under a mouse
-// event the view never had: a crash (found after PR #38's review, in a window test run
-// after a test that had moved the mouse). The app does not reach this state - its
-// hovers and presses come through the view - but the strip must survive it.
+// The view has had no mouse event though the mouse rests on it, and the topmost item there, the
+// strip, is lit through the scene alone: unsetting its cursor has Qt look under an event the view
+// never had, and crashes. The app's events come through the view, but the strip must survive this.
 TEST_CASE("Bidding under a mouse that has not moved since the table came up is safe", "[bid-strip]")
 {
     LoneStrip lone;
