@@ -12,16 +12,9 @@ using romanian_whist::Card;
 using romanian_whist::Rank;
 using romanian_whist::Suit;
 
-// Ported from romanian_whist_terminal, tests/HandLayoutTests.cpp. The fixture
-// and the display-order expectations are unchanged; every assertion about
-// `choices` and HandEntry::choice is rewritten against `positions`, which is
-// what this client keeps instead (see core/HandLayout.h).
-//
-// This function reconciles three orderings and no two of them coincide: the
-// hand as the engine holds it, the order the cards are drawn in, and the legal
-// subset the player may pick from. Get the mapping wrong and the player clicks
-// one card and plays another - which breaks no rule the engine could object to,
-// so nothing downstream would notice.
+// This function reconciles three orderings, no two of which coincide: the hand as the engine holds
+// it, the order the cards are drawn in, and the legal subset the player may pick from. A wrong
+// mapping plays a card that was not clicked, which breaks no rule the engine could object to.
 
 namespace
 {

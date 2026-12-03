@@ -226,8 +226,8 @@ TEST_CASE("A Reckoner seat is registered with the engine before it starts", "[co
         return config;
     };
 
-    // Read through Latches and latch() above, which say why it is latched on the
-    // game thread and why completedTricks is a maximum.
+    // The tracker is read on the game thread, through a direct connection: the strategy dies with
+    // the engine, so it cannot be read once the game is over.
     SECTION("registered, it knows the table it is sitting at")
     {
         GameController controller;
@@ -292,8 +292,8 @@ TEST_CASE("A Reckoner seat is registered with the engine before it starts", "[co
 
         controller.stop();
 
-        // And the message names the fix, because a std::logic_error that only says
-        // something went wrong is barely better than the illegal card it replaced.
+        // The message has to name the fix: a std::logic_error that only says something went wrong
+        // leaves the reader hunting for the unregistered observer.
         const std::string failure = outcome.failureMessage();
 
         INFO("failure was: " << failure);
