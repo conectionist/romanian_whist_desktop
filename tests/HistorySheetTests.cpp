@@ -262,7 +262,7 @@ TEST_CASE("A long history opens at its foot with Close in view", "[history]")
     REQUIRE(bar->value() == bar->maximum());
 
     // focusWidget(), not hasFocus(), which the offscreen platform's never-active
-    // windows answer false (MainWindowTests).
+    // windows answer false (MainWindowKeyboardTests).
     QPushButton* close = sheet.findChild<QPushButton*>("closeHistory");
     REQUIRE(close != nullptr);
     REQUIRE(page.focusWidget() == close);

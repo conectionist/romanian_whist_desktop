@@ -41,8 +41,6 @@
 // thing that notices the log stopped moving.
 namespace
 {
-// The event-loop helpers and the bid click live in WindowDriving.h, shared with
-// tests/ScreenshotTool.cpp.
 using driving::answerModalFastSeatedGame;
 using driving::answerModalShortWatchedGame;
 using driving::answerModalWatching;

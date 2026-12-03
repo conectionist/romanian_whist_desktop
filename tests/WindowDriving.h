@@ -28,12 +28,8 @@
 #include <functional>
 #include <memory>
 
-// What every test that drives the real window needs, in one place.
-//
-// MainWindowTests.cpp carried these privately until tests/ScreenshotTool.cpp
-// wanted the same loops, and two copies of an event-loop helper are two places a
-// fix has to reach. GameFixtures.h made the same move for the engine-side
-// helpers, for the same reason.
+// What every test that drives the real window needs, in one place: two copies of a
+// helper are two places a fix has to reach.
 
 namespace driving
 {
@@ -170,11 +166,10 @@ Control* need(QObject& parent, const QString& name, DialogAnswer& answer)
 //
 // Flips the dialog to "I'm watching" on the way past.
 //
-// A SPECTATOR GAME, AND THAT IS NOT INCIDENTAL: a seated game CANNOT show the
-// pause working. At round 1 the game thread is parked in makeBet() waiting for a
-// bid, so nothing advances whether it is paused or not - measured, and it cost
-// this file its first run. The pause holds pace(), and only a game with bots to
-// pace is ever inside one.
+// A spectator game, because a seated game cannot show the pause working: at round 1
+// the game thread is parked in makeBet() waiting for a bid, so nothing advances whether
+// it is paused or not. The pause holds pace(), and only a game with bots to pace is
+// ever inside one.
 inline void answerModalWatching(int afterMs)
 {
     QTimer::singleShot(afterMs, []
@@ -305,8 +300,8 @@ inline void answerModalFreshSeatedGame(int afterMs)
     });
 }
 
-// Answers a modal dialog FROM INSIDE ITS NESTED EVENT LOOP, as the
-// answerModal* helpers above do, and fails where they would skip or hang.
+// Answers a modal dialog from inside its nested event loop, as the answerModal*
+// helpers above do, and fails where they would skip or hang.
 //
 // IT KEEPS LOOKING. A single-shot timer that finds no dialog returns; if the
 // dialog then opens late, exec() waits for an answer nobody is going to give.

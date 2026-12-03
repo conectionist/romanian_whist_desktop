@@ -375,16 +375,15 @@ are in `docs/archive/ui-redesign/history/`, not out of the repo.
 ### 6. Split the largest test files
 
 Split `tests/MainWindowTests.cpp` (2,526 lines) by area: pause, sheets, keyboard, game lifecycle.
-
-**Done** (#81): the 52 cases of the 2,914-line file moved unchanged into five files by area:
-`MainWindowTests.cpp` (lifecycle and window layout, 13 cases), `MainWindowPauseTests.cpp` (the
-pause and what else holds the game, 9), `MainWindowSheetTests.cpp` (Rules, Settings, history, last
-trick and the corner buttons, 13), `MainWindowKeyboardTests.cpp` (focus and keys, 10) and
-`MainWindowMenuBarTests.cpp` (the window's File, Game and View menus, 7). The helpers more than one
-file uses are in `tests/WindowDriving.h`.
-
 Where a fixed sleep proves a negative, keep it, but give the duration a named constant shared
 by every such test, so it can be raised in one place on a slow CI runner.
+
+**Done** (#81), except for the named constant for the sleeps, which is #82: the 52 cases of the
+2,914-line file moved unchanged into five files by area: `MainWindowTests.cpp` (lifecycle and
+window layout, 13 cases), `MainWindowPauseTests.cpp` (the pause and what else holds the game, 9),
+`MainWindowSheetTests.cpp` (Rules, Settings, history, last trick and the corner buttons, 13),
+`MainWindowKeyboardTests.cpp` (focus and keys, 10) and `MainWindowMenuBarTests.cpp` (the window's
+File, Game and View menus, 7). The helpers more than one file uses are in `tests/WindowDriving.h`.
 
 ## What would make it an 8
 
