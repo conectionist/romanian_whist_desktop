@@ -31,7 +31,7 @@
          The client tones every portrait with the mock-up's light sepia as it draws it
          (Theme::avatar()), so a file is drawn as given otherwise.
 
-         The first six files below are written by tools/export_portraits.py. -->
+         The six .svg files below are written by tools/export_portraits.py. -->
     <qresource prefix="/avatars">
         <file alias="avatars.json">images/avatars/avatars.json</file>
         <file alias="man-dark-hair-beard.svg">images/avatars/man-dark-hair-beard.svg</file>

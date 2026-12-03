@@ -73,22 +73,26 @@ add_executable(desktop_tests
     TestApp.cpp
 )
 
-# The tests load ":/cards/...", ":/table/..." and ":/fonts/..." for real, and resources belong to a
-# binary, not to desktop_core, so the .qrc files are compiled again for this one. Attaching the
-# parent's ${APP_RESOURCES} instead passes a full build but breaks `--target desktop_tests` builds
-# ("No rule to make target 'qrc_cards.cpp'"): the rule that generates it belongs to the parent's
-# scope.
-#
+# The tests load ":/cards", ":/table", ":/fonts", ":/avatars" and ":/names" for real, and resources
+# belong to a binary, not to desktop_core, so the .qrc files are compiled again for this one.
+
 # The list of .qrc files is shared, the generated files are not. A second copy of the list would
 # drift, and a .qrc left off it is no build error: it is a test that loads nothing and fails as
 # though the code under it were broken.
 qt_add_resources(TEST_RESOURCES ${WHIST_DESKTOP_RESOURCES})
+
+# Attaching the parent's ${APP_RESOURCES} instead, here or from the parent after add_subdirectory(),
+# passes a full build but fails `--target desktop_tests` with "No rule to make target
+# 'qrc_cards.cpp'": the rule that generates it belongs to the parent's scope.
+
+# A by-target build is not an edge case: docs/LOCAL_VERIFICATION.md uses it for every sanitizer run.
 target_sources(desktop_tests PRIVATE ${TEST_RESOURCES})
 
-# The Romanian translation, compiled again from the parent's .ts files (a generated file belongs
-# to the scope that made it) and embedded under :/i18n/, so a test loads it through
-# language::translationResource() as main() does. The tests check that every sentence said of a
-# man or a woman shows its Romanian.
+# The tests check that every sentence said of a man or a woman shows its Romanian.
+
+# The Romanian translation is compiled again from the parent's .ts files because a generated file
+# belongs to the scope that made it. It is embedded under :/i18n/ so a test loads it through
+# language::translationResource() as main() does.
 qt_add_lrelease(
     LRELEASE_TARGET desktop_tests_lrelease
     TS_FILES ${WHIST_DESKTOP_TS_FILES}
