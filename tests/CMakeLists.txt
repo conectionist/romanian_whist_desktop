@@ -29,6 +29,10 @@ add_executable(desktop_tests
     HistorySheetTests.cpp
     LastTrickSheetTests.cpp
     MainWindowTests.cpp
+    MainWindowPauseTests.cpp
+    MainWindowSheetTests.cpp
+    MainWindowKeyboardTests.cpp
+    MainWindowMenuBarTests.cpp
     GameHoldsTests.cpp
     HandItemTests.cpp
     TrickPanelTests.cpp

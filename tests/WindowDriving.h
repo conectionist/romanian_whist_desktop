@@ -1,16 +1,25 @@
 #ifndef WINDOW_DRIVING_H
 #define WINDOW_DRIVING_H
 
+#include <catch2/catch_test_macros.hpp>
+
 #include "table/BidStripItem.h"
+#include "table/TableButtonItem.h"
+#include "ui/NewGameDialog.h"
 
 #include <QApplication>
+#include <QCheckBox>
 #include <QCoreApplication>
+#include <QDialog>
 #include <QElapsedTimer>
 #include <QEventLoop>
 #include <QGraphicsScene>
 #include <QGraphicsSceneMouseEvent>
 #include <QObject>
 #include <QPushButton>
+#include <QRadioButton>
+#include <QSlider>
+#include <QSpinBox>
 #include <QString>
 #include <QStringList>
 #include <QTimer>
@@ -19,12 +28,8 @@
 #include <functional>
 #include <memory>
 
-// What every test that drives the real window needs, in one place.
-//
-// MainWindowTests.cpp carried these privately until tests/ScreenshotTool.cpp
-// wanted the same loops, and two copies of an event-loop helper are two places a
-// fix has to reach. GameFixtures.h made the same move for the engine-side
-// helpers, for the same reason.
+// What every test that drives the real window needs, in one place: two copies of a
+// helper are two places a fix has to reach.
 
 namespace driving
 {
@@ -102,6 +107,28 @@ inline bool clickBid(BidStripItem& strip, unsigned int bet)
     return true;
 }
 
+// A CLICK ON ONE OF THE TABLE'S CORNER BUTTONS, through its scene as a player's
+// goes: the button has to be shown, enabled and on top there to take it.
+inline void clickCorner(TableButtonItem* button)
+{
+    QGraphicsScene* scene = button->scene();
+    REQUIRE(scene != nullptr);
+    REQUIRE(button->isVisible());
+
+    const QPointF middle = button->mapRectToScene(QRectF(QPointF(), button->size())).center();
+
+    QGraphicsSceneMouseEvent down(QEvent::GraphicsSceneMousePress);
+    down.setScenePos(middle);
+    down.setButton(Qt::LeftButton);
+    down.setButtons(Qt::LeftButton);
+    QCoreApplication::sendEvent(scene, &down);
+
+    QGraphicsSceneMouseEvent up(QEvent::GraphicsSceneMouseRelease);
+    up.setScenePos(middle);
+    up.setButton(Qt::LeftButton);
+    QCoreApplication::sendEvent(scene, &up);
+}
+
 // What answerModalStrictly() saw: whether the dialog it was waiting for came, and
 // everything that stopped it answering the way it was asked to. Empty problems
 // and `found` together are the only success.
@@ -128,8 +155,153 @@ Control* need(QObject& parent, const QString& name, DialogAnswer& answer)
     return control;
 }
 
-// Answers a modal dialog FROM INSIDE ITS NESTED EVENT LOOP, as MainWindowTests'
-// answerModal* helpers do, and fails where they would skip or hang.
+// Answers the setup dialog FROM INSIDE ITS NESTED EVENT LOOP. QDialog::exec()
+// does not return until something answers it, so a test that clicked New Game
+// and then looked would never reach the looking - the only way in is a timer
+// that fires within that loop.
+//
+// THE PAUSE MENU NEEDS NONE OF THIS, which is what changed when it stopped
+// being a modal dialog: it is a child widget, so its buttons are clicked
+// directly and the assertion after the click just runs.
+//
+// Flips the dialog to "I'm watching" on the way past.
+//
+// A spectator game, because a seated game cannot show the pause working: at round 1
+// the game thread is parked in makeBet() waiting for a bid, so nothing advances whether
+// it is paused or not. The pause holds pace(), and only a game with bots to pace is
+// ever inside one.
+inline void answerModalWatching(int afterMs)
+{
+    QTimer::singleShot(afterMs, []
+    {
+        QDialog* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget());
+        if(!dialog)
+            return;
+
+        if(QRadioButton* watch = dialog->findChild<QRadioButton*>("watching"))
+            watch->setChecked(true);
+
+        dialog->done(QDialog::Accepted);
+    });
+}
+
+// THE SHORTEST GAME THIS CLIENT CAN BE ASKED FOR, and the only reason to want
+// one: a test about the END of a game has to get there. Watched, so the pause
+// and the ending both work without a seat to answer prompts from; two bots,
+// which is the smallest table and an 18-round schedule; and the slider at
+// FastestSpeed, where pacingFor() scales every beat by zero.
+//
+// Every control is reached by NAME, which is D1's own finding - a positional
+// findChildren<QLineEdit*>() typed a bot name into the seed box and asserted
+// nothing, because every QSpinBox owns an editable QLineEdit of its own.
+inline void answerModalShortWatchedGame(int afterMs)
+{
+    QTimer::singleShot(afterMs, []
+    {
+        QDialog* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget());
+        if(!dialog)
+            return;
+
+        if(QRadioButton* watch = dialog->findChild<QRadioButton*>("watching"))
+            watch->setChecked(true);
+
+        // AFTER the radio, which is what moves the spinner's range: a watched
+        // game seats two bots at minimum, and setting the value first would set
+        // it against the playing bounds.
+        if(QSpinBox* opponents = dialog->findChild<QSpinBox*>("opponents"))
+            opponents->setValue(2);
+
+        if(QSlider* speed = dialog->findChild<QSlider*>("speed"))
+            speed->setValue(newgame::FastestSpeed);
+
+        dialog->done(QDialog::Accepted);
+    });
+}
+
+// A PLAYED game, dealt as fast as the client can be asked to deal one. The
+// dialog's defaults are already a seated game, so this leaves the radio alone
+// and moves only the slider - where pacingFor() scales every beat by zero.
+//
+// THE SPEED IS NOT A CONVENIENCE HERE. With a human seated GameBridge::delayOf() picks 700ms
+// rather than the spectator's 250 (section 4.1's split), so three bots bidding
+// is some two seconds of a test waiting for nothing before the human is asked
+// for a card.
+inline void answerModalFastSeatedGame(int afterMs)
+{
+    QTimer::singleShot(afterMs, []
+    {
+        QDialog* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget());
+        if(!dialog)
+            return;
+
+        if(QSlider* speed = dialog->findChild<QSlider*>("speed"))
+            speed->setValue(newgame::FastestSpeed);
+
+        dialog->done(QDialog::Accepted);
+    });
+}
+
+// A game that stops at every round sheet, dealt as fast as it can be. Section
+// 16.1's dismissal setting, which is off by default - so this is the only
+// helper that turns it on.
+//
+// WATCHED, AND THAT IS NOT A SHORTCUT AROUND THE SEAT. A seated game reaches no
+// round sheet without somebody answering both prompts - round 1 is one card, so
+// the human bids AND plays before anything is scored - and a case about the
+// HOLD would then be half a case about answering prompts. The setting is not
+// seated-only; a player watching bots may want to read each round just as much.
+inline void answerModalWaitingWatchedGame(int afterMs)
+{
+    QTimer::singleShot(afterMs, []
+    {
+        QDialog* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget());
+        if(!dialog)
+            return;
+
+        if(QRadioButton* watch = dialog->findChild<QRadioButton*>("watching"))
+            watch->setChecked(true);
+
+        if(QSpinBox* opponents = dialog->findChild<QSpinBox*>("opponents"))
+            opponents->setValue(2);
+
+        if(QSlider* speed = dialog->findChild<QSlider*>("speed"))
+            speed->setValue(newgame::FastestSpeed);
+
+        if(QCheckBox* wait = dialog->findChild<QCheckBox*>("waitEachRound"))
+            wait->setChecked(true);
+
+        dialog->done(QDialog::Accepted);
+    });
+}
+
+// A PLAYED GAME WITH NOTHING YET PLAYED IN IT, whatever the last game was: seated,
+// as fast as it goes, and not waiting after a round - so it parks at your first
+// bid, round 1's, with no trick won and no round scored. A new game's round 1 is
+// the same number as the last game's, which is what makes it the test of what the
+// window clears.
+inline void answerModalFreshSeatedGame(int afterMs)
+{
+    QTimer::singleShot(afterMs, []
+    {
+        QDialog* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget());
+        if(!dialog)
+            return;
+
+        if(QRadioButton* play = dialog->findChild<QRadioButton*>("playing"))
+            play->setChecked(true);
+
+        if(QSlider* speed = dialog->findChild<QSlider*>("speed"))
+            speed->setValue(newgame::FastestSpeed);
+
+        if(QCheckBox* wait = dialog->findChild<QCheckBox*>("waitEachRound"))
+            wait->setChecked(false);
+
+        dialog->done(QDialog::Accepted);
+    });
+}
+
+// Answers a modal dialog from inside its nested event loop, as the answerModal*
+// helpers above do, and fails where they would skip or hang.
 //
 // IT KEEPS LOOKING. A single-shot timer that finds no dialog returns; if the
 // dialog then opens late, exec() waits for an answer nobody is going to give.
