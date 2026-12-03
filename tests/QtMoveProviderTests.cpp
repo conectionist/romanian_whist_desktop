@@ -1,6 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "CardStringMaker.h"
+#include "GameFixtures.h"
 
 #include "engine/GameAbandoned.h"
 #include "engine/GameBridge.h"
@@ -35,11 +36,6 @@ using namespace romanian_whist;
 
 namespace
 {
-// Only ever used to prove a NEGATIVE - that a dropped submission did not answer
-// something. Nothing waits on this to make progress; see waitForPrompt below
-// for why that distinction matters.
-constexpr auto kSettle = std::chrono::milliseconds(50);
-
 // Blocks until the provider has raised a prompt NEWER than `after`.
 //
 // A fixed sleep cannot do this job. The provider bumps its generation on the
@@ -168,7 +164,7 @@ public:
 
     // Only for proving a negative - that nothing answered when it should not
     // have. Never used to wait for progress.
-    void settle() const { std::this_thread::sleep_for(kSettle); }
+    void settle() const { std::this_thread::sleep_for(fixtures::kStaysBlocked); }
 
     std::atomic<bool> done{ false };
     std::atomic<bool> threw{ false };

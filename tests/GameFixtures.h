@@ -44,6 +44,10 @@ inline Pacing instant()
                    std::chrono::milliseconds(0) };
 }
 
+// How long a test watches something it expects to stay blocked. Only for proving a negative,
+// never for waiting on progress. Raise it here on a slow machine.
+inline constexpr auto kStaysBlocked = std::chrono::milliseconds(150);
+
 // DETERMINISTIC STRATEGIES ONLY, and never RandomCardStrategy even seeded: its
 // draw count depends on what every other seat bids, so any behavioural change
 // desyncs its stream and turns a located difference into "something changed
