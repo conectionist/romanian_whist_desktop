@@ -52,11 +52,9 @@ TEST_CASE("A game paused from Pause stops, and resumes", "[main-window]")
     REQUIRE(pauseItem != nullptr);
     REQUIRE(pauseItem->isEnabled());
 
-    // MEASURED ACROSS THE MIDDLE OF THE PAUSE, not from the click. The pause
-    // lands at the next pace(), so a frame or two still arrives after the button
-    // - what it claims is that the game is stopped THEREAFTER. The gap sampled
-    // is 1.8s of a 250ms spectator beat, which is seven frames that must not
-    // appear.
+    // Measured across the middle of the pause, not from the click: the pause lands at the next
+    // pace(), so a frame or two still arrives after the button, and what is claimed is that the
+    // game stops thereafter. 1.8 s of a 250 ms spectator beat is seven frames that must not appear.
     pauseItem->trigger();
 
     PauseOverlay* overlay = window.findChild<PauseOverlay*>();
@@ -87,10 +85,8 @@ TEST_CASE("A game paused from Pause stops, and resumes", "[main-window]")
 
 TEST_CASE("A waited round sheet holds the game until Continue", "[main-window]")
 {
-    // SECTION 16.1's SHEET, and the hold that makes its Continue button mean
-    // something. Measured the way D1's pause case is - the log stops appending
-    // and starts again - because that is the only thing on screen that says
-    // whether the game thread is moving.
+    // The round sheet's hold, which is what makes its Continue button mean something. Measured by
+    // the log: it stops appending while the game is held and starts again after Continue.
     MainWindow window;
     window.resize(1000, 700);
     window.show();
@@ -106,8 +102,8 @@ TEST_CASE("A waited round sheet holds the game until Continue", "[main-window]")
 
     REQUIRE(pumpUntil(20000, [sheet] { return sheet->isVisible(); }));
 
-    // HELD. At FastestSpeed every beat is zero, so a game that was not held
-    // would run to its end inside this window rather than sitting still.
+    // Held: at FastestSpeed every beat is zero, so a game that was not held would run to its end
+    // inside this window rather than sitting still.
     const int atSheet = log->blockCount();
     pump(1500);
 
@@ -131,10 +127,9 @@ TEST_CASE("A waited round sheet holds the game until Continue", "[main-window]")
 
 TEST_CASE("An unwaited game runs to the end with nobody watching", "[main-window]")
 {
-    // THE DEFAULT, and the half that matters most: the sheet must not hold a
-    // game whose player did not ask it to. A watched game with the box unticked
-    // has to reach its own ending untouched, or every spectated game becomes a
-    // sequence of clicks.
+    // The default, and the half that matters most: the sheet must not hold a game whose player did
+    // not ask it to. A watched game with the box unticked has to reach its own ending untouched, or
+    // every spectated game becomes a sequence of clicks.
     MainWindow window;
     window.resize(1000, 700);
     window.show();
@@ -146,25 +141,21 @@ TEST_CASE("An unwaited game runs to the end with nobody watching", "[main-window
     answerModalShortWatchedGame(window, 300);
     requireChild<QPushButton>(window, "newGame")->click();
 
-    // The whole 18-round schedule, unattended.
+    // The whole 20-round schedule, unattended.
     REQUIRE(pumpUntil(60000, [panel] { return panel->isVisible(); }));
 
-    // AND THE SHEET IS NOT LEFT STANDING UNDER IT. The final round of an
-    // unwaited game is skipped outright - its numbers are the ones the panel is
-    // about to show in full - so there is nothing there to hide.
+    // The sheet is not left standing under it: the final round of an unwaited game is skipped
+    // outright, its numbers being the ones the panel is about to show in full, so there is nothing
+    // there to hide.
     RoundSheet* sheet = requireChild<RoundSheet>(window);
     REQUIRE_FALSE(sheet->isVisible());
 }
 
 TEST_CASE("The pause menu and the round sheet do not release each other", "[main-window]")
 {
-    // THE HAZARD D2 ADDED, and the reason applyHold() exists. GameController
-    // holds ONE flag; the pause menu and the round sheet are two reasons to set
-    // it, and a Resume that wrote that flag directly would release a sheet which
-    // was holding the game as well as its own menu.
-    //
-    // The guard is that a HOLDING sheet refuses the pause menu outright - so
-    // what this pins is the refusal, and that the game stays held through it.
+    // Two reasons hold the game, the pause menu and the round sheet, and applyHold() combines them
+    // into one flag: a Resume that wrote it directly would release a sheet still holding the game.
+    // A holding sheet refuses the pause menu: this pins the refusal, and that the game stays held.
     MainWindow window;
     window.resize(1000, 700);
     window.show();
@@ -190,24 +181,21 @@ TEST_CASE("The pause menu and the round sheet do not release each other", "[main
     REQUIRE_FALSE(overlay->isVisible());
     REQUIRE(sheet->isVisible());
 
-    // AND THE MENU ITEM, the other road, is greyed: the same refusal, shown before
-    // anyone asks (PR 34's review, #4). It is not triggered here. Qt drops the
-    // trigger of a disabled action before it reaches the window, so the refusal
-    // would pass whatever setPauseMenuVisible() did; Esc above is what reaches it.
+    // The menu item, the other road, is greyed: the same refusal, shown before anyone asks. It is
+    // not triggered here: Qt drops the trigger of a disabled action before it reaches the window,
+    // so the refusal would pass whatever setPauseMenuVisible() did; Esc above is what reaches it.
     QAction* pauseItem = requireChild<QAction>(window, "pauseAction");
     REQUIRE_FALSE(pauseItem->isEnabled());
 
-    // THE GAME IS STILL HELD after both attempts, which is what the hazard is
-    // actually about: a menu that had opened and closed would have cleared the
-    // one flag on its way out.
+    // The game is still held after both attempts, which is what the hazard is actually about: a
+    // menu that had opened and closed would have cleared the one flag on its way out.
     const int held = log->blockCount();
     pump(800);
     REQUIRE(log->blockCount() == held);
 }
 
-// The owner's call of 2026-10-21: the bots wait while the setup dialog is open
-// over a running game, and play on if it is cancelled. Measured as the pause case
-// measures its hold - the log stops appending, then starts again.
+// The bots wait while the setup dialog is open over a running game, and play on if it is cancelled.
+// Measured by the log, which stops appending and then starts again.
 TEST_CASE("A cancelled New Game holds the game while open and leaves it running", "[main-window]")
 {
     MainWindow window;
@@ -227,15 +215,13 @@ TEST_CASE("A cancelled New Game holds the game while open and leaves it running"
     const int before = log->blockCount();
     REQUIRE(before > 1);
 
-    // INSIDE THE DIALOG'S OWN EVENT LOOP, which is the only place a test can look
-    // while it is open. Sampled across the middle of the hold, as the pause case
-    // does: the hold lands at the next pace(), so a frame may still arrive just
-    // after the dialog opens. 1.8 s of a 250 ms spectator beat is seven frames
-    // that must not appear.
     int settled = 0;
     int held = 0;
     bool wasOpen = false;
 
+    // Inside the dialog's own event loop, the only place a test can look while it is open. Sampled
+    // across the middle of the hold: it lands at the next pace(), so a frame may still arrive after
+    // the dialog opens, and 1.8 s of a 250 ms spectator beat is seven frames that must not appear.
     QTimer::singleShot(600, &window, [&] { settled = log->blockCount(); });
 
     QTimer::singleShot(2400, &window, [&]
@@ -262,8 +248,7 @@ TEST_CASE("A cancelled New Game holds the game while open and leaves it running"
     REQUIRE(window.isVisible());
 }
 
-// THE MENU BAR'S RULES (the redesign's phase 9): over a running game it holds the
-// game, as the pause menu does (the owner's call, 2026-10-21), and Esc closes it -
+// The menu bar's Rules over a running game holds the game, as the pause menu does, and Esc closes
 // the sheet first, before the pause menu Esc otherwise toggles.
 TEST_CASE("Rules holds a watched game and Esc closes it", "[main-window]")
 {
@@ -294,7 +279,7 @@ TEST_CASE("Rules holds a watched game and Esc closes it", "[main-window]")
     REQUIRE(rules->isVisible());
     REQUIRE(rules->geometry() == pages->rect());
 
-    // Across the middle of the hold, as the pause case measures it.
+    // Across the middle of the hold, past the frame or two it lets through.
     pump(600);
     const int settled = log->blockCount();
     pump(1800);
@@ -317,11 +302,8 @@ TEST_CASE("Rules holds a watched game and Esc closes it", "[main-window]")
 
 TEST_CASE("Moving between Rules and Settings never lets the game go", "[main-window]")
 {
-    // PR #35's review, finding #1. Opening one of the bar's sheets over the
-    // other - or the same one again - closed the first through hideMenuSheets(),
-    // which released the game before the new sheet held it. The game thread,
-    // parked in pace(), woke into that gap and played on: in the app, 40 presses
-    // of Alt+S under Settings let a watched game run a round and a half.
+    // Opening one of the bar's sheets over the other, or the same one again, must not release the
+    // game in between: the game thread, parked in pace(), would wake into that gap and play on.
     MainWindow window;
     window.resize(1000, 700);
     window.show();
@@ -341,7 +323,7 @@ TEST_CASE("Moving between Rules and Settings never lets the game go", "[main-win
 
     settingsItem->trigger();
 
-    // Held, as the pause case measures it.
+    // Held, again past the frame or two it lets through.
     pump(600);
     const int settled = log->blockCount();
 
@@ -387,8 +369,8 @@ TEST_CASE("Pause over Rules raises the pause menu in its place", "[main-window]"
     REQUIRE(pause->isVisible());
     REQUIRE_FALSE(rules->isVisible());
 
-    // STILL HELD, by the pause now: the sheet's hold went only once the pause
-    // menu's was taken.
+    // Still held, by the pause rather than the sheet: the sheet's hold goes only once the pause
+    // menu's is taken.
     pump(600);
     const int settled = log->blockCount();
     pump(1800);
@@ -421,7 +403,7 @@ TEST_CASE("The table's Round history holds a watched game and Esc closes it", "[
     clickCorner(scene->historyButton());
     REQUIRE(history->isVisible());
 
-    // Across the middle of the hold, as the Rules case measures it.
+    // Across the middle of the hold, past the frame or two it lets through.
     pump(600);
     const int settled = log->blockCount();
     pump(1800);

@@ -42,16 +42,8 @@ using driving::requireChild;
 
 TEST_CASE("Esc on the menu page does nothing", "[main-window]")
 {
-    // The pause is bound on the window, so it arrives whichever page is showing
-    // - and the menu page is exactly where there is nothing to pause. Without
-    // the guard this opens a modal dialog over a window with no game behind it,
-    // whose Resume resumes nothing and whose Main menu stops a controller that
-    // was never prepared.
-    //
-    // A HANG IF IT IS WRONG, not a failure: the dialog would exec() and nothing
-    // in this test would answer it. That is the honest shape here, and the
-    // reason nothing is armed to rescue it - an answerModal() standing by would
-    // make the case pass either way.
+    // Esc is read on the window, so it arrives whichever page is showing, and the menu page has no
+    // game to pause. Only the key is sent: nothing here asserts on what it does.
     MainWindow window;
     window.show();
     pump(100);
@@ -65,22 +57,9 @@ TEST_CASE("Esc on the menu page does nothing", "[main-window]")
 
 TEST_CASE("Resuming gives the keyboard back to the table and its digits bid", "[main-window]")
 {
-    // THE PAUSE TAKES FOCUS AND NOTHING GIVES IT BACK. focusDefault() puts the
-    // keyboard on the Resume button so that Enter resumes; hiding that button
-    // does not return it, so a pause taken while the strip was up left its digit
-    // keys dead afterwards - with the buttons still working, which is exactly
-    // the shape that looks finished.
-    //
-    // THE TABLE SINCE THE REDESIGN'S PHASE 10, which put the strip on the felt:
-    // its digits are read on the window, as the fan's are, and reach it from the
-    // table. Left on the button Qt hands it to next - the menu bar's New Game -
-    // Space would open the setup dialog over the game.
-    //
-    // A SEATED GAME, and the only case in this file that needs one: the strip is
-    // shown while the engine is parked in the provider waiting for a bid, which
-    // is a state a watched game never has. The pause CANNOT be measured here -
-    // the thread is in the provider, not in pace() - and that is fine, because
-    // what is being measured is the focus.
+    // focusDefault() puts the keyboard on Resume and hiding that button does not return it, which
+    // would leave the strip's digits dead with its buttons still working. They reach the window
+    // from the table; on the menu bar's File, where Qt hands it next, Space would open its menu.
     MainWindow window;
     window.resize(1000, 700);
     window.show();
@@ -97,6 +76,9 @@ TEST_CASE("Resuming gives the keyboard back to the table and its digits bid", "[
             dialog->done(QDialog::Accepted);
     });
 
+    // A seated game, because the strip is shown while the engine is parked in the provider waiting
+    // for a bid, which a watched game never is. The pause cannot be measured here, the thread being
+    // in the provider and not in pace(), but what is measured is the focus.
     newGame->click();
 
     TableScene* scene = window.findChild<TableScene*>();
@@ -110,11 +92,9 @@ TEST_CASE("Resuming gives the keyboard back to the table and its digits bid", "[
     // as soon as the deal is.
     REQUIRE(pumpUntil(10000, [bidStrip] { return bidStrip->isVisible(); }));
 
-    // focusWidget(), NOT hasFocus(). hasFocus() is false for every widget in an
-    // inactive window, and the offscreen platform never activates one - so the
-    // stronger-looking assertion is the one that cannot be made here. This is
-    // the question that is actually being asked anyway: which widget the window
-    // would deliver a key press to.
+    // focusWidget(), not hasFocus(): hasFocus() is false for every widget in an inactive window,
+    // and the offscreen platform never activates one. focusWidget() is the question actually being
+    // asked anyway: which widget the window would deliver a key press to.
     REQUIRE(window.focusWidget() == table);
 
     QAction* pauseItem = window.findChild<QAction*>("pauseAction");
@@ -142,11 +122,9 @@ TEST_CASE("Resuming gives the keyboard back to the table and its digits bid", "[
 
 TEST_CASE("Tab stays inside the sheet on top", "[main-window]")
 {
-    // PR #35's review, finding #4. Tab walked out of a sheet through the menu
-    // bar and on to the bid strip's buttons under the dim, and Space then bid
-    // while the sheet was holding the game - with a bot's bid following at once,
-    // because nothing paces after your own move. Measured in the app: two bids
-    // made under Rules.
+    // Tab walking out of a sheet through the menu bar to the bid strip's buttons under the dim
+    // would let Space bid while the sheet holds the game, with a bot's bid following at once
+    // because nothing paces after your own move.
     MainWindow window;
     window.resize(1000, 700);
     window.show();
@@ -172,8 +150,8 @@ TEST_CASE("Tab stays inside the sheet on top", "[main-window]")
 
     const int lines = log->blockCount();
 
-    // Twelve steps each way, from wherever the keyboard is. focusWidget() rather
-    // than hasFocus(), for the reason the resume case above gives.
+    // Twelve steps each way, from wherever the keyboard is. focusWidget() rather than hasFocus(),
+    // which is false in the offscreen platform's never-active window.
     const auto tabAround = [&window](QWidget* sheet)
     {
         for(int step = 0; step < 24; step++)
@@ -225,11 +203,9 @@ TEST_CASE("Tab stays inside the sheet on top", "[main-window]")
 
 TEST_CASE("Closing a sheet gives the keyboard to the page and not the menu bar", "[main-window]")
 {
-    // PR #35's review, finding #3. With no bid strip to go back to,
-    // restoreFocus() gave the keyboard to nothing, so hiding the sheet's button
-    // let Qt hand it to the next widget in the window's Tab order: the menu
-    // bar's New Game, made last. In the app it showed as hovered with the mouse
-    // far away, and Space opened the setup dialog over the game.
+    // Without a bid strip to go back to, a restoreFocus() that gave the keyboard to nothing would
+    // let Qt hand it, when the sheet's button hides, to the menu bar's File, next in the Tab order:
+    // lit as if hovered, and Space would open its menu over the game.
     MainWindow window;
     window.resize(1000, 700);
     window.show();
@@ -244,8 +220,8 @@ TEST_CASE("Closing a sheet gives the keyboard to the page and not the menu bar",
     REQUIRE(table != nullptr);
     REQUIRE(newGame != nullptr);
 
-    // focusWidget(), for the reason "Resuming gives the keyboard back to the bid
-    // strip" gives.
+    // focusWidget(), not hasFocus(), which is false in the offscreen platform's never-active
+    // window.
     const auto keyboardOn = [&window](QWidget* expected)
     {
         pump(50);
@@ -303,12 +279,9 @@ TEST_CASE("Closing a sheet gives the keyboard to the page and not the menu bar",
 
 TEST_CASE("Abandoning while you bid leaves nothing of the bid on the menu page", "[main-window]")
 {
-    // PR #36's review, findings #1 and #2. The strip is an item in the scene since
-    // phase 10, so hiding the table's page no longer hides it - and the one clear
-    // on this path, onGameStopped()'s, never ran: abandonToMenu() purges the queued
-    // gameStopped with the rest of the abandoned game's signals. The menu page then
-    // took bid digits for a game that was gone, and closing Rules there sent the
-    // keyboard to the hidden table instead of to New Game.
+    // The strip is a scene item, so hiding the table's page does not hide it, and abandonToMenu()
+    // purges the gameStopped that would clear it. Left up, the menu page would take bid digits for
+    // a game that is gone, and closing Rules would send the keyboard to the hidden table.
     MainWindow window;
     window.resize(1000, 700);
     window.show();
@@ -369,10 +342,9 @@ TEST_CASE("Abandoning while you bid leaves nothing of the bid on the menu page",
 
 TEST_CASE("A held digit bids or plays once and its repeats do nothing", "[main-window]")
 {
-    // PR #36's review, finding #4. The bid digits and the card digits are read in
-    // the same handler, so a 2 held to bid could repeat into the fan once the card
-    // prompt arrived - with fast bots, inside the keyboard's repeat delay - and play
-    // a card nobody chose. Neither can be taken back.
+    // The bid digits and the card digits are read in the same handler, so a 2 held to bid would
+    // repeat into the fan once the card prompt arrived, with fast bots inside the keyboard's repeat
+    // delay, and play a card nobody chose. Neither a bid nor a card can be taken back.
     MainWindow window;
     window.resize(1000, 700);
     window.show();
@@ -463,10 +435,9 @@ TEST_CASE("No card is played from the keyboard under Rules", "[main-window]")
     REQUIRE_FALSE(scene->handItem()->isPlayable(0));
 }
 
-// THE OTHER SIDE OF "Closing a sheet gives the keyboard to the page": only what
-// had the keyboard gives it back. A round sheet that does not wait for you never
-// takes it, and goes by itself once a round, so when it goes the keyboard stays
-// where you put it - here the log, which #3's fix took it from every round.
+// Only what had the keyboard gives it back. A round sheet that does not wait for you never takes it
+// and goes by itself once a round, so the keyboard stays where you put it, here the log; a
+// restoreFocus() that moved it to the page regardless would take it from the log every round.
 TEST_CASE("A round sheet that goes by itself leaves the keyboard where it was", "[main-window]")
 {
     MainWindow window;
@@ -500,10 +471,9 @@ TEST_CASE("A round sheet that goes by itself leaves the keyboard where it was", 
     REQUIRE(focus == log);
 }
 
-// AND A NEW GAME DEALT FROM THE STANDINGS: Play again's button had the keyboard,
-// and the panel goes down while the setup dialog is up, which hands it to the
-// next widget in the Tab order - the menu bar's New Game, lit as though hovered,
-// where Space opens the dialog again. The new game starts with it on the table.
+// A new game dealt from the standings: Play again's button has the keyboard, and the panel goes
+// down while the setup dialog is up, which hands it to the menu bar's File, next in the Tab order
+// and lit as though hovered. The new game starts with the keyboard on the table.
 TEST_CASE("Play again leaves the keyboard on the table and not the menu bar", "[main-window]")
 {
     MainWindow window;
@@ -552,10 +522,9 @@ TEST_CASE("Play again leaves the keyboard on the table and not the menu bar", "[
 
 TEST_CASE("Main menu gives the keyboard to the menu page and not the menu bar", "[main-window]")
 {
-    // PR #42's review, finding #5. abandonToMenu() hid the button that had the
-    // keyboard and gave it back to nothing, so Qt handed it to the next widget in
-    // the window's Tab order: the menu bar's New Game, lit as if hovered with the
-    // mouse elsewhere. From the standings and from the pause alike.
+    // abandonToMenu() hides the button that has the keyboard, and Qt hands it to the next widget in
+    // the window's Tab order, the menu bar's File, lit as if hovered with the mouse elsewhere,
+    // unless it is given to the menu page. From the standings and from the pause alike.
     MainWindow window;
     window.resize(1000, 700);
     window.show();
@@ -582,11 +551,9 @@ TEST_CASE("Main menu gives the keyboard to the menu page and not the menu bar", 
         REQUIRE(focus == newGame);
     };
 
-    // FROM THE PAUSE, in a game still being played. First, because the dialog
-    // opens on the last game's settings, and the short game below is dealt at the
-    // fastest speed: a game after it could end before the pause.
-    //
-    // A click on the button gives it the keyboard first.
+    // From the pause, in a game still being played. First, because the dialog opens on the last
+    // game's settings and the short game below is dealt at the fastest speed, so a game after it
+    // could end before the pause.
     answerModalWatching(window, 300);
     newGame->click();
     pump(1000);
@@ -596,13 +563,14 @@ TEST_CASE("Main menu gives the keyboard to the menu page and not the menu bar", 
 
     QPushButton* pauseMenu = pause->findChild<QPushButton*>("mainMenu");
     REQUIRE(pauseMenu != nullptr);
+    // A click on the button gives it the keyboard first, so it is given here too.
     pauseMenu->setFocus();
     pump(50);
 
     pauseMenu->click();
     keyboardOnNewGame();
 
-    // AND FROM THE STANDINGS.
+    // The same from the standings, where the Main menu button is on the game-over panel.
     answerModalShortWatchedGame(window, 300);
     newGame->click();
     REQUIRE(pumpUntil(30000, [panel] { return panel->isVisible(); }));
