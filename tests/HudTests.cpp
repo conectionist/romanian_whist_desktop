@@ -34,17 +34,14 @@
 #include <string>
 #include <vector>
 
-// THE CORNER PANELS (the table redesign's sections 2.9 to 2.11): pinned to the
-// window's corners rather than to the table, and drawn at the table's scale.
-//
-// What has a right answer is where they sit - so many pixels in from the corner,
-// whatever the window's shape - and what a button does with the cursor and a
-// click. How they look is checked by eye against the mock-up's screenshots.
+// The corner panels: pinned to the window's corners rather than to the table, and scaled with it.
+// Their place has a right answer (so many pixels in from the corner, whatever the window's shape)
+// and so does what a button does with the cursor and a click; how they look is checked by eye.
 namespace
 {
 
-// THROUGH THE SCENE, as TableSceneTests' presses go: which item takes the event is
-// part of the question.
+// Through the scene, as TableSceneTests' presses go: which item takes the event is part of the
+// question.
 void pressAndRelease(QGraphicsScene& scene, QPointF press, QPointF release)
 {
     QGraphicsSceneMouseEvent down(QEvent::GraphicsSceneMousePress);
@@ -84,8 +81,6 @@ struct LoneButton
     {
         scene.addItem(button);
 
-        // A lambda rather than QSignalSpy, for BidStripTests' reason: QSignalSpy is
-        // Qt6::Test, a whole module for one count.
         QObject::connect(button, &TableButtonItem::clicked, [this] { clicks++; });
     }
 
@@ -130,12 +125,9 @@ GameSnapshot tableOf(unsigned int seats)
     return snapshot;
 }
 
-// The same table with the scoreboard at its WIDEST: every name as long as New Game
-// allows, in the widest capital. The names are what widen it - its number columns
-// are already as wide as their widest values whatever the scores are - and they
-// take it to the panel's cap, past which they are elided. Since the scoreboard
-// moved to the top-right corner (2026-10-24) it is the panel beside the top-right
-// seat, and "Seat 0" kept it narrow.
+// The same table with the scoreboard at its widest: every name as long as New Game allows, in the
+// widest capital. Only the names widen it, as its number columns are at their widest whatever the
+// scores are, and they take it to the panel's cap, past which they are elided.
 GameSnapshot widestTableOf(unsigned int seats)
 {
     GameSnapshot snapshot = tableOf(seats);
@@ -175,8 +167,7 @@ TEST_CASE("A button is as wide as its icon and its label", "[hud]")
 
 TEST_CASE("A disabled button takes no click and does not light up", "[hud]")
 {
-    // Until phase 11 gives them their sheets: a control that looked live and did
-    // nothing would be a defect of its own.
+    // A control that looked live and did nothing would be a defect of its own.
     LoneButton lone;
 
     lone.button->setEnabled(false);
@@ -188,8 +179,8 @@ TEST_CASE("A disabled button takes no click and does not light up", "[hud]")
     REQUIRE(lone.clicks == 0);
 }
 
-// NOR DOES ANYTHING UNDER IT: the button is drawn over the table, so a press or a
-// hover that went through it would reach a seat or a card in your hand.
+// The button is drawn over the table, so a press or a hover that went through it would reach a
+// seat or a card in your hand.
 TEST_CASE("A disabled button keeps the cursor and the click from what lies beneath", "[hud]")
 {
     // What lies beneath: something that takes both, and counts them.
@@ -220,7 +211,7 @@ TEST_CASE("A disabled button keeps the cursor and the click from what lies benea
     beneath->setZValue(lone.button->zValue() - 1.0);
     lone.scene.addItem(beneath);
 
-    // Enabled, then disabled, as TableScene's are: the switch is what lost them.
+    // Enabled, then disabled: the switch is what runs the item's change handler.
     lone.button->setEnabled(false);
 
     hoverAt(lone.scene, lone.middle());
@@ -327,9 +318,8 @@ TEST_CASE("The corner panels wait for a view and a game", "[hud]")
 
 TEST_CASE("The corner buttons are live once a game is on the table", "[hud]")
 {
-    // PHASE 11 GAVE THEM THEIR SHEETS: phase 8 built them disabled until there was
-    // something to open. Pinned in a view over a game, each lights and clicks where
-    // it is drawn, through the scene as a player's click goes.
+    // Pinned in a view over a game, each lights and clicks where it is drawn, through the scene as
+    // a player's click goes.
     TableScene scene;
     scene.setTheme(Theme::dark());
     scene.setSnapshot(std::make_shared<const GameSnapshot>(fullTable()));
@@ -361,11 +351,9 @@ TEST_CASE("The corner buttons are live once a game is on the table", "[hud]")
     }
 }
 
-// A SCREEN WITH ANOTHER PIXEL RATIO (phase 12). The window dragged from a 1x screen
-// to a 2x one repaints at the new ratio, and everything on the scoreboard, its trump
-// card included, has to be drawn again at it: docs/KNOWN_ISSUES.md recorded the old
-// info strip keeping the first screen's card. The scoreboard's picture is keyed on
-// the ratio it is painted at, trump and all, so this holds it to that.
+// A window dragged from a 1x screen to a 2x one repaints at the new ratio, and everything on the
+// scoreboard, its trump card included, has to be drawn again at it. The scoreboard's picture is
+// keyed on the ratio it is painted at, trump and all, so this holds it to that.
 TEST_CASE("The scoreboard is drawn again at a new pixel ratio and not otherwise", "[hud]")
 {
     CardRenderer renderer;
@@ -413,9 +401,9 @@ TEST_CASE("The scoreboard is drawn again at a new pixel ratio and not otherwise"
     REQUIRE(board->compositions() == first + 2);
 }
 
-// SECTION 2.1: 8 pixels in from the window's left and bottom edges, whatever its
-// shape - the mock-up's fit() recomputes them on every resize, and the buttons'
-// place in table space changes with the window while the table's does not.
+// Eight pixels in from the window's left and bottom edges, whatever its shape: the mock-up's fit()
+// recomputes them on every resize, so the buttons' place in table space changes with the window
+// while the table's does not.
 TEST_CASE("The corner buttons stay eight pixels in from the bottom-left corner", "[hud]")
 {
     TableScene scene;
@@ -469,8 +457,8 @@ TEST_CASE("The scoreboard stays eight pixels in from the top-right corner", "[hu
         const ScoreboardItem& scoreboard = *scene.scoreboardItem();
         const QRectF placed = onScreen(view, scoreboard);
 
-        // THE MOCK-UP'S CORNERS SWAPPED, the owner's call of 2026-10-24: placed by
-        // its right edge, as wide as its columns.
+        // The mock-up has the scoreboard top-left; here it is placed by its right edge, as wide as
+        // its columns.
         REQUIRE(scoreboard.isVisible());
         REQUIRE(std::abs(placed.right() - (view.viewport()->width() - tablespace::hudInset))
                 < 1e-6);
@@ -482,11 +470,9 @@ TEST_CASE("The scoreboard stays eight pixels in from the top-right corner", "[hu
     }
 }
 
-// PINNED BY ITS RIGHT EDGE, AND ITS WIDTH FOLLOWS THE NAMES: the first corner panel
-// that is both (PR #41's review, findings #3 and #4). The scene re-places the corner
-// panels after the scoreboard takes each snapshot (TableScene::relayout()); placed
-// before, a scoreboard that widened would reach past the window's edge by what it
-// grew, and one that narrowed would leave a gap.
+// The scoreboard is pinned by its right edge and its width follows the names, so the scene
+// re-places the corner panels after the scoreboard takes each snapshot (relayout()): placed before,
+// one that widened would reach past the window's edge, and one that narrowed would leave a gap.
 TEST_CASE("The scoreboard keeps its right edge on the corner as its width changes", "[hud]")
 {
     TableScene scene;
@@ -567,19 +553,14 @@ void requireCornersClear(GameSnapshot (*tableFor)(unsigned int), const std::vect
 }
 }
 
-// THE PLAN'S PROMISE FOR PHASE 8: at the window sizes people play at, nothing in a
-// corner covers a seat, and nothing in a corner is cut off by the window. Each
-// size as a bare view the size of the whole window, which is a little stricter
-// than the real one: the menu bar takes height, and a wider viewport leaves the
-// corners more room beside the table.
+// At the window sizes people play at, nothing in a corner covers a seat or is cut off by the
+// window. Each size is a bare view as large as the window, a little stricter than the real one: the
+// menu bar takes height, and a wider viewport leaves the corners more room beside the table.
 TEST_CASE("The corner panels sit inside the window and clear of every seat", "[hud]")
 {
-    // 4:3 and 5:4 since the scoreboard became as wide as its columns: narrower
-    // than about 3:2, the mock-up's 236 reached the seat beside it - the top-left
-    // seat then, the top-right since the corners swapped (2026-10-24). So the
-    // scoreboard is at its widest here (widestTableOf()), at its cap.
-    //
-    // 2560 x 1440 since phase 12, which the plan names with the other three.
+    // 4:3 and 5:4 windows are here because, narrower than about 3:2, a scoreboard as wide as the
+    // mock-up's 236 reaches the seat beside it, the top-right one; so it is at its widest here
+    // (widestTableOf()), at its cap.
     {
         TableScene scene;
         scene.setTheme(Theme::dark());
@@ -592,12 +573,9 @@ TEST_CASE("The corner panels sit inside the window and clear of every seat", "[h
                                           QSize(1024, 768), QSize(1280, 1024), QSize(2560, 1440) });
 }
 
-// THE SAME IN ROMANIAN, with ordinary names (PR #42's review, finding #4). Its bid
-// line was wider than the English, which widened the scoreboard past the mock-up's
-// 236, and in a squarish window it ran over the top-right player's panel: by 1.2
-// pixels at 1280 x 1024 and 3.6 at 1600 x 1200. The owner's shorter wording
-// (2026-10-26, "S-a licitat 18 (cu 10 peste)") keeps it at the English width.
-// Squarish windows up to 2048 x 1536 here, where it reached 6.9 pixels.
+// Ordinary names, in Romanian: a bid line wider than the English one would widen the scoreboard
+// past the mock-up's 236 and run it over the top-right player's panel in a squarish window, up to
+// 2048 x 1536. "S-a licitat 18 (cu 10 peste)" keeps it within the 236.
 TEST_CASE("In Romanian the corner panels clear every seat too", "[hud]")
 {
     const RomanianTranslation romanian;
@@ -626,7 +604,7 @@ TEST_CASE("The trick panel stays eight pixels in from the top-left corner", "[hu
         const TrickPanelItem& panel = *scene.trickPanelItem();
         const QRectF placed = onScreen(view, panel);
 
-        // THE MOCK-UP'S CORNERS SWAPPED, the owner's call of 2026-10-24.
+        // The mock-up has the trick panel top-right; here it is top-left.
         REQUIRE(panel.isVisible());
         REQUIRE(std::abs(placed.left() - tablespace::hudInset) < 1e-6);
         REQUIRE(std::abs(placed.top() - tablespace::hudInset) < 1e-6);
@@ -636,7 +614,7 @@ TEST_CASE("The trick panel stays eight pixels in from the top-left corner", "[hu
     }
 }
 
-// page.html's .btn: `cursor: pointer` while a click would do something (phase 12).
+// page.html's .btn: `cursor: pointer` while a click would do something.
 TEST_CASE("A corner button points only while it can be pressed", "[hud]")
 {
     LoneButton lone;

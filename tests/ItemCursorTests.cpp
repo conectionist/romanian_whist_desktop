@@ -11,13 +11,12 @@
 
 #include <optional>
 
-// itemcursor::show() (PR #38's review, findings #4 and #6): the view shows the
-// cursor at once, and nothing happens when nothing changes.
+// itemcursor::show(): the view shows the cursor at once, and nothing happens when nothing changes.
 namespace
 {
 
-// AN ITEM THAT COUNTS ITS CURSOR CHANGES. Every setCursor() passes through
-// itemChange(), and each one has Qt look for the items under the mouse again.
+// Counts its cursor changes: every setCursor() passes through itemChange(), and each one has Qt
+// look for the items under the mouse again.
 struct Probe : QGraphicsRectItem
 {
     int changes = 0;
@@ -48,7 +47,8 @@ TEST_CASE("Asking for the cursor already shown changes nothing", "[cursor]")
     REQUIRE(probe.changes == 2);
     REQUIRE(probe.cursor().shape() == Qt::ForbiddenCursor);
 
-    // None: the arrow, set as any other cursor is - never unset (see the header).
+    // None: the arrow, set like any other cursor, because unsetting a cursor crashes a view that
+    // has had no mouse event.
     itemcursor::show(probe, std::nullopt);
     REQUIRE(probe.changes == 3);
     REQUIRE(probe.cursor().shape() == Qt::ArrowCursor);
@@ -63,8 +63,8 @@ TEST_CASE("Asking for the cursor already shown changes nothing", "[cursor]")
     REQUIRE(untouched.cursor().shape() == Qt::ArrowCursor);
 }
 
-// THE VIEW, not only the item: what QGraphicsItem::unsetCursor() alone gets wrong
-// for an item with a child over it.
+// The view's cursor, not only the item's: what QGraphicsItem::unsetCursor() alone gets wrong for an
+// item with a child over it.
 TEST_CASE("No cursor puts the arrow back at once, even under a child", "[cursor]")
 {
     QGraphicsScene scene;
@@ -85,12 +85,9 @@ TEST_CASE("No cursor puts the arrow back at once, even under a child", "[cursor]
     REQUIRE(parent->cursor().shape() == Qt::ArrowCursor);
 }
 
-// A VIEW UNDER A MOUSE THAT HAS NOT MOVED SINCE IT APPEARED has had no mouse event, and
-// QGraphicsItem::unsetCursor() on the item topmost there, if it has a cursor, has the
-// view look under that missing event: a crash inside Qt. Found after PR #38's review,
-// whose first fix for finding #4 unset the strip's cursor as you bid. Only tests reach
-// that state - they give an item its cursor through the scene, not the view - but
-// "none" must not go that way however the item came by its cursor.
+// A view under a mouse that has not moved since it appeared has had no mouse event, and
+// QGraphicsItem::unsetCursor() on the item topmost there, if it has a cursor, crashes inside Qt.
+// Only tests give an item its cursor through the scene, but "none" must be safe however it got one.
 TEST_CASE("No cursor is safe under a mouse that has not moved", "[cursor]")
 {
     QGraphicsScene scene;

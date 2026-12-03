@@ -8,8 +8,8 @@
 
 using Catch::Approx;
 
-// HOW MUCH THE TABLE MOVES (the table redesign's phase 12): the setting's four
-// stops, what each takes, and the two curves. Pure numbers, so no scene.
+// How much the table moves: the setting's four stops, what each takes, and the two curves. Those
+// are pure numbers, so they are tested without a scene; the last case asks a scene for its pace.
 
 TEST_CASE("The slider's stops are the paces, left to right", "[motion]")
 {
@@ -35,9 +35,8 @@ TEST_CASE("A stop out of range is the nearest pace", "[motion]")
     REQUIRE(motion::paceAt(99) == motion::Pace::Slow);
 }
 
-// THE NUMBERS, in milliseconds: Normal is table.js's own 360 and 480, Quick half
-// of that (section 18.2's budget is 180 for a card to the table), Slow the
-// mock-up's "Relaxed" 1.6 times, and Off nothing at all.
+// In milliseconds: Normal is table.js's own 360 and 480, Quick half of that, Slow the mock-up's
+// "Relaxed" 1.6 times, and Off nothing at all.
 TEST_CASE("Each pace says how long a flight and a sweep take", "[motion]")
 {
     using motion::Pace;

@@ -48,12 +48,11 @@ using romanian_whist::Card;
 using romanian_whist::Rank;
 using romanian_whist::Suit;
 
-// ---- table space, added in the table redesign's phase 2 ----
-//
-// The scene is a fixed set of coordinates the view scales, so where everything
-// goes is a fact about the scene alone - asserted here in table units, against
-// section 2's numbers rather than against the scene's own arithmetic.
+// ---- table space ----
 
+// The scene is a fixed set of coordinates the view scales, so where everything goes is a fact
+// about the scene alone, asserted here in table units against the mock-up's numbers rather than
+// against the scene's own arithmetic.
 namespace
 {
 GameSnapshot seatedTable(unsigned int seats, int humanSeat)
@@ -102,9 +101,8 @@ std::vector<Item*> itemsOf(const QGraphicsScene& scene)
     return found;
 }
 
-// The plaque whose centre is the human's spot, section 2.5's (768, 1105). Found by
-// where it is rather than by seat index, because that is the claim: the seated
-// player's plaque is at the bottom.
+// The plaque whose centre is the human's spot, (768, 1105). Found by where it is rather than by
+// seat index, because that is the claim: the seated player's plaque is at the bottom.
 SeatItem* plaqueAtBottom(const QGraphicsScene& scene)
 {
     for(SeatItem* seat : itemsOf<SeatItem>(scene))
@@ -156,10 +154,9 @@ TEST_CASE("A seated table holds the hand where section 2.8 puts it", "[table]")
     REQUIRE(hand->isVisible());
     REQUIRE(hand->slotCount() == 3);
 
-    // THE FAN LAYS ITSELF OUT IN TABLE SPACE, so the item is at the scene's origin
-    // and each card where handitem::cardPlacement() puts it: the mock-up's 225 tall,
-    // centred on the table, the middle one of three square to it with its top at
-    // y = 850.
+    // The fan lays itself out in table space, so the item is at the scene's origin and each card
+    // where handitem::cardPlacement() puts it: the mock-up's 225 tall, centred on the table, the
+    // middle one of three square to it with its top at y = 850.
     REQUIRE(hand->pos() == QPointF(0.0, 0.0));
 
     std::vector<CardItem*> cards;
@@ -197,8 +194,8 @@ TEST_CASE("A seated table holds the hand where section 2.8 puts it", "[table]")
 
 TEST_CASE("A spectated table draws no hand", "[table]")
 {
-    // SECTION 14'S RULE: a spectated game "has no human... and the bottom hand
-    // area is not drawn at all". Seat 0 takes the human's spot instead.
+    // A spectated game has no human, so the bottom hand area is not drawn at all; seat 0 takes the
+    // human's spot instead.
     TableScene scene;
 
     scene.setTheme(Theme::light());
@@ -208,7 +205,7 @@ TEST_CASE("A spectated table draws no hand", "[table]")
     REQUIRE(plaqueAtBottom(scene) != nullptr);
 }
 
-// ---- the racks, added in the redesign's phase 5 ----
+// ---- the racks ----
 
 namespace
 {
@@ -228,8 +225,8 @@ std::vector<RackItem*> visibleRacks(const QGraphicsScene& scene)
 
 TEST_CASE("Every opponent has a rack on the rim and you have none", "[table]")
 {
-    // Section 2.6: your hand is the fan at the bottom, so a rack of your own would
-    // show your cards twice - as backs.
+    // Your hand is the fan at the bottom, so a rack of your own would show your cards twice, as
+    // backs.
     for(unsigned int count = 2; count <= 6; count++)
     {
         TableScene scene;
@@ -259,8 +256,8 @@ TEST_CASE("Every opponent has a rack on the rim and you have none", "[table]")
 
 TEST_CASE("A spectated table stands seat 0's rack at the bottom", "[table]")
 {
-    // Section 2.5: with nobody seated, seat 0 takes the bottom spot and is drawn as an
-    // opponent - a rack on the rim at 90 degrees, and no hand.
+    // With nobody seated, seat 0 takes the bottom spot and is drawn as an opponent: a rack on the
+    // rim at 90 degrees, and no hand.
     TableScene scene;
 
     GameSnapshot snapshot = seatedTable(4, -1);
@@ -282,9 +279,9 @@ TEST_CASE("A spectated table stands seat 0's rack at the bottom", "[table]")
 
 TEST_CASE("A seat wears its own player's face wherever it sits", "[table]")
 {
-    // THE PLAYER'S FACE, NOT THE PLACE'S (the owner's call, 2026-10-23). The
-    // fixture's seat 2 wears the long brown hair; seated at the bottom, where the
-    // table used to put the catalogue's first face, she still wears hers.
+    // A seat wears its player's face, not the place's: the fixture's seat 2 wears the long brown
+    // hair, and seated at the bottom, where a face fixed to the place would be the catalogue's
+    // first, she still wears hers.
     GameSnapshot snapshot = fullTable();
     snapshot.seats[0].isHuman = false;
     snapshot.seats[2].isHuman = true;
@@ -328,12 +325,9 @@ TEST_CASE("A seat wears its own player's face wherever it sits", "[table]")
 
 TEST_CASE("Your own seat shows no face in a Forehead round", "[table]")
 {
-    // THE CASE THAT WOULD LEAK YOUR OWN CARD TO YOU, re-homed from SeatItemTests when
-    // the redesign's phase 5 moved the Forehead card into the racks. A Forehead round
-    // as the engine publishes it: every other seat's single card on its SeatView,
-    // yours on none - canSeeHand(human, human) is false - and no hand of your own.
-    // Every other rack shows its owner's card face up; yours does not exist, and no
-    // panel draws a card at all.
+    // A Forehead round as the engine publishes it: every other seat's single card on its SeatView,
+    // yours on none (canSeeHand(human, human) is false), no hand of your own. Every other rack
+    // shows its card face up; yours does not exist and no panel draws one, so yours cannot leak.
     GameSnapshot snapshot = seatedTable(4, 1);
     snapshot.roundType = romanian_whist::RoundType::Forehead;
 
@@ -376,10 +370,9 @@ TEST_CASE("Your own seat shows no face in a Forehead round", "[table]")
 
 TEST_CASE("Your own plaque is drawn over your hand", "[table]")
 {
-    // SECTION 2.8: "the human's panel covers the bottom of the hand; that is
-    // intended". The two overlap in table space, so which is on top is a real
-    // question - and the plaque carries your name and your pill, so it has to be
-    // the answer.
+    // The human's panel covers the bottom of the hand, as the mock-up's does. The two overlap in
+    // table space, so which is on top is a real question, and the plaque carries your name and your
+    // pill, so it has to be the plaque.
     TableScene scene;
 
     scene.setTheme(Theme::light());
@@ -394,13 +387,10 @@ TEST_CASE("Your own plaque is drawn over your hand", "[table]")
     REQUIRE(mine->zValue() > scene.handItem()->zValue());
 }
 
-// ---- the stacking order, set out in the redesign's phase 3 ----
-//
-// SECTION 3'S LADDER, read off the items as the scene built them: the table under
-// the played cards under your hand under your plaque under everyone else's. Each
-// against the next, so a rung put in the wrong place fails here by name rather
-// than as a card drawn under the felt.
+// ---- the stacking order ----
 
+// Each rung is read off the items as the scene built them, against the next, so one put in the
+// wrong place fails here by name rather than as a card drawn under the felt.
 TEST_CASE(
     "The scene stacks the table then the racks then the cards then the rhombus then your hand then the plaques",
     "[table]")
@@ -427,8 +417,8 @@ TEST_CASE(
     const std::vector<RackItem*> racks = itemsOf<RackItem>(scene);
     REQUIRE_FALSE(racks.empty());
 
-    // THE RACKS ON THE RIM, under every card and every panel: table.js builds them
-    // first "so each plaque sits over the base of its own fan".
+    // The racks on the rim, under every card and every panel: table.js builds them first "so each
+    // plaque sits over the base of its own fan".
     for(RackItem* rack : racks)
     {
         REQUIRE(tables.front()->zValue() < rack->zValue());
@@ -437,8 +427,8 @@ TEST_CASE(
 
     REQUIRE(tables.front()->zValue() < tricks.front()->zValue());
 
-    // THE RHOMBUS OVER THE CARDS, as table.js adds it after them - though where it
-    // sits, on the gold circle, no card reaches.
+    // The rhombus over the cards, as table.js adds it after them, though where it sits, on the gold
+    // circle, no card reaches.
     const std::vector<LeadMarkItem*> marks = itemsOf<LeadMarkItem>(scene);
 
     REQUIRE(marks.size() == 1);
@@ -461,8 +451,8 @@ TEST_CASE(
             REQUIRE(tables.front()->zValue() < item->zValue());
     }
 
-    // THE BID STRIP THE HIGHEST, the corner panels included (section 3's ladder:
-    // "pinned HUD < bid strip"): it is what you are being asked to answer.
+    // The bid strip is the highest, the corner panels included: it is what you are being asked to
+    // answer.
     const BidStripItem* strip = scene.bidStripItem();
     REQUIRE(strip != nullptr);
     REQUIRE(scene.scoreboardItem()->zValue() < strip->zValue());
@@ -487,9 +477,9 @@ TEST_CASE("The table is there before the first snapshot", "[table]")
     REQUIRE(tables.front()->sceneBoundingRect().center() == tablespace::centre);
 }
 
-// THE PLAQUE THAT IS YOURS CHANGES WITH THE GAME, and so does its rung. The items
-// are reused from one game to the next, so a z set once, when a plaque was made,
-// would leave last game's human above or below the wrong hand.
+// The plaque that is yours changes with the game, and so does its rung. The items are reused from
+// one game to the next, so a z set once, when a plaque is made, would leave last game's human above
+// or below the wrong hand.
 TEST_CASE("Your plaque's place in the stack follows who you are this game", "[table]")
 {
     TableScene scene;
@@ -511,14 +501,10 @@ TEST_CASE("Your plaque's place in the stack follows who you are this game", "[ta
 }
 
 // ---- your plaque over your hand, and the mouse ----
-//
-// DRAWN ON TOP IS NOT THE SAME AS ON TOP FOR THE MOUSE. Qt hands a press to the
-// items under it top first, but an item that does not take the press passes it
-// down - and a plain QGraphicsItem does not take one. So the plaque covering the
-// bottom of your fan let a click on your own name through to the card under it,
-// and played that card. Hover went the same way: the hand is the only item that
-// asks for hover, so it lifted a card the plaque was hiding.
 
+// Drawn on top is not the same as on top for the mouse: Qt hands a press to the items under it top
+// first, but a plain QGraphicsItem does not take one and passes it down, so a plaque covering the
+// bottom of your fan would let a click on your own name through to the card under it.
 namespace
 {
 
@@ -534,19 +520,16 @@ PlayPrompt playingThree()
     return prompt;
 }
 
-// WHERE YOUR PLAQUE AND YOUR FAN OVERLAP. Your panel's top is at y = 1046 and the
-// middle card's bottom at 1075 (section 2.8: 850 plus 225).
-//
-// AND ON TWO CARDS AT ONCE, x = 808 being where the third card overlaps the
-// second. A press that got through the plaque would play one of them, whichever
-// the hit test picks, and the case would see it.
+// Where your plaque and your fan overlap, on two cards at once: your panel's top is at y = 1046,
+// the middle card's bottom at 1075 (850 plus 225), and the third card overlaps the second at
+// x = 808. A press through the plaque would play one of them, whichever the hit test picks.
 const QPointF underYourPlaque(808.0, 1070.0);
 
 // The middle card, well clear of the plaque.
 const QPointF onTheCardAlone(768.0, 950.0);
 
-// THROUGH THE SCENE, not to an item, because which item gets the event is the
-// question. No view, so the scene finds the items under the point itself.
+// Through the scene, not to an item, because which item gets the event is the question. No view,
+// so the scene finds the items under the point itself.
 void pressAt(QGraphicsScene& scene, QPointF where)
 {
     QGraphicsSceneMouseEvent press(QEvent::GraphicsSceneMousePress);
@@ -650,6 +633,8 @@ TEST_CASE("A click on your plaque does not play the card beneath it", "[table]")
     REQUIRE(clicks == 1);
 }
 
+// Qt sends hover only to the topmost item that asks for it, so a plaque that asked for none would
+// leave the hand to lift a card the plaque hides.
 TEST_CASE("Hovering your plaque lifts no card", "[table]")
 {
     TableScene scene;
@@ -677,10 +662,9 @@ TEST_CASE("Hovering your plaque lifts no card", "[table]")
 
 TEST_CASE("A card under a still cursor lifts when your turn comes", "[table]")
 {
-    // THROUGH THE SCENE'S OWN HOVER, as the app gets it: the cursor comes to rest on
-    // a card between turns, when nothing lifts, and has not moved when the prompt
-    // arrives. The scene sends nothing then, so the fan has to remember where the
-    // cursor is.
+    // Through the scene's own hover, as the app gets it: the cursor comes to rest on a card between
+    // turns, when nothing lifts, and has not moved when the prompt arrives. The scene sends nothing
+    // then, so the fan has to remember where the cursor is.
     TableScene scene;
 
     scene.setTheme(Theme::light());
@@ -701,9 +685,9 @@ TEST_CASE("A card under a still cursor lifts when your turn comes", "[table]")
 
 TEST_CASE("Played cards are section 2.7's size and ring the logo", "[table]")
 {
-    // Four seats with you in seat 1, and two cards down: yours and the next
-    // seat's. Both touch the round logo (phase 13): yours straight below it,
-    // unturned; the other in front of its owner's rack, turned to line up with it.
+    // Four seats with you in seat 1, and two cards down: yours and the next seat's. Both touch the
+    // round logo: yours straight below it, unturned; the other in front of its owner's rack, turned
+    // to line up with it.
     GameSnapshot snapshot = seatedTable(4, 1);
 
     snapshot.table = { PlayedCardView{ 1, Card(Rank::Ten, Suit::Hearts) },
@@ -824,31 +808,15 @@ TEST_CASE("The rhombus is on the felt only while a trick is played", "[table]")
     REQUIRE_FALSE(mark()->isVisible());
 }
 
-// ---- the floor the bid strip sat on, C2 to the redesign's phase 10 ----
-//
-// TableScene::overlayBottom() said how far down a strip floated over the view could
-// reach without covering your hand or your plaque; C2's first run drew it straight
-// through the plaque. Phase 10 put the strip on the felt, at section 2.13's place,
-// and the two cases that held the floor to account went with it: BidStripTests'
-// "The strip lies on the felt clear of your hand and your panel" asserts the same
-// clearance of the strip itself.
-
 TEST_CASE("A theme change during a play prompt leaves the prompt's fan standing", "[table]")
 {
-    // THE TWO SOURCES MEETING AT THE WORST MOMENT. relayout() re-sources the fan
-    // from the snapshot, and a theme change runs it - the system's colour scheme
-    // can flip at any moment the user likes, while the engine is parked in
-    // playCard() waiting to be told which card. Until the table redesign's phase
-    // 2 every resize did the same, the View > Log toggle's included, which is the
-    // case this was written for.
-    //
-    // seatedTable()'s snapshot carries no hand, which is not a gap in the fixture:
-    // that is exactly the shape a Forehead or Hidden round publishes (section 17),
-    // and a fan re-sourced from it here empties out. Nothing left to click, no
-    // digit key in range, and an answer the game can never be given.
     TableScene scene;
 
     scene.setTheme(Theme::light());
+
+    // No hand, which is not a gap in the fixture: a Forehead or Hidden round publishes exactly
+    // this, and a fan re-sourced from it empties out: nothing to click, no digit key in range, and
+    // an answer the game can never be given.
     scene.setSnapshot(std::make_shared<const GameSnapshot>(seatedTable(4, 1)));
 
     PlayPrompt prompt;
@@ -860,21 +828,19 @@ TEST_CASE("A theme change during a play prompt leaves the prompt's fan standing"
     scene.handItem()->setPrompt(prompt);
     scene.handItem()->setPlayable(true);
 
+    // relayout() re-sources the fan from the snapshot and a theme change runs it, while the engine
+    // is parked in playCard() waiting to be told which card.
     scene.setTheme(Theme::dark());
 
     REQUIRE(scene.handItem()->slotCount() == 1);
     REQUIRE(scene.handItem()->isPlayable(0));
 }
 
-// ---- a card under a scaled view, added in the table redesign's phase 2 ----
+// ---- a card under a scaled view ----
 
-// B1'S CONTRACT, WHICH THE SCALED VIEW WOULD HAVE BROKEN. CardRenderer rasterizes
-// a card at exactly the size it is drawn, so the blit is 1:1 and the card is
-// crisp. Under a view scaled to half, a pixmap rasterized at the card's TABLE size
-// is shrunk by half on its way to the screen - resampled, which is the softness
-// the renderer exists to avoid. So CardItem asks for the size the card really
-// lands at, and what reaches the canvas is the renderer's own pixmap at that size,
-// pixel for pixel.
+// CardRenderer rasterizes a card at exactly the size it is drawn, so the blit is 1:1 and crisp.
+// Under a view scaled to half, a pixmap made at the card's table size would be resampled, so
+// CardItem asks for the size the card really lands at and the renderer's pixmap reaches the canvas.
 TEST_CASE("A card under a scaled view is rasterized at the size it is drawn", "[table]")
 {
     // Declared before the scene, which deletes its items: the renderer has to
@@ -909,9 +875,9 @@ TEST_CASE("A card under a scaled view is rasterized at the size it is drawn", "[
         scene.render(&painter, QRectF(QPointF(0.0, 0.0), half), source);
     }
 
-    // The renderer's pixmap copied 1:1. Its ratio is taken off first, because a
-    // ratio of a half would have drawImage() lay it out at twice its pixels -
-    // which is the scaling this case is checking the card did NOT need.
+    // The renderer's pixmap copied 1:1. Its ratio is taken off first, because a ratio of a half
+    // would have drawImage() lay it out at twice its pixels, which is the scaling this case checks
+    // the card did not need.
     QImage face = renderer.face(card, full, 0.5).toImage();
     face.setDevicePixelRatio(1.0);
 
@@ -923,19 +889,16 @@ TEST_CASE("A card under a scaled view is rasterized at the size it is drawn", "[
         painter.drawImage(QPointF(0.0, 0.0), face);
     }
 
-    // The premise: the pixmap the renderer hands back at a ratio of a half IS
-    // half size, so matching it means the card was not resampled.
+    // The premise: the pixmap the renderer hands back at a ratio of a half is half size, so
+    // matching it means the card was not resampled.
     REQUIRE(renderer.face(card, full, 0.5).size() == half);
 
     REQUIRE(rendered == expected);
 }
 
-// THE RATIO IS THE TARGET'S, not the widget's. A scene rendered somewhere other
-// than a view - QGraphicsScene::render() into an image, as the case above does -
-// paints with no widget, and CardItem used to read 1.0 there whatever the image's
-// own ratio was. Into a ratio-2 image at half scale the card has to be rasterized
-// at 2 x 0.5 = 1, its full size; reading the ratio as 1 gives a half-size pixmap
-// stretched over twice its pixels.
+// A scene rendered into an image paints with no widget, so the ratio is the image's, not the
+// widget's. Into a ratio-2 image at half scale a card has to be rasterized at 2 x 0.5 = 1, its full
+// size; a ratio read as 1 would give a half-size pixmap stretched over twice its pixels.
 TEST_CASE("A card rendered into a HiDPI image is rasterized at the image's ratio", "[table]")
 {
     CardRenderer renderer;
@@ -981,16 +944,12 @@ TEST_CASE("A card rendered into a HiDPI image is rasterized at the image's ratio
     REQUIRE(rendered == expected);
 }
 
-// PHASE5_REVIEW_FINDINGS.md #8. relayout() runs on every snapshot - about 1300 a
-// game - and setRotation() repaints an item's whole area even when the angle is the
-// one it already has. The racks, the played cards and the rhombus are all turned
-// there, so a snapshot that changed nothing on the table repainted all of them, and
-// the felt, the shadows and the panels beneath. Written for that, this also caught
-// SeatItem::setSeat() repainting every panel, and your hand under yours.
+// relayout() runs on every snapshot, about 1300 a game, and setRotation() repaints an item's whole
+// area even when the angle is unchanged, so a snapshot that changed nothing would repaint the
+// racks, played cards, rhombus and all beneath. SeatItem::setSeat() must not repaint either.
 TEST_CASE("A snapshot that changes nothing repaints nothing", "[table]")
 {
-    // BEFORE THE SCENE, so it outlives the connection that writes to it
-    // (PHASE5_REVIEW_FINDINGS.md #20).
+    // Before the scene, so it outlives the connection that writes to it.
     QList<QRectF> repainted;
 
     TableScene scene;
@@ -1019,12 +978,9 @@ TEST_CASE("A snapshot that changes nothing repaints nothing", "[table]")
     REQUIRE_FALSE(repainted.isEmpty());
 }
 
-// THE CORNER PANELS KEEP THEIR CHROME APART FROM THE SEATS'. The scoreboard and the
-// trick panel are drawn at tablespace::hudScale, so they ask for their chrome at
-// 1.2 times the seats' ratio; and a panel::Cache holds one ratio at a time. When
-// they shared the seats' cache, every turn's corner panels cleared the seats'
-// pictures, and the next turn's seats drew their two blurred shadows again (PR 34's
-// review, finding #1).
+// The corner panels keep their chrome apart from the seats': drawn at tablespace::hudScale, they
+// ask for it at 1.2 times the seats' ratio, and a panel::Cache holds one ratio at a time, so a
+// shared one would be cleared every turn and the seats would draw their two blurred shadows again.
 TEST_CASE("A turn passing draws no seat's chrome again", "[table]")
 {
     TableScene scene;

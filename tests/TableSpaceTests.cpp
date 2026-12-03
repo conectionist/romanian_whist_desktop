@@ -11,10 +11,9 @@
 
 #include <cstddef>
 
-// THE TABLE REDESIGN'S COORDINATES (section 2.1), and the two questions about
-// them with a right answer: how much the window scales them by, and which card
-// size a seat count plays at. Everything else in TableSpace.h is a number copied
-// from the mock-up, and a test that repeated the number would only check the copy.
+// The table's coordinates, and the two questions about them with a right answer: how much the
+// window scales them by, and which card size a seat count plays at. Everything else in
+// TableSpace.h is a number copied from the mock-up, and a test repeating it would check the copy.
 
 namespace
 {
@@ -35,10 +34,9 @@ TEST_CASE("The fit scale is one at the box's own size and grows with the window"
             == Catch::Approx(2.0));
 }
 
-// ONE SCALE FOR BOTH AXES, the smaller of the two, so the table stays round and
-// the whole box fits. A window much wider than the box's aspect is limited by its
-// height, and one much taller by its width; asking each question of the other
-// window would get a scale that pushed the box off the screen.
+// One scale serves both axes, the smaller of the two, so the table stays round and the whole box
+// fits. A window much wider than the box's aspect is limited by its height, and one much taller by
+// its width; the other axis's scale would push the box off the screen.
 TEST_CASE("The fit scale is the tighter of the two axes", "[table-space]")
 {
     // Height-limited: wide and short.
@@ -66,8 +64,8 @@ TEST_CASE("The fit box is centred on the table", "[table-space]")
     REQUIRE(tablespace::fitBox.contains(QRectF(QPointF(0.0, 0.0), tablespace::stage)));
 }
 
-// THE FLOOR TableView's minimum size holds: a viewport of minimumViewport() fits
-// the box at minimumScale or more, and a pixel less in either direction would not.
+// TableView's minimum size is a floor: a viewport of minimumViewport() fits the box at
+// minimumScale or more, and a pixel less in either direction would not.
 TEST_CASE("The minimum viewport fits the table at the minimum scale", "[table-space]")
 {
     const QSize minimum = tablespace::minimumViewport();
@@ -79,15 +77,14 @@ TEST_CASE("The minimum viewport fits the table at the minimum scale", "[table-sp
     REQUIRE(tablespace::fitScale(minimum - QSize(0, 1)) < tablespace::minimumScale);
 }
 
-// WHAT THE FLOOR IS FOR: a panel's name stays at nine pixels or more at the
-// smallest scale. A smaller name font, or a lower floor, fails here by name
-// rather than going unnoticed at the smallest window.
+// A panel's name stays at nine pixels or more at the smallest scale. A smaller name font, or a
+// lower floor, fails here by name rather than going unnoticed at the smallest window.
 TEST_CASE("The minimum scale keeps a panel's name at nine pixels", "[table-space]")
 {
     REQUIRE(seatitem::nameSize * tablespace::minimumScale >= 9.0 - 1e-9);
 }
 
-// Section 2.7: the larger card up to four seats, the smaller from five.
+// The larger card up to four seats, the smaller from five, as table.js's trickSize() has it.
 TEST_CASE("Played cards are the larger size up to four seats", "[table-space]")
 {
     for(std::size_t seats = 2; seats <= 4; seats++)
