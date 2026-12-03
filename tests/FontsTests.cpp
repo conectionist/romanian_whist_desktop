@@ -41,9 +41,9 @@ TEST_CASE("The bundled typefaces are registered", "[fonts]")
     }
 }
 
-// The chains are what the table page draws its text in, so a typo in a bundled family's name there
-// would be text in the first fallback on every machine, though every family is registered.
-// Resolving each chain tests the chain itself.
+// The chains are what the app draws its text in, so a typo in a bundled family's name there would
+// be text in the first fallback on every machine, though every family is registered. Resolving each
+// chain tests the chain itself.
 TEST_CASE("Each fallback chain resolves to its bundled family", "[fonts]")
 {
     for(const QFont& font : { fonts::logo(), fonts::heading(), fonts::body() })
@@ -73,8 +73,8 @@ TEST_CASE("Each fallback chain ends in a generic family Qt understands", "[fonts
 }
 
 // Bundling a face must not change the default one: on the offscreen platform on Windows a missing
-// default family is filled alphabetically, and "Alegreya Sans" sorts before every system face. On
-// Windows this asks QFontInfo, so a pinned face missing from the machine fails here too.
+// default family is filled alphabetically, and "Alegreya Sans" sorts before every system face.
+// TestApp.cpp pins "Segoe UI" there, and a pinned face missing from the machine fails here too.
 TEST_CASE("The default font is none of the bundled typefaces", "[fonts]")
 {
     const QString family = QFontInfo(QGuiApplication::font()).family();

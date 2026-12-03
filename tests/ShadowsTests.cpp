@@ -14,11 +14,9 @@
 
 #include <cmath>
 
-// CSS'S box-shadow, as the redesign draws it: a blur radius is a Gaussian of half
-// that standard deviation, and across a straight edge a blurred step is the error
-// function - half the colour on the edge, about 16% one sigma out, nothing by
-// three. Both kinds of shadow are held to that profile, with the alpha read back
-// off what they actually painted.
+// CSS's box-shadow: a blur radius is a Gaussian of half that standard deviation, and across a
+// straight edge a blurred step is the error function: half the colour on the edge, about 16% one
+// sigma out, nothing by three. Both kinds are held to that profile, read off what they painted.
 
 namespace
 {

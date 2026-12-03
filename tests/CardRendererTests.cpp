@@ -41,7 +41,7 @@ std::vector<Card> allCards()
 }
 
 // The pixels in one canonical format, as a short hex digest and not raw: Catch2 prints a failed
-// comparison's operands, and tens of kilobytes of binary pixel data aborted the run instead of
+// comparison's operands, and tens of kilobytes of binary pixel data would abort the run instead of
 // reporting the mismatch. ARGB32 has no scanline padding, so the buffer is the image.
 QByteArray fingerprint(const QPixmap& pixmap)
 {
@@ -64,12 +64,11 @@ TEST_CASE("The card art is embedded, and its resource paths are flat", "[card-re
     QSvgRenderer renderer(QStringLiteral(":/cards/ace_of_spades.svg"));
     REQUIRE(renderer.isValid());
 
-    // Asked of the resource system, not of QSvgRenderer: a renderer given a missing path is invalid
-    // for that reason and for a malformed file alike, so it would prove less, and it warns on
-    // stderr, which makes a passing suite look like a failing one.
     REQUIRE(QFile::exists(QStringLiteral(":/cards/ace_of_spades.svg")));
-    // cards.qrc aliases every file to a flat name, so the png/ and svg/ directories the sources
-    // live in are not part of the runtime path, and a filename built with them names nothing.
+
+    // cards.qrc aliases every file to a flat name, so a path through the png/ or svg/ directory the
+    // sources live in names nothing. Asked of the resource system, not of QSvgRenderer: it is
+    // invalid for a missing path and a malformed file alike, and warns on stderr.
     REQUIRE_FALSE(QFile::exists(QStringLiteral(":/cards/svg/ace_of_spades.svg")));
 }
 
@@ -143,8 +142,8 @@ TEST_CASE("The cache is keyed on the device pixel ratio", "[card-renderer]")
 }
 
 // A card's ratio is the screen's times the view's scale, so it is continuous. A key quantized to
-// hundredths served each of these the other's pixmap, 127 pixels tall where 125 were asked for.
-// They are what a resize between two window sizes really produces, for the hand's 225-unit card.
+// hundredths would serve each of these the other's pixmap, 127 pixels tall where 125 were asked
+// for. They are what a resize between two window sizes produces, for the hand's 225-unit card.
 TEST_CASE("Ratios a hundredth apart are cached apart", "[card-renderer]")
 {
     const CardRenderer renderer;

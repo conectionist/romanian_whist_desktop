@@ -10,7 +10,7 @@
 #include <QPointF>
 #include <QRectF>
 
-// CSS's radial-gradient(), as the redesign draws it.
+// CSS's radial-gradient(), as the mock-up uses it.
 
 // CSS blends stops premultiplied, so white fading to `transparent` stays white as its alpha falls.
 // Qt's default ColorInterpolation does too, which the felt's vignette relies on, fading white out

@@ -221,8 +221,7 @@ TEST_CASE("The table's good and bad are a green and a red", "[theme]")
 }
 
 // Contrast is asserted as a number because a colour that reads by eye can still fail its floor.
-// Relative luminance as the Web Content Accessibility Guidelines 2.x define it, spelled out here
-// because Qt has none.
+// Relative luminance as WCAG 2.x defines it, spelled out here because Qt has none.
 static double relativeLuminance(const QColor& colour)
 {
     auto channel = [](double srgb)
@@ -287,9 +286,9 @@ TEST_CASE("Copies of a theme share one load of each texture", "[theme]")
     const QPixmap wood = theme.woodTexture();
     const QPixmap felt = theme.feltTexture();
 
-    // The control: a theme with no cache loads afresh, so its pixels differ; without it, every
-    // identity below could hold with nothing cached. It fails too if the load used QPixmap(path),
-    // whose process-wide QPixmapCache would hand this load the same pixels.
+    // The control: a theme with no cache loads afresh into another pixmap, so its cacheKey()
+    // differs; without it, every identity below could hold with nothing cached. It fails too if the
+    // load used QPixmap(path), whose process-wide QPixmapCache returns the same pixmap.
     REQUIRE(Theme().woodTexture().cacheKey() != wood.cacheKey());
 
     REQUIRE(theme.woodTexture().cacheKey() == wood.cacheKey());
@@ -435,7 +434,7 @@ TEST_CASE("Every table-page text colour holds AA against the panel", "[theme]")
         }
 
         // A ♥ or ♦ is a mark, not a word: its shape says the suit on its own, so it is held to the
-        // 3:1 non-text floor, not the 4.5:1 one. It measures about 3.7:1 on the lighter end, so
+        // 3:1 non-text floor rather than to AA. It measures about 3.7:1 on the lighter end, so
         // words written in it would need this line to become 4.5.
         REQUIRE(contrastRatio(table.redSuit, panel) >= 3.0);
     }

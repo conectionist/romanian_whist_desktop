@@ -40,7 +40,8 @@ TEST_CASE("Every entry in the avatar catalogue is read", "[avatars]")
 TEST_CASE("The table mock-up's six busts come first and in order", "[avatars]")
 {
     // The table mock-up's busts are the catalogue's first six, in the order its seats wear them by
-    // place, so a screenshot of the table pairs with the mock-up's picture.
+    // place. The screenshot tool seats the first four that way in the hand shots, so those pair
+    // with the mock-up's hand pictures.
     const std::vector<std::pair<std::string, Gender>> six = {
         { "man-dark-hair-beard", Gender::Male },     { "man-hat-mustache", Gender::Male },
         { "woman-long-brown-hair", Gender::Female }, { "man-white-hair-hat", Gender::Male },
@@ -82,7 +83,7 @@ TEST_CASE("Every avatar's id is its own and its file loads", "[avatars]")
         }
         else
         {
-            // A PNG inside, not only by name: a jpeg saved as .png decodes here, where the jpeg
+            // A PNG inside, not only by name: a JPEG saved as .png decodes here, where the jpeg
             // plugin is installed, and shows the bare box in the shipped app, whose deploy step
             // strips every image plugin. PNG is built into Qt.
             QImageReader reader(avatar.path);
