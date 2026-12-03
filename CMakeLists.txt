@@ -8,17 +8,14 @@ project(romanian_whist_desktop
 # ---------------------------------------------------------------------------
 # Qt
 # ---------------------------------------------------------------------------
-# Qt 6 only. The engine is C++20 and the client is written against Qt 6 APIs, so a Qt 5
-# fallback would only half-support a configuration nothing is tested against.
-
 # Qt6::Gui passes OpenGL::GL on to us. Its default, libglvnd's libOpenGL and libGLX, ends up in
 # the executable's DT_NEEDED although nothing here calls OpenGL, and many desktops lack libOpenGL.
 # libGL is already needed by Qt's own libraries, so the linker drops it from ours.
 set(OpenGL_GL_PREFERENCE LEGACY)
 
-# Qt 6.7 is the minimum: qt_add_translations(SOURCE_TARGETS), QT_EXCLUDE_SOURCES_FROM_TRANSLATION
-# and qt_add_lrelease(LRELEASE_TARGET) arrived in 6.7. Older Qt reads those keywords as file or
-# target names instead of failing with a version message.
+# Qt 6 only, since Qt 5 is untested, and 6.7 or newer: the translation keywords SOURCE_TARGETS,
+# QT_EXCLUDE_SOURCES_FROM_TRANSLATION and LRELEASE_TARGET arrived in 6.7, and older Qt reads them as
+# file or target names instead of failing with a version message.
 find_package(Qt6 6.7 REQUIRED COMPONENTS Widgets LinguistTools Svg)
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT OPENGL_gl_LIBRARY)
     message(WARNING "libGL.so not found (apt install libgl-dev): the executable will need "
@@ -26,7 +23,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT OPENGL_gl_LIBRARY)
 endif()
 
 # Turns on AUTOMOC and AUTOUIC and the rest of the modern defaults, so they do not have to be set
-# one at a time, but not AUTORCC.
+# one at a time, but not AUTORCC: a .qrc listed as a target source embeds nothing without it.
 qt_standard_project_setup(REQUIRES 6.7)
 
 # MSVC compiles one .cpp per cl.exe invocation by default, which leaves most of a CI runner's cores
@@ -247,20 +244,14 @@ set(WHIST_DESKTOP_RESOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/resources/icon.qrc
 )
 
-# Three ways embed nothing: listing the images as target sources, which only puts them in the
-# project tree; listing a .qrc as a target source without AUTORCC, which qt_standard_project_setup()
-# leaves off; and qt_add_resources(<target> file.qrc), which reads its argument as a resource name.
-
-# All three build cleanly and run no rcc step; the first sign is QPixmap(":/cards/...") returning
-# null at runtime, with nothing on stderr. Look for qrc_cards.cpp in the build tree: no such file
-# means nothing was embedded.
-
-# So the .qrc files go through an output variable and the generated .cpp is added to the target by
-# hand, which does not depend on AUTORCC.
+# qt_add_resources(<target> file.qrc) reads its argument as a resource name and embeds nothing, so
+# this form takes an output variable. Embedding nothing fails silently, as QPixmap(":/cards/...")
+# returning null: look for qrc_cards.cpp in the build tree; none means nothing was embedded.
 qt_add_resources(APP_RESOURCES ${WHIST_DESKTOP_RESOURCES})
 
-# On the executable, not desktop_core: nothing references a static library's qrc_*.cpp (the
-# resource registers itself from a static initializer), so a linker may drop it.
+# The generated .cpp goes on the executable, not desktop_core: nothing references a static library's
+# qrc_*.cpp (the resource registers itself from a static initializer), so a linker may drop it.
+# Listing the images as sources instead only puts them in the project tree.
 target_sources(romanian_whist_desktop PRIVATE ${APP_RESOURCES})
 
 # ---------------------------------------------------------------------------
@@ -291,12 +282,9 @@ qt_add_translations(romanian_whist_desktop
 # ---------------------------------------------------------------------------
 # Engine
 # ---------------------------------------------------------------------------
-# All game logic lives in the engine repository, consumed as a git submodule, so clone with
-# `git clone --recurse-submodules git@github.com:conectionist/romanian_whist_desktop.git`, or run
-# `git submodule update --init --recursive` in a clone made without it.
-
-# A missing engine is fatal rather than a warning: there is no useful build without it, and
-# skipping it would only defer the failure to link errors that say nothing about submodules.
+# The engine, which holds all the game logic, is a git submodule (clone with --recurse-submodules).
+# A missing engine is fatal rather than a warning: skipping it would only defer the failure to link
+# errors that say nothing about submodules.
 if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/libs/RomanianWhistEngine/CMakeLists.txt")
     message(FATAL_ERROR
         "The Romanian Whist engine submodule is missing.\n"
@@ -330,23 +318,9 @@ install(TARGETS romanian_whist_desktop
 # ---------------------------------------------------------------------------
 # Deployment
 # ---------------------------------------------------------------------------
-# Ship only what the application loads. The default deploy takes every plugin type and all of Qt's
-# own translations: 88 files where about a dozen do the work.
-
-# Besides the four Qt libraries the executable links (Core, Gui, Widgets, Svg) and what they pull
-# in, the Qt libraries in lib/ are there because a plugin needed them, so denying plugin types
-# trims them too.
-
-# Dropping Qt's own translations is safe: Qt ships no Romanian catalogue and its own strings are
-# already English. This application's Romanian is compiled in.
-
-# The plugin lists are denylists because Qt has no deploy-only form: INCLUDE_PLUGIN_TYPES adds to
-# the types inferred from the linked modules instead of replacing them. Re-read the lists after a
-# Qt upgrade, which can bring a new plugin type. The platforms type must ship, so it is on neither.
-
-# Denying every plugin type but platforms also drops what changes how the application looks, not
-# whether it runs: the GTK platform theme on Linux and the native style on Windows. Look there
-# first if it appears out of place on either desktop.
+# Ship only what the application loads: the default deploy takes every plugin type and all of Qt's
+# own translations, 88 files where about a dozen do the work. Most Qt libraries in lib/ come in with
+# a plugin, so denying plugin types trims them too.
 if(APPLE)
     # macdeployqt has no plugin filtering, so macOS keeps the stock, generous deployment.
     qt_generate_deploy_app_script(
@@ -356,17 +330,14 @@ if(APPLE)
     )
 elseif(WIN32)
     # windeployqt ignores EXCLUDE_PLUGIN_TYPES and NO_TRANSLATIONS and has only --skip-plugin-types,
-    # so it gets its own flags.
-
-    # --no-system-d3d-compiler drops D3Dcompiler_47.dll (for ANGLE, which Qt 6 no longer uses) and
-    # --no-opengl-sw drops opengl32sw.dll (Mesa's software OpenGL, which a widgets application
-    # never needs: it paints with raster).
-
-    # If the application fails to start on a bare VM or over RDP, first try removing --no-opengl-sw
-    # so windeployqt ships opengl32sw.dll again.
+    # so it takes its own flags. If the application fails to start on a bare VM or over RDP, first
+    # try removing --no-opengl-sw so windeployqt ships opengl32sw.dll again.
     qt_generate_deploy_script(
         TARGET romanian_whist_desktop
         OUTPUT_SCRIPT deploy_script
+        # --no-system-d3d-compiler drops D3Dcompiler_47.dll (for ANGLE, which Qt 6 no longer uses)
+        # and --no-opengl-sw drops opengl32sw.dll (Mesa's software OpenGL, which a widgets
+        # application never needs).
         CONTENT "
 qt_deploy_runtime_dependencies(
     EXECUTABLE \"$<TARGET_FILE:romanian_whist_desktop>\"
@@ -379,14 +350,14 @@ qt_deploy_runtime_dependencies(
 )
 ")
 else()
-    # The generic deploy tool is the only one that reads EXCLUDE_PLUGIN_TYPES and NO_TRANSLATIONS;
+    # Only the generic deploy tool reads EXCLUDE_PLUGIN_TYPES and NO_TRANSLATIONS;
     # DEPLOY_TOOL_OPTIONS here would draw a warning.
-
-    # The wayland-* plugins are inert: only the Wayland platform plugin loads them and it is not
-    # deployed, since on Wayland the application runs through XWayland.
     qt_generate_deploy_script(
         TARGET romanian_whist_desktop
         OUTPUT_SCRIPT deploy_script
+        # NO_TRANSLATIONS is safe: Qt ships no Romanian catalogue and its strings are already
+        # English. The wayland-* plugins are inert: the Wayland platform plugin that loads them is
+        # not deployed, since Wayland desktops run the application through XWayland.
         CONTENT "
 qt_deploy_runtime_dependencies(
     EXECUTABLE \"$<TARGET_FILE:romanian_whist_desktop>\"
@@ -409,6 +380,9 @@ qt_deploy_runtime_dependencies(
 ")
 endif()
 
+# Both plugin lists are denylists, as INCLUDE_PLUGIN_TYPES only adds to the inferred types: re-read
+# them after a Qt upgrade. Denying all but platforms, which must ship, also drops the GTK theme and
+# the native Windows style: look there first if the application looks out of place.
 install(SCRIPT ${deploy_script})
 
 # windeployqt copies Windows' own icuuc.dll from System32: a stub that forwards to icu.dll,

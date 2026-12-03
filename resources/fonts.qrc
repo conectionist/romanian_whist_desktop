@@ -2,12 +2,10 @@
     <!-- Never write the entry tag's name in angle brackets in a comment: the dependency scan of
          qt_add_resources is a regex that takes it as the start of an entry and everything up to the
          next closing tag as a path, so the Makefile fails with "missing separator". -->
-
-    <!-- Runtime paths are :/fonts/ plus the alias, which is flat so the per-family folders on
-         disk are not part of any URL. -->
     <qresource prefix="/fonts">
-        <!-- Three typefaces from Google Fonts under the SIL Open Font License.
-             fonts::registerBundled() loads every .ttf here; it is the only reader. -->
+        <!-- Three typefaces from Google Fonts under the SIL Open Font License, loaded only by
+             fonts::registerBundled(). Runtime paths are :/fonts/ plus the flat alias, so the
+             per-family folders on disk are not part of any URL. -->
         <file alias="CinzelDecorative-Bold.ttf">fonts/cinzel-decorative/CinzelDecorative-Bold.ttf</file>
         <file alias="Belleza-Regular.ttf">fonts/belleza/Belleza-Regular.ttf</file>
         <file alias="AlegreyaSans-Regular.ttf">fonts/alegreya-sans/AlegreyaSans-Regular.ttf</file>
