@@ -1,6 +1,8 @@
 #ifndef GAME_FIXTURES_H
 #define GAME_FIXTURES_H
 
+#include "TestTiming.h"
+
 #include "engine/GameBridge.h"
 #include "engine/GameController.h"
 
@@ -43,10 +45,6 @@ inline Pacing instant()
     return Pacing{ std::chrono::milliseconds(0), std::chrono::milliseconds(0),
                    std::chrono::milliseconds(0) };
 }
-
-// How long a test watches something it expects to stay blocked. Only for proving a negative,
-// never for waiting on progress. Raise it here on a slow machine.
-inline constexpr auto kStaysBlocked = std::chrono::milliseconds(150);
 
 // DETERMINISTIC STRATEGIES ONLY, and never RandomCardStrategy even seeded: its
 // draw count depends on what every other seat bids, so any behavioural change

@@ -202,9 +202,8 @@ It is about 8 MB, not the 12 MB given above.
 - Some tests prove that something stays blocked by sleeping a fixed 100–200 ms and checking it did
   not move (`GameBridgeTests.cpp`, `GameControllerTests.cpp`). That is a fair way to test a
   negative, but it adds time and can fail on a heavily loaded machine. **Done** (#82): the
-  duration is `fixtures::kStaysBlocked` in `tests/GameFixtures.h`, used by the bridge and provider
-  tests. The window tests' `pump()` hold checks keep their own lengths, which are sized to the
-  game's beat.
+  duration is `fixtures::kStaysBlocked` in `tests/TestTiming.h`, used by the bridge and provider
+  tests. The window tests' `pump()` hold checks keep fixed lengths of their own.
 - Phrases such as "for the reason makeBet() gives" send the reader to another function to
   understand this one.
 
@@ -389,8 +388,8 @@ trick and the corner buttons, 13), `MainWindowKeyboardTests.cpp` (focus and keys
 file uses are in `tests/WindowDriving.h`.
 
 The named constant for the sleeps is also **Done** (#82): it is `fixtures::kStaysBlocked` in
-`tests/GameFixtures.h`, used by the bridge and provider tests. The window tests' `pump()` hold
-checks keep their own lengths, which are sized to the game's beat.
+`tests/TestTiming.h`, used by the bridge and provider tests. The window tests' `pump()` hold
+checks keep fixed lengths of their own.
 
 ## What would make it an 8
 

@@ -1,7 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "CardStringMaker.h"
-#include "GameFixtures.h"
+#include "TestTiming.h"
 
 #include "engine/GameAbandoned.h"
 #include "engine/GameBridge.h"
@@ -162,8 +162,6 @@ public:
     // Waits for the prompt after `after` to be raised, and returns its id.
     unsigned int awaitPrompt(unsigned int after = 0) { return waitForPrompt(lastPrompt, after); }
 
-    // Only for proving a negative - that nothing answered when it should not
-    // have. Never used to wait for progress.
     void settle() const { std::this_thread::sleep_for(fixtures::kStaysBlocked); }
 
     std::atomic<bool> done{ false };

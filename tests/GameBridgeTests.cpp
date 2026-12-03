@@ -195,12 +195,9 @@ TEST_CASE("setPaused() holds pace() past its delay, and resuming releases it", "
 
 TEST_CASE("A pace entered while paused takes no dwell after the release", "[bridge]")
 {
-    // The one pacing case that cannot use instant(): at a zero dwell it passes
-    // whether pace() guards the wait or not. The dwell is three watches long, so
-    // a wait stacked on the hold is measurable.
-    //
-    // The hold and the dwell are one beat: after the release, pace() must not
-    // wait the dwell out again.
+    // Cannot use instant(): at a zero dwell it passes with or without the guard in
+    // pace(). The dwell is 3 * kStaysBlocked, and what is left of it at the release
+    // must not be waited out.
     GameEngine engine;
     engine.start(buildSetup());
 
@@ -210,12 +207,24 @@ TEST_CASE("A pace entered while paused takes no dwell after the release", "[brid
     bridge.setPaused(true);
 
     std::atomic<bool> returned{ false };
+    std::atomic<bool> scored{ false };
+
+    // No context object, so the handler runs on the worker thread and needs no event loop.
+    QObject::connect(&bridge, &GameBridge::roundScored, [&scored] { scored = true; });
 
     std::thread worker([&]
     {
         bridge.onRoundScored(engine);
         returned = true;
     });
+
+    // roundScored fires just before pace(). A worker that starts late would reach pace() after
+    // the release, see no pause and take the whole dwell, failing a correct bridge.
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+    while(!scored && std::chrono::steady_clock::now() < deadline)
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+
+    const bool roundScored = scored;
 
     // OBSERVED, THEN ASSERTED AFTER THE JOIN, for the reason the case above
     // records: a REQUIRE that unwinds past an unjoined std::thread is
@@ -232,12 +241,12 @@ TEST_CASE("A pace entered while paused takes no dwell after the release", "[brid
     worker.join();
     const auto afterRelease = std::chrono::steady_clock::now() - resumed;
 
+    REQUIRE(roundScored);
     REQUIRE(heldWhilePaused);
 
-    // Stacked, about two watches of dwell would still be standing when the
-    // release landed; skipped, the release is the return. One watch is loose
-    // enough for a loaded machine and tight enough that two thirds of the dwell
-    // cannot hide inside it.
+    // A pace() that waited the dwell out would leave about 2 * kStaysBlocked after the
+    // release. One is loose enough for a loaded machine, and tight enough that two thirds
+    // of the dwell cannot hide in it.
     REQUIRE(afterRelease < fixtures::kStaysBlocked);
 }
 
