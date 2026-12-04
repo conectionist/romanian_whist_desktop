@@ -27,10 +27,9 @@ namespace
 {
 constexpr std::uint32_t kSeed = 42;
 
-// Four seats, deterministic strategies only. RandomCardStrategy is deliberately
-// excluded even seeded: its draw count depends on what every other seat bids, so
-// any behavioural change desyncs its stream and turns a located failure into
-// "something changed somewhere" - the engine's own golden suite says the same.
+// Four seats, deterministic strategies only. RandomCardStrategy is excluded even seeded: its draw
+// count depends on what every other seat bids, so any behavioural change desyncs its stream and
+// turns a located failure into "something changed somewhere".
 GameSetup buildSpectatorSetup()
 {
     GameSetup setup;

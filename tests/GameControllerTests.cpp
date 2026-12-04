@@ -1002,14 +1002,9 @@ TEST_CASE("A controller is reused after a game that ended on its own", "[control
 
 TEST_CASE("The provider is attached to the human's seat and no other", "[controller]")
 {
-    // Which seat the player drives has to be the seat the snapshot marks as
-    // theirs - GameBridge was handed the same optional - and "fill every seat
-    // whose provider is null" only agrees with that while exactly one is.
-    //
-    // Here two are: seat 1 is the human's, and seat 2 has been left empty by
-    // mistake. Filling both hands the player two seats and the game plays on
-    // silently; filling only seat 1 leaves seat 2 for GameEngine::start() to
-    // reject, which is a failure with a name on it.
+    // The seat the player drives has to be the one the snapshot marks as theirs, which GameBridge
+    // gets from the same optional. "Fill every seat whose provider is null" agrees with that only
+    // while exactly one is.
     GameController controller;
     controller.prepare(Seat{ 1u }, instant());
 
@@ -1017,6 +1012,9 @@ TEST_CASE("The provider is attached to the human's seat and no other", "[control
 
     Outcome outcome(controller);
 
+    // Two are null: seat 1 is the human's and seat 2 was left empty by mistake. Filling both hands
+    // the player two seats and the game plays on silently; filling only seat 1 leaves seat 2 for
+    // GameEngine::start() to reject, which is a failure with a name on it.
     GameSetup setup;
     setup.seats.push_back(SeatSetup{
         "Ana", std::make_unique<AiMoveProvider>(std::make_unique<LowRiskStrategy>()) });
@@ -1040,9 +1038,8 @@ TEST_CASE("The provider is attached to the human's seat and no other", "[control
 
 TEST_CASE("An exception out of a provider reaches gameFailed", "[controller]")
 {
-    // Neither onGameStopped() nor onGameOver() fires on this path, so without
-    // gameFailed the GUI never learns the game ended - and the exception
-    // escaping a slot invoked from QThread's event loop is std::terminate with
+    // Neither onGameStopped() nor onGameOver() fires on this path, so without gameFailed the GUI
+    // never learns the game ended, and an exception escaping the run slot is std::terminate with
     // no message.
     GameController controller;
     controller.prepare(std::nullopt, instant());
@@ -1089,10 +1086,9 @@ TEST_CASE("Snapshots cross the thread boundary as queued events", "[controller]"
     REQUIRE(outcome.await());
     controller.stop();
 
-    // Nothing has been delivered yet: the events are queued on this thread and
-    // this thread has not run its event loop. That is the assertion - if these
-    // had arrived already, the connection was direct and the snapshots were
-    // being built and read on two threads at once.
+    // Nothing has been delivered yet: the events are queued on this thread, which has not run its
+    // event loop. If they had arrived, the connection was direct and the snapshots were built and
+    // read on two threads at once.
     REQUIRE(seen.empty());
 
     QCoreApplication::processEvents();
@@ -1183,11 +1179,9 @@ TEST_CASE("A second game is not handed the first game's undelivered events", "[c
 
 TEST_CASE("A second game is not handed the first game's failure", "[controller]")
 {
-    // The mirror image of the test above, and the reason gameFailed is raised on
-    // the bridge rather than emitted by the controller. Emitted there, it would
-    // post straight to this receiver instead of into the controller's own queue,
-    // and the purge in prepare() could not reach it - so game one's "bot
-    // exploded" would be reported over game two.
+    // gameFailed is raised on the bridge. Emitted by the controller, it would post straight to this
+    // receiver instead of into the controller's own queue, out of reach of the purge in prepare(),
+    // and game one's "bot exploded" would be reported over game two.
     GameController controller;
 
     QObject receiver;

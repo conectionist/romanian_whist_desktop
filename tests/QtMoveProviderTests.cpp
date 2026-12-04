@@ -240,10 +240,9 @@ TEST_CASE("A submission with nothing parked does not answer the next prompt", "[
 
 TEST_CASE("An illegal choice re-prompts rather than reaching the engine", "[provider]")
 {
-    // Following spades: only the ace is legal. The prompt marks the rest
-    // unplayable and the widget is meant to refuse them; this is what runs when
-    // it does not. Handing the engine an illegal play throws out of run() and
-    // ends the game.
+    // Following spades: only the ace is legal. The prompt marks the rest unplayable and the widget
+    // is meant to refuse them; this runs when it does not. An illegal play handed to the engine
+    // throws out of run() and ends the game.
     GameBridge bridge(Seat{ 0 }, Pacing{});
     QtMoveProvider provider(&bridge);
 
@@ -375,10 +374,9 @@ TEST_CASE("abandon() throws out of a provider parked on a bet", "[provider]")
 
 TEST_CASE("abandon() before the provider parks still throws, rather than hanging", "[provider]")
 {
-    // A window closed during setup, or between turns. abandon() only latches a
-    // flag, so the next wait sees it already set and never blocks - if it did
-    // not, this test would hang rather than fail, which is why it is worth
-    // having.
+    // A window closed during setup, or between turns. abandon() only latches a flag, so the next
+    // wait sees it already set and never blocks. If it did, this test would hang rather than
+    // fail, which is why it is worth having.
     GameBridge bridge(Seat{ 0 }, Pacing{});
     QtMoveProvider provider(&bridge);
 

@@ -364,10 +364,9 @@ TEST_CASE("The frames after a card and after a round take no dwell of their own"
 
 TEST_CASE("cancelPacing() latches, so later waits do not block either", "[bridge]")
 {
-    // A close cancels once, but the game thread may pass through several more
-    // paced callbacks before it reaches a boundary at which the stop flag is
-    // read. Every one of those has to fall straight through, or the close waits
-    // out a dwell per callback.
+    // A close cancels once, but the game thread may pass through several more paced callbacks
+    // before it reaches a boundary that reads the stop flag. Every one of those has to fall
+    // straight through, or the close waits out a dwell per callback.
     GameBridge bridge(std::nullopt,
                       Pacing{ std::chrono::milliseconds(30000), std::chrono::milliseconds(30000),
                               std::chrono::milliseconds(30000) });
@@ -689,10 +688,9 @@ TEST_CASE("A stopped game reports gameStopped and never gameOver", "[bridge]")
 
 TEST_CASE("The round type is cached for the provider, which cannot read it itself", "[bridge]")
 {
-    // PlayContext carries no roundType the way BetContext does, so this cache is
-    // the only route by which a blind round reaches QtMoveProvider. It cannot be
-    // inferred from the hand size either - a Normal 1-trick round looks
-    // identical to a Forehead one.
+    // PlayContext carries no roundType the way BetContext does, so this cache is the only way
+    // playCard() learns of a blind round. The hand size cannot tell either: a Normal 1-trick
+    // round looks like a Forehead one.
     GameBridge bridge(std::nullopt, instant());
 
     // Fresh bridges report Normal, which is the right default for a game that
@@ -798,17 +796,9 @@ TEST_CASE("Every snapshot names the seat on turn, or nobody", "[bridge]")
 
 TEST_CASE("The lead rhombus marks the seat the engine has leading, across a real game", "[bridge]")
 {
-    // trickitem::leadSeat() reads the snapshot's phase, the trick's first entry and
-    // the engine's leader. What has to hold for that to be right is a fact about the
-    // bridge's frames, so it is checked over a whole schedule here, the way the case
-    // above checks activeSeat:
-    //
-    //   - on every bidding frame it marks nobody - onBetPlaced's above all, where
-    //     every bet is in, the table is empty and the last bidder is still on turn;
-    //   - from onBettingComplete on, with nothing on the table, it marks the seat
-    //     the engine will have lead (snapshot.leadSeat is getTrickLeaderSeat() then);
-    //   - once a round's play is over it marks nobody, though its last trick is
-    //     still on the table and the engine's leader still names somebody.
+    // trickitem::leadSeat() reads the snapshot's phase, the trick's first entry and the engine's
+    // leader. Whether that is right depends on the bridge's frames, so it is checked over a whole
+    // schedule.
     GameBridge bridge(std::nullopt, instant());
 
     std::shared_ptr<const GameSnapshot> latest;
@@ -825,6 +815,8 @@ TEST_CASE("The lead rhombus marks the seat the engine has leading, across a real
         {
         }
 
+        // Every bidding frame marks nobody, most of all the last onBetPlaced's, where every bet is
+        // in, the table is empty and the last bidder is still on turn.
         void onBetRequested(const GameEngine&, Seat) override { checkNone(); }
         void onBetPlaced(const GameEngine&, Seat, unsigned int) override { checkNone(); }
 
@@ -839,6 +831,9 @@ TEST_CASE("The lead rhombus marks the seat the engine has leading, across a real
 
         void onTrickStarted(const GameEngine&, unsigned int, Seat) override { checkEmpty(); }
         void onCardRequested(const GameEngine&, Seat) override { checkEmpty(); }
+
+        // Once a round's play is over nobody is marked, though its last trick is still on the table
+        // and the engine's leader still names somebody.
         void onRoundScored(const GameEngine&) override { checkNone(); }
         void onRoundComplete(const GameEngine&) override { checkNone(); }
         void onGameOver(const GameEngine&) override { checkNone(); }
@@ -860,6 +855,8 @@ TEST_CASE("The lead rhombus marks the seat the engine has leading, across a real
 
             ++marked;
 
+            // From onBettingComplete on, with nothing on the table, the mark is the seat the engine
+            // will have lead: snapshot.leadSeat is getTrickLeaderSeat() then.
             if(*lead != latest->leadSeat)
                 ++wrong;
         }

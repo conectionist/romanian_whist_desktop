@@ -579,10 +579,9 @@ TEST_CASE("The rhombus sits on the gold circle, or between your card and your ha
 
 TEST_CASE("The rhombus is drawn long along the radius", "[trick]")
 {
-    // An 11 x 11 square turned 45 degrees and stretched 1.45 along the item's y,
-    // which its rotation turns out along the radius toward the leader. Measured on
-    // what paint() draws - the opaque gold of the square, inside its glow and
-    // outline - so a stretch applied along the wrong axis fails here.
+    // An 11 x 11 square turned 45 degrees and stretched 1.45 along the item's y, which its
+    // rotation turns out along the radius toward the leader. Measured on what paint() draws, so a
+    // stretch applied along the wrong axis fails here.
     const Theme theme = Theme::dark();
     const qreal scale = 4.0;
 
@@ -605,10 +604,6 @@ TEST_CASE("The rhombus is drawn long along the radius", "[trick]")
 
         REQUIRE(mark->renders() == 1);
 
-        // The square is the only thing drawn opaque, and it is gold. Its spread, not
-        // its bounding box: anti-aliasing thins the sharp tips more along the long
-        // axis than the short, but a filled rhombus's spread along each axis is in
-        // the ratio of its diagonals exactly, whatever that does to the tips.
         qreal count = 0.0;
         QPointF sum;
 
@@ -620,6 +615,8 @@ TEST_CASE("The rhombus is drawn long along the radius", "[trick]")
             {
                 const QColor colour = image.pixelColor(x, y);
 
+                // The square is the only thing drawn opaque and gold: its glow and outline are
+                // translucent.
                 if(colour.alpha() == 255
                    && std::abs(colour.red() - theme.table.goldBright.red()) < 8
                    && std::abs(colour.blue() - theme.table.goldBright.blue()) < 8)
@@ -633,6 +630,9 @@ TEST_CASE("The rhombus is drawn long along the radius", "[trick]")
 
         REQUIRE(count > 0.0);
 
+        // The spread, not the bounding box: anti-aliasing thins the sharp tips more along the long
+        // axis than the short, but a filled rhombus's spread along each axis is in the ratio of
+        // its diagonals exactly, whatever that does to the tips.
         const QPointF centre = sum / count;
         qreal spreadX = 0.0;
         qreal spreadY = 0.0;

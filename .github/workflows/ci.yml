@@ -567,8 +567,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Check src/ for comments longer than three lines
-        run: python3 tools/check_comment_length.py src
+      - name: Check src/ and tests/ for comments longer than three lines
+        run: python3 tools/check_comment_length.py src tests
 
   # Versions of clang-format lay code out differently, so the one tools/format.py names is
   # installed. Not in release's needs, as above: it checks layout only.

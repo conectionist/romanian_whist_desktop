@@ -99,8 +99,10 @@ emphasis. `src/` now has 4,148 comment lines against 13,773 of code, 3 per 10. T
 above are at 55, 151, 94 and 25 comment lines.
 
 **Done** for `tests/` too (#106): no comment there tells project history or uses capitals for
-emphasis, and CI checks `src/` and `tests/` for both. Some comments in `tests/` are still longer
-than three lines (#136).
+emphasis, and CI checks `src/` and `tests/` for both.
+
+**Done** for length (#136): no comment in `src/`, `tests/` or the CMake files is longer than three
+lines, and CI checks `src/` and `tests/` for it with `tools/check_comment_length.py`.
 
 ### 2. The comments read like a changelog
 
@@ -253,9 +255,10 @@ A grep in CI can keep the history out once it is gone:
 ```
 
 **Done** (#70, #71). The history is out, and the comments are thinned to one to three lines with
-no capitals for emphasis. CI keeps both out of `src/`: `tools/check_comment_history.py` and
-`tools/check_comment_caps.py`. The ratio is 3 comment lines per 10 of code, short of the 1 per 4
-aimed at: what is left is short, mostly the headers' notes on each member.
+no capitals for emphasis. CI keeps all three out of `src/` and `tests/`:
+`tools/check_comment_history.py`, `tools/check_comment_caps.py` and `tools/check_comment_length.py`
+(#136). The ratio is 3 comment lines per 10 of code, short of the 1 per 4 aimed at: what is left is
+short, mostly the headers' notes on each member.
 
 ### 2. Take state and overlays out of `MainWindow`
 

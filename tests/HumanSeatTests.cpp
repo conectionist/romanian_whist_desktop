@@ -159,10 +159,9 @@ Transcript playSeatedGame()
     }
     catch(const GameAbandoned&)
     {
-        // Only ever the ceiling above: nothing else in this file abandons. The
-        // engine is left mid-round and unresumable, which is fine - it is
-        // destroyed on the next line either way - and `looped` is what the
-        // assertion below reports.
+        // Only the prompt ceiling abandons; nothing else in this file does. The engine is left
+        // mid-round and unresumable, which is fine as it is destroyed on return either way, and
+        // `looped` is what the assertion below reports.
     }
 
     // The floor the cases below stand on, asserted once: they index and divide by these, and a
@@ -418,10 +417,9 @@ TEST_CASE("A blind round's prompts carry the way back and nothing else", "[human
             blind.push_back(play);
     }
 
-    // endWithForeheadAndHidden appends exactly one of each, and both are 1-trick
-    // rounds, so the human is asked for exactly one card in each.
-    // all1GamesAreForehead is left false, so no round in the middle of the
-    // schedule is blind.
+    // endWithForeheadAndHidden appends exactly one of each, and both are 1-trick rounds, so the
+    // human is asked for exactly one card in each. all1GamesAreForehead is left false, so no round
+    // in the middle of the schedule is blind.
     REQUIRE(blind.size() == 2);
 
     for(const PlayRecord& play : blind)
@@ -461,16 +459,14 @@ TEST_CASE("Every playable prompt is complete and parallel", "[humanseat]")
         if(play.blind)
             continue;
 
-        // entries and handIndex are parallel by construction - HandLayout builds
-        // both from one sort - and a widget indexes the second with a slot it
-        // read off the first. A pair that disagreed in length would be an
-        // out-of-range read on the last card of a hand and nowhere else.
+        // entries and handIndex are parallel by construction, as HandLayout builds both from one
+        // sort, and a widget indexes the second with a slot it read off the first. A handIndex
+        // shorter than entries would be an out-of-range read at the end of a hand and nowhere else.
         REQUIRE(play.entries == play.handIndex);
 
-        // playCard() returns without raising a prompt when nothing is legal, so
-        // a raised prompt with no legal slot is a state that should not exist -
-        // and it is the state in which a correct widget draws a hand the player
-        // cannot click.
+        // playCard() returns without raising a prompt when nothing is legal, so a raised prompt
+        // with no legal slot should not exist, and it is the state in which a correct widget draws
+        // a hand the player cannot click.
         REQUIRE(play.anyLegal);
     }
 }
@@ -502,10 +498,9 @@ TEST_CASE("No prompt was raised twice for one decision", "[humanseat]")
     REQUIRE(std::any_of(transcript.bets.begin(), transcript.bets.end(),
                         [](const BetRecord& bet) { return bet.forbidden.has_value(); }));
 
-    // The generation is bumped once per raise and shared between the two kinds
-    // of prompt, so every prompt in a game carries a distinct, increasing id -
-    // which is what lets submit() tell an answer to one from an answer to the
-    // other over a single channel.
+    // The generation is bumped once per raise and shared by both kinds of prompt, so every prompt
+    // in a game carries a distinct id, which is what lets submit() tell an answer to one from an
+    // answer to the other over a single channel.
     std::vector<unsigned int> ids;
 
     for(const BetRecord& bet : transcript.bets)
