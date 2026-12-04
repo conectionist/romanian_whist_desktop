@@ -339,7 +339,7 @@ TEST_CASE("In Romanian the bid line names the total and how far over or under", 
 
 // ---- the rows ----
 
-// hasBet is on the snapshot for exactly this: it "tells a genuine bid of 0 from no bid at all". A
+// hasBet is on the snapshot for exactly this, telling a genuine bid of 0 from no bid at all. A
 // scoreboard that reads `bet` without it shows four seats bidding nothing and sitting exactly on
 // target for the whole of the bidding, which is wrong in the most plausible-looking way.
 TEST_CASE("A seat that has not bid shows a dash, not a zero", "[scoreboard]")

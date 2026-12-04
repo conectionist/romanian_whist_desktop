@@ -615,8 +615,8 @@ TEST_CASE("The rhombus is drawn long along the radius", "[trick]")
             {
                 const QColor colour = image.pixelColor(x, y);
 
-                // The square is the only thing drawn opaque, and it is gold, inside its glow and
-                // outline.
+                // The square is the only thing drawn opaque and gold: its glow and outline are
+                // translucent.
                 if(colour.alpha() == 255
                    && std::abs(colour.red() - theme.table.goldBright.red()) < 8
                    && std::abs(colour.blue() - theme.table.goldBright.blue()) < 8)

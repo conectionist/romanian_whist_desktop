@@ -546,8 +546,8 @@ TEST_CASE("New Game from the menu bar replaces a running game", "[main-window]")
     REQUIRE(gameOne > 1);
 
     // Game two is dealt over game one. trigger() returns once the dialog is answered and
-    // startGame() has run, before any frame of game two is delivered, so the log is empty here
-    // because startGame() cleared game one's lines.
+    // startGame() has run, before any frame of game two is delivered, so an empty log shows
+    // startGame() cleared game one's lines.
     answerModalWatching(window, 300);
     newGameItem->trigger();
 

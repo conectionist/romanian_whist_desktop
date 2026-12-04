@@ -255,9 +255,10 @@ A grep in CI can keep the history out once it is gone:
 ```
 
 **Done** (#70, #71). The history is out, and the comments are thinned to one to three lines with
-no capitals for emphasis. CI keeps both out of `src/`: `tools/check_comment_history.py` and
-`tools/check_comment_caps.py`. The ratio is 3 comment lines per 10 of code, short of the 1 per 4
-aimed at: what is left is short, mostly the headers' notes on each member.
+no capitals for emphasis. CI keeps all three out of `src/` and `tests/`:
+`tools/check_comment_history.py`, `tools/check_comment_caps.py` and `tools/check_comment_length.py`
+(#136). The ratio is 3 comment lines per 10 of code, short of the 1 per 4 aimed at: what is left is
+short, mostly the headers' notes on each member.
 
 ### 2. Take state and overlays out of `MainWindow`
 

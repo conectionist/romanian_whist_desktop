@@ -815,8 +815,8 @@ TEST_CASE("The lead rhombus marks the seat the engine has leading, across a real
         {
         }
 
-        // Every bidding frame marks nobody, most of all onBetPlaced's: every bet is in, the table
-        // is empty and the last bidder is still on turn.
+        // Every bidding frame marks nobody, most of all the last onBetPlaced's, where every bet is
+        // in, the table is empty and the last bidder is still on turn.
         void onBetRequested(const GameEngine&, Seat) override { checkNone(); }
         void onBetPlaced(const GameEngine&, Seat, unsigned int) override { checkNone(); }
 

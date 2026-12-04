@@ -1179,9 +1179,9 @@ TEST_CASE("A second game is not handed the first game's undelivered events", "[c
 
 TEST_CASE("A second game is not handed the first game's failure", "[controller]")
 {
-    // gameFailed is raised on the bridge, not emitted by the controller: emitted there, it would
-    // post straight to this receiver instead of into the controller's own queue, out of reach of
-    // the purge in prepare(), and game one's "bot exploded" would be reported over game two.
+    // gameFailed is raised on the bridge. Emitted by the controller, it would post straight to this
+    // receiver instead of into the controller's own queue, out of reach of the purge in prepare(),
+    // and game one's "bot exploded" would be reported over game two.
     GameController controller;
 
     QObject receiver;
