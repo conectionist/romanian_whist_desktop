@@ -29,10 +29,9 @@ using romanian_whist::Card;
 using romanian_whist::Rank;
 using romanian_whist::Suit;
 
-// THE RACKS (the table redesign's section 2.6): each opponent's hand standing on the
-// rim, one back per card left, and the Forehead card face up in it. The geometry is
-// free functions, checked against the mock-up's numbers; the item is checked for
-// what it chooses to show, which is where a leak of a hidden card would be.
+// The racks: each opponent's hand standing on the rim, one back per card left, and the Forehead
+// card face up in it. The geometry is free functions checked against the mock-up's numbers; the
+// item is checked for what it shows, which is where a hidden card would leak.
 namespace
 {
 
@@ -96,8 +95,8 @@ TEST_CASE("Every rack stands on the rim clear of its own panel", "[rack]")
 
 TEST_CASE("Four players' racks face their panels squarely", "[rack]")
 {
-    // Left, top and right: each panel's centre is straight out from the table's,
-    // and with section 2.5's panels no rack has to slide.
+    // Left, top and right: each panel's centre is straight out from the table's, and with these
+    // panels no rack has to slide.
     REQUIRE(seatlayout::place(4, 0, 1)->angle.value() == Approx(std::numbers::pi));
     REQUIRE(seatlayout::place(4, 0, 2)->angle.value() == Approx(-std::numbers::pi / 2.0));
     REQUIRE(seatlayout::place(4, 0, 3)->angle.value() == Approx(0.0).margin(1e-12));
@@ -113,10 +112,9 @@ TEST_CASE("The bottom seat's rack is at the bottom", "[rack]")
 
 TEST_CASE("A rack under its own panel slides clockwise until it is clear", "[rack]")
 {
-    // THE RULE NO PANEL OF SECTION 2.5 NEEDS, so a panel made up to need it: the top
-    // seat's, brought down over the rim. The rack slides a degree at a time,
-    // clockwise - an increasing angle, since y is down - until it is clear, and then
-    // 9 degrees more for the width of its row.
+    // No panel of the layout needs the slide, so this one is made up: the top seat's, brought down
+    // over the rim. The rack slides a degree at a time, clockwise (an increasing angle, since y is
+    // down) until it is clear, then 9 degrees more for the width of its row.
     const QRectF panel(628.0, 0.0, 280.0, 118.0);
     const qreal straight = -std::numbers::pi / 2.0;
 
@@ -167,9 +165,8 @@ TEST_CASE("Quarter-turn racks are turned exactly", "[rack]")
     REQUIRE(rackitem::frameRotation(seatlayout::place(4, -1, 0)->angle.value()) == 0.0);
 }
 
-// PHASE5_REVIEW_FINDINGS.md #2: a turn a hair above -180 snapped to -180 after it
-// had been brought into range, so it left the range and took QTransform's inexact
-// path for -180.
+// A turn a hair above -180 snaps to -180, so the range is applied after the snap: otherwise the
+// turn would leave the range and take QTransform's inexact path for -180.
 TEST_CASE("A turn stays in range however it is snapped", "[rack]")
 {
     // Either side of the top seat's angle, by a hair: both are the half turn.
@@ -314,8 +311,8 @@ TEST_CASE("A rack holds one back per card left", "[rack]")
 
 TEST_CASE("A rack shows faces only when the seat's hand can be seen", "[rack]")
 {
-    // BOTH DIRECTIONS, so a rack that always drew faces fails too. A non-empty hand
-    // IS the permission: the snapshot fills it only where canSeeHand() allows.
+    // Both directions, so a rack that always drew faces fails too. A non-empty hand is the
+    // permission: the snapshot fills it only where canSeeHand() allows.
     const Card card(Rank::King, Suit::Spades);
 
     const rackitem::Shown seen = rackitem::shownFor(showing(card));
@@ -327,12 +324,11 @@ TEST_CASE("A rack shows faces only when the seat's hand can be seen", "[rack]")
     REQUIRE(unseen.faces.empty());
 }
 
-// ---- which way up a Forehead face stands (PHASE5_REVIEW_FINDINGS.md #4) ----
-//
-// A card worn on the forehead faces the table with its top up - and in the rack,
-// "up" is the far end, which rises toward the owner. The flat card hangs from the
-// rail by ITS top edge, so the face has to be laid on it half round: drawn the
-// other way, the top opponent's card was upside down to you.
+// ---- which way up a Forehead face stands ----
+
+// A card worn on the forehead faces the table with its top up, and in the rack up is the far end,
+// which rises toward the owner. The flat card hangs from the rail by its top edge, so a face is
+// laid on it half round, or the top opponent's card would be upside down to you.
 
 TEST_CASE("A face is laid on the rack's card half round, and a back is not", "[rack]")
 {
@@ -367,9 +363,9 @@ TEST_CASE("A face is laid on the rack's card half round, and a back is not", "[r
 
 TEST_CASE("A Forehead face is drawn with its top at the raised end", "[rack]")
 {
-    // MEASURED IN WHAT render() DRAWS, so the transform above is the one it uses.
-    // The seven of hearts is top-heavy - its seventh pip sits above the middle - so
-    // whichever half of the rack's card holds more of its red is where its top went.
+    // Measured in the picture render() draws. The seven of hearts is top-heavy - its seventh pip
+    // sits above the middle - so whichever half of the rack's card holds more of its red is where
+    // the face's top went, and it has to be the raised end.
     const CardRenderer renderer;
     const Card seven(Rank::Seven, Suit::Hearts);
     const qreal ratio = 4.0;
@@ -463,8 +459,8 @@ TEST_CASE("A rack's rect does not change as its cards go", "[rack]")
 
 TEST_CASE("A rack is composed at the ratio it is drawn at", "[rack]")
 {
-    // B1'S CONTRACT, which every pixmap on the table keeps: made at the pixels it
-    // lands on, at half scale and into a ratio-2 image alike.
+    // Every pixmap on the table is made at the pixels it lands on: here at half scale and into a
+    // ratio-2 image alike.
     const CardRenderer renderer;
 
     QGraphicsScene scene;
@@ -491,8 +487,8 @@ TEST_CASE("A rack is composed at the ratio it is drawn at", "[rack]")
         // Each pass is a ratio the rack has not been drawn at, so it composed once.
         REQUIRE(rack->compositions() == before + 1);
 
-        // AT THAT RATIO AND NO OTHER: the picture at it is the one already held. Had
-        // paint() asked for another ratio, this would compose afresh.
+        // At that ratio and no other: the picture at it is the one already held. Had paint() asked
+        // for another ratio, this would compose afresh.
         const std::size_t drawn = rack->compositions();
 
         REQUIRE(rack->picture(scale * deviceRatio).devicePixelRatio()
@@ -503,12 +499,9 @@ TEST_CASE("A rack is composed at the ratio it is drawn at", "[rack]")
 
 TEST_CASE("A turned rack is drawn on whole pixels", "[rack]")
 {
-    // The left rack of four, turned a quarter turn, at a rim point that is not on
-    // a whole pixel: it is drawn exactly as the same rack at the nearest whole
-    // pixel, rather than filtered between pixels.
-    //
-    // AT THE HiDPI RATIOS TOO (phase 12): the whole pixel there is 2/3 or 1/2 of a
-    // unit, so the nearest one is worked out per ratio.
+    // The left rack of four, turned a quarter turn, at a rim point off the pixel grid is drawn
+    // exactly as at the nearest whole pixel, not filtered between pixels. A whole pixel is 2/3 or
+    // 1/2 of a unit at the HiDPI ratios, so the nearest one is worked out per ratio.
     const qreal ratio = GENERATE(1.0, 1.5, 2.0);
 
     INFO("ratio " << ratio);
@@ -609,10 +602,8 @@ TEST_CASE("Racks showing the same cards share one picture", "[rack]")
     REQUIRE(racks.renders() == 2);
 }
 
-// PHASE5_REVIEW_FINDINGS.md #10. A round draws every rack's backs from eight cards
-// down to one; a six-player Forehead round then shows five opponents' faces. The
-// cache held twelve and cleared itself at the twelfth, so the faces threw away the
-// backs and the next round drew every one of them again.
+// Eight backs and five faces make 13 pictures at once. A cache too small for them would let the
+// faces throw away the backs, and the next round would draw each again.
 TEST_CASE("A Forehead round's faces leave the round's backs in the cache", "[rack]")
 {
     const CardRenderer renderer;

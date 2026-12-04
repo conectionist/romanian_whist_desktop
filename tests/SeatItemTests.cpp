@@ -27,29 +27,15 @@
 
 using namespace romanian_whist;
 
-// The name panel, which until C4 was the one item on the table with no test file
-// at all - and B2b's four findings were every one of them in a painted widget of
-// this shape.
-//
-// WHAT C4 ADDED TO IT is section 17's other half: in a Forehead round every seat
-// but your own shows the card it is holding, face up, so you can bid on what
-// everyone else has. The two things that must hold are that the PANEL DOES NOT
-// CHANGE SIZE - it feeds the layout, so a panel that grew for two rounds would
-// move what is laid out against it twice a game - and that the TEXT IS MEASURED
-// at the width it is drawn into.
-//
-// THE TABLE REDESIGN'S PHASE 4 gave it section 2.5's panel: a portrait, the name
-// and score, and a Taken/Bid pill; the cards-left stack went. PHASE 5 moved the
-// Forehead card off the panel and into the seat's rack (RackItemTests), so the
-// panel is the same in every round, and the cases that placed the card on it are
-// retired. The score went in the owner's experiment of 2026-10-21, and the panel
-// narrowed to its pill.
+// The name panel: a portrait, the name and a Taken/Bid pill, the same in every round, as a Forehead
+// round's card is drawn in the seat's rack and not on the panel. Its size does not change, and its
+// text is measured at the width it is drawn into.
 namespace
 {
 
-// What a seat that can be seen looks like: canSeeHand() allowed it, so the
-// snapshot carries the card. Nothing here asks "is it a Forehead round" and the
-// item does not either - a non-empty hand IS the permission.
+// What a seat that can be seen looks like: canSeeHand() allowed it, so the snapshot carries the
+// card. Nothing here asks "is it a Forehead round" and the item does not either - a non-empty hand
+// is the permission.
 SeatView seen(const QString& name, Card card)
 {
     SeatView view;
@@ -81,12 +67,11 @@ SeatView bidding(unsigned int bet, unsigned int taken)
     return view;
 }
 
-// Both sizes a panel comes in: everyone else's, and the bottom seat's.
+// The sizes of everyone else's panel and of the bottom seat's.
 const std::vector<QSizeF> panelSizes = { tablespace::panelSize, tablespace::bottomPanel.size() };
 
-// A panel in a scene. Declaration order is load-bearing the same way HandItemTests'
-// is: the chrome cache outlives the item and the item leaves the scene before the
-// scene goes.
+// A panel in a scene. Declaration order is load-bearing: the chrome cache outlives the item and the
+// item leaves the scene before the scene goes.
 struct Plaque
 {
     QGraphicsScene scene;
@@ -105,10 +90,8 @@ struct Plaque
 
 TEST_CASE("A seat whose hand can be seen draws the same panel as one whose cannot", "[seat]")
 {
-    // THE GUARANTEE THE OLD FACE-CARD CASES KEPT, and the redesign's phase 5 makes it
-    // total: a Forehead round's card is drawn in the seat's rack, so the panel is
-    // the same picture, the same size and carries no item of its own whether or not
-    // the seat's hand is visible.
+    // A Forehead round's card is drawn in the seat's rack, so the panel is the same picture, the
+    // same size and carries no item of its own whether or not the seat's hand is visible.
     Plaque showing(seen(QStringLiteral("Ana"), Card(Rank::King, Suit::Spades)));
     Plaque hiding(unseen(QStringLiteral("Ana"), 1));
 
@@ -124,8 +107,8 @@ TEST_CASE("A seat whose hand can be seen draws the same panel as one whose canno
         QPainter painter(&image);
         plaque.scene.render(&painter, QRectF(QPointF(), bounds.size()), bounds);
 
-        // ENDED BEFORE THE IMAGE LEAVES: returned with the painter still on it, the
-        // image is only safe if the copy is elided (PHASE5_REVIEW_FINDINGS.md #7).
+        // The painter is ended before the image leaves: returned with the painter still on it, the
+        // image is only safe if the copy is elided.
         painter.end();
 
         return image;
@@ -151,7 +134,7 @@ TEST_CASE("The panel's parts are section 2.5's sizes", "[seat]")
     // Centred on the item's origin, which TableScene puts at the panel's centre.
     REQUIRE(other.panel.center() == QPointF(0.0, 0.0));
 
-    // NOTHING IN THE TEXT COLUMN OVERLAPS THE PORTRAIT, and both stay inside.
+    // Nothing in the text column overlaps the portrait, and both stay inside.
     for(const QSizeF& size : panelSizes)
     {
         const seatitem::Layout layout = seatitem::layoutFor(size);
@@ -162,9 +145,8 @@ TEST_CASE("The panel's parts are section 2.5's sizes", "[seat]")
     }
 }
 
-// AS WIDE AS THE WIDEST PILL AND NO WIDER (the owner's experiment of 2026-10-21):
-// every pill the game can show fits whole, and the column has under a unit to
-// spare. Taken and bid run 0 to 8.
+// The column is as wide as the widest pill and no wider: every pill the game can show fits whole,
+// and the column has under a unit to spare. Taken and bid run 0 to 8.
 TEST_CASE("The text column is as wide as the widest pill", "[seat]")
 {
     QFont font = fonts::body();
@@ -197,8 +179,8 @@ TEST_CASE("The text column is as wide as the widest pill", "[seat]")
 
 TEST_CASE("A long name is elided to the column", "[seat]")
 {
-    // A name from section 13's dialog is arbitrary text, so it gives way rather
-    // than run past the panel.
+    // A name from the New Game dialog is arbitrary text, so it gives way rather than run past the
+    // panel.
     SeatView view = unseen(QStringLiteral("Bartholomew Featherstonehaugh"));
 
     const qreal width = seatitem::layoutFor(tablespace::panelSize).text.width();
@@ -253,8 +235,8 @@ TEST_CASE("A short name is drawn whole", "[seat]")
 
 TEST_CASE("Only the seat to move carries the marker", "[seat]")
 {
-    // SECTION 18: never colour alone. The ring round the active panel is gold;
-    // the "▸" before its name is the shape that says the same thing.
+    // Never colour alone: the ring round the active panel is gold, and the "▸" before its name is
+    // the shape that says the same thing.
     const SeatView view = unseen(QStringLiteral("Ana"));
 
     REQUIRE(seatitem::nameLineFor(view, true, 154.0).marker == QStringLiteral("▸"));
@@ -289,8 +271,8 @@ TEST_CASE("Before a seat bids its pill says so", "[seat]")
 
 TEST_CASE("A bid of zero is a bid and not no bid", "[seat]")
 {
-    // hasBet IS THE WHOLE DIFFERENCE. A seat that bid nothing and has taken
-    // nothing is on target; one that has not bid is not anything yet.
+    // hasBet is the whole difference. A seat that bid nothing and has taken nothing is on target;
+    // one that has not bid is not anything yet.
     const seatitem::PillView pill = seatitem::pillFor(bidding(0, 0), false, false);
 
     REQUIRE(pill.text == QStringLiteral("Taken/Bid: 0/0"));
@@ -309,8 +291,8 @@ TEST_CASE("A bid is shown but not judged while others still bid", "[seat]")
 
 TEST_CASE("Once play starts the pill says on target or owing or over", "[seat]")
 {
-    // TAKEN FIRST, THEN THE BID, and the numbers always in the text: the colour
-    // makes the state quick, the text makes it knowable (section 18).
+    // Taken first, then the bid, and the numbers always in the text: the colour makes the state
+    // quick, the text makes it knowable.
     SECTION("on target")
     {
         const seatitem::PillView pill = seatitem::pillFor(bidding(2, 2), false, false);
@@ -349,8 +331,8 @@ TEST_CASE("The panel takes the mouse and its shadow does not", "[seat]")
     REQUIRE(plaque.item.boundingRect() == panelRect.marginsAdded(panel::reach()));
     REQUIRE(plaque.item.shape().boundingRect() == panelRect);
 
-    // AND THE TURN DOES NOT MOVE IT: a rect that changed as the turn moved would
-    // re-index the whole scene twice a card.
+    // And the turn does not move it: a rect that changed as the turn moved would re-index the whole
+    // scene twice a card.
     const QRectF idle = plaque.item.boundingRect();
 
     plaque.item.setSeat(unseen(QStringLiteral("Ana")), true, true, Theme::dark());
@@ -360,9 +342,9 @@ TEST_CASE("The panel takes the mouse and its shadow does not", "[seat]")
 
 TEST_CASE("A snapshot that changes nothing on a panel composes nothing", "[seat]")
 {
-    // ~1300 SNAPSHOTS A GAME, and most change one seat's pill at most. The panel
-    // is one cached picture, composed again only when what it shows changes - the
-    // cards left are on the snapshot and not on the panel.
+    // About 1300 snapshots arrive in a game, and most change one seat's pill at most. The panel is
+    // one cached picture, composed again only when what it shows changes - the cards left are on
+    // the snapshot and not on the panel.
     Plaque plaque(bidding(2, 0));
 
     QImage image(400, 300, QImage::Format_ARGB32_Premultiplied);
@@ -399,9 +381,8 @@ TEST_CASE("A snapshot that changes nothing on a panel composes nothing", "[seat]
 
 TEST_CASE("A panel wears its own seat's avatar and redraws when it changes", "[seat]")
 {
-    // THE PLAYER'S FACE, NOT THE PLACE'S, since the owner's call of 2026-10-23:
-    // the portrait comes with the seat (SeatView::avatar), and a new one is a new
-    // picture - it is part of what the panel shows.
+    // The player's face, not the place's: the portrait comes with the seat (SeatView::avatar), and
+    // a new one is a new picture - it is part of what the panel shows.
     SeatView view = bidding(2, 0);
     view.avatar = "woman-long-red-hair";
 
@@ -446,9 +427,9 @@ TEST_CASE("A panel wears its own seat's avatar and redraws when it changes", "[s
     REQUIRE(image.pixel(probe) == middle("man-dark-hair-beard"));
 }
 
-// ONE CHROME FOR EVERY PANEL ALIKE. Five of six seats are the same size at the
-// same ratio, and each rendering its own blurred the same two shadows five times
-// over on every settle of a resize.
+// One chrome serves every panel alike. Five of six seats are the same size at the same ratio, and
+// each rendering its own would blur the same two shadows five times over on every settle of a
+// resize.
 TEST_CASE("Panels of one size and state share one chrome", "[seat]")
 {
     QGraphicsScene scene;
@@ -491,12 +472,9 @@ TEST_CASE("Panels of one size and state share one chrome", "[seat]")
     REQUIRE(panels.renders() == 2);
 }
 
-// THE PORTRAIT'S ROWS ARE ITS OWN. A QBrush tiles its pixmap, so a rounded rect
-// that starts a fraction of a pixel before the picture samples the row before its
-// first - the picture's last, its coat - and drew a hairline of it along the top
-// and bottom of every portrait. Painted at a fit ratio that puts the portrait off
-// the pixel grid, with two different faces: the rows outside the picture must not
-// change with the face, and the rows inside must be the picture's, one for one.
+// A QBrush tiles its pixmap, so a rounded rect starting a fraction of a pixel early would draw the
+// picture's last row along its top and bottom. At a fit ratio off the pixel grid, with two faces,
+// the rows outside the picture must not change and the rows inside must be its own.
 TEST_CASE("A portrait's edge shows no row from its other edge", "[seat]")
 {
     const qreal ratio = 0.767;
