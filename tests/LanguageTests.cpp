@@ -1,5 +1,6 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include "WindowDriving.h"
 #include "ui/LanguageDialog.h"
 
 #include <QColor>
@@ -166,7 +167,7 @@ TEST_CASE("Choosing a language answers the dialog with it", "[language]")
     int accepted = 0;
     QObject::connect(&dialog, &QDialog::accepted, [&accepted] { accepted++; });
 
-    dialog.findChild<QPushButton*>(QStringLiteral("en"))->click();
+    driving::requireChild<QPushButton>(dialog, QStringLiteral("en"))->click();
 
     REQUIRE(accepted == 1);
     REQUIRE(dialog.result() == QDialog::Accepted);

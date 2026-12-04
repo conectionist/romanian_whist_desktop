@@ -1,6 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "RomanianTranslation.h"
+#include "WindowDriving.h"
 #include "table/Motion.h"
 #include "ui/NewGameDialog.h"
 #include "ui/SettingsSheet.h"
@@ -76,13 +77,14 @@ TEST_CASE("Each change to Settings is announced at once", "[settings]")
     int closed = 0;
     QObject::connect(&sheet, &SettingsSheet::closeRequested, [&closed] { closed++; });
 
-    sheet.findChild<QSlider*>(QStringLiteral("settingsSpeed"))->setValue(newgame::FastestSpeed);
+    driving::requireChild<QSlider>(sheet, QStringLiteral("settingsSpeed"))
+        ->setValue(newgame::FastestSpeed);
 
     REQUIRE(announced.size() == 1);
     REQUIRE(announced.back().speed == newgame::FastestSpeed);
     REQUIRE_FALSE(announced.back().wait);
 
-    sheet.findChild<QCheckBox*>(QStringLiteral("settingsWait"))->setChecked(true);
+    driving::requireChild<QCheckBox>(sheet, QStringLiteral("settingsWait"))->setChecked(true);
 
     REQUIRE(announced.size() == 2);
     REQUIRE(announced.back().speed == newgame::FastestSpeed);
@@ -90,7 +92,7 @@ TEST_CASE("Each change to Settings is announced at once", "[settings]")
 
     // The animations' slider is announced as the pace its stop is, with the other two settings
     // carried along as they stand.
-    sheet.findChild<QSlider*>(QStringLiteral("settingsAnimations"))
+    driving::requireChild<QSlider>(sheet, QStringLiteral("settingsAnimations"))
         ->setValue(motion::stopOf(motion::Pace::Off));
 
     REQUIRE(announced.size() == 3);
@@ -100,7 +102,7 @@ TEST_CASE("Each change to Settings is announced at once", "[settings]")
 
     // Done only closes: everything is already applied, so there is nothing to
     // confirm and nothing to cancel.
-    sheet.findChild<QPushButton*>(QStringLiteral("settingsDone"))->click();
+    driving::requireChild<QPushButton>(sheet, QStringLiteral("settingsDone"))->click();
     REQUIRE(closed == 1);
     REQUIRE(announced.size() == 3);
 }
