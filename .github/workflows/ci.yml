@@ -653,6 +653,11 @@ jobs:
             echo "is_new=true" >> "$GITHUB_OUTPUT"
           fi
 
+      # Fails without a section for this version, so no release goes out without notes.
+      - name: Extract the release notes
+        if: steps.version.outputs.is_new == 'true'
+        run: python3 tools/changelog_section.py "${{ steps.version.outputs.version }}" > release-notes.md
+
       # skip-decompress because the build jobs upload with archive: false, so
       # these artifacts are the .tar.gz, .zip and .AppImage files themselves rather than
       # zips wrapping them. Without it the download step would unpack them and
@@ -679,4 +684,5 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           tag_name: v${{ steps.version.outputs.version }}
+          body_path: release-notes.md
           files: artifacts/*
