@@ -9,8 +9,11 @@
 #include <romanian_whist/Card.h>
 #include <romanian_whist/GameEngine.h>
 
+#include <QCoreApplication>
 #include <QString>
+#include <QTranslator>
 
+#include <cstring>
 #include <memory>
 #include <vector>
 
@@ -84,6 +87,39 @@ GameSnapshot playing()
 
     return snapshot;
 }
+
+// A translation whose "%1 is thinking…" is far wider than the panel, and which translates nothing
+// else, so the other sentences keep their English.
+class LongThinkingTranslator : public QTranslator
+{
+public:
+    LongThinkingTranslator() { QCoreApplication::installTranslator(this); }
+
+    // Removed with the object: every other case asserts English, and Catch2 runs cases in a random
+    // order.
+    ~LongThinkingTranslator() override { QCoreApplication::removeTranslator(this); }
+
+    LongThinkingTranslator(const LongThinkingTranslator&) = delete;
+    LongThinkingTranslator& operator=(const LongThinkingTranslator&) = delete;
+
+    static QString sentence()
+    {
+        return QStringLiteral("%1 is still thinking about which card to play next, and will "
+                              "keep on thinking about it for a good while longer");
+    }
+
+    QString translate(const char* context, const char* sourceText, const char*, int) const override
+    {
+        if(std::strcmp(context, "trickpanel") == 0
+           && std::strcmp(sourceText, "%1 is thinking…") == 0)
+            return sentence();
+
+        return QString();
+    }
+
+    // Not empty, or Qt may treat it as a translator with nothing in it.
+    bool isEmpty() const override { return false; }
+};
 
 QString promptOf(const trickpanel::Fields& fields)
 {
@@ -497,6 +533,22 @@ TEST_CASE("A long name gives way, and the rest of its line stays", "[trick-panel
     // A name that fits is left whole.
     REQUIRE(rowOf(trickpanel::fieldsFor(playing(), nullptr), 0)
             == QStringLiteral("Leader: Bogdan · Led ♥"));
+}
+
+TEST_CASE("A one-letter name leaves its line as it is when the sentence is too wide",
+          "[trick-panel]")
+{
+    // A name of one letter cannot be elided, so a line that does not fit has to be returned as it
+    // is. A regression hangs here, and the ctest timeout turns the hang into a failure.
+    const LongThinkingTranslator translator;
+
+    GameSnapshot snapshot = playing();
+    snapshot.seats[2].name = "A";
+    snapshot.activeSeat = 2;
+
+    const trickpanel::Fields fields = trickpanel::fieldsFor(snapshot, nullptr);
+
+    REQUIRE(promptOf(fields) == LongThinkingTranslator::sentence().arg(QStringLiteral("A")));
 }
 
 TEST_CASE("The panel keeps your prompt through a redraw", "[trick-panel]")
