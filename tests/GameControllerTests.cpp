@@ -399,6 +399,30 @@ TEST_CASE("A Cyborg seat is registered with the engine before it starts", "[cont
         REQUIRE(failure.find("makeCyborgSeat") != std::string::npos);
     }
 
+    SECTION("a name with spaces round it is the Cyborg's and its seat's alike")
+    {
+        // A Config built by hand reaches buildDeal() without the dialog's reading of its names.
+        newgame::Config config = cyborgConfig();
+        config.bots.at(2).name = "  Cyborg  ";
+
+        GameController controller;
+        controller.prepare(std::nullopt, instant());
+
+        GameDeal deal = newgame::buildDeal(config);
+
+        REQUIRE(deal.setup.seats.at(2).name == "Cyborg");
+
+        Outcome outcome(controller);
+
+        controller.start(std::move(deal));
+
+        REQUIRE(outcome.await());
+        REQUIRE(outcome.failedCount == 0);
+        REQUIRE(outcome.overCount == 1);
+
+        controller.stop();
+    }
+
     SECTION("registered under a name no seat has, it refuses to start")
     {
         // Unreachable through buildDeal(), which gives the strategy and its seat one name, so the

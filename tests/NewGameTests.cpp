@@ -36,6 +36,7 @@
 #include <set>
 #include <string>
 #include <utility>
+#include <vector>
 
 using namespace romanian_whist;
 using driving::requireChild;
@@ -542,6 +543,10 @@ TEST_CASE("A name the engine would reject disables Deal first", "[new-game]")
         config.bots[0].name = " Ana";
         config.bots[1].name = "Ana  ";
         REQUIRE(newgame::firstError(config).has_value());
+
+        config.bots[0].name = "Ana Maria";
+        config.bots[1].name = "Ana  Maria";
+        REQUIRE(newgame::firstError(config).has_value());
     }
 
     SECTION("a name at the cap with spaces around it")
@@ -575,6 +580,30 @@ TEST_CASE("A name the engine would reject disables Deal first", "[new-game]")
     {
         config.human.name = std::string(newgame::MaximumNameLength + 1, 'x');
         REQUIRE(newgame::firstError(config).has_value());
+    }
+}
+
+TEST_CASE("buildDeal() deals every name as it reads", "[new-game]")
+{
+    // A Config built by hand reaches buildDeal() without the dialog's reading of its names.
+    newgame::Config config = playingConfig();
+    config.human.name = "  Dan ";
+    config.bots[0].name = " " + std::string(newgame::MaximumNameLength, 'x') + " ";
+    config.bots[1].name = "Ana   Maria";
+
+    const std::vector<std::string> read = { "Dan", std::string(newgame::MaximumNameLength, 'x'),
+                                            "Ana Maria", "Cristina" };
+
+    const GameDeal deal = newgame::buildDeal(config);
+
+    REQUIRE(deal.setup.seats.size() == read.size());
+    REQUIRE(deal.profiles.size() == read.size());
+
+    for(std::size_t seat = 0; seat < read.size(); seat++)
+    {
+        INFO("seat " << seat);
+        REQUIRE(deal.setup.seats[seat].name == read[seat]);
+        REQUIRE(deal.profiles[seat].name == read[seat]);
     }
 }
 
@@ -1453,16 +1482,40 @@ TEST_CASE("The dialog's error shows a typed name as typed, never as markup", "[n
     REQUIRE(error->text().contains(QStringLiteral("<b>Ana</b>")));
 }
 
-TEST_CASE("The dialog reads a name trimmed and leaves the field as typed", "[new-game]")
+TEST_CASE("The dialog reads a name without stray spaces and leaves the field as typed",
+          "[new-game]")
 {
     NewGameDialog dialog(newgame::defaults());
 
     QLineEdit* human = requireChild<QLineEdit>(dialog, "humanName");
+    QLineEdit* bot = requireChild<QLineEdit>(dialog, "botName0");
 
     human->setText(QStringLiteral("  Ana  "));
+    bot->setText(QStringLiteral("  Emma  "));
 
     REQUIRE(dialog.config().human.name == "Ana");
     REQUIRE(human->text() == QStringLiteral("  Ana  "));
+    REQUIRE(dialog.config().bots.at(0).name == "Emma");
+    REQUIRE(bot->text() == QStringLiteral("  Emma  "));
+
+    human->setText(QStringLiteral("Ana   Maria"));
+
+    REQUIRE(dialog.config().human.name == "Ana Maria");
+}
+
+TEST_CASE("A space typed after a drawn name does not make it a typed one", "[new-game]")
+{
+    NewGameDialog dialog(newgame::defaults());
+
+    QLineEdit* name = requireChild<QLineEdit>(dialog, "botName0");
+    QComboBox* gender = requireChild<QComboBox>(dialog, "botGender0");
+
+    name->setText(name->text() + QStringLiteral(" "));
+    gender->setCurrentIndex(gender->currentIndex() == 0 ? 1 : 0);
+
+    // Drawn again, so the field holds the new name and not the old one with its space.
+    REQUIRE(drawnFor(dialog.config(), 0));
+    REQUIRE(name->text() == QString::fromStdString(dialog.config().bots.at(0).name));
 }
 
 TEST_CASE("The dialog refuses two names that differ only in spaces", "[new-game]")
