@@ -549,6 +549,15 @@ TEST_CASE("A name the engine would reject disables Deal first", "[new-game]")
         REQUIRE(newgame::firstError(config).has_value());
     }
 
+    SECTION("a duplicate in two forms of one letter")
+    {
+        // "Ană", with the breve in the letter and as a combining mark after an a: one name to a
+        // reader.
+        config.human.name = "An\xC4\x83";
+        config.bots[0].name = "Ana\xCC\x86";
+        REQUIRE(newgame::firstError(config).has_value());
+    }
+
     SECTION("a name at the cap with spaces around it")
     {
         config.human.name = " " + std::string(newgame::MaximumNameLength, 'x') + " ";
@@ -590,9 +599,10 @@ TEST_CASE("buildDeal() deals every name as it reads", "[new-game]")
     config.human.name = "  Dan ";
     config.bots[0].name = " " + std::string(newgame::MaximumNameLength, 'x') + " ";
     config.bots[1].name = "Ana   Maria";
+    config.bots[2].name = "Ana\xCC\x86";
 
     const std::vector<std::string> read = { "Dan", std::string(newgame::MaximumNameLength, 'x'),
-                                            "Ana Maria", "Cristina" };
+                                            "Ana Maria", "An\xC4\x83" };
 
     const GameDeal deal = newgame::buildDeal(config);
 
@@ -1461,7 +1471,7 @@ TEST_CASE("The dialog refuses to deal a game the engine would reject", "[new-gam
     REQUIRE_FALSE(deal->isEnabled());
 }
 
-TEST_CASE("The dialog's error shows a typed name as typed, never as markup", "[new-game]")
+TEST_CASE("The dialog's error shows a name as plain text, never as markup", "[new-game]")
 {
     // The message quotes the name, and a label left at Qt's default format would read "<b>Ana</b>"
     // as Ana in bold, with the tags gone.

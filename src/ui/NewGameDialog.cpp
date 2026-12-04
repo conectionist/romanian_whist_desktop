@@ -166,12 +166,12 @@ BuiltSeat providerFor(newgame::BotLevel level, const std::string& name,
                       nullptr };
 }
 
-// A name as it reads: the ends dropped and each inner run of spaces made one. A name is what it
-// reads as, and a name of spaces is empty to a reader but not to the engine, which would accept it
-// and then print a blank plaque.
+// A name as it reads: the ends dropped, each inner run of spaces made one, and a letter with a
+// diacritic in one form, since it can come as one character or as a letter and a combining mark.
+// A name is what it reads as.
 QString readName(const QString& typed)
 {
-    return typed.simplified();
+    return typed.simplified().normalized(QString::NormalizationForm_C);
 }
 
 std::string readName(const std::string& typed)
@@ -357,6 +357,8 @@ std::optional<QString> newgame::firstError(const Config& config)
 
     for(const QString& name : names)
     {
+        // A name of spaces reads as empty, but the engine would accept it and then print a blank
+        // plaque.
         if(name.isEmpty())
             return QCoreApplication::translate("newgame", "Every player needs a name.");
 
