@@ -103,7 +103,8 @@ qreal clearance(const QRectF& rect)
 
 // Each row read off the words. The human is seat 0 here so that the vector reads in the same order
 // as the words.
-TEST_CASE("Section 14's seat table, row by row", "[seat-layout]")
+TEST_CASE("Each seat count puts its seats on the sides listed, from the bottom seat clockwise",
+          "[seat-layout]")
 {
     SECTION("2 - human bottom; bot top")
     {
@@ -178,7 +179,7 @@ TEST_CASE("Seats run clockwise from the human", "[seat-layout]")
 
 // The rows hold whoever sits at the bottom: each seat's panel is on the side its place clockwise
 // from the bottom says, for every seat the human can have and in a spectator game.
-TEST_CASE("The panels keep section 14's rows whoever is at the bottom", "[seat-layout]")
+TEST_CASE("Each seat count keeps its sides in order whoever is at the bottom", "[seat-layout]")
 {
     for(unsigned int seatCount = 2; seatCount <= 6; seatCount++)
     {
@@ -220,7 +221,7 @@ TEST_CASE("A spectator game lays seats out as though seat 0 were the human", "[s
 // checks the copy; the rest check what the hand-tuning was for, clear of the table and of each
 // other, so a bad edit to one number fails by name, not by looking off in a screenshot.
 
-TEST_CASE("The panels are section 2.5's table", "[seat-layout]")
+TEST_CASE("The panels sit where the mock-up puts them, for every seat count", "[seat-layout]")
 {
     // Top-left corners from the first seat clockwise of the bottom one; the bottom seat itself is
     // centred under the table.

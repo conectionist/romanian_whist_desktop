@@ -948,7 +948,7 @@ TEST_CASE("Your hand's shadows are pictures of their own in the shared cache", "
 // These cover fixtures::firstLegalSlot(): HumanSeatTests answers every card of its whole games with
 // it, and a wrong answer there is a re-prompt loop rather than a failure.
 
-TEST_CASE("The tests' own player picks the first LEGAL slot", "[hand]")
+TEST_CASE("The tests' own player picks the first legal slot", "[hand]")
 {
     REQUIRE(fixtures::firstLegalSlot(promptOf({ false, false, true })) == 2);
 }

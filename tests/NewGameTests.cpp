@@ -1460,7 +1460,7 @@ TEST_CASE("Watching removes the human's seat from the dialog's answer", "[new-ga
 // The speed row's label is longer in Romanian, and the slider beside it takes
 // whatever the row has left. A watched game of six bots is the tallest the
 // dialog gets.
-TEST_CASE("In Romanian the setup dialog's speed row keeps its slider and fits a small screen",
+TEST_CASE("In Romanian the New Game dialog's speed row keeps its slider and fits a small screen",
           "[new-game]")
 {
     const RomanianTranslation romanian;

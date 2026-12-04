@@ -216,7 +216,7 @@ TEST_CASE("A pace entered while paused takes no dwell after the release", "[brid
     REQUIRE(afterRelease < fixtures::kStaysBlocked);
 }
 
-TEST_CASE("cancelPacing() releases a PAUSED pace(), and still does not throw", "[bridge]")
+TEST_CASE("cancelPacing() releases a paused pace(), and still does not throw", "[bridge]")
 {
     // requestStop() cannot reach a thread inside pace(): the engine reads that flag at boundaries.
     // A paused pace() has no timeout either, so cancelPacing() alone ends it, and calling it
@@ -609,7 +609,7 @@ TEST_CASE("The round result carries the score and the total it is not yet in", "
     }
 }
 
-TEST_CASE("The round result says whether the NEXT round counts for streaks", "[bridge]")
+TEST_CASE("The round result says whether the next round counts for streaks", "[bridge]")
 {
     // The one field no snapshot could carry, hence RoundResult. One-card rounds count for neither
     // direction of a streak, so the sheet's warning that a fifth costs 10 is wrong when the next

@@ -105,7 +105,7 @@ TEST_CASE("Each change to Settings is announced at once", "[settings]")
     REQUIRE(announced.size() == 3);
 }
 
-TEST_CASE("Settings and the setup dialog build the same pace controls", "[settings]")
+TEST_CASE("Settings and the New Game dialog build the same pace controls", "[settings]")
 {
     // Both are built by newgame::buildSpeedRow() and buildWaitCheckBox(); two hand-built copies
     // would be free to drift apart.

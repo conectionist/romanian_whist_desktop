@@ -232,7 +232,7 @@ TEST_CASE("A sheet is drawn in the table's panel and its words in cream", "[over
     REQUIRE(inside != image.pixelColor(2, 2));
 }
 
-TEST_CASE("A sheet is section 2.13's 720 wide and centred on the page", "[overlay]")
+TEST_CASE("A sheet is the mock-up's 720 wide and centred on the page", "[overlay]")
 {
     QWidget page;
     page.resize(1920, 1034);

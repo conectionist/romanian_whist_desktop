@@ -142,7 +142,7 @@ TEST_CASE("The scene is the fit box, whatever the window", "[table]")
     REQUIRE(scene.sceneRect() == tablespace::fitBox);
 }
 
-TEST_CASE("A seated table holds the hand where section 2.8 puts it", "[table]")
+TEST_CASE("A seated table holds the hand at the mock-up's place and size", "[table]")
 {
     TableScene scene;
 
@@ -683,7 +683,7 @@ TEST_CASE("A card under a still cursor lifts when your turn comes", "[table]")
     REQUIRE(aCardIsLifted(*hand));
 }
 
-TEST_CASE("Played cards are section 2.7's size and ring the logo", "[table]")
+TEST_CASE("Played cards are the mock-up's size and ring the logo", "[table]")
 {
     // Four seats with you in seat 1, and two cards down: yours and the next seat's. Both touch the
     // round logo: yours straight below it, unturned; the other in front of its owner's rack, turned

@@ -638,7 +638,7 @@ TEST_CASE("A stop while the game is parked on a prompt ends it", "[controller]")
     REQUIRE(outcome.stoppedCount == 0);
 }
 
-TEST_CASE("A stop while the game is parked on a CARD ends it", "[controller]")
+TEST_CASE("A stop while the game is parked on a card ends it", "[controller]")
 {
     // Insurance rather than discovery: the sibling above stops a provider parked in makeBet() and
     // QtMoveProviderTests abandons one parked in playCard(), but nothing says that stop() reaches a

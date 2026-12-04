@@ -385,7 +385,8 @@ bool roughly(const QColor& got, const QColor& want)
 // page.html's `radial-gradient(ellipse at 50% 42%, ...)` is sized farthest-corner, which puts the
 // edge colour at the two bottom corners and leaves the top two lighter; a circle, or an ellipse of
 // the box's half-width and half-height, puts it elsewhere, which the last two assertions would see.
-TEST_CASE("The room is section 2.2's gradient", "[theme]")
+TEST_CASE("The room shades from its centre colour to its edge colour in the bottom corners",
+          "[theme]")
 {
     const Theme theme = Theme::dark();
     const QSize view(400, 300);
