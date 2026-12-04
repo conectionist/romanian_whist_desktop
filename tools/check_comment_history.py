@@ -57,29 +57,53 @@ def text_of(match):
     return " ".join(line.strip().lstrip("*") for line in body.split("\n"))
 
 
-def cpp_comments(text):
-    """Each comment as (first line, text). Comments on consecutive lines with no code between
-    them are one comment: a reference can be split over two lines, or by an empty // line, and
-    a comment after code can run on to the lines below it."""
-    first, parts, end = 0, [], 0
-    for match in CPP_TOKEN.finditer(text):
-        if match.group("line") is None and match.group("block") is None:
-            continue
-        between = text[end:match.start()]
-        if parts and (between.strip() or between.count("\n") > 1):
-            yield first, " ".join(parts)
+def comment_spans(text, comments):
+    """Each comment as (first line, last line, text), from the (start, end, words) of every
+    comment token. Tokens on consecutive lines with no code between them are one comment, but a
+    token on its own line joins a trailing comment only in the column that one started in."""
+    first, last, parts, end, column = 0, 0, [], 0, None
+    for start, stop, words in comments:
+        line_start = text.rfind("\n", 0, start) + 1
+        between = text[end:start]
+        if parts and (between.strip() or between.count("\n") > 1
+                      or ("\n" in between and column is not None
+                          and start - line_start != column)):
+            yield first, last, " ".join(parts)
             parts = []
         if not parts:
-            first = text.count("\n", 0, match.start()) + 1
-        parts.append(text_of(match))
-        end = match.end()
+            first = text.count("\n", 0, start) + 1
+            column = start - line_start if text[line_start:start].strip() else None
+        parts.append(words)
+        last = text.count("\n", 0, stop - 1) + 1
+        end = stop
     if parts:
-        yield first, " ".join(parts)
+        yield first, last, " ".join(parts)
+
+
+def cpp_comment_spans(text):
+    """The // and /* */ comments of C++ source as (first line, last line, text), so a reference
+    split over two lines, or by an empty // line, is found whole."""
+    tokens = (match for match in CPP_TOKEN.finditer(text)
+              if match.group("line") is not None or match.group("block") is not None)
+    return comment_spans(text, ((m.start(), m.end(), text_of(m)) for m in tokens))
+
+
+def xml_comment_spans(text):
+    """The <!-- --> comments of a .ui file as (first line, last line, text)."""
+    matches = XML_COMMENT.finditer(text)
+    return comment_spans(text, ((m.start(), m.end(), m.group(1)) for m in matches))
+
+
+def cpp_comments(text):
+    """Each comment as (first line, text), for the checks that read what a comment says and
+    not how long it is."""
+    for first, _, comment in cpp_comment_spans(text):
+        yield first, comment
 
 
 def xml_comments(text):
-    for match in XML_COMMENT.finditer(text):
-        yield text.count("\n", 0, match.start()) + 1, match.group(1)
+    for first, _, comment in xml_comment_spans(text):
+        yield first, comment
 
 
 def references(path):

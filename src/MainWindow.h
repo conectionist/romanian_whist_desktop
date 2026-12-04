@@ -67,10 +67,9 @@ protected:
 private slots:
     void render(std::shared_ptr<const GameSnapshot> snapshot);
 
-    // Not connected to close() directly: closing the window calls stop(), which
-    // produces gameStopped, and close() from here would re-enter closeEvent().
-    // This forces the close only when the stop came from elsewhere (`stopReason` is
-    // `StopReason::None`).
+    // Not connected to close() directly: closing the window calls stop(), which can produce
+    // gameStopped, and close() from here would re-enter closeEvent(). So it forces the close
+    // only when the stop came from elsewhere (`stopReason` is `StopReason::None`).
     void onGameStopped();
 
     void onGameOver(std::vector<romanian_whist::Standing> standings,
