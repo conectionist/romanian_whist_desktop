@@ -3,6 +3,10 @@
 A review of the desktop client as of v2.1.0 (commit `7babaed`, October 2026): what is good, what
 gets in the way, and what to change first. The engine submodule is out of scope.
 
+**Closed.** Every suggestion below is done, or kept as it is on purpose, and each says which. The
+numbers in the notes are those of `36cd64f`. The current review is
+[`../CODE_QUALITY_REVIEW.md`](../CODE_QUALITY_REVIEW.md), written without this one.
+
 **Verdict: 6 out of 10.** On a scale where 1 is AI slop and 10 is a codebase others should copy.
 On correctness, threading and testing it is an 8. On readability and maintainability it is a 4 or 5,
 mostly because of the comments and the size of `MainWindow`. Every one of those problems is fixable
@@ -95,8 +99,8 @@ paragraphs to find a few lines of code, and the important warnings (the ones tha
 deadlock or a use-after-free) are buried among ones that are not.
 
 **Done** (#71): no comment in `src/` is longer than three lines, and none uses capitals for
-emphasis. `src/` now has 4,148 comment lines against 13,773 of code, 3 per 10. The four headers
-above are at 55, 151, 94 and 25 comment lines.
+emphasis. `src/` now has 4,201 comment lines against 14,284 of code, 3 per 10. The four headers
+above are at 55, 76, 94 and 25 comment lines.
 
 **Done** for `tests/` too (#106): no comment there tells project history or uses capitals for
 emphasis, and CI checks `src/` and `tests/` for both.
@@ -167,7 +171,7 @@ went from 1,241 lines to 738, not under 600: the menu bar and the log dock are w
 the connections from the controller to the table, and they were not part of this change.
 
 **Done** (#114): the menu bar is in `WindowMenus` (`src/ui/WindowMenus.h`) and the log in
-`LogDock` (`src/ui/LogDock.h`). `MainWindow.cpp` went from 738 lines to 582.
+`LogDock` (`src/ui/LogDock.h`). `MainWindow.cpp` went from 738 lines to 575.
 
 ### 4. The C++ is closer to C++17 than C++20
 
@@ -209,9 +213,11 @@ It is about 8 MB, not the 12 MB given above.
   not move (`GameBridgeTests.cpp`, `GameControllerTests.cpp`). That is a fair way to test a
   negative, but it adds time and can fail on a heavily loaded machine. **Done** (#82): the
   duration is `fixtures::kStaysBlocked` in `tests/TestTiming.h`, used by the bridge and provider
-  tests. The window tests' `pump()` hold checks keep fixed lengths of their own.
+  tests. The window tests' `pump()` hold checks keep fixed lengths of their own. **Kept** as
+  they are.
 - Phrases such as "for the reason makeBet() gives" send the reader to another function to
-  understand this one.
+  understand this one. **Done**: the comments in `src/` and `tests/` give their reasons where they
+  apply, as the comment rule in `CLAUDE.md` asks.
 
 ## Suggestions, most important first
 
@@ -258,7 +264,7 @@ A grep in CI can keep the history out once it is gone:
 no capitals for emphasis. CI keeps all three out of `src/` and `tests/`:
 `tools/check_comment_history.py`, `tools/check_comment_caps.py` and `tools/check_comment_length.py`
 (#136). The ratio is 3 comment lines per 10 of code, short of the 1 per 4 aimed at: what is left is
-short, mostly the headers' notes on each member.
+short, mostly the headers' notes on each member. **Kept** at that.
 
 ### 2. Take state and overlays out of `MainWindow`
 
@@ -319,7 +325,7 @@ cover this behaviour well, which makes the refactor safe.
 bar and the log dock stay in the window.
 
 **Done** (#114): the menu bar is in `WindowMenus` and the log in `LogDock`. `MainWindow.cpp` is now
-582 lines.
+575 lines.
 
 ### 3. Enforce style and warnings in CI
 
@@ -358,7 +364,8 @@ const bool legal = !choosing || std::ranges::find(legalCards, card) != legalCard
 
 With C++23 the last line becomes `std::ranges::contains(legalCards, card)`. That needs the standard
 library of every CI compiler to support it (Apple Clang's is the one to check first), so it can
-wait.
+wait. **Kept** for later: it needs GCC 13, and the Linux release builds with GCC 11 on Ubuntu 22.04.
+It waits for the release to drop 22.04 on 17 April 2027 (#149).
 
 Add `[[nodiscard]]` to functions whose result must be used, such as `layOutHand()`,
 `newgame::buildDeal()` and `Theme::forScheme()`. **Done** (#120): those three carry it, as do
@@ -379,7 +386,8 @@ Move the plans and review records in `docs/` to `docs/archive/`, or delete them 
 them. If some decisions should stay visible, write each as a short decision record: what was
 decided, why, and what was rejected. Keep the redesign video and frames out of the repo (a release
 asset or a wiki page), so cloning stays small. **Done** (#80), except for the video and frames: they
-are in `docs/archive/ui-redesign/history/`, not out of the repo.
+are in `docs/archive/ui-redesign/history/`, not out of the repo. **Kept** there: they are in the
+history either way, so moving them out would not make a clone smaller.
 
 ### 6. Split the largest test files
 
@@ -396,7 +404,7 @@ file uses are in `tests/WindowDriving.h`.
 
 The named constant for the sleeps is also **Done** (#82): it is `fixtures::kStaysBlocked` in
 `tests/TestTiming.h`, used by the bridge and provider tests. The window tests' `pump()` hold
-checks keep fixed lengths of their own.
+checks keep fixed lengths of their own. **Kept** as they are.
 
 ## What would make it an 8
 
