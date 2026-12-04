@@ -8,6 +8,7 @@ project(romanian_whist_desktop
 # ---------------------------------------------------------------------------
 # Qt
 # ---------------------------------------------------------------------------
+
 # Qt6::Gui passes OpenGL::GL on to us. Its default, libglvnd's libOpenGL and libGLX, ends up in
 # the executable's DT_NEEDED although nothing here calls OpenGL, and many desktops lack libOpenGL.
 # libGL is already needed by Qt's own libraries, so the linker drops it from ours.
@@ -36,6 +37,7 @@ endif()
 # ---------------------------------------------------------------------------
 # Application
 # ---------------------------------------------------------------------------
+
 # Everything but main(), so the tests have something to link against. qt_add_library rather than
 # add_library so the Qt tooling treats it as a Qt target: MainWindow needs AUTOMOC for Q_OBJECT and
 # AUTOUIC for its .ui.
@@ -183,25 +185,20 @@ qt_add_library(desktop_core STATIC
     src/ui/LogDock.cpp
 )
 
-# C++20 because the engine demands it: romanian_whist_engine declares
-# target_compile_features(... PUBLIC cxx_std_20), so linking it raises the bar
-# through the interface anyway. Said outright here so the tree has one answer.
-#
-# PUBLIC on both this and the include directory, so main.cpp and the tests see
-# the sources without repeating either.
+# C++20 because the engine demands it: romanian_whist_engine declares cxx_std_20 PUBLIC, so linking
+# it raises the bar through the interface anyway. Said outright here so the tree has one answer.
+# PUBLIC so main.cpp and the tests get it without repeating it.
 target_compile_features(desktop_core PUBLIC cxx_std_20)
 
+# PUBLIC so main.cpp and the tests see the sources without repeating the include path.
 target_include_directories(desktop_core PUBLIC src)
 
 # ---------------------------------------------------------------------------
 # Warnings
 # ---------------------------------------------------------------------------
-# On our targets only. The engine and Catch2 compile their own sources without
-# these, and Catch2's headers are system headers. The engine's headers still get
-# them when we include them, and its own CI keeps them clean.
-#
-# Errors only when asked, which CI does: a compiler upgrade should not break a
-# local build over a warning nobody chose.
+
+# Errors only when asked, which CI does: a compiler upgrade should not break a local build over a
+# warning nobody chose.
 option(WHIST_DESKTOP_WERROR "Treat warnings in the client and its tests as errors" OFF)
 
 set(WHIST_DESKTOP_WARNINGS
@@ -214,6 +211,9 @@ if(WHIST_DESKTOP_WERROR)
         $<$<CXX_COMPILER_ID:MSVC>:/WX>)
 endif()
 
+# On our targets only: the engine and Catch2 compile their own sources without these, and Catch2's
+# headers are system headers. The engine's headers still get them when we include them, and its own
+# CI keeps them clean.
 target_compile_options(desktop_core PRIVATE ${WHIST_DESKTOP_WARNINGS})
 
 # Svg is for QSvgRenderer, not the qsvg image plugin: the deploy step drops imageformats, so
@@ -232,6 +232,7 @@ target_compile_options(romanian_whist_desktop PRIVATE ${WHIST_DESKTOP_WARNINGS})
 # ---------------------------------------------------------------------------
 # Resources
 # ---------------------------------------------------------------------------
+
 # The .qrc files are absolute paths in one variable because tests/CMakeLists.txt compiles the same
 # list, and a relative path would resolve against that directory. A .qrc added here reaches both
 # binaries.
@@ -257,6 +258,7 @@ target_sources(romanian_whist_desktop PRIVATE ${APP_RESOURCES})
 # ---------------------------------------------------------------------------
 # Translations
 # ---------------------------------------------------------------------------
+
 # This stops lupdate reading the .qrc files as C++, which it otherwise does and warns about the
 # apostrophes in their comments.
 set_property(TARGET romanian_whist_desktop PROPERTY
@@ -282,6 +284,7 @@ qt_add_translations(romanian_whist_desktop
 # ---------------------------------------------------------------------------
 # Engine
 # ---------------------------------------------------------------------------
+
 # The engine, which holds all the game logic, is a git submodule (clone with --recurse-submodules).
 # A missing engine is fatal rather than a warning: skipping it would only defer the failure to link
 # errors that say nothing about submodules.
@@ -296,12 +299,9 @@ endif()
 # nothing to pass in.
 add_subdirectory(libs/RomanianWhistEngine)
 
-# Engine include directories arrive transitively through the PUBLIC
-# target_include_directories on RomanianWhist::engine, so there is no include
-# path to add here.
-#
-# PUBLIC here in turn, so those headers reach main.cpp and the test target
-# through desktop_core rather than being listed again on each.
+# Engine include directories arrive transitively through the PUBLIC target_include_directories on
+# RomanianWhist::engine, so none is added here. PUBLIC so those headers reach main.cpp and the test
+# target through desktop_core rather than being listed again on each.
 target_link_libraries(desktop_core PUBLIC RomanianWhist::engine)
 
 # ---------------------------------------------------------------------------
@@ -318,6 +318,7 @@ install(TARGETS romanian_whist_desktop
 # ---------------------------------------------------------------------------
 # Deployment
 # ---------------------------------------------------------------------------
+
 # Ship only what the application loads: the default deploy takes every plugin type and all of Qt's
 # own translations, 88 files where about a dozen do the work. Most Qt libraries in lib/ come in with
 # a plugin, so denying plugin types trims them too.
@@ -385,12 +386,12 @@ endif()
 # the native Windows style: look there first if the application looks out of place.
 install(SCRIPT ${deploy_script})
 
-# windeployqt copies Windows' own icuuc.dll from System32: a stub that forwards to icu.dll,
-# which Windows 10 1809 does not have. Beside the executable it would win over the system copy.
-# Versioned names such as icuuc74.dll belong to a Qt that ships its own ICU and are kept.
-# This is not in the deploy script's CONTENT because qt_generate_deploy_script is a macro,
-# which expands the escaped variables there at configure time, while they are still empty.
+# windeployqt copies Windows' own icuuc.dll from System32: a stub that forwards to icu.dll, which
+# Windows 10 1809 lacks, so beside the executable it wins over the system copy and the app will not
+# start there. Versioned names such as icuuc74.dll belong to a Qt that ships its own ICU and stay.
 if(WIN32)
+    # Not in the deploy script's CONTENT: qt_generate_deploy_script is a macro, which expands the
+    # escaped variables there at configure time, while they are still empty.
     install(CODE "
 set(icu_stub \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_BINDIR}/icuuc.dll\")
 if(EXISTS \"\${icu_stub}\")
@@ -423,35 +424,23 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     endif()
 endif()
 
-# The Visual C++ runtime, which windeployqt leaves out. The executable and
-# every Qt DLL import MSVCP140.dll and VCRUNTIME140.dll (and their _1 and _2
-# companions). A Windows PC that never installed the Visual C++ Redistributable
-# does not have them, and the application then fails to start with
-# "MSVCP140.dll was not found". windeployqt only handles the runtime when
-# VCINSTALLDIR is set, which CI does not do, and even then it copies just the
-# vc_redist.x64.exe installer, which nobody runs from an unzipped folder.
-#
-# CMake's own module finds the DLLs in the compiler's redist folder and installs
-# them next to the executable, which Microsoft permits ("app-local"
-# deployment). Windows looks in the application's folder first, so these copies
-# win even on a PC with an older runtime installed. That matters as much as the
-# missing case: a runtime older than the compiler that built the application is
-# not supported, and is known to crash at startup.
-#
-# The module installs its standard set, which includes a few DLLs nothing here
-# imports yet (concrt140, msvcp140_atomic_wait, msvcp140_codecvt_ids). They are
-# small, and keeping them means new code using those parts of the library
-# cannot quietly break the zip. If the module cannot find the redist folder it
-# only warns and installs nothing, so CI's "Verify the deploy" step checks that
-# the DLLs arrived.
+# The executable and the Qt DLLs import MSVCP140.dll and VCRUNTIME140.dll, which a PC without the
+# Visual C++ Redistributable lacks, and the app then will not start. windeployqt copies the runtime
+# only with VCINSTALLDIR set, which CI does not set, and then just the vc_redist.x64.exe installer.
 if(MSVC)
+    # App-local, next to the executable (Microsoft permits it): Windows looks there first, so these
+    # copies beat an older installed runtime too, which is not supported and can crash at startup.
     set(CMAKE_INSTALL_SYSTEM_RUNTIME_DESTINATION ${CMAKE_INSTALL_BINDIR})
+    # The module's whole standard set, including a few DLLs nothing here imports: they are small,
+    # and new code using them cannot quietly break the zip. The module only warns when it finds no
+    # redist folder, so CI's "Verify the deploy" step checks the DLLs arrived.
     include(InstallRequiredSystemLibraries)
 endif()
 
 # ---------------------------------------------------------------------------
 # Tests
 # ---------------------------------------------------------------------------
+
 # Off when this project is consumed by another, so nothing downstream builds or fetches our test
 # dependencies.
 option(WHIST_DESKTOP_BUILD_TESTS "Build the desktop client's test suite" ${PROJECT_IS_TOP_LEVEL})

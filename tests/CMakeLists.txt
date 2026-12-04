@@ -103,6 +103,8 @@ add_dependencies(desktop_tests desktop_tests_lrelease)
 # QTest::touchEvent drives.
 find_package(Qt6 REQUIRED COMPONENTS Test)
 
+# C++20 is not requested here: it arrives through desktop_core's PUBLIC cxx_std_20, and stating it
+# twice would let the two drift.
 target_link_libraries(desktop_tests PRIVATE
     desktop_core
     Qt6::Test
@@ -113,19 +115,14 @@ target_include_directories(desktop_tests PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}
 )
 
-# The same warnings the client is built with, set in the parent CMakeLists.txt.
-# The test suite is where a signature gets used, so it catches a different set
-# of mistakes than compiling the library alone does.
-#
-# Note C++20 is not requested here: it arrives through desktop_core's PUBLIC
-# cxx_std_20, and stating it twice would let the two drift.
+# The same warnings the client is built with, set in the parent CMakeLists.txt. The test suite is
+# where a signature gets used, so it catches a different set of mistakes than compiling the library
+# alone does.
 target_compile_options(desktop_tests PRIVATE ${WHIST_DESKTOP_WARNINGS})
 
-# Cards are compared by value here as they are in the engine's suite, and half
-# of those comparisons are on an optional. Catch2 renders those "{?}" whatever
-# StringMaker specializations are in scope unless this is defined - and it has
-# to be seen before catch_tostring.hpp, which catch_test_macros.hpp already
-# pulls in, so a #define in a header of ours cannot win against include order.
+# Half of the card comparisons are on an optional, which Catch2 renders as "{?}" whatever
+# StringMaker specializations are in scope unless this is defined. It must be seen before
+# catch_tostring.hpp, which catch_test_macros.hpp pulls in, so a #define in our headers cannot win.
 target_compile_definitions(desktop_tests PRIVATE
     CATCH_CONFIG_ENABLE_OPTIONAL_STRINGMAKER
 )
