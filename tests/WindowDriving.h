@@ -6,6 +6,7 @@
 #include "table/BidStripItem.h"
 #include "table/TableButtonItem.h"
 #include "ui/NewGameDialog.h"
+#include "ui/Overlay.h"
 
 #include <QApplication>
 #include <QCheckBox>
@@ -15,6 +16,7 @@
 #include <QEventLoop>
 #include <QGraphicsScene>
 #include <QGraphicsSceneMouseEvent>
+#include <QLabel>
 #include <QObject>
 #include <QPushButton>
 #include <QRadioButton>
@@ -150,6 +152,15 @@ Control* need(QObject& parent, const QString& name, DialogAnswer& answer)
     return control;
 }
 
+// The caller's file name and line, as the failure messages below name them.
+inline std::string callerOf(const std::source_location& where)
+{
+    const std::string_view path = where.file_name();
+    const std::string_view file = path.substr(path.find_last_of("/\\") + 1);
+
+    return std::string(file) + ":" + std::to_string(where.line());
+}
+
 // A child of `parent` by type and, when given, name; a missing one fails this case, naming the
 // caller's line, not the binary. A null name matches any. Not inside a `REQUIRE`, which would
 // report it twice, nor a timer or nested exec(): a throw out of a slot ends the binary.
@@ -161,16 +172,43 @@ Child* requireChild(QObject& parent, const QString& name = {},
 
     if(!child)
     {
-        const std::string_view path = where.file_name();
-        const std::string_view file = path.substr(path.find_last_of("/\\") + 1);
-
         FAIL("no " << Child::staticMetaObject.className() << " named "
                    << (name.isNull() ? std::string("(any)") : name.toStdString()) << " under a "
-                   << parent.metaObject()->className() << ", looked up at " << file << ":"
-                   << where.line());
+                   << parent.metaObject()->className() << ", looked up at " << callerOf(where));
     }
 
     return child;
+}
+
+// A cell or a heading of a `SheetTable`; a missing one fails this case, naming the caller's line,
+// not the binary. Not inside a `REQUIRE`, which would report it twice, nor a timer or nested
+// exec(): a throw out of a slot ends the binary.
+inline QLabel* requireCell(const SheetTable& table, int row, int column,
+                           std::source_location where = std::source_location::current())
+{
+    QLabel* cell = table.cell(row, column);
+
+    if(!cell)
+    {
+        FAIL("no cell at row " << row << ", column " << column << " in a SheetTable of "
+                               << table.rowCount() << " rows, looked up at " << callerOf(where));
+    }
+
+    return cell;
+}
+
+inline QLabel* requireHeading(const SheetTable& table, int column,
+                              std::source_location where = std::source_location::current())
+{
+    QLabel* heading = table.heading(column);
+
+    if(!heading)
+    {
+        FAIL("no heading at column " << column << " in a SheetTable, looked up at "
+                                     << callerOf(where));
+    }
+
+    return heading;
 }
 
 // Answers the setup dialog from inside its nested event loop: QDialog::exec() does not return until

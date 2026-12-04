@@ -110,37 +110,51 @@ TEST_CASE("The history has a signed and toned row per round then the totals", "[
     REQUIRE(rows->rowCount() == 4);
 
     // The mock-up's columns: Round, Cards, a player each, in seat order.
-    REQUIRE(rows->heading(0)->text() == QStringLiteral("Round"));
-    REQUIRE(rows->heading(1)->text() == QStringLiteral("Cards"));
-    REQUIRE(rows->heading(2)->text() == QStringLiteral("Ana"));
-    REQUIRE(rows->heading(4)->text() == QStringLiteral("Cristina"));
+    QLabel* roundHeading = driving::requireHeading(*rows, 0);
+    QLabel* cardsHeading = driving::requireHeading(*rows, 1);
+    QLabel* anaHeading = driving::requireHeading(*rows, 2);
+    QLabel* cristinaHeading = driving::requireHeading(*rows, 4);
+
+    REQUIRE(roundHeading->text() == QStringLiteral("Round"));
+    REQUIRE(cardsHeading->text() == QStringLiteral("Cards"));
+    REQUIRE(anaHeading->text() == QStringLiteral("Ana"));
+    REQUIRE(cristinaHeading->text() == QStringLiteral("Cristina"));
 
     // Round 2, of one card, and Bogdan's miss in it: minus one, in red, having
     // taken one trick on a bid of none.
-    REQUIRE(rows->cell(1, 0)->text() == QStringLiteral("2"));
-    REQUIRE(rows->cell(1, 1)->text() == QStringLiteral("1"));
+    QLabel* roundNumber = driving::requireCell(*rows, 1, 0);
+    QLabel* cardCount = driving::requireCell(*rows, 1, 1);
 
-    QLabel* miss = rows->cell(1, 3);
+    REQUIRE(roundNumber->text() == QStringLiteral("2"));
+    REQUIRE(cardCount->text() == QStringLiteral("1"));
+
+    QLabel* miss = driving::requireCell(*rows, 1, 3);
     REQUIRE(miss->text() == QStringLiteral("−1"));
     REQUIRE(rows->note(1, 3) == QStringLiteral("1/0"));
     REQUIRE(miss->palette().color(QPalette::WindowText) == Theme::dark().table.bad);
 
     // A hit: plus, green.
-    QLabel* hit = rows->cell(1, 2);
+    QLabel* hit = driving::requireCell(*rows, 1, 2);
     REQUIRE(hit->text() == QStringLiteral("+6"));
     REQUIRE(rows->note(1, 2) == QStringLiteral("1/1"));
     REQUIRE(hit->palette().color(QPalette::WindowText) == Theme::dark().table.good);
 
     // The streak's ten is in the round's worth, as the engine adds it.
-    REQUIRE(rows->cell(2, 4)->text() == QStringLiteral("+16"));
+    QLabel* streak = driving::requireCell(*rows, 2, 4);
+    REQUIRE(streak->text() == QStringLiteral("+16"));
 
     // The Total row, bold, with nothing under Cards.
-    REQUIRE(rows->cell(3, 0)->text() == QStringLiteral("Total"));
-    REQUIRE(rows->cell(3, 0)->font().bold());
-    REQUIRE(rows->cell(3, 1)->text().isEmpty());
-    REQUIRE(rows->cell(3, 2)->text() == QStringLiteral("16"));
-    REQUIRE(rows->cell(3, 4)->text() == QStringLiteral("20"));
-    REQUIRE(rows->cell(3, 4)->font().bold());
+    QLabel* total = driving::requireCell(*rows, 3, 0);
+    QLabel* totalCards = driving::requireCell(*rows, 3, 1);
+    QLabel* anaTotal = driving::requireCell(*rows, 3, 2);
+    QLabel* cristinaTotal = driving::requireCell(*rows, 3, 4);
+
+    REQUIRE(total->text() == QStringLiteral("Total"));
+    REQUIRE(total->font().bold());
+    REQUIRE(totalCards->text().isEmpty());
+    REQUIRE(anaTotal->text() == QStringLiteral("16"));
+    REQUIRE(cristinaTotal->text() == QStringLiteral("20"));
+    REQUIRE(cristinaTotal->font().bold());
 
     // The line under the title says how to read a cell.
     QLabel* meta = sheet.findChild<QLabel*>("historyMeta");
@@ -156,11 +170,17 @@ TEST_CASE("A history with no round finished says so and heads its columns", "[hi
     SheetTable* rows = tableOf(sheet);
 
     // Who is playing, a line saying there is nothing yet, and totals of nothing.
-    REQUIRE(rows->heading(3)->text() == QStringLiteral("Bogdan"));
+    QLabel* bogdanHeading = driving::requireHeading(*rows, 3);
+    REQUIRE(bogdanHeading->text() == QStringLiteral("Bogdan"));
     REQUIRE(rows->rowCount() == 2);
-    REQUIRE(rows->cell(0, 0)->text() == QStringLiteral("No rounds finished yet."));
-    REQUIRE(rows->cell(1, 0)->text() == QStringLiteral("Total"));
-    REQUIRE(rows->cell(1, 2)->text() == QStringLiteral("0"));
+
+    QLabel* notice = driving::requireCell(*rows, 0, 0);
+    QLabel* total = driving::requireCell(*rows, 1, 0);
+    QLabel* anaTotal = driving::requireCell(*rows, 1, 2);
+
+    REQUIRE(notice->text() == QStringLiteral("No rounds finished yet."));
+    REQUIRE(total->text() == QStringLiteral("Total"));
+    REQUIRE(anaTotal->text() == QStringLiteral("0"));
 }
 
 TEST_CASE("The history is rebuilt whole for a smaller game after a larger", "[history]")
@@ -184,7 +204,8 @@ TEST_CASE("The history is rebuilt whole for a smaller game after a larger", "[hi
     sheet.showHistory(threeRounds(), threeNames);
 
     SheetTable* rows = tableOf(sheet);
-    REQUIRE(rows->heading(4)->text() == QStringLiteral("Cristina"));
+    QLabel* cristinaHeading = driving::requireHeading(*rows, 4);
+    REQUIRE(cristinaHeading->text() == QStringLiteral("Cristina"));
     REQUIRE(rows->heading(5) == nullptr);
     REQUIRE(rows->rowCount() == 4);
     REQUIRE(rows->cell(0, 5) == nullptr);
@@ -230,7 +251,8 @@ TEST_CASE("Six of the longest names fit the history's sheet", "[history]")
 
     REQUIRE(rows->width() <= sheet::contentWidth);
     REQUIRE(rows->sizeHint().width() <= sheet::contentWidth);
-    REQUIRE(rows->heading(2)->toolTip() == longest);
+    QLabel* firstPlayer = driving::requireHeading(*rows, 2);
+    REQUIRE(firstPlayer->toolTip() == longest);
 }
 
 TEST_CASE("A long history opens at its foot with Close in view", "[history]")
@@ -313,10 +335,14 @@ TEST_CASE("Six of the longest names fit a long history beside its scroll bar", "
     SheetTable* rows = tableOf(sheet);
 
     REQUIRE(body < sheet::width);
-    REQUIRE(scroll->widget()->minimumSizeHint().width() <= body);
-    REQUIRE(scroll->widget()->width() == body);
+
+    QWidget* content = scroll->widget();
+    REQUIRE(content != nullptr);
+    REQUIRE(content->minimumSizeHint().width() <= body);
+    REQUIRE(content->width() == body);
     REQUIRE(rows->width() <= body - 2 * (sheet::border + sheet::paddingX));
-    REQUIRE(rows->heading(2)->toolTip() == longest);
+    QLabel* firstPlayer = driving::requireHeading(*rows, 2);
+    REQUIRE(firstPlayer->toolTip() == longest);
 }
 
 // OverlayStack::roundScored() fills an open history again with each round scored under it. At its

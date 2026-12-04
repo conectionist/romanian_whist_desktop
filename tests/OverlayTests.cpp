@@ -325,8 +325,9 @@ TEST_CASE("An open sheet stops laying itself out once it is laid out", "[overlay
         for(Overlay* sheet : every.sheets)
         {
             counted.push_back(std::make_unique<Requests>());
-            driving::requireChild<QScrollArea>(*sheet)->widget()->installEventFilter(
-                counted.back().get());
+            QWidget* body = driving::requireChild<QScrollArea>(*sheet)->widget();
+            REQUIRE(body != nullptr);
+            body->installEventFilter(counted.back().get());
         }
 
         driving::pump(300);
@@ -475,7 +476,8 @@ TEST_CASE("A sheet table rules its headings and every row", "[overlay]")
     QCoreApplication::processEvents();
 
     REQUIRE(table.rowCount() == 2);
-    REQUIRE(table.cell(1, 0)->text() == QStringLiteral("Bogdan"));
+    QLabel* bogdan = driving::requireCell(table, 1, 0);
+    REQUIRE(bogdan->text() == QStringLiteral("Bogdan"));
     REQUIRE(table.cell(2, 0) == nullptr);
 
     const QImage image = ownPixels(table);
@@ -585,8 +587,9 @@ TEST_CASE("A sheet table shows a name as typed, markup and all", "[overlay]")
     table.setColumns({ { QStringLiteral("Player"), Qt::AlignLeft }, { QStringLiteral("Total") } });
     table.addRow({ { QStringLiteral("<b>Dan</b>") }, { QStringLiteral("41") } });
 
-    REQUIRE(table.cell(0, 0)->textFormat() == Qt::PlainText);
-    REQUIRE(table.cell(0, 0)->text() == QStringLiteral("<b>Dan</b>"));
+    QLabel* name = driving::requireCell(table, 0, 0);
+    REQUIRE(name->textFormat() == Qt::PlainText);
+    REQUIRE(name->text() == QStringLiteral("<b>Dan</b>"));
 }
 
 TEST_CASE("A cell's note follows its text in muted type and both stay plain", "[overlay]")
@@ -600,8 +603,7 @@ TEST_CASE("A cell's note follows its text in muted type and both stay plain", "[
                      QStringLiteral("1/1") } });
     table.addRow({ { QStringLiteral("2") }, { QStringLiteral("+6"), SheetTable::Tone::Good } });
 
-    QLabel* noted = table.cell(0, 1);
-    REQUIRE(noted != nullptr);
+    QLabel* noted = driving::requireCell(table, 0, 1);
 
     // The text is the score alone, and the note is apart from it.
     REQUIRE(noted->text() == QStringLiteral("+6"));
@@ -610,7 +612,8 @@ TEST_CASE("A cell's note follows its text in muted type and both stay plain", "[
     REQUIRE(noted->textFormat() == Qt::PlainText);
 
     // The note takes room of its own.
-    REQUIRE(noted->sizeHint().width() > table.cell(1, 1)->sizeHint().width());
+    QLabel* unnoted = driving::requireCell(table, 1, 1);
+    REQUIRE(noted->sizeHint().width() > unnoted->sizeHint().width());
 
     table.resize(300, table.sizeHint().height());
     table.show();
@@ -664,14 +667,17 @@ TEST_CASE("A note row runs across the whole table", "[overlay]")
     QCoreApplication::processEvents();
 
     REQUIRE(table.rowCount() == 2);
-    REQUIRE(table.cell(0, 0)->text() == QStringLiteral("No rounds finished yet."));
+
+    QLabel* notice = driving::requireCell(table, 0, 0);
+    REQUIRE(notice->text() == QStringLiteral("No rounds finished yet."));
     REQUIRE(table.cell(0, 1) == nullptr);
-    REQUIRE(table.cell(0, 0)->width() == table.width());
-    REQUIRE(table.cell(0, 0)->palette().color(QPalette::WindowText) == Theme::dark().table.muted);
+    REQUIRE(notice->width() == table.width());
+    REQUIRE(notice->palette().color(QPalette::WindowText) == Theme::dark().table.muted);
 
     // And sizes no column by itself: the first is no wider than its heading and
     // the Total under it need.
-    REQUIRE(table.cell(1, 0)->width() < table.cell(0, 0)->sizeHint().width());
+    QLabel* total = driving::requireCell(table, 1, 0);
+    REQUIRE(total->width() < notice->sizeHint().width());
 }
 
 TEST_CASE("Names give way in their headings for the table to fit its width", "[overlay]")
@@ -702,21 +708,25 @@ TEST_CASE("Names give way in their headings for the table to fit its width", "[o
 
     REQUIRE(table.sizeHint().width() <= sheet::contentWidth);
 
-    QLabel* shortened = table.heading(2);
+    QLabel* shortened = driving::requireHeading(table, 2);
     REQUIRE(shortened->text() != longest);
     REQUIRE(shortened->text().endsWith(QChar(0x2026)));
     REQUIRE(shortened->toolTip() == longest);
 
     // A short name needs no shortening, and no tooltip to say what it was.
-    REQUIRE(table.heading(7)->text() == QStringLiteral("Ana"));
-    REQUIRE(table.heading(7)->toolTip().isEmpty());
+    QLabel* ana = driving::requireHeading(table, 7);
+    REQUIRE(ana->text() == QStringLiteral("Ana"));
+    REQUIRE(ana->toolTip().isEmpty());
 
     // The columns that may not give way do not.
-    REQUIRE(table.heading(0)->text() == QStringLiteral("Round"));
+    QLabel* round = driving::requireHeading(table, 0);
+    REQUIRE(round->text() == QStringLiteral("Round"));
 
     // Filled again, the headings come back whole.
     table.clearRows();
-    REQUIRE(table.heading(2)->text() == longest);
+
+    QLabel* restored = driving::requireHeading(table, 2);
+    REQUIRE(restored->text() == longest);
 }
 
 TEST_CASE("A column wider than its share keeps its cells and the other names give way more",
@@ -740,7 +750,8 @@ TEST_CASE("A column wider than its share keeps its cells and the other names giv
                    { QStringLiteral("+5"), SheetTable::Tone::Good, false,
                      QStringLiteral("0/0 0/0 0/0 0/0 0/0 0/0") } });
 
-    const int wide = table.cell(0, 2)->sizeHint().width();
+    QLabel* wideCell = driving::requireCell(table, 0, 2);
+    const int wide = wideCell->sizeHint().width();
     REQUIRE(wide > sheet::contentWidth / 8);
 
     table.fitHeadingsTo(sheet::contentWidth);
@@ -749,9 +760,12 @@ TEST_CASE("A column wider than its share keeps its cells and the other names giv
 
     // The wide column's heading gives way only as far as its cell, the others
     // further.
-    REQUIRE(table.heading(2)->sizeHint().width() <= wide);
-    REQUIRE(table.heading(3)->sizeHint().width() < wide);
-    REQUIRE(table.heading(3)->toolTip() == longest);
+    QLabel* wideHeading = driving::requireHeading(table, 2);
+    QLabel* otherHeading = driving::requireHeading(table, 3);
+
+    REQUIRE(wideHeading->sizeHint().width() <= wide);
+    REQUIRE(otherHeading->sizeHint().width() < wide);
+    REQUIRE(otherHeading->toolTip() == longest);
 }
 
 TEST_CASE("A press on an overlay goes no further", "[overlay]")
