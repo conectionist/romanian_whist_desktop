@@ -57,29 +57,45 @@ def text_of(match):
     return " ".join(line.strip().lstrip("*") for line in body.split("\n"))
 
 
-def cpp_comments(text):
-    """Each comment as (first line, text). Comments on consecutive lines with no code between
-    them are one comment: a reference can be split over two lines, or by an empty // line, and
-    a comment after code can run on to the lines below it."""
-    first, parts, end = 0, [], 0
+def cpp_comment_spans(text):
+    """Each comment as (first line, last line, text), the last being the line its last comment
+    token ends on. Comments on consecutive lines with no code between them are one comment: a
+    reference can be split over two lines, or by an empty // line, and a comment after code can
+    run on to the lines below it."""
+    first, last, parts, end = 0, 0, [], 0
     for match in CPP_TOKEN.finditer(text):
         if match.group("line") is None and match.group("block") is None:
             continue
         between = text[end:match.start()]
         if parts and (between.strip() or between.count("\n") > 1):
-            yield first, " ".join(parts)
+            yield first, last, " ".join(parts)
             parts = []
         if not parts:
             first = text.count("\n", 0, match.start()) + 1
         parts.append(text_of(match))
+        last = text.count("\n", 0, match.end() - 1) + 1
         end = match.end()
     if parts:
-        yield first, " ".join(parts)
+        yield first, last, " ".join(parts)
+
+
+def xml_comment_spans(text):
+    """Each <!-- --> as (first line, last line, text)."""
+    for match in XML_COMMENT.finditer(text):
+        first = text.count("\n", 0, match.start()) + 1
+        yield first, text.count("\n", 0, match.end() - 1) + 1, match.group(1)
+
+
+def cpp_comments(text):
+    """Each comment as (first line, text), for the checks that read what a comment says and
+    not how long it is."""
+    for first, _, comment in cpp_comment_spans(text):
+        yield first, comment
 
 
 def xml_comments(text):
-    for match in XML_COMMENT.finditer(text):
-        yield text.count("\n", 0, match.start()) + 1, match.group(1)
+    for first, _, comment in xml_comment_spans(text):
+        yield first, comment
 
 
 def references(path):
