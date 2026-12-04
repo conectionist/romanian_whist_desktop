@@ -52,9 +52,9 @@ GameSetup buildSpectatorSetup()
     return setup;
 }
 
-// Captures a snapshot at each of the four points section 8 names. `humanSeat`
-// is what the bridge will set in publish(); it is set here for the same reason
-// and, crucially, BEFORE the refresh.
+// Captures a snapshot at each point the tests read: start, first deal, mid-bidding, mid-trick and
+// the last scored round. `humanSeat` is set before the refresh, as publish() does, because with
+// -1 no hand is filled.
 struct Capture : IGameObserver
 {
     int humanSeat = -1;
@@ -83,8 +83,8 @@ struct Capture : IGameObserver
 
     void onGameStarted(const GameEngine& engine) override { atStart = take(engine); }
 
-    // onGameStarted fires BEFORE the deal, so anything about cards has to be
-    // asserted from here instead - dealt, trump known, no trick played yet.
+    // onGameStarted fires before the deal, so anything about cards has to be asserted from here:
+    // dealt, trump known, no trick played yet.
     void onRoundStarted(const GameEngine& engine) override
     {
         const GameSnapshot snapshot = take(engine);
@@ -146,11 +146,9 @@ TEST_CASE("A snapshot taken at onGameStarted describes a dealt-but-unplayed roun
     REQUIRE(snapshot.trickCount == 1);
     REQUIRE(snapshot.roundType == RoundType::Normal);
 
-    // NOT DEALT YET. onGameStarted fires as the last act of GameEngine::start(),
-    // while the engine is still idle: the schedule exists and every round-scoped
-    // accessor answers, but there is no trump and no card in any hand. So the
-    // first snapshot the bridge ever publishes is a pre-deal frame, and anything
-    // drawing cards from it draws nothing.
+    // Not dealt yet: onGameStarted fires as the last act of GameEngine::start(), with the engine
+    // idle. The schedule exists but there is no trump and no card in any hand, so the first
+    // published snapshot is a pre-deal frame and anything drawing cards from it draws nothing.
     REQUIRE_FALSE(snapshot.hasTrump);
     REQUIRE(snapshot.trickNumber == 0);
     REQUIRE(snapshot.table.empty());
@@ -226,8 +224,8 @@ TEST_CASE("A partly played trick reads its seats off the trick, not the leader",
     REQUIRE(snapshot.table.size() == 2);
     REQUIRE(snapshot.hasLeadSuit);
 
-    // leadSeat is whoever LED this trick, which is the seat of its first card.
-    // getTrickLeaderSeat() is not that from the moment a trick is won.
+    // leadSeat is whoever led this trick: the seat of its first card. getTrickLeaderSeat() is not
+    // that from the moment a trick is won.
     REQUIRE(snapshot.leadSeat == snapshot.table.front().seatIndex);
     REQUIRE(snapshot.table.front().card.suit == snapshot.leadSuit);
 
@@ -267,9 +265,9 @@ TEST_CASE("The last scored round is the last round in the schedule", "[snapshot]
 
 TEST_CASE("The human's own hand is empty in a Forehead or Hidden round", "[snapshot]")
 {
-    // The assertion phase C stalls on if it is wrong: canSeeHand(human, human)
-    // is false in both round types, so a snapshot-driven hand widget shows
-    // nothing while the engine parks on a card it will never be given.
+    // canSeeHand(human, human) is false in both blind round types, so the snapshot hand is empty
+    // there. A hand widget driven by it shows nothing while the engine parks on a card it will
+    // never be given, and the game stalls in the last two rounds.
     Capture capture;
     capture.humanSeat = 0;
 
@@ -288,8 +286,8 @@ TEST_CASE("The human's own hand is empty in a Forehead or Hidden round", "[snaps
         sawForehead = sawForehead || snapshot.roundType == RoundType::Forehead;
         sawHidden = sawHidden || snapshot.roundType == RoundType::Hidden;
 
-        // Forehead is the round where everyone else's hand IS visible, which is
-        // the other half of the same canSeeHand() question.
+        // Forehead is the round where everyone else's hand is visible: the other half of the same
+        // canSeeHand() question.
         if(snapshot.roundType == RoundType::Forehead)
         {
             for(const SeatView& seat : snapshot.seats)
@@ -320,8 +318,8 @@ TEST_CASE("A seated human sees their own hand in a normal round", "[snapshot]")
 
     const auto engine = playFullGame(capture);
 
-    // From onRoundStarted, NOT onGameStarted - the latter fires before the deal,
-    // where every hand is empty and this would pass with 0 == 0.
+    // From onRoundStarted, not onGameStarted: the latter fires before the deal, where every hand is
+    // empty and this would pass with 0 == 0.
     REQUIRE(capture.firstDealt.has_value());
     const GameSnapshot& snapshot = *capture.firstDealt;
 

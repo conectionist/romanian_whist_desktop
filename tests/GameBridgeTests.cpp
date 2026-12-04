@@ -22,9 +22,8 @@ using namespace romanian_whist;
 
 namespace
 {
-// Both come from tests/GameFixtures.h now, which A6 needed a four-seat variant
-// of. Kept as thin local names so the call sites below - including the one that
-// passes a different SEED - read exactly as they did.
+// Both forward to tests/GameFixtures.h, which the other suites share. They stay as thin local names
+// so the call sites below stay short.
 Pacing instant()
 {
     return fixtures::instant();
@@ -39,20 +38,9 @@ GameSetup buildSetup(std::optional<std::uint32_t> seed = 42u)
 
 TEST_CASE("pace() returns early on cancelPacing(), and does not throw", "[bridge]")
 {
-    // ONE assertion, and section 6's entire shutdown story rests on it.
-    //
-    // The provider has no choice but to throw - IMoveProvider has no
-    // non-throwing way to say "abandon". pace() HAS a choice and takes the other
-    // one: returning puts the game thread back in run() within microseconds,
-    // where it reaches its next boundary, reads the stop flag, and ends cleanly
-    // through onGameStopped().
-    //
-    // If it threw instead, the clean path would almost never run. A spectator
-    // game spends nearly all its wall-clock time asleep in here - 250ms after
-    // every play, 1200ms after every trick - so a cancel would win the race
-    // against requestStop() essentially every time, and phase A's shutdown test
-    // would be verifying the exception path while claiming to verify the clean
-    // one.
+    // The assertion the whole shutdown path rests on. The provider has to throw, as IMoveProvider
+    // has no non-throwing way to say "abandon", but pace() can return: the game thread then reaches
+    // its next boundary, reads the stop flag and ends cleanly through onGameStopped().
     GameBridge bridge(std::nullopt,
                       Pacing{ std::chrono::milliseconds(30000), std::chrono::milliseconds(30000),
                               std::chrono::milliseconds(30000) });
@@ -62,15 +50,9 @@ TEST_CASE("pace() returns early on cancelPacing(), and does not throw", "[bridge
 
     const auto started = std::chrono::steady_clock::now();
 
-    // pace() is private, so it is exercised the way the engine does - through a
-    // callback that ends in one. onRoundScored() paces for the trick dwell,
-    // which is 30 seconds here.
-    //
-    // ON onRoundScored AND NOT onRoundComplete, and that is not interchangeable:
-    // the dwell moved between the two in A5, once the log showed it was landing
-    // on the blank next-round frame instead of the round result. Driving this
-    // through onRoundComplete now would pace for nothing and pass in about a
-    // microsecond, testing that cancelPacing() does not crash.
+    // pace() is private, so it is driven through a callback that ends in one: onRoundScored() paces
+    // for the trick dwell, 30 seconds here. onRoundComplete would not do: it does not pace, so this
+    // would pass in a microsecond and test only that cancelPacing() does not crash.
     GameEngine engine;
     engine.start(buildSetup());
 
@@ -94,6 +76,9 @@ TEST_CASE("pace() returns early on cancelPacing(), and does not throw", "[bridge
 
     const auto elapsed = std::chrono::steady_clock::now() - started;
 
+    // Thrown instead, a cancel would win the race against requestStop() nearly every time, as a
+    // spectator game sleeps in pace() (250ms a play, 1200ms a trick), and the clean path would not
+    // run.
     REQUIRE(returnedNormally);
     REQUIRE_FALSE(threw);
 
@@ -103,26 +88,15 @@ TEST_CASE("pace() returns early on cancelPacing(), and does not throw", "[bridge
 
 TEST_CASE("pace() actually waits when nothing has cancelled it", "[bridge]")
 {
-    // The counterweight to the two tests around it, and it was missing: both of
-    // them assert that pace() comes back promptly and does not throw, which a
-    // pace() that never waited at all would satisfy perfectly.
-    //
-    // That gap is worth closing rather than shrugging at. Pacing is the whole
-    // difference between a watchable game and cards appearing all at once, and
-    // nothing else in the suite would notice it going away.
-    //
-    // TWO DWELLS, NOT ONE, and this is the part a lower bound alone does not
-    // say: "it waited 100ms" is also satisfied by a pace() that ignores its
-    // argument and sleeps a fixed amount. Running the same callback at 200ms and
-    // at 0 and requiring the two land on opposite sides of the same threshold is
-    // what pins that the argument is READ, which is what every other pacing knob
-    // in this class depends on.
-    //
-    // A short dwell and a generous split: the assertion is "it waited", not "it
-    // waited precisely", and a loaded machine must not be able to fail this.
+    // The counterweight to the tests that assert pace() comes back promptly and does not throw,
+    // which a pace() that never waited would satisfy. Pacing is the difference between a watchable
+    // game and cards appearing at once, and nothing else in the suite would notice it going away.
     GameEngine engine;
     engine.start(buildSetup());
 
+    // Two dwells, not one: a lower bound alone is also met by a pace() that ignores its argument
+    // and sleeps a fixed amount. The same callback at 200ms and at 0, landing on opposite sides of
+    // one threshold, pins that the argument is read.
     GameBridge paced(std::nullopt,
                      Pacing{ std::chrono::milliseconds(0), std::chrono::milliseconds(0),
                              std::chrono::milliseconds(200) });
@@ -131,6 +105,8 @@ TEST_CASE("pace() actually waits when nothing has cancelled it", "[bridge]")
     paced.onRoundScored(engine);
     const auto waited = std::chrono::steady_clock::now() - started;
 
+    // A short dwell and a generous split: the assertion is that it waited, not how precisely, and a
+    // loaded machine must not be able to fail it.
     REQUIRE(waited >= std::chrono::milliseconds(100));
 
     GameBridge instantly(std::nullopt, instant());
@@ -146,18 +122,15 @@ TEST_CASE("pace() actually waits when nothing has cancelled it", "[bridge]")
 
 TEST_CASE("setPaused() holds pace() past its delay, and resuming releases it", "[bridge]")
 {
-    // D1's pause, and the first INDEFINITE wait in the client. Everything above
-    // this line waits for a bounded time and comes back on its own; this one
-    // comes back only when somebody says so, which is what section 15.3 warns
-    // is a different kind of object.
-    //
-    // AN INSTANT PACING, deliberately. If the dwell were long the case would
-    // pass whether the pause worked or not - the wait it measures would be the
-    // beat. At zero, every millisecond spent inside onRoundScored() is the pause
-    // and nothing else.
+    // The first indefinite wait in the client: the waits above come back on their own, this one
+    // only when somebody says so. A close on a paused game hangs forever unless cancelPacing()
+    // lands, as requestStop() cannot reach a thread inside pace().
     GameEngine engine;
     engine.start(buildSetup());
 
+    // Instant pacing, deliberately: with a long dwell this would pass whether the pause worked or
+    // not, as the wait it measures would be the beat. At zero, all the time spent in
+    // onRoundScored() is the pause.
     GameBridge bridge(std::nullopt, instant());
     bridge.setPaused(true);
 
@@ -169,16 +142,12 @@ TEST_CASE("setPaused() holds pace() past its delay, and resuming releases it", "
         returned = true;
     });
 
-    // OBSERVED, THEN ASSERTED AFTER THE JOIN, and not asserted here. A failing
-    // REQUIRE unwinds, and unwinding past a std::thread that has not been joined
-    // is std::terminate - so the mutation this case exists to catch would abort
-    // the run instead of failing it, taking every later case with it and
-    // printing an abort where a failure belongs. C4 found the same shape from
-    // the other direction: a mutation that crashes proves nothing about the test.
-    //
-    // Long enough that a pace() which ignored the flag would be finished many
-    // times over - its dwell is zero.
+    // Long enough that a pace() which ignored the flag would have finished many times over: its
+    // dwell is zero.
     std::this_thread::sleep_for(fixtures::kStaysBlocked);
+    // Observed here, asserted after the join. A failing `REQUIRE` unwinds, and unwinding past an
+    // unjoined std::thread is std::terminate: the mutation this case catches would abort the run,
+    // and every later case, instead of failing this one.
     const bool heldWhilePaused = !returned;
 
     const auto resumed = std::chrono::steady_clock::now();
@@ -188,8 +157,8 @@ TEST_CASE("setPaused() holds pace() past its delay, and resuming releases it", "
     REQUIRE(heldWhilePaused);
     REQUIRE(returned);
 
-    // It came back ON the resume rather than at some later moment of its own -
-    // which is what says the resume is the thing that released it.
+    // It came back on the resume rather than at some later moment of its own, which is what says
+    // the resume is the thing that released it.
     REQUIRE(std::chrono::steady_clock::now() - resumed < std::chrono::seconds(5));
 }
 
@@ -226,14 +195,11 @@ TEST_CASE("A pace entered while paused takes no dwell after the release", "[brid
 
     const bool roundScored = scored;
 
-    // OBSERVED, THEN ASSERTED AFTER THE JOIN, for the reason the case above
-    // records: a REQUIRE that unwinds past an unjoined std::thread is
-    // std::terminate, so the mutation this exists to catch would abort the run
-    // rather than fail one case.
-    //
-    // Comfortably inside the dwell, so a bridge that skipped the HOLD instead of
-    // the dwell fails here rather than passing on a technicality.
+    // Comfortably inside the dwell, so a bridge that skipped the hold instead of the dwell fails
+    // here rather than passing on a technicality.
     std::this_thread::sleep_for(fixtures::kStaysBlocked);
+    // Observed here, asserted after the join: a `REQUIRE` that unwinds past an unjoined std::thread
+    // is std::terminate, so the mutation this case catches would abort the run.
     const bool heldWhilePaused = !returned;
 
     const auto resumed = std::chrono::steady_clock::now();
@@ -252,18 +218,9 @@ TEST_CASE("A pace entered while paused takes no dwell after the release", "[brid
 
 TEST_CASE("cancelPacing() releases a PAUSED pace(), and still does not throw", "[bridge]")
 {
-    // THE ONE THAT MATTERS, and the reason the pause was built before any menu
-    // stood on it. requestStop() cannot reach a thread inside pace() - the
-    // engine reads that flag at boundaries and the thread is not at one - and a
-    // paused pace() has no timeout to expire either. So cancelPacing() is the
-    // ONLY thing that can end this wait, and GameController::stop() calling it
-    // unconditionally is what makes a close land on a paused game rather than
-    // hanging in thread.wait() forever.
-    //
-    // Its non-throwing half is re-asserted here for the same reason the first
-    // case in this file asserts it: a pace() that threw would take the clean
-    // shutdown path away, and now it would do so on the one path a player
-    // reaches by pausing and then closing the window.
+    // requestStop() cannot reach a thread inside pace(): the engine reads that flag at boundaries.
+    // A paused pace() has no timeout either, so cancelPacing() alone ends it, and calling it
+    // unconditionally from GameController::stop() keeps a close from hanging in thread.wait().
     GameEngine engine;
     engine.start(buildSetup());
 
@@ -286,29 +243,26 @@ TEST_CASE("cancelPacing() releases a PAUSED pace(), and still does not throw", "
         }
     });
 
-    // Observed rather than asserted, for the reason the case above gives at
-    // length: an assertion here unwinds past an unjoined thread.
+    // Observed rather than asserted: a `REQUIRE` here would unwind past an unjoined std::thread,
+    // which is std::terminate.
     std::this_thread::sleep_for(fixtures::kStaysBlocked);
     const bool heldWhilePaused = !returnedNormally && !threw;
 
-    // NOT setPaused(false). The point is that a close does not have to know the
-    // game was paused - stop() calls this and nothing else, and it is enough.
+    // Not setPaused(false): a close does not have to know the game was paused. stop() calls this
+    // and nothing else, and it is enough.
     bridge.cancelPacing();
 
-    // BOUNDED, WITH A RESCUE. The mutation this case exists to catch is the
-    // realistic one - a paused wait written `[this]{ return !pacingPaused; }`,
-    // forgetting the cancel - and under it the cancel above releases nothing,
-    // so join() would hang the whole suite rather than fail this assertion.
-    //
-    // The rescue has to be setPaused(false) and cannot be another cancel: the
-    // cancel is precisely what is broken. Lifting the pause is the one thing
-    // that still ends the wait, which makes the failure printable.
+    // Bounded, with a rescue. If the paused wait forgot the cancel, written `[this]{ return
+    // !pacingPaused; }`, the cancel above releases nothing and join() would hang the whole suite
+    // instead of failing this assertion.
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
     while(!returnedNormally && !threw && std::chrono::steady_clock::now() < deadline)
         std::this_thread::sleep_for(std::chrono::milliseconds(10));
 
     const bool cancelReleasedIt = returnedNormally || threw;
 
+    // The rescue is setPaused(false), not another cancel, which is what is broken: lifting the
+    // pause is the one thing that still ends the wait, so the failure can print.
     if(!cancelReleasedIt)
         bridge.setPaused(false);
 
@@ -316,20 +270,17 @@ TEST_CASE("cancelPacing() releases a PAUSED pace(), and still does not throw", "
 
     REQUIRE(heldWhilePaused);
     REQUIRE(cancelReleasedIt);
+    // Non-throwing too: a pace() that threw would take the clean shutdown path away on the one path
+    // a player reaches by pausing and then closing the window.
     REQUIRE(returnedNormally);
     REQUIRE_FALSE(threw);
 }
 
 TEST_CASE("A resumed game is not still paused at its next beat", "[bridge]")
 {
-    // The counterweight, in the shape the file's own "pace() actually waits"
-    // case uses: the two tests above would both pass against a setPaused() that
-    // latched permanently on its first true and cleared on its first false, and
-    // also against one that only ever consulted the flag once.
-    //
-    // What this pins is that the flag is READ AT EVERY WAIT rather than at the
-    // first one - so a game paused and resumed goes on to pace normally, which
-    // is the entire behaviour a player sees after pressing Resume.
+    // The counterweight: the two tests above would pass against a setPaused() that latched on its
+    // first true and cleared on its first false, or consulted the flag only once. This pins that
+    // the flag is read at every wait, so a game paused and resumed paces normally.
     GameEngine engine;
     engine.start(buildSetup());
 
@@ -342,23 +293,17 @@ TEST_CASE("A resumed game is not still paused at its next beat", "[bridge]")
     bridge.onRoundScored(engine);
     const auto elapsed = std::chrono::steady_clock::now() - started;
 
-    // On the test's OWN thread, with nothing standing by to release it: a
-    // pace() still holding the pause would deadlock here rather than fail, so
-    // the timeout is the suite's rather than an assertion's. That is the
-    // honest shape - there is no way to observe "it did not block" except by
-    // not blocking.
+    // On the test's own thread, with nothing standing by to release it: a pace() still holding the
+    // pause would deadlock here rather than fail, so the timeout is the suite's, not an
+    // assertion's. There is no way to observe that it did not block except by not blocking.
     REQUIRE(elapsed < std::chrono::seconds(5));
 }
 
 TEST_CASE("A bot is given a beat before it is asked for a card", "[bridge]")
 {
-    // THE BEAT THAT MAKES THE SEAT ON TURN VISIBLE. onCardRequested publishes
-    // the frame that names who is thinking, and onCardPlayed supersedes it
-    // microseconds later - measured under a millisecond - so without this wait
-    // that frame is never seen and cards teleport onto the table.
-    //
-    // Nothing asserted it before: the suite's pacing tests all drove
-    // onRoundScored, so deleting this beat left every one of them green.
+    // The beat that makes the seat on turn visible: onCardRequested publishes the frame naming who
+    // is thinking and onCardPlayed supersedes it within a millisecond, so without this wait that
+    // frame is never seen. The other pacing tests drive onRoundScored and would stay green.
     GameBridge bridge(std::nullopt,
                       Pacing{ std::chrono::milliseconds(0), std::chrono::milliseconds(200),
                               std::chrono::milliseconds(0) });
@@ -392,22 +337,8 @@ TEST_CASE("The human is not made to wait before being asked for a card", "[bridg
 
 TEST_CASE("The frames after a card and after a round take no dwell of their own", "[bridge]")
 {
-    // BOTH HALVES OF WHERE THE PACING IS NOT, as assertions, because both were
-    // reached by measuring a real game's log and both are invisible to every
-    // other test in this file.
-    //
-    // onCardPlayed: the beat belongs to onCardRequested above. Pacing here as
-    // well spends two per card, and the second one dwells on a table that has
-    // not changed since the first - the seats run back to back inside
-    // playTrick(), so the very next frame is the next seat being asked.
-    //
-    // onRoundComplete: the dwell belongs to onRoundScored, the last callback at
-    // which the engine still names the round just scored. Paced here it lands on
-    // an advanced-index frame instead - a next round with no trump, no bets and
-    // nothing played, which is nothing anyone needs to read.
-    //
-    // Thirty seconds apiece, so a wait that came back would not be mistaken for
-    // a slow machine.
+    // Where the pacing is not, as assertions: no other test in this file notices it. Thirty seconds
+    // apiece, so a wait that came back would not be mistaken for a slow machine.
     GameBridge bridge(std::nullopt, Pacing{ std::chrono::seconds(30), std::chrono::seconds(30),
                                             std::chrono::seconds(30) });
 
@@ -416,7 +347,14 @@ TEST_CASE("The frames after a card and after a round take no dwell of their own"
 
     const auto started = std::chrono::steady_clock::now();
 
+    // onCardPlayed: the beat belongs to onCardRequested. Pacing here too would spend two per card,
+    // the second on a table unchanged since the first, as the next frame is the next seat's
+    // request.
     bridge.onCardPlayed(engine, Seat{ 0u }, Card(Rank::Ace, Suit::Spades));
+
+    // onRoundComplete: the dwell belongs to onRoundScored, the last callback naming the round just
+    // scored. Paced here it would land on the next round before its deal: no trump, no bets,
+    // nothing to read.
     bridge.onRoundComplete(engine);
 
     const auto elapsed = std::chrono::steady_clock::now() - started;
@@ -452,9 +390,9 @@ TEST_CASE("cancelPacing() latches, so later waits do not block either", "[bridge
 
 TEST_CASE("Every publishing callback emits a snapshot the GUI thread owns", "[bridge]")
 {
-    // Section 3's cardinal rule, as a test: what crosses the boundary is a value,
-    // never a reference into the engine. The shared_ptr is to a CONST snapshot,
-    // so two threads cannot hold the same mutable one.
+    // The engine has no locking, so what crosses to the GUI thread is a value, never a reference
+    // into the engine. The shared_ptr is to a const snapshot, so two threads cannot hold the same
+    // mutable one.
     GameBridge bridge(std::nullopt, instant());
 
     std::vector<std::shared_ptr<const GameSnapshot>> seen;
@@ -486,9 +424,8 @@ TEST_CASE("Every publishing callback emits a snapshot the GUI thread owns", "[br
 
 TEST_CASE("Every snapshot carries each seat's gender and face from its profile", "[bridge]")
 {
-    // THE ENGINE KNOWS ONLY NAMES, so the gender and the avatar reach a seat from
-    // the deal's profiles, seat i from profile i, on every snapshot and not only
-    // the first.
+    // The engine knows only names, so the gender and the avatar reach a seat from the deal's
+    // profiles, seat i from profile i, on every snapshot and not only the first.
     using Seen = std::pair<Gender, std::string>;
 
     const auto genders = [](std::vector<PlayerProfile> profiles)
@@ -546,9 +483,8 @@ TEST_CASE("Every snapshot carries each seat's gender and face from its profile",
 
 TEST_CASE("A game that ends on its own reports winners, not a first row", "[bridge]")
 {
-    // getWinners() rather than standings.front(): a drawn game has more than one
-    // winner, and reading the first row quietly names one of them. That bug
-    // shipped once already, in the terminal's 2.1.0.
+    // getWinners() rather than standings.front(): a drawn game has more than one winner, and
+    // reading the first row quietly names one of them.
     GameBridge bridge(std::nullopt, instant());
 
     std::vector<Standing> standings;
@@ -573,7 +509,7 @@ TEST_CASE("A game that ends on its own reports winners, not a first row", "[brid
 
     REQUIRE(gameOverCount == 1);
 
-    // onGameStopped fires INSTEAD of onGameOver, never alongside it.
+    // onGameStopped fires instead of onGameOver, never alongside it.
     REQUIRE(stoppedCount == 0);
 
     REQUIRE(standings.size() == 2);
@@ -589,15 +525,12 @@ TEST_CASE("A game that ends on its own reports winners, not a first row", "[brid
 
 TEST_CASE("The round result reports the round it was scored in", "[bridge]")
 {
-    // SECTION 21.3's PAYLOAD, and the assertion is about WHEN it is built rather
-    // than what is in it. onRoundScored() is the last callback at which
-    // getCurrentRoundIndex() still names the round being reported; by
-    // onRoundComplete() the index has advanced and every number would be
-    // attributed to the next round.
-    //
-    // Driven through a real seeded game rather than a hand-built engine, so the
-    // numbers are the engine's own.
+    // roundScored carries a payload because the engine keeps only the current round's score, and
+    // committing clears it. It is built in onRoundScored(), the last callback where
+    // getCurrentRoundIndex() names that round; by onRoundComplete() it would name the next.
     GameEngine engine;
+    // Driven through a real seeded game rather than a hand-built engine, so the numbers are the
+    // engine's own.
     engine.start(fixtures::buildSetup(2, 42u));
 
     GameBridge bridge(std::nullopt, instant());
@@ -612,10 +545,9 @@ TEST_CASE("The round result reports the round it was scored in", "[bridge]")
     REQUIRE_FALSE(results.empty());
     REQUIRE(results.size() == engine.getRoundCount());
 
-    // ONE PER ROUND, IN ORDER, EACH NAMING ITS OWN. A result built one callback
-    // later would be off by one everywhere but the last round - where the index
-    // does not advance at all, which is A6's finding and the reason an off-by-one
-    // here would otherwise hide in the final row.
+    // One per round, in order, each naming its own. A result built one callback later would be off
+    // by one everywhere but the last round, where the index does not advance, so it would hide
+    // there.
     for(std::size_t i = 0; i < results.size(); i++)
     {
         INFO("result " << i);
@@ -631,15 +563,9 @@ TEST_CASE("The round result reports the round it was scored in", "[bridge]")
 
 TEST_CASE("The round result carries the score and the total it is not yet in", "[bridge]")
 {
-    // THE TWO HALVES OF "34 -> 41". IGameObserver.h is explicit that inside this
-    // callback getRoundScore() is what the round was worth and getTotalScore()
-    // is the committed total it has NOT been folded into - so the projection is
-    // their sum, and a client that read one for the other would be wrong on
-    // every row of every sheet.
-    //
-    // Asserted as a RUNNING TOTAL across the game, which is what makes it a test
-    // of the split rather than of arithmetic: each round's `totalScore` must
-    // equal the previous round's projection.
+    // Inside this callback getRoundScore() is what the round was worth and getTotalScore() is the
+    // committed total it has not been folded into, as IGameObserver.h says, so the projection is
+    // their sum: a client reading one for the other is wrong on every row of every sheet.
     GameEngine engine;
     engine.start(fixtures::buildSetup(2, 42u));
 
@@ -658,6 +584,8 @@ TEST_CASE("The round result carries the score and the total it is not yet in", "
     for(const RoundSeatResult& seat : results.front().seats)
         REQUIRE(seat.totalScore == 0);
 
+    // A running total across the game, which makes this a test of the split rather than of
+    // arithmetic: each round's totalScore must equal the previous round's projection.
     for(std::size_t i = 1; i < results.size(); i++)
     {
         for(std::size_t s = 0; s < results[i].seats.size(); s++)
@@ -683,11 +611,9 @@ TEST_CASE("The round result carries the score and the total it is not yet in", "
 
 TEST_CASE("The round result says whether the NEXT round counts for streaks", "[bridge]")
 {
-    // THE ONE FIELD NO SNAPSHOT COULD CARRY, and the reason RoundResult exists
-    // rather than the sheet reading lastSnapshot. One-card rounds count for
-    // neither direction of a streak, so section 16.1's "a fifth costs 10" is
-    // wrong whenever the next round deals one card - and only the game thread
-    // can ask getRound(index + 1).
+    // The one field no snapshot could carry, hence RoundResult. One-card rounds count for neither
+    // direction of a streak, so the sheet's warning that a fifth costs 10 is wrong when the next
+    // round deals one card, and only the game thread can ask getRound(index + 1).
     GameEngine engine;
     engine.start(fixtures::buildSetup(2, 42u));
 
@@ -710,10 +636,9 @@ TEST_CASE("The round result says whether the NEXT round counts for streaks", "[b
 
         if(isLast)
         {
-            // NO NEXT ROUND TO COUNT. The default schedule ends with a Forehead
-            // and a Hidden round, both one card, so a version that read this off
-            // the CURRENT round would also answer false here - which is why the
-            // loop below matters more than this line.
+            // No next round to count. The default schedule ends with a Forehead and a Hidden round,
+            // both one card, so a version that read this off the current round would also answer
+            // false here, which is why the loop below matters more than this line.
             REQUIRE_FALSE(results[i].nextRoundCountsForStreaks);
             continue;
         }
@@ -724,9 +649,8 @@ TEST_CASE("The round result says whether the NEXT round counts for streaks", "[b
         REQUIRE(results[i].nextRoundCountsForStreaks == (nextCards != 1));
     }
 
-    // AND BOTH ANSWERS ACTUALLY OCCUR in this schedule, so the loop above cannot
-    // pass by the field being constant. A 1-8-1 game opens with one-card rounds
-    // and climbs, so it has both.
+    // And both answers occur in this schedule, so the loop above cannot pass by the field being
+    // constant. A 1-8-1 game opens with one-card rounds and climbs, so it has both.
     const auto counts = [&results](bool value)
     {
         return std::count_if(results.begin(), results.end(), [value](const RoundResult& r)
@@ -789,33 +713,20 @@ TEST_CASE("The round type is cached for the provider, which cannot read it itsel
 
 TEST_CASE("Every snapshot names the seat on turn, or nobody", "[bridge]")
 {
-    // The other half of what refreshFromEngine() leaves to the caller, and the
-    // reason the bridge keeps no activeSeat of its own: GameEngine models whose
-    // turn it is, with exactly the meaning the snapshot's -1 has, so publish()
-    // asks rather than tracks.
-    //
-    // Which makes this the test of that agreement, across a whole real schedule
-    // rather than a hand-written call order. Driving the callbacks by hand
-    // cannot check it at all - the engine's own activeSeat is empty the whole
-    // time - and the agreement is the entire point.
-    //
-    // turnChanged() is not a substitute for the field, and this is why: it
-    // announces a turn STARTING, and half the frames below are ones where
-    // nobody is on turn, which that signal has no way to express.
+    // The other half of what refreshFromEngine() leaves to the caller: GameEngine models whose turn
+    // it is, with the meaning of the snapshot's -1, so publish() asks rather than tracks. Checked
+    // over a real schedule, as callbacks driven by hand leave the engine's own activeSeat empty.
     GameBridge bridge(std::nullopt, instant());
 
+    // The field is checked, not turnChanged(): that announces a turn starting, and half the frames
+    // below have nobody on turn, which it has no way to express.
     std::shared_ptr<const GameSnapshot> latest;
     QObject::connect(&bridge, &GameBridge::stateChanged,
                      [&latest](std::shared_ptr<const GameSnapshot> snapshot)
     { latest = std::move(snapshot); });
 
-    // Registered AFTER the bridge, which is what makes "the latest snapshot" this
-    // callback's own: addObserver() pushes back and every notify* walks the list
-    // front to back, so the bridge has already published by the time this runs.
-    //
-    // Records rather than asserts. A REQUIRE here throws through the engine's
-    // dispatch guard mid-walk, which is not a thing to do for a failure that
-    // reads just as well after run() returns.
+    // Records rather than asserts: a `REQUIRE` here would throw through the engine's dispatch guard
+    // mid-walk, for a failure that reads just as well after run() returns.
     class ActiveSeatChecker : public IGameObserver
     {
     public:
@@ -869,6 +780,8 @@ TEST_CASE("Every snapshot names the seat on turn, or nobody", "[bridge]")
     ActiveSeatChecker checker(latest);
 
     GameEngine engine;
+    // After the bridge, so the latest snapshot is this callback's own: addObserver() pushes back
+    // and each notification walks the list front to back, so the bridge has already published.
     engine.addObserver(&bridge);
     engine.addObserver(&checker);
     engine.start(buildSetup());
@@ -903,7 +816,8 @@ TEST_CASE("The lead rhombus marks the seat the engine has leading, across a real
                      [&latest](std::shared_ptr<const GameSnapshot> snapshot)
     { latest = std::move(snapshot); });
 
-    // After the bridge, so the latest snapshot is this callback's own - see above.
+    // After the bridge, so the latest snapshot is this callback's own: observers are called in
+    // registration order, so the bridge has already published.
     class LeadChecker : public IGameObserver
     {
     public:
@@ -980,14 +894,13 @@ TEST_CASE("The lead rhombus marks the seat the engine has leading, across a real
     REQUIRE(checker.wrong == 0);
 }
 
-// THE MENU BAR'S SETTINGS (the redesign's phase 9) apply the bot speed to the game
-// in play, the owner's call of 2026-10-21. Driven through onRoundScored(), whose
-// dwell is the longest beat there is, as the pacing cases above are.
+// The menu bar's Settings apply the bot speed to the game in play, so setPacing() must take effect
+// mid-game. Driven through onRoundScored(), whose dwell is the longest beat there is.
 TEST_CASE("setPacing() cuts short a beat already under way", "[bridge]")
 {
-    // A DWELL OF THIRTY SECONDS, changed to nothing a moment in. A pace() that
-    // read its length once, on the way in, would sit the thirty out; one that
-    // works its deadline out again on the wake setPacing() sends comes back now.
+    // A dwell of thirty seconds, changed to nothing a moment in. A pace() that read its length
+    // once, on the way in, would sit the thirty out; one that works its deadline out again on the
+    // wake setPacing() sends comes back now.
     GameEngine engine;
     engine.start(buildSetup());
 
@@ -1003,8 +916,8 @@ TEST_CASE("setPacing() cuts short a beat already under way", "[bridge]")
         returned = true;
     });
 
-    // Observed here, asserted after the join: a REQUIRE that unwinds past an
-    // unjoined thread is std::terminate (see the pause case above).
+    // Observed here, asserted after the join: a `REQUIRE` that unwinds past an unjoined thread is
+    // std::terminate.
     std::this_thread::sleep_for(fixtures::kStaysBlocked);
     const bool stillWaiting = !returned;
 
@@ -1014,11 +927,9 @@ TEST_CASE("setPacing() cuts short a beat already under way", "[bridge]")
 
     bridge.setPacing(instant());
 
-    // BOUNDED, WITH A RESCUE only if the change does not land: a cancel ends the
-    // dwell either way, so a failure is a failed assertion rather than a
-    // thirty-second hang. Polled, as "cancelPacing() releases a PAUSED pace()"
-    // does it, so a pass does not wait the rescue's five seconds out (PR #35's
-    // review, finding #8: a thread that always slept them cost every run 5 s).
+    // Bounded, with a rescue only if the change does not land: a cancel ends the dwell either way,
+    // so a failure is a failed assertion, not a thirty-second hang. Polled, so a pass does not wait
+    // out the rescue's five seconds, as a thread that always slept them would.
     const auto deadline = started + std::chrono::seconds(5);
     while(!returned && std::chrono::steady_clock::now() < deadline)
         std::this_thread::sleep_for(std::chrono::milliseconds(10));
@@ -1037,9 +948,8 @@ TEST_CASE("setPacing() cuts short a beat already under way", "[bridge]")
 
 TEST_CASE("setPacing() lengthens the beats that follow", "[bridge]")
 {
-    // The other direction, and the same two-sided reading as "pace() actually
-    // waits": a bridge built instant takes no dwell, and one slowed afterwards
-    // takes the new one - so the change is READ, not merely accepted.
+    // The other direction: a bridge built instant takes no dwell, and one slowed afterwards takes
+    // the new one, so the change is read, not merely accepted.
     GameEngine engine;
     engine.start(buildSetup());
 
@@ -1059,9 +969,9 @@ TEST_CASE("setPacing() lengthens the beats that follow", "[bridge]")
 
 TEST_CASE("setPacing() turns the wait after each round on for the next round", "[bridge]")
 {
-    // Settings' "Wait for me after each round", turned on mid-game: the bridge
-    // holds itself at the next result, before its window could, as a game dealt
-    // with it on does (Pacing::waitAfterEachRound says why it must be here).
+    // Settings' "Wait for me after each round", turned on mid-game: the bridge holds itself at the
+    // next result, as a game dealt with it on does, because its queued signal would reach the
+    // window after a zero-dwell game thread had passed the wait.
     GameEngine engine;
     engine.start(buildSetup());
 
@@ -1094,11 +1004,9 @@ TEST_CASE("setPacing() turns the wait after each round on for the next round", "
 
 TEST_CASE("The round result says whether the bridge held the game for it", "[bridge]")
 {
-    // PR #35's review, finding #6. The window kept its own copy of the round
-    // wait beside the bridge's, and decided whether its sheet was holding from
-    // that copy rather than from the hold the bridge had taken - two copies
-    // Settings has to keep in step mid-game. The result now carries the one the
-    // bridge acted on, read once.
+    // The result carries the round wait the bridge acted on, read once. Without it the window would
+    // decide whether its sheet is holding from its own copy of the setting, a second copy that
+    // Settings has to keep in step mid-game.
     GameEngine engine;
     engine.start(buildSetup());
 

@@ -12,23 +12,15 @@ using romanian_whist::Card;
 using romanian_whist::Rank;
 using romanian_whist::Suit;
 
-// Ported from romanian_whist_terminal, tests/HandLayoutTests.cpp. The fixture
-// and the display-order expectations are unchanged; every assertion about
-// `choices` and HandEntry::choice is rewritten against `positions`, which is
-// what this client keeps instead (see core/HandLayout.h).
-//
-// This function reconciles three orderings and no two of them coincide: the
-// hand as the engine holds it, the order the cards are drawn in, and the legal
-// subset the player may pick from. Get the mapping wrong and the player clicks
-// one card and plays another - which breaks no rule the engine could object to,
-// so nothing downstream would notice.
+// This function reconciles three orderings, no two of which coincide: the hand as the engine holds
+// it, the order the cards are drawn in, and the legal subset the player may pick from. A wrong
+// mapping plays a card that was not clicked, which breaks no rule the engine could object to.
 
 namespace
 {
-// Deliberately NOT in display order: spades sort first, then hearts, then
-// clubs, then diamonds, and rank runs high to low inside a suit. So the display
-// order of this hand is A-spades, Q-spades, K-hearts, 7-diamonds - hand
-// positions 1, 3, 2, 0, which share no prefix with deal order.
+// Not in display order: spades sort first, then hearts, clubs, diamonds, high rank first in a
+// suit. So this hand displays as A-spades, Q-spades, K-hearts, 7-diamonds: positions 1, 3, 2, 0,
+// which share no prefix with deal order.
 const Card DiamondsSeven(Rank::Seven, Suit::Diamonds); // hand position 0
 const Card SpadesAce(Rank::Ace, Suit::Spades);         // hand position 1
 const Card HeartsKing(Rank::King, Suit::Hearts);       // hand position 2
@@ -36,12 +28,9 @@ const Card SpadesQueen(Rank::Queen, Suit::Spades);     // hand position 3
 
 const std::vector<Card> Hand{ DiamondsSeven, SpadesAce, HeartsKing, SpadesQueen };
 
-// The invariant the whole function exists to hold: the card drawn in a display
-// slot is the card that slot's position names in the hand the engine holds.
-//
-// Checked over EVERY slot rather than only the legal ones - that is the whole
-// difference from the terminal's version, where an unplayable card had no
-// number and so no way back at all.
+// The invariant the function exists to hold: the card drawn in a display slot is the card its
+// position names in the engine's hand. Checked over every slot, not only the legal ones, so an
+// unplayable card still leads back to its card.
 void requireEverySlotLeadsBackToItsCard(const HandLayout& layout, const std::vector<Card>& hand)
 {
     REQUIRE(layout.positions.size() == layout.entries.size());
@@ -102,9 +91,8 @@ TEST_CASE("Illegal cards are greyed but still drawn, and still addressable", "[h
     REQUIRE_FALSE(layout.entries[2].legal);
     REQUIRE_FALSE(layout.entries[3].legal);
 
-    // The whole hand is still mapped. The terminal's `choices` covered the two
-    // legal cards only; a display slot that cannot be played still has to know
-    // which card it is drawing, or it cannot draw it.
+    // The whole hand is still mapped: a display slot that cannot be played still has to know which
+    // card it draws, or it cannot draw it.
     REQUIRE(layout.positions == std::vector<std::size_t>{ 1, 3, 2, 0 });
 
     requireEverySlotLeadsBackToItsCard(layout, Hand);

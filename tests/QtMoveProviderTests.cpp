@@ -24,29 +24,15 @@
 
 using namespace romanian_whist;
 
-// Headless: no QThread, no event loop, no engine. The provider parks on a
-// condition variable and submit() answers it on another thread, which is
-// exactly the shape a click has - so everything here is testable with two
-// std::threads and no Qt machinery at all.
-//
-// The bridge is real but inert. Its signals have no connections, so raising a
-// prompt through it is a no-op that returns immediately, which is all these
-// tests need from it. A GameBridge with GUI-thread affinity and a queued
-// connection is phase A4's problem.
+// Headless: no engine, no QThread, no event loop. The provider parks on a condition variable and
+// submit() answers it from another thread, which is the shape a click has, so two std::threads are
+// all these tests need.
 
 namespace
 {
-// Blocks until the provider has raised a prompt NEWER than `after`.
-//
-// A fixed sleep cannot do this job. The provider bumps its generation on the
-// worker thread, and submit() names a generation - so a submit() that runs
-// before the worker gets there is dropped as stale and the provider parks
-// forever, which surfaces as a HANG rather than a failure. That is a coin flip
-// on a loaded CI runner and it would be an ugly one to diagnose.
-//
-// The prompt signals are emitted with no receiver context, so the lambda runs
-// directly on the worker thread as the prompt is raised, which makes this an
-// exact synchronisation point rather than an estimate.
+// Blocks until the provider has raised a prompt newer than `after`. A fixed sleep cannot do this:
+// a submit() that runs before the worker bumps its generation is dropped as stale and the
+// provider parks forever, which surfaces as a hang, not a failure, and only on a loaded runner.
 unsigned int waitForPrompt(const std::atomic<unsigned int>& promptId, unsigned int after)
 {
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
@@ -60,13 +46,8 @@ unsigned int waitForPrompt(const std::atomic<unsigned int>& promptId, unsigned i
     return promptId.load();
 }
 
-// What ParkedPlay's destructor does, for the tests that drive a worker directly
-// rather than through the fixture. Same hazard, one step quieter: a bare
-// std::thread destroyed while joinable calls std::terminate rather than hanging,
-// which still takes the run down mid-report.
-//
-// The worker lambdas it guards have to swallow GameAbandoned, or the abandon()
-// below throws off a std::thread and terminates anyway.
+// Abandons, then joins, when a failed `REQUIRE` unwinds with the worker still parked: a joinable
+// std::thread destroyed unjoined calls std::terminate, which takes the run down mid-report.
 class JoinGuard
 {
 public:
@@ -79,6 +60,8 @@ public:
     {
         if(worker.joinable())
         {
+            // The worker lambdas have to swallow the GameAbandoned this raises in them, or it
+            // escapes a std::thread and terminates anyway.
             provider.abandon();
             worker.join();
         }
@@ -107,19 +90,13 @@ public:
     ParkedPlay(GameBridge& bridge, QtMoveProvider& _provider, const std::vector<Card>& hand)
         : provider(_provider), context{ hand, played, std::nullopt, std::nullopt, 0, 0 }
     {
+        // No receiver context, so the lambda runs on the worker thread as the prompt is raised: an
+        // exact synchronisation point for waitForPrompt(), not an estimate.
         QObject::connect(&bridge, &GameBridge::cardRequested, [this](PlayPrompt prompt)
         {
-            // ORDER MATTERS, and getting it backwards is a data
-            // race ThreadSanitizer catches: `raised` is written
-            // here on the worker thread and read on the test
-            // thread, with nothing but this atomic between them.
-            //
-            // Storing the id LAST makes it a release, and the
-            // acquiring load in waitForPrompt() the other half -
-            // so a reader that has seen the id has also seen
-            // everything written before it. Store the id first
-            // and the reader is free to observe a half-written
-            // prompt.
+            // `raised` crosses from the worker to the test thread with only this atomic between
+            // them. Storing the id last releases it and waitForPrompt()'s load acquires it; the
+            // other order shows a reader a half-written prompt: a data race ThreadSanitizer finds.
             const unsigned int id = prompt.promptId;
             raised = std::move(prompt);
             lastPrompt.store(id);
@@ -140,18 +117,15 @@ public:
         });
     }
 
-    // ABANDONS BEFORE IT JOINS. Without that, a failed REQUIRE unwinds into a
-    // join on a worker that is still parked on the provider's condition
-    // variable, and the suite hangs forever having printed nothing - which is a
-    // far worse way to find out about a broken assertion than being told.
-    //
-    // abandon() only latches a flag, so it is safe whether the worker is parked,
-    // on its way to parking, or already finished; the lambda below catches the
-    // GameAbandoned that comes back.
+    // Abandons before it joins: otherwise a failed `REQUIRE` unwinds into a join on a worker that
+    // is still parked on the provider's condition variable, and the suite hangs forever, printing
+    // nothing.
     ~ParkedPlay()
     {
         if(worker.joinable())
         {
+            // Only latches a flag, so it is safe while the worker is parked, parking or finished;
+            // the worker lambda catches the GameAbandoned that comes back.
             provider.abandon();
             worker.join();
         }
@@ -180,6 +154,9 @@ private:
 
 TEST_CASE("A submission for the live prompt is accepted", "[provider]")
 {
+    // The bridge is real, with only direct connections: each handler runs on the thread raising the
+    // prompt and just records or answers. A bridge with GUI-thread affinity and a queued connection
+    // is not covered here.
     GameBridge bridge(Seat{ 0 }, Pacing{});
     QtMoveProvider provider(&bridge);
 
@@ -236,10 +213,9 @@ TEST_CASE("A second submission for the same prompt is dropped", "[provider]")
 
 TEST_CASE("A submission with nothing parked does not answer the next prompt", "[provider]")
 {
-    // THE bug the generation gate exists for. Without it, a stray click during a
-    // bot's turn sets the answer, and the next prompt returns from cv.wait()
-    // immediately with a choice made for a different hand - which reaches a
-    // player as "it played a card I did not click".
+    // The bug the generation gate exists for. Without it, a stray click during a bot's turn sets
+    // the answer, and the next prompt returns from cv.wait() at once with a choice made for a
+    // different hand, which reaches a player as "it played a card I did not click".
     GameBridge bridge(Seat{ 0 }, Pacing{});
     QtMoveProvider provider(&bridge);
 
@@ -324,7 +300,7 @@ TEST_CASE("A choice past the end of the hand re-prompts", "[provider]")
 
     provider.submit(first, 99);
 
-    // Re-prompted rather than returned, so a NEWER generation appears.
+    // Re-prompted rather than returned, so a newer generation appears.
     const unsigned int second = parked.awaitPrompt(first);
     REQUIRE(second > first);
     REQUIRE_FALSE(parked.done);
@@ -354,21 +330,9 @@ TEST_CASE("abandon() throws out of a parked provider", "[provider]")
 
 TEST_CASE("abandon() throws out of a provider parked on a BET", "[provider]")
 {
-    // THE FOURTH CORNER, and C5 is what noticed it was empty. The case above
-    // abandons a provider parked in playCard(); GameControllerTests stops one
-    // parked in makeBet(). So both provider methods were covered and both
-    // layers were covered, DIAGONALLY - each method at one layer only, which is
-    // how a step comes to look more finished than it is.
-    //
-    // It is insurance rather than discovery, and worth saying so: the two
-    // methods share one mutex, one condition variable and one `abandoned` flag,
-    // with a symmetric check-and-throw around each wait. A bug that reaches one
-    // and not the other is a typo in one of four lines - and four lines with no
-    // test on two of them is exactly where a typo survives.
-    //
-    // NO ParkedBet CLASS FOR THIS. ParkedPlay exists because the play prompt is
-    // read back in several cases and needs its release/acquire handoff;
-    // this needs a thread and a join, which JoinGuard already is.
+    // The case above abandons a provider parked in playCard(); this one covers makeBet() at the
+    // same layer. The two share one mutex, condition variable and `abandoned` flag with a symmetric
+    // check-and-throw around each wait, so a typo in one of the four lines would survive untested.
     GameBridge bridge(Seat{ 0 }, Pacing{});
     QtMoveProvider provider(&bridge);
 
@@ -381,6 +345,8 @@ TEST_CASE("abandon() throws out of a provider parked on a BET", "[provider]")
     std::atomic<bool> done{ false };
     std::atomic<bool> threw{ false };
 
+    // No ParkedBet class: ParkedPlay exists because the play prompt is read back in several cases
+    // and needs its release/acquire handoff, while this needs only a thread and a join.
     JoinGuard worker(provider, std::thread([&]
     {
         try
@@ -479,14 +445,9 @@ TEST_CASE("A bet outside the legal range re-prompts", "[provider]")
 
 TEST_CASE("A bet that wraps on the way to unsigned int re-prompts", "[provider]")
 {
-    // submit() takes a size_t, because the other channel it feeds is a hand
-    // index. A bet has to be narrowed to reach the engine - and narrowing FIRST
-    // turns 2^32+1 into a legal bet of 1, which is the one input shape where
-    // the re-prompt loop stops defending against a bad widget and starts
-    // manufacturing an answer for it.
-    //
-    // playCard() checks the untruncated value. Both take the same untrusted
-    // number from the same submit(), so both have to apply the same rule.
+    // submit() takes a size_t because the other channel it feeds is a hand index. Narrowing a bet
+    // first would turn 2^32+1 into a legal bet of 1: the re-prompt loop would manufacture an answer
+    // for a bad widget. playCard() checks the untruncated value too, from the same submit().
     if constexpr(sizeof(std::size_t) > sizeof(unsigned int))
     {
         GameBridge bridge(Seat{ 0 }, Pacing{});
@@ -527,8 +488,7 @@ TEST_CASE("A bet that wraps on the way to unsigned int re-prompts", "[provider]"
 
         worker.join();
 
-        // 1 because the SECOND submission asked for it, not because the first
-        // one wrapped into it.
+        // 1 because the second submission asked for it, not because the first one wrapped into it.
         REQUIRE(result == 1);
         REQUIRE(second > first);
     }
@@ -560,16 +520,9 @@ TEST_CASE("A normal round's prompt carries the cards and the way back", "[provid
 
 TEST_CASE("A blind round's prompt carries no cards but still carries the way back", "[provider]")
 {
-    // Forehead and Hidden: the engine passes the real hand because it has no
-    // other one to give, and the prompt must not send it on. What it DOES send
-    // is handIndex, which names positions rather than cards - so it leaks
-    // nothing, the click handler needs no special case, and its size is how many
-    // face-down backs to draw.
-    //
-    // The round type reaches the provider only through the bridge's cache,
-    // because PlayContext does not carry one. So this needs a real engine parked
-    // in a blind round: all1GamesAreForehead makes round 1 a Forehead round,
-    // which is far cheaper than playing 24 rounds to reach the appended ones.
+    // The round type reaches the provider only through the bridge's cache, as PlayContext carries
+    // none, so this needs a real engine in a blind round: all1GamesAreForehead makes round 1 a
+    // Forehead round, far cheaper than playing through to the appended ones.
     GameEngine engine;
 
     GameSetup setup;
@@ -600,9 +553,12 @@ TEST_CASE("A blind round's prompt carries no cards but still carries the way bac
 
     const PlayPrompt& seen = parked.raised;
 
+    // The engine passes the real hand because it has no other one to give, and the prompt must
+    // not send it on. handIndex names positions, not cards, so it leaks nothing and its size is
+    // how many face-down backs to draw.
     REQUIRE(seen.blind);
 
-    // The card is NOT sent...
+    // The card is not sent...
     REQUIRE(seen.entries.empty());
 
     // ...but the way back is, so the widget can draw a back and submit a click.
@@ -615,12 +571,9 @@ TEST_CASE("A blind round's prompt carries no cards but still carries the way bac
     REQUIRE(*parked.result == 0);
 }
 
-// A HANG IS THE FAILURE MODE OF THE NEXT TWO TESTS, not a failed assertion.
-// Both run entirely on one thread on purpose: the handler answers from inside
-// the emission, so if makeBet()/playCard() ever go back to holding their mutex
-// across the emit, submit() re-locks it on the thread that already owns it and
-// the test deadlocks where it stands. There is no way to time that out from
-// here - abandon() would need the same mutex - so it is left to hang loudly.
+// The failure mode of the next two tests is a hang, not an assertion. The handler answers from
+// inside the emission on this one thread, so a makeBet()/playCard() that held its mutex across
+// the emit would deadlock in submit(), and nothing can time that out: abandon() needs the mutex.
 TEST_CASE("A play prompt may be answered inline, on the emitting thread", "[provider]")
 {
     GameBridge bridge(Seat{ 0 }, Pacing{});
@@ -661,7 +614,7 @@ TEST_CASE("A bet prompt may be answered inline, on the emitting thread", "[provi
     {
         ++prompts;
 
-        // The forbidden bet first, for the reason above.
+        // The forbidden bet first, so the re-prompt runs inline too, from inside the first handler.
         provider.submit(prompt.promptId, prompts == 1 ? 2 : 1);
     });
 
