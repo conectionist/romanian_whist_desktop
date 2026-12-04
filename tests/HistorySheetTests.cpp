@@ -17,8 +17,7 @@
 #include <string>
 #include <vector>
 
-// The Round history (the table redesign's phase 11): the half with a right answer
-// without a window, then the sheet.
+// The Round history: the half with a right answer without a window, then the sheet.
 namespace
 {
 RoundSeatResult seatResult(const std::string& name, unsigned int bet, unsigned int taken,
@@ -73,8 +72,8 @@ SheetTable* tableOf(const HistorySheet& sheet)
 
 TEST_CASE("A history cell's note is taken then the bid", "[history]")
 {
-    // THE OWNER'S CALL, 2026-10-22: the seat pill's order, "Taken/Bid", not the
-    // mock-up's bid/taken. A slash reads as progress - one of two.
+    // The seat pill's order, taken/bid, not the mock-up's bid/taken: a slash reads as progress, one
+    // of two.
     REQUIRE(historysheet::noteFor(seatResult("Ana", 2, 1, -1, 0)) == QStringLiteral("1/2"));
     REQUIRE(historysheet::noteFor(seatResult("Ana", 0, 3, -3, 0)) == QStringLiteral("3/0"));
 
@@ -203,9 +202,9 @@ TEST_CASE("The history is rebuilt whole for a smaller game after a larger", "[hi
 
 TEST_CASE("Six of the longest names fit the history's sheet", "[history]")
 {
-    // THE SHEET NEVER SCROLLS ACROSS, so a six-seat game of names as long as the
-    // setup dialog takes gives way in its headings - and the table still fits the
-    // full sheet's width inside its padding.
+    // The sheet never scrolls across, so a six-seat game of names as long as the New Game dialog
+    // takes gives way in its headings, and the table still fits the full sheet's width inside its
+    // padding.
     const QString longest = QStringLiteral("Bartholomew Fairbank");
     REQUIRE(longest.size() == newgame::MaximumNameLength);
 
@@ -261,8 +260,8 @@ TEST_CASE("A long history opens at its foot with Close in view", "[history]")
     REQUIRE(bar->maximum() > 0);
     REQUIRE(bar->value() == bar->maximum());
 
-    // focusWidget(), not hasFocus(), which the offscreen platform's never-active
-    // windows answer false (MainWindowKeyboardTests).
+    // focusWidget(), not hasFocus(), which the offscreen platform's never-active windows answer
+    // false.
     QPushButton* close = sheet.findChild<QPushButton*>("closeHistory");
     REQUIRE(close != nullptr);
     REQUIRE(page.focusWidget() == close);
@@ -270,10 +269,9 @@ TEST_CASE("A long history opens at its foot with Close in view", "[history]")
 
 TEST_CASE("Six of the longest names fit a long history beside its scroll bar", "[history]")
 {
-    // PR #37's review, finding #3. A history that scrolls has its body narrowed by
-    // the scroll bar, and the headings had been fitted to the whole 658: the table
-    // ran under the bar, and the sheet, which never scrolls across, was cut off on
-    // the right.
+    // A history that scrolls has its body narrowed by the scroll bar, so the headings have to fit
+    // that width and not the whole sheet's 658: otherwise the table runs under the bar and the
+    // sheet, which never scrolls across, is cut off on the right.
     const QString longest = QStringLiteral("Bartholomew Fairbank");
     REQUIRE(longest.size() == newgame::MaximumNameLength);
 
@@ -321,9 +319,8 @@ TEST_CASE("Six of the longest names fit a long history beside its scroll bar", "
     REQUIRE(rows->heading(2)->toolTip() == longest);
 }
 
-// AN OPEN HISTORY TAKES IN A ROUND SCORED UNDER IT (MainWindow::onRoundScored())
-// and keeps the reader's place: at its foot, the new row and the totals come into
-// view; scrolled up, nothing moves (PR #37's review, finding #4).
+// OverlayStack::roundScored() fills an open history again with each round scored under it. At its
+// foot the new row and the totals come into view; scrolled up, nothing moves.
 TEST_CASE("An open history keeps the reader's place as a round is added", "[history]")
 {
     std::vector<RoundResult> rounds;

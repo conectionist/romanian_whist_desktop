@@ -23,8 +23,7 @@ using romanian_whist::Card;
 using romanian_whist::Rank;
 using romanian_whist::Suit;
 
-// The Last trick (the table redesign's phase 11): what the window keeps of the
-// table, then the sheet that shows it.
+// The Last trick: what the window keeps of the table, then the sheet that shows it.
 namespace
 {
 // fullTable()'s five cards and Seat 0's, the trick finished: a card from every
@@ -103,9 +102,8 @@ TEST_CASE("The kept trick outlasts the next one's first cards", "[last-trick]")
 
 TEST_CASE("The last trick outlasts its round", "[last-trick]")
 {
-    // THE OWNER'S CALL, 2026-10-22: "Last trick" is the last trick played, so at the
-    // start of a round it is the last round's final trick. The mock-up forgets it
-    // when it deals, and phase 11 first did too.
+    // The last trick is the last one played, so at the start of a round it is the last round's
+    // final trick. The mock-up forgets it when it deals.
     lasttrick::Tracker tracker;
     tracker.observe(finishedTrick());
 
@@ -243,9 +241,8 @@ TEST_CASE("The last trick shows each card over its player in play order", "[last
     REQUIRE_FALSE(goldAt(lasttrick::cardRect(1, card).left() - 1.0));
 }
 
-// THE ART'S SHAPE FROM THE ONE PLACE THAT KNOWS IT, with a renderer or without:
-// the sheet without one kept a copy of the art's numbers (PR #37's review, finding
-// #7), which a change of art would have left behind.
+// The card's shape comes from the art itself, with a renderer or without: a copy of the art's
+// numbers would be left behind by a change of art.
 TEST_CASE("Without its art the last trick keeps the art's card shape", "[last-trick]")
 {
     CardRenderer cards;
@@ -296,8 +293,8 @@ int offCentre(const LastTrickSheet& sheet, const QWidget* widget)
 }
 }
 
-// THE OWNER'S CALL, 2026-10-23: the title, the line under it, the cards and Close
-// down the middle, where the mock-up has them on the left and Close on the right.
+// The title, the line under it, the cards and Close are down the middle, where the mock-up has
+// them on the left and Close on the right.
 TEST_CASE("The last trick's title cards and Close are centred", "[last-trick]")
 {
     CardRenderer cards;
@@ -333,9 +330,8 @@ TEST_CASE("The last trick's title cards and Close are centred", "[last-trick]")
     REQUIRE(offCentre(sheet, close) <= 1);
 }
 
-// AS WIDE AS IT NEEDS: its row of cards and the padding round it, so the sheet
-// narrows with the number of players - but never narrower than its words or
-// Close, which would cut them short.
+// The sheet is as wide as its row of cards and the padding round it, so it narrows with the number
+// of players, but never narrower than its words or Close, which would cut them short.
 TEST_CASE("The last trick is as wide as its cards need", "[last-trick]")
 {
     CardRenderer cards;
@@ -379,9 +375,8 @@ TEST_CASE("The last trick is as wide as its cards need", "[last-trick]")
     REQUIRE(widthFor(trickOf(4)) == 4 * 88 + 3 * 12 + padding);
     REQUIRE(widthFor(trickOf(3)) == 3 * 88 + 2 * 12 + padding);
 
-    // Two cards are narrower than a long line under them, which then sets the
-    // width: the longest name the setup dialog takes, in a trick from the round
-    // before.
+    // Two cards are narrower than a long line under them, which then sets the width: the longest
+    // name the New Game dialog takes, in a trick from the round before.
     lasttrick::Trick longName = trickOf(2);
     longName.roundNumber = 4;
     longName.cards.front().name = QStringLiteral("Bartholomew Fairbank");
