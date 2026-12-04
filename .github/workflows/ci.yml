@@ -576,21 +576,6 @@ jobs:
       - name: Check src/ and tests/ for comments longer than three lines
         run: python3 tools/check_comment_length.py src tests
 
-  # The release body is this version's section of CHANGELOG.md. A missing one fails the pull request
-  # that bumps the version, because a push of only CHANGELOG.md does not run CI, so the release
-  # could not be run again once the pull request is merged.
-  changelog:
-    name: CHANGELOG has a section for this version
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-
-      # The log shows what the release will publish.
-      - name: Extract this version's section
-        run: |
-          python3 tools/changelog_section.py > release-notes.md
-          cat release-notes.md
-
   # Versions of clang-format lay code out differently, so the one tools/format.py names is
   # installed. Not in release's needs, as above: it checks layout only.
   clang-format:
@@ -645,9 +630,7 @@ jobs:
         run: python3 tools/tidy.py -p build-clang -j 4
 
   release:
-    # changelog is in needs because the release body comes from CHANGELOG.md, and a version without
-    # a section there would be published with no description.
-    needs: [build-linux, smoke-test-linux, build-windows, build-macos, changelog]
+    needs: [build-linux, smoke-test-linux, build-windows, build-macos]
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     permissions:
@@ -670,6 +653,7 @@ jobs:
             echo "is_new=true" >> "$GITHUB_OUTPUT"
           fi
 
+      # Fails without a section for this version, so no release goes out without notes.
       - name: Extract the release notes
         if: steps.version.outputs.is_new == 'true'
         run: python3 tools/changelog_section.py "${{ steps.version.outputs.version }}" > release-notes.md

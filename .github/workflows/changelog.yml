@@ -1,0 +1,37 @@
+name: CHANGELOG
+
+# Runs when an input of the check changes, so a pull request that changes only CHANGELOG.md, which
+# CI skips, is checked too. A version bump fails here without its section: once merged, a fix to
+# CHANGELOG.md alone would not run the release again.
+on:
+  push:
+    branches: [master]
+    paths:
+      - CHANGELOG.md
+      - CMakeLists.txt
+      - tools/changelog_section.py
+      - .github/workflows/changelog.yml
+  pull_request:
+    paths:
+      - CHANGELOG.md
+      - CMakeLists.txt
+      - tools/changelog_section.py
+      - .github/workflows/changelog.yml
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changelog:
+    name: CHANGELOG has a section for this version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # The log shows what the release will publish.
+      - name: Extract this version's section
+        run: |
+          python3 tools/changelog_section.py > release-notes.md
+          cat release-notes.md

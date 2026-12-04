@@ -1,6 +1,7 @@
 # Changelog
 
-What changed in each version of Romanian Whist, newest first. The downloads are on the
+What changed in each version of Romanian Whist, newest first, from 1.0.0, the first version you
+can play. The downloads are on the
 [Releases page](https://github.com/conectionist/romanian_whist_desktop/releases).
 
 <!--
@@ -18,8 +19,9 @@ so its own headings take three.
 ### Added
 
 - **Quit**, in the File menu, closes the game from any page.
-- **Alt+F, Alt+G and Alt+V** open the three menus. While one is open, the Left and Right keys, or
-  moving the mouse onto another title, switch to that menu.
+- **Alt+F and Alt+G** open the File and Game menus, as Alt+V already opened View. While a menu is
+  open, the Left and Right keys open the one beside it, and moving the mouse onto another title
+  opens that one.
 
 ### Changed
 
