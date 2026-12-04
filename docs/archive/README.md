@@ -14,6 +14,7 @@ read [`../DECISIONS.md`](../DECISIONS.md) and [`../KNOWN_ISSUES.md`](../KNOWN_IS
 | [`ui-redesign/PHASE5_REVIEW_FINDINGS.md`](ui-redesign/PHASE5_REVIEW_FINDINGS.md) | What the reviews of the fifth redesign phase found, and how each finding was fixed. |
 | [`ui-redesign/history/`](ui-redesign/history/index.html) | A slideshow of the client at every redesign phase, and a film of it. Open `index.html` in a browser. |
 | [`ui-redesign/reference/`](ui-redesign/reference/) | The picture the redesign started from. |
+| [`CODE_QUALITY_REVIEW_v2.1.0.md`](CODE_QUALITY_REVIEW_v2.1.0.md) | The code quality review of v2.1.0, and what was done about each of its suggestions. |
 
 The mock-up the redesign was built to match is not archived: it is still the source of the table's
 look. It is in [`../ui-redesign/`](../ui-redesign/README.md).
