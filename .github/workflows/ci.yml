@@ -54,7 +54,7 @@ jobs:
     # The binary only runs on a glibc at least as new as the build machine's, so this
     # is the oldest distro the release supports. smoke-test-linux checks the newer ones.
     runs-on: ubuntu-22.04
-    # A normal run takes 6 to 10 minutes. Without a limit, a hang holds the runner for 6 hours.
+    # A normal run takes under 12 minutes. Without a limit, a hang holds the runner for 6 hours.
     timeout-minutes: 30
     outputs:
       name: ${{ steps.version.outputs.name }}
@@ -268,6 +268,8 @@ jobs:
     name: Smoke test (${{ matrix.image }})
     needs: build-linux
     runs-on: ubuntu-latest
+    # Takes 0 to 2 minutes. Without a limit, a stalled apt-get or app start holds it for 6 hours.
+    timeout-minutes: 15
     container: ${{ matrix.image }}
     strategy:
       fail-fast: false
@@ -350,7 +352,7 @@ jobs:
   build-windows:
     name: Build (Windows)
     runs-on: windows-latest
-    # A normal run takes 6 to 10 minutes. Without a limit, a hang holds the runner for 6 hours.
+    # A normal run takes under 12 minutes. Without a limit, a hang holds the runner for 6 hours.
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
@@ -437,7 +439,7 @@ jobs:
   build-macos:
     name: Build (macOS)
     runs-on: macos-latest
-    # A normal run takes 6 to 10 minutes. Without a limit, a hang holds the runner for 6 hours.
+    # A normal run takes under 12 minutes. Without a limit, a hang holds the runner for 6 hours.
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7

@@ -193,7 +193,8 @@ comment than code.
    - Two cases document that their failure mode is a hang, not a message
      (`tests/MainWindowTests.cpp:88-90`). Only the ASan job passes `--timeout`
      (`ci.yml:538`); the three release jobs rely on ctest's 1,500 s default (`ci.yml:134`, `:386`,
-     `:464`) and set no job timeout.
+     `:464`) and set no job timeout. **Done** (#153): every test fails after 120 s, and the three
+     build jobs stop at 30 minutes.
    - Table, UI and paint tests pin layout against the mock-up: about 477 `REQUIRE(... == literal)`
      and 98 pixel reads. They are thorough, and a deliberate restyle will break many of them.
    - Boilerplate: a `MainWindow` is set up inline 56 times with no fixture; five near-identical
@@ -300,7 +301,8 @@ comment than code.
    clear another's hold.
 2. **Make the UI tests independent of the clock.** Replace the fixed `pump(N)` calls with condition
    waits, drop the wall-clock upper bounds or drive them with an injected clock, give every ctest
-   run a per-test timeout, and put the window set-up and dialog answers in one strict fixture.
+   run a per-test timeout, and put the window set-up and dialog answers in one strict fixture. The
+   per-test timeout is done (#153).
 3. **Measure.** Add coverage to CI with a floor, add an image comparison for the screenshot tool so
    a restyle is one approved diff and not hundreds of literals, and check in CI that the `.ts` file
    is current.

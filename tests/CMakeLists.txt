@@ -129,5 +129,6 @@ target_compile_definitions(desktop_tests PRIVATE
 
 list(APPEND CMAKE_MODULE_PATH ${catch2_SOURCE_DIR}/extras)
 include(Catch)
-# A hung test fails after 120 s instead of running until the CI job's limit.
+# The slowest test takes about 8 s, under ASan too, so a hung test fails after 120 s instead of
+# running until the CI job's limit.
 catch_discover_tests(desktop_tests PROPERTIES TIMEOUT 120)
