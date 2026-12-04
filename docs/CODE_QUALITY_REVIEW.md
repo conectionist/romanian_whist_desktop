@@ -99,8 +99,10 @@ emphasis. `src/` now has 4,148 comment lines against 13,773 of code, 3 per 10. T
 above are at 55, 151, 94 and 25 comment lines.
 
 **Done** for `tests/` too (#106): no comment there tells project history or uses capitals for
-emphasis, and CI checks `src/` and `tests/` for both. Some comments in `tests/` are still longer
-than three lines (#136).
+emphasis, and CI checks `src/` and `tests/` for both.
+
+**Done** for length (#136): no comment in `src/`, `tests/` or the CMake files is longer than three
+lines, and CI checks `src/` and `tests/` for it with `tools/check_comment_length.py`.
 
 ### 2. The comments read like a changelog
 

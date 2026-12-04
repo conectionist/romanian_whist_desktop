@@ -4,7 +4,7 @@
 A comment says why the code is the way it is, in one to three lines. One that runs longer holds
 several reasons, and each belongs above the line it explains (see "Comments" in CLAUDE.md).
 
-    python3 tools/check_comment_length.py src
+    python3 tools/check_comment_length.py src tests
 
 Reads .h, .cpp and .ui files with check_comment_history.py's tokenizer, so a string is never
 read as a comment. Prints one line per comment over three lines, as path:line: N lines, where
@@ -57,4 +57,4 @@ def main(roots):
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:] or ["src"]))
+    sys.exit(main(sys.argv[1:] or ["src", "tests"]))
