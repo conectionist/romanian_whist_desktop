@@ -161,9 +161,11 @@ inline std::string callerOf(const std::source_location& where)
     return std::string(file) + ":" + std::to_string(where.line());
 }
 
-// A child of `parent` by type and, when given, name; a missing one fails this case, naming the
-// caller's line, not the binary. A null name matches any. Not inside a `REQUIRE`, which would
-// report it twice, nor a timer or nested exec(): a throw out of a slot ends the binary.
+// The three helpers below fail this case, naming the caller's line, where a missing child, cell or
+// heading would crash the binary. Not inside a `REQUIRE`, which would report it twice, nor a timer
+// or nested exec(): a throw out of a slot ends the binary.
+
+// A child of `parent` by type and, when given, name; a null name matches any.
 template<class Child>
 Child* requireChild(QObject& parent, const QString& name = {},
                     std::source_location where = std::source_location::current())
@@ -180,9 +182,7 @@ Child* requireChild(QObject& parent, const QString& name = {},
     return child;
 }
 
-// A cell or a heading of a `SheetTable`; a missing one fails this case, naming the caller's line,
-// not the binary. Not inside a `REQUIRE`, which would report it twice, nor a timer or nested
-// exec(): a throw out of a slot ends the binary.
+// A cell of a `SheetTable`, row 0 being the first under the headings.
 inline QLabel* requireCell(const SheetTable& table, int row, int column,
                            std::source_location where = std::source_location::current())
 {
@@ -197,6 +197,7 @@ inline QLabel* requireCell(const SheetTable& table, int row, int column,
     return cell;
 }
 
+// A column's heading.
 inline QLabel* requireHeading(const SheetTable& table, int column,
                               std::source_location where = std::source_location::current())
 {

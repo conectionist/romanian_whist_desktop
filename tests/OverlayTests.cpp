@@ -476,8 +476,13 @@ TEST_CASE("A sheet table rules its headings and every row", "[overlay]")
     QCoreApplication::processEvents();
 
     REQUIRE(table.rowCount() == 2);
-    QLabel* bogdan = driving::requireCell(table, 1, 0);
-    REQUIRE(bogdan->text() == QStringLiteral("Bogdan"));
+
+    // A block, because clearRows() below deletes the labels.
+    {
+        QLabel* bogdan = driving::requireCell(table, 1, 0);
+        REQUIRE(bogdan->text() == QStringLiteral("Bogdan"));
+    }
+
     REQUIRE(table.cell(2, 0) == nullptr);
 
     const QImage image = ownPixels(table);
@@ -708,19 +713,22 @@ TEST_CASE("Names give way in their headings for the table to fit its width", "[o
 
     REQUIRE(table.sizeHint().width() <= sheet::contentWidth);
 
-    QLabel* shortened = driving::requireHeading(table, 2);
-    REQUIRE(shortened->text() != longest);
-    REQUIRE(shortened->text().endsWith(QChar(0x2026)));
-    REQUIRE(shortened->toolTip() == longest);
+    // A block, because clearRows() below deletes the labels.
+    {
+        QLabel* shortened = driving::requireHeading(table, 2);
+        REQUIRE(shortened->text() != longest);
+        REQUIRE(shortened->text().endsWith(QChar(0x2026)));
+        REQUIRE(shortened->toolTip() == longest);
 
-    // A short name needs no shortening, and no tooltip to say what it was.
-    QLabel* ana = driving::requireHeading(table, 7);
-    REQUIRE(ana->text() == QStringLiteral("Ana"));
-    REQUIRE(ana->toolTip().isEmpty());
+        // A short name needs no shortening, and no tooltip to say what it was.
+        QLabel* ana = driving::requireHeading(table, 7);
+        REQUIRE(ana->text() == QStringLiteral("Ana"));
+        REQUIRE(ana->toolTip().isEmpty());
 
-    // The columns that may not give way do not.
-    QLabel* round = driving::requireHeading(table, 0);
-    REQUIRE(round->text() == QStringLiteral("Round"));
+        // The columns that may not give way do not.
+        QLabel* round = driving::requireHeading(table, 0);
+        REQUIRE(round->text() == QStringLiteral("Round"));
+    }
 
     // Filled again, the headings come back whole.
     table.clearRows();
