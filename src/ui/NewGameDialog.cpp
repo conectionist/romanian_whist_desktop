@@ -166,16 +166,17 @@ BuiltSeat providerFor(newgame::BotLevel level, const std::string& name,
                       nullptr };
 }
 
-// Every name in the config, in seat order, for the duplicate check.
+// Every name in the config, in seat order, trimmed: a name is what it reads as. A name of spaces is
+// empty to a reader and not to the engine, which would accept it and then print a blank plaque.
 QStringList allNames(const newgame::Config& config)
 {
     QStringList names;
 
     if(!config.spectator)
-        names.push_back(QString::fromStdString(config.human.name));
+        names.push_back(QString::fromStdString(config.human.name).trimmed());
 
     for(const PlayerProfile& bot : config.bots)
-        names.push_back(QString::fromStdString(bot.name));
+        names.push_back(QString::fromStdString(bot.name).trimmed());
 
     return names;
 }
@@ -344,10 +345,7 @@ std::optional<QString> newgame::firstError(const Config& config)
 
     for(const QString& name : names)
     {
-        // Trimmed for the test, not for the value. A name of spaces is empty to
-        // a reader and not to the engine, which would accept it and then print a
-        // blank plaque.
-        if(name.trimmed().isEmpty())
+        if(name.isEmpty())
             return QCoreApplication::translate("newgame", "Every player needs a name.");
 
         if(name.size() > MaximumNameLength)
@@ -983,15 +981,16 @@ void NewGameDialog::rebuildOpponentRows()
 QString NewGameDialog::drawName(Gender gender, newgame::BotLevel level, std::size_t seat)
 {
     // Every name at the table but this row's: yours while you play, and the other
-    // rows as they now read.
+    // rows as they now read. Trimmed, or a drawn name could collide with "Ana " and raise a
+    // duplicate error the player did not cause.
     QStringList taken;
 
     if(playing->isChecked())
-        taken.push_back(humanName->text());
+        taken.push_back(humanName->text().trimmed());
 
     for(std::size_t other = 0; other < rows.size(); other++)
         if(other != seat)
-            taken.push_back(rows[other].name->text());
+            taken.push_back(rows[other].name->text().trimmed());
 
     return playernames::draw(avatars::Wearer{ gender, newgame::avatarStrategyOf(level) },
                              language::current(), playernames::catalogue(), taken,
@@ -1012,14 +1011,18 @@ void NewGameDialog::redrawUntouched(std::size_t seat)
 void NewGameDialog::refresh()
 {
     current.spectator = watching->isChecked();
-    current.human = PlayerProfile{ humanName->text().toStdString(), genderOf(humanGender) };
+
+    // Names are stored trimmed. The line edits keep what was typed: writing the trimmed text back
+    // would eat a space as it is typed.
+    current.human = PlayerProfile{ humanName->text().trimmed().toStdString(),
+                                   genderOf(humanGender) };
 
     current.bots.clear();
     current.botLevels.clear();
 
     for(const Row& row : rows)
     {
-        current.bots.push_back(PlayerProfile{ row.name->text().toStdString(),
+        current.bots.push_back(PlayerProfile{ row.name->text().trimmed().toStdString(),
                                               genderOf(row.gender) });
         current.botLevels.push_back(newgame::BotLevels[row.level->currentIndex()]);
     }

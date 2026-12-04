@@ -2,6 +2,7 @@
 
 #include "GameFixtures.h"
 #include "RomanianTranslation.h"
+#include "WindowDriving.h"
 
 #include "paint/Avatars.h"
 #include "ui/LanguageDialog.h"
@@ -37,6 +38,7 @@
 #include <utility>
 
 using namespace romanian_whist;
+using driving::requireChild;
 
 // The part with a right answer is tested without a window, and the window after it. The dialog's
 // answers reach GameEngine::start(), which throws five different ways by name, and each of those
@@ -524,10 +526,28 @@ TEST_CASE("A name the engine would reject disables Deal first", "[new-game]")
 
     SECTION("a name of nothing but spaces")
     {
-        // Accepted by the engine and empty to a reader, which is why the check trims for the test
-        // and not for the value.
+        // Accepted by the engine and empty to a reader, which is why the check trims.
         config.human.name = "   ";
         REQUIRE(newgame::firstError(config).has_value());
+    }
+
+    SECTION("a duplicate differing only in spaces")
+    {
+        // One name on a scoreboard, and two to the engine, which compares byte for byte.
+        config.human.name = "Ana";
+        config.bots[0].name = "Ana ";
+        REQUIRE(newgame::firstError(config).has_value());
+
+        config.human.name = "Dan";
+        config.bots[0].name = " Ana";
+        config.bots[1].name = "Ana  ";
+        REQUIRE(newgame::firstError(config).has_value());
+    }
+
+    SECTION("a name at the cap with spaces around it")
+    {
+        config.human.name = " " + std::string(newgame::MaximumNameLength, 'x') + " ";
+        REQUIRE_FALSE(newgame::firstError(config).has_value());
     }
 
     SECTION("a duplicate, byte for byte")
@@ -1431,6 +1451,38 @@ TEST_CASE("The dialog's error shows a typed name as typed, never as markup", "[n
 
     REQUIRE(error->textFormat() == Qt::PlainText);
     REQUIRE(error->text().contains(QStringLiteral("<b>Ana</b>")));
+}
+
+TEST_CASE("The dialog reads a name trimmed and leaves the field as typed", "[new-game]")
+{
+    NewGameDialog dialog(newgame::defaults());
+
+    QLineEdit* human = requireChild<QLineEdit>(dialog, "humanName");
+
+    human->setText(QStringLiteral("  Ana  "));
+
+    REQUIRE(dialog.config().human.name == "Ana");
+    REQUIRE(human->text() == QStringLiteral("  Ana  "));
+}
+
+TEST_CASE("The dialog refuses two names that differ only in spaces", "[new-game]")
+{
+    NewGameDialog dialog(newgame::defaults());
+
+    QLabel* error = requireChild<QLabel>(dialog, "dealError");
+    QPushButton* deal = requireChild<QPushButton>(dialog, "deal");
+    QLineEdit* human = requireChild<QLineEdit>(dialog, "humanName");
+    QLineEdit* bot = requireChild<QLineEdit>(dialog, "botName0");
+
+    bot->setText(QStringLiteral("Ana"));
+    human->setText(QStringLiteral("Dan"));
+    REQUIRE(error->text().isEmpty());
+    REQUIRE(deal->isEnabled());
+
+    human->setText(QStringLiteral("Ana "));
+
+    REQUIRE(error->text() == QStringLiteral("Two players cannot both be called Ana."));
+    REQUIRE_FALSE(deal->isEnabled());
 }
 
 TEST_CASE("Watching removes the human's seat from the dialog's answer", "[new-game]")
