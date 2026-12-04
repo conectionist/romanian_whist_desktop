@@ -12,10 +12,9 @@
 
 #include <cmath>
 
-// A LINE IN MORE THAN ONE VOICE (paint/TextRuns.h): what the corner panels set
-// their text with. What has a right answer is the line's width, where it breaks,
-// and which colour a suit glyph takes - the shapes of the letters are checked by
-// eye against the mock-up.
+// A line in more than one voice (paint/TextRuns.h): what the corner panels set their text with.
+// What has a right answer is the line's width, where it breaks, and which colour a suit glyph
+// takes; the shapes of the letters are checked by eye against the mock-up.
 namespace
 {
 

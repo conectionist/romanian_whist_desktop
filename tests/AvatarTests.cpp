@@ -20,15 +20,14 @@
 #include <string>
 #include <vector>
 
-// THE PORTRAITS' CATALOGUE (resources/avatars.qrc, :/avatars/avatars.json). New
-// avatars arrive as files plus a line in the catalogue, so what these check is
-// that the two agree: every entry is read, names a file that is there and loads,
-// and every file is named by an entry.
+// The portraits' catalogue (resources/avatars.qrc, :/avatars/avatars.json). A new avatar is a file,
+// a line in the .qrc and an entry in the catalogue, so these check that they agree: every entry is
+// read, names a file that is there and loads, and every file is named by an entry.
 
 TEST_CASE("Every entry in the avatar catalogue is read", "[avatars]")
 {
-    // A BAD ENTRY IS SKIPPED with a warning at run time, so the app still starts.
-    // Here it fails: the catalogue must hold exactly what the manifest lists.
+    // A bad entry is skipped with a warning at run time, so the app still starts; here it fails,
+    // because the catalogue must hold exactly what the manifest lists.
     QFile manifest(QStringLiteral(":/avatars/avatars.json"));
     REQUIRE(manifest.open(QIODevice::ReadOnly));
 
@@ -40,8 +39,9 @@ TEST_CASE("Every entry in the avatar catalogue is read", "[avatars]")
 
 TEST_CASE("The table mock-up's six busts come first and in order", "[avatars]")
 {
-    // The owner's call, 2026-10-23: the busts the client drew in code until then
-    // are the catalogue's first six, in the order the table wore them by place.
+    // The table mock-up's busts are the catalogue's first six, in the order its seats wear them by
+    // place. The screenshot tool seats the first four that way in the hand shots, so those pair
+    // with the mock-up's hand pictures.
     const std::vector<std::pair<std::string, Gender>> six = {
         { "man-dark-hair-beard", Gender::Male },     { "man-hat-mustache", Gender::Male },
         { "woman-long-brown-hair", Gender::Female }, { "man-white-hair-hat", Gender::Male },
@@ -83,10 +83,9 @@ TEST_CASE("Every avatar's id is its own and its file loads", "[avatars]")
         }
         else
         {
-            // A PNG INSIDE, NOT ONLY BY NAME: a JPEG saved as .png decodes here,
-            // where the jpeg plugin is installed, and shows the bare box in the
-            // shipped app, whose deploy step strips every image plugin. PNG is
-            // built into Qt.
+            // A PNG inside, not only by name: a JPEG saved as .png decodes here, where the jpeg
+            // plugin is installed, and shows the bare box in the shipped app, whose deploy step
+            // strips every image plugin. PNG is built into Qt.
             QImageReader reader(avatar.path);
             reader.setDecideFormatFromContent(true);
             REQUIRE(reader.format() == QByteArrayLiteral("png"));
@@ -149,9 +148,9 @@ TEST_CASE("An avatar is found by its id and by nothing else", "[avatars]")
 
 TEST_CASE("A catalogue entry can be for either gender and for one strategy", "[avatars]")
 {
-    // What the owner's avatars will say: "any" for a face anybody can wear (a
-    // star), "strategy" for one a bot of that strategy wears (a cyborg). An entry
-    // that cannot be read is skipped, the rest kept.
+    // A catalogue entry says "any" for a face anybody can wear (a star) and "strategy" for one only
+    // a bot of that strategy wears (a cyborg). An entry that cannot be read is skipped, the rest
+    // kept.
     const std::vector<avatars::Avatar> read = avatars::parse(R"([
         { "id": "star", "gender": "any", "file": "star.svg" },
         { "id": "cyborg", "gender": "male", "strategy": "cyborg", "file": "cyborg.png" },
@@ -201,7 +200,7 @@ TEST_CASE("Every dedicated avatar names a strategy the game has", "[avatars]")
     }
 }
 
-// ---- the owner's rules: one avatar per player, at random, of their gender, and
+// ---- the assignment rules: one avatar per player, at random, of their gender, and
 // ---- their strategy's own if it has any
 
 namespace
@@ -287,9 +286,9 @@ TEST_CASE("No two players share an avatar while there are enough", "[avatars]")
 
 TEST_CASE("A gender that runs out of avatars starts again from all of them", "[avatars]")
 {
-    // FIVE WOMEN AND TWO WOMEN'S FACES, with men between them, whose picks must not
-    // touch the women's faces. Each pair of women takes both faces, one each,
-    // before any face is worn a second time; the fifth wears one of the two.
+    // Five women and two women's faces, with men between them whose picks must not touch the
+    // women's faces. Each pair of women takes both faces, one each, before any face is worn a
+    // second time; the fifth wears one of the two.
     const std::vector<Gender> genders = { Gender::Female, Gender::Male, Gender::Female,
                                           Gender::Female, Gender::Male, Gender::Female,
                                           Gender::Female };
@@ -325,8 +324,8 @@ TEST_CASE("The same seed gives the same avatars", "[avatars]")
 
 TEST_CASE("Every avatar of a gender is sometimes the one chosen", "[avatars]")
 {
-    // RANDOM, NOT THE CATALOGUE'S FIRST: over many seeds, the first man and the
-    // first woman at the table each wear every face of their gender at least once.
+    // Random, not the catalogue's first: over many seeds, the first man and the first woman at the
+    // table each wear every face of their gender at least once.
     std::map<std::string, int> worn;
 
     for(std::uint32_t seed = 0; seed < 200; seed++)
@@ -356,9 +355,9 @@ TEST_CASE("A gender with no avatars at all gets the bare box", "[avatars]")
 
 TEST_CASE("A strategy's own avatar goes to its bots and to nobody else", "[avatars]")
 {
-    // THE OWNER'S FIRST RULE: a Cyborg wears the cyborg face when the catalogue has
-    // one of his gender, and nobody else ever does - not you, and not a bot that
-    // plays another strategy, even when the ordinary faces have run out.
+    // A Cyborg wears the cyborg face when the catalogue has one of his gender, and nobody else ever
+    // does: not you, and not a bot that plays another strategy, even when the ordinary faces have
+    // run out.
     const std::vector<Wearer> wearers = {
         man, Wearer{ Gender::Male, "low-risk" }, Wearer{ Gender::Male, "cyborg" }, man,
         man, Wearer{ Gender::Male, "ducking" }
@@ -383,8 +382,8 @@ TEST_CASE("A strategy's own avatar goes to its bots and to nobody else", "[avata
 
 TEST_CASE("A strategy's avatars of the other gender are not a bot's", "[avatars]")
 {
-    // A FEMALE CYBORG, and the only cyborg face a man's: she wears an ordinary
-    // woman's face, as though the strategy had none (the owner's call).
+    // A female cyborg, when the only cyborg face is a man's, wears an ordinary woman's face, as
+    // though the strategy had none.
     for(std::uint32_t seed = 0; seed < 20; seed++)
     {
         std::mt19937 random(seed);
@@ -397,8 +396,8 @@ TEST_CASE("A strategy's avatars of the other gender are not a bot's", "[avatars]
 
 TEST_CASE("Two bots of one strategy share its only avatar", "[avatars]")
 {
-    // RUN OUT, AS ANY GROUP CAN: two Cyborgs and one cyborg face, and both wear it
-    // (the owner's call) rather than the second taking an ordinary face.
+    // The strategy's group can run out like any other: two Cyborgs and one cyborg face, and both
+    // wear it rather than the second taking an ordinary face.
     std::mt19937 random(9);
     const std::vector<std::string> chosen = avatars::assign({ Wearer{ Gender::Male, "cyborg" }, man,
                                                               Wearer{ Gender::Male, "cyborg" } },
@@ -411,8 +410,8 @@ TEST_CASE("Two bots of one strategy share its only avatar", "[avatars]")
 
 TEST_CASE("A Reckoner preset's avatar is only that preset's", "[avatars]")
 {
-    // Each preset is a strategy of its own to the avatars (the owner's call): the
-    // Alpha's face is an Alpha's, of either gender, and never a Delta's.
+    // Each preset is a strategy of its own to the avatars: the Alpha's face is an Alpha's, of
+    // either gender, and never a Delta's.
     std::mt19937 random(3);
     const std::vector<std::string> chosen = avatars::assign(
         { Wearer{ Gender::Female, "reckoner-alpha" }, Wearer{ Gender::Male, "reckoner-delta" } },
@@ -457,10 +456,9 @@ TEST_CASE("A gender-neutral avatar is worn by either gender but by one player at
 TEST_CASE("A gender that runs out does not free a gender-neutral avatar the other wears",
           "[avatars]")
 {
-    // PR #40's review, finding #1. The two men run out of faces (m1 and the star);
-    // starting over must not free the star for the second woman while a woman
-    // already wears it and f1 and f2 are both free. The rule used to erase the men's
-    // whole group, the star with it, and she drew it one deal in eighteen.
+    // The two men run out of faces (m1 and the star) and start over. That must not free the star
+    // for the second woman while a woman already wears it and f1 and f2 are both free: clearing the
+    // men's whole group, the star with it, would let her draw it too.
     const std::vector<avatars::Avatar> catalogue = { { "m1", Gender::Male, "", QString() },
                                                      { "star", std::nullopt, "", QString() },
                                                      { "f1", Gender::Female, "", QString() },

@@ -10,16 +10,15 @@
 
 #include <cmath>
 
-// THE REDESIGN'S PANEL (section 2.2), painted once for every panel on the page:
-// the seats from phase 4, the HUD and sheets after it. What has a right answer is
-// where it paints, not the shades it paints in - those are checked by eye against
+// The mock-up's panel (page.html's .panel), painted once for every panel on the page. What has a
+// right answer is where it paints, not the shades it paints in: those are checked by eye against
 // the mock-up's screenshots.
 namespace
 {
 
 const QSizeF size(280.0, 118.0);
 
-// The picture's pixel at a point given in the PANEL's units, from its top-left.
+// The picture's pixel at a point given in the panel's units, from its top-left.
 QColor pixelAt(const panel::Picture& picture, QPointF point, qreal ratio)
 {
     const QImage image = picture.pixmap.toImage();
@@ -33,9 +32,9 @@ QColor pixelAt(const panel::Picture& picture, QPointF point, qreal ratio)
 
 TEST_CASE("A panel's picture puts the panel on whole pixels", "[panel]")
 {
-    // A HAIRLINE BETWEEN TWO PIXELS IS TWO HALF-LINES. The panel's border and its
-    // inset gold line are one unit each, so the picture's margin is grown to a
-    // whole number of pixels at every ratio rather than left at the reach.
+    // A hairline between two pixels is two half-lines. The panel's border and its inset gold line
+    // are one unit each, so the picture's margin is grown to a whole number of pixels at every
+    // ratio rather than left at the reach.
     for(const qreal ratio : { 0.5, 0.767, 1.0, 1.5, 2.0 })
     {
         INFO("ratio " << ratio);
@@ -51,7 +50,7 @@ TEST_CASE("A panel's picture puts the panel on whole pixels", "[panel]")
         REQUIRE(std::abs(left - std::round(left)) < 1e-6);
         REQUIRE(std::abs(top - std::round(top)) < 1e-6);
 
-        // AND IT HOLDS THE REACH, which the item's bounding rect promises.
+        // It also holds the reach, which the item's bounding rect promises.
         REQUIRE(-picture.offset.x() >= panel::reach().left());
         REQUIRE(-picture.offset.y() >= panel::reach().top());
     }
@@ -94,9 +93,8 @@ TEST_CASE("A panel's shadow falls below it", "[panel]")
 
 TEST_CASE("A hovered panel brightens its inner line and glows", "[panel]")
 {
-    // .panel.btn:hover: the inset gold line at gold-bright, 3.5 units in from the
-    // border box (inside the 1-unit border and the 3-unit dark ring), and a faint
-    // glow round the outside.
+    // .panel.btn:hover: the inset gold line at gold-bright, 4.5 units in from the border box (past
+    // the 1-unit border and the 3-unit dark inset), and a faint glow round the outside.
     const Theme::TablePalette palette = Theme::dark().table;
 
     const panel::Picture hovered = panel::render(size, palette, panel::State::Hovered, 1.0);

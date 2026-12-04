@@ -30,7 +30,7 @@ import sys
 
 from check_comment_history import SUFFIXES, cpp_comments, xml_comments
 
-ACRONYMS = frozenset("AI ASCII CSS DOM DPI GUI JSON MB ODR PNG SVG UTF".split())
+ACRONYMS = frozenset("AA AI ASCII CSS DOM DPI GUI JPEG JSON MB ODR PNG SVG UTF WCAG".split())
 
 # Not beside a letter, a digit, _, :: or a dot that starts a file extension, not after a #, and
 # not a call: those are identifiers, file names and colours. An apostrophe only between letters.
