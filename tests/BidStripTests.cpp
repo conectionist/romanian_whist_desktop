@@ -351,10 +351,9 @@ TEST_CASE("The strip builds one button per bid", "[bid-strip]")
 
 TEST_CASE("Only the forbidden bid refuses a click", "[bid-strip]")
 {
-    // The assertion the strip exists for. QtMoveProvider::makeBet() re-prompts on
-    // an illegal bet rather than passing it to the engine, so missing this is a
-    // strip that reappears rather than a crash - but the player is told nothing
-    // about why.
+    // The assertion the strip exists for. QtMoveProvider::makeBet() re-prompts on an illegal bet
+    // rather than passing it to the engine, so missing this is a strip that reappears rather than
+    // a crash, but the player is told nothing about why.
     LoneStrip lone;
     lone.strip->setPrompt(promptFor(6, 3u));
 

@@ -677,10 +677,9 @@ TEST_CASE("A drag settles by itself once the window stops changing size", "[tabl
 
 TEST_CASE("A drag that leaves the scale alone still settles", "[table]")
 {
-    // A wide window is fitted by its height, so dragging its side edge keeps the
-    // scale - and still asks for a room the new size at every step, unless the
-    // drag is frozen like any other. Frozen at the same scale, the cards and the
-    // table are drawn exactly as they were.
+    // A wide window is fitted by its height, so dragging its side edge keeps the scale and still
+    // asks for a room the new size at every step, unless the drag is frozen like any other.
+    // Frozen at the same scale, the cards and the table are drawn exactly as they were.
     ShownTable table(QSize(1800, 700));
 
     const qreal scale = table.view.transform().m11();

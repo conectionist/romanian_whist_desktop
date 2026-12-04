@@ -320,10 +320,9 @@ TEST_CASE("Once play starts the pill says on target or owing or over", "[seat]")
 
 TEST_CASE("The panel takes the mouse and its shadow does not", "[seat]")
 {
-    // The bounding rect holds everything the panel paints past its edge - the
-    // shadow, and the ring and glow whether or not they are showing - while the
-    // shape is the panel alone, so a click on the shadow still reaches what is
-    // beneath it.
+    // The bounding rect holds everything the panel paints past its edge: the shadow, and the ring
+    // and glow whether or not they are showing. The shape is the panel alone, so a click on the
+    // shadow still reaches what is beneath it.
     Plaque plaque(unseen(QStringLiteral("Ana")));
 
     const QRectF panelRect = plaque.item.layoutFor().panel;

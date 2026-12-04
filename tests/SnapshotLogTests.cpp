@@ -254,10 +254,9 @@ TEST_CASE("A seat that scored nothing is still listed, with a sign", "[log]")
 
 TEST_CASE("A seat index the snapshot cannot name renders as nobody", "[log]")
 {
-    // -1 is the snapshot's way of saying "no seat", because Seat has no default
-    // constructor and no sentinel of its own. Anything out of range is the same
-    // answer rather than an out-of-bounds read - this formatter runs on every
-    // frame and must not be the thing that crashes the window.
+    // -1 is the snapshot's way of saying "no seat", because Seat has no default constructor and
+    // no sentinel of its own. Anything out of range is the same answer rather than an
+    // out-of-bounds read: this formatter runs on every frame and must not crash the window.
     GameSnapshot snapshot = twoSeats();
     snapshot.activeSeat = 99;
 
