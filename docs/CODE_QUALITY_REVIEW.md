@@ -270,7 +270,8 @@ comment than code.
       exits only when the line fits or the elided name is empty. Qt returns a one-character string
       unchanged from `elidedText`, so a one-letter name in a sentence whose fixed words alone exceed
       the panel would never end. Not reachable with the English strings; a long translation could
-      reach it. Medium confidence, as it rests on Qt's behaviour.
+      reach it. Medium confidence, as it rests on Qt's behaviour. **Done** (#154): a one-letter
+      name's line is returned as it is, so it cannot loop.
     - Names are trimmed for the empty test only, so "Ana" and "Ana " pass as two players and draw
       identically (`ui/NewGameDialog.cpp:350`, `:360-365`, `:1015`).
     - `resources/cards.qrc` embeds 52 PNG card faces (4.3 MB) that no code loads; only the SVGs are

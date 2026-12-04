@@ -9,11 +9,11 @@
 #include <romanian_whist/Card.h>
 #include <romanian_whist/GameEngine.h>
 
+#include <QByteArrayView>
 #include <QCoreApplication>
 #include <QString>
 #include <QTranslator>
 
-#include <cstring>
 #include <memory>
 #include <vector>
 
@@ -110,8 +110,8 @@ public:
 
     QString translate(const char* context, const char* sourceText, const char*, int) const override
     {
-        if(std::strcmp(context, "trickpanel") == 0
-           && std::strcmp(sourceText, "%1 is thinking…") == 0)
+        if(QByteArrayView(context) == "trickpanel"
+           && QByteArrayView(sourceText) == "%1 is thinking…")
             return sentence();
 
         return QString();
