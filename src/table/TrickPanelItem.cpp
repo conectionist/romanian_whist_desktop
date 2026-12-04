@@ -154,6 +154,10 @@ textruns::Line onOneLine(const QString& name, const textruns::Style& style,
     if(textruns::width(build(name), style) <= contentWidth)
         return build(name);
 
+    // Qt gives a name of one letter back whole at any width, so no room makes it shorter.
+    if(name.size() <= 1)
+        return build(name);
+
     const QFontMetricsF metrics(emphasis == textruns::Emphasis::Strong ? style.strong
                                                                        : style.plain);
 
@@ -161,12 +165,13 @@ textruns::Line onOneLine(const QString& name, const textruns::Style& style,
 
     for(;;)
     {
-        const QString elided = metrics.elidedText(name, Qt::ElideRight,
-                                                  std::max(0.0, room) * style.scale);
+        const qreal available = std::max(0.0, room);
+        const QString elided = metrics.elidedText(name, Qt::ElideRight, available * style.scale);
         const textruns::Line line = build(elided);
         const qreal over = textruns::width(line, style) - contentWidth;
 
-        if(over <= 0.0 || elided.isEmpty())
+        // With no room left no name gets shorter.
+        if(over <= 0.0 || elided.isEmpty() || available == 0.0)
             return line;
 
         // The runs are measured apart, so the line can still run over: elide again.
