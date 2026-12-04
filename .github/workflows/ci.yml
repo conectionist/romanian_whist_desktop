@@ -64,7 +64,9 @@ jobs:
         with:
           submodules: recursive
 
+      # Takes under 5 minutes. A stalled apt-get update or download would run to the job's limit.
       - uses: jurplel/install-qt-action@v4
+        timeout-minutes: 10
         with:
           version: ${{ env.QT_VERSION }}
           cache: true
@@ -359,7 +361,9 @@ jobs:
         with:
           submodules: recursive
 
+      # Takes under 5 minutes. A stalled download would run to the job's limit.
       - uses: jurplel/install-qt-action@v4
+        timeout-minutes: 10
         with:
           version: ${{ env.QT_VERSION }}
           cache: true
@@ -446,7 +450,9 @@ jobs:
         with:
           submodules: recursive
 
+      # Takes under 5 minutes. A stalled download would run to the job's limit.
       - uses: jurplel/install-qt-action@v4
+        timeout-minutes: 10
         with:
           version: ${{ env.QT_VERSION }}
           cache: true
@@ -522,7 +528,9 @@ jobs:
         with:
           submodules: recursive
 
+      # Takes under 5 minutes. A stalled apt-get update or download would run to the job's limit.
       - uses: jurplel/install-qt-action@v4
+        timeout-minutes: 10
         with:
           version: ${{ env.QT_VERSION }}
           cache: true
@@ -602,7 +610,9 @@ jobs:
         with:
           submodules: recursive
 
+      # Takes under 5 minutes. A stalled apt-get update or download would run to the job's limit.
       - uses: jurplel/install-qt-action@v4
+        timeout-minutes: 10
         with:
           version: ${{ env.QT_VERSION }}
           cache: true
