@@ -393,7 +393,7 @@ private:
 };
 }
 
-TEST_CASE("Screenshots of the table for the redesign", "[.screenshot]")
+TEST_CASE("Screenshots of games of three to six players", "[.screenshot]")
 {
     const ShotsTranslation translation;
 

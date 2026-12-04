@@ -328,7 +328,7 @@ TEST_CASE("abandon() throws out of a parked provider", "[provider]")
     REQUIRE_FALSE(parked.result.has_value());
 }
 
-TEST_CASE("abandon() throws out of a provider parked on a BET", "[provider]")
+TEST_CASE("abandon() throws out of a provider parked on a bet", "[provider]")
 {
     // The case above abandons a provider parked in playCard(); this one covers makeBet() at the
     // same layer. The two share one mutex, condition variable and `abandoned` flag with a symmetric

@@ -117,7 +117,7 @@ TEST_CASE("A seat whose hand can be seen draws the same panel as one whose canno
     REQUIRE(drawn(showing) == drawn(hiding));
 }
 
-TEST_CASE("The panel's parts are section 2.5's sizes", "[seat]")
+TEST_CASE("The panel's parts are the sizes of the mock-up's plaque", "[seat]")
 {
     // page.html's .plaque: a border of 1, padding of 8 and 16, an 88 x 100
     // portrait and a gap of 12 - which leaves the text 133 units of a 259 panel,
