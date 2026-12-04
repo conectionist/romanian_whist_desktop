@@ -562,7 +562,7 @@ void MainWindow::showFailure(QString what)
 
 void MainWindow::closeEvent(QCloseEvent* event)
 {
-    // Set first, before stop(). stop() ends the game, which produces
+    // Set first, before stop(). stop() ends the game, which can produce
     // gameStopped, which reaches onGameStopped() - and that slot has to be able
     // to tell this close from one it should start itself.
     stopReason = StopReason::WindowClosing;

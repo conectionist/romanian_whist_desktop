@@ -51,8 +51,8 @@ def main(roots):
                 print(f"{path}:{line}: {length} lines")
                 count += 1
     if count:
-        print(f"\n{count} comment(s) are longer than three lines. See 'Comments' in CLAUDE.md.",
-              file=sys.stderr)
+        print(f"\n{count} comment(s) are longer than {MAX_LINES} lines."
+              " See 'Comments' in CLAUDE.md.", file=sys.stderr)
     return 1 if count else 0
 
 

@@ -88,9 +88,9 @@ HandItem::HandItem(const CardRenderer* _renderer, cardshadow::Cache* _shadows,
 
 void HandItem::setHand(const std::vector<HandEntry>& hand)
 {
-    // The prompt outranks the snapshot while it is live: TableScene::relayout() sets the hand
-    // from every snapshot, even while the engine waits in playCard(). Without this return a
-    // blind round's empty hand hangs the game.
+    // The prompt outranks the snapshot while it is live: TableScene::relayout()
+    // sets the hand from the snapshot on every theme change, even while the engine
+    // waits in playCard(). Without this return a blind round's empty hand hangs it.
     if(source == Source::Prompt)
         return;
 
