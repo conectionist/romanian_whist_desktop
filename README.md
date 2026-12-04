@@ -145,6 +145,8 @@ AppImage needs FUSE, which desktop distributions install. Without it, start the 
 The game asks for a language when it starts. To skip the question, start it with
 `--language en` or `--language ro`.
 
+What changed in each version is in [CHANGELOG.md](CHANGELOG.md).
+
 ## Building from source
 
 You need:
