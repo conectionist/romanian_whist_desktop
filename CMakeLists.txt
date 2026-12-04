@@ -190,7 +190,7 @@ qt_add_library(desktop_core STATIC
 # PUBLIC so main.cpp and the tests get it without repeating it.
 target_compile_features(desktop_core PUBLIC cxx_std_20)
 
-# PUBLIC so main.cpp and the tests see the sources without repeating the include path.
+# PUBLIC so main.cpp and the tests see the headers in src/ without repeating the include path.
 target_include_directories(desktop_core PUBLIC src)
 
 # ---------------------------------------------------------------------------
@@ -386,12 +386,13 @@ endif()
 # the native Windows style: look there first if the application looks out of place.
 install(SCRIPT ${deploy_script})
 
-# windeployqt copies Windows' own icuuc.dll from System32: a stub that forwards to icu.dll, which
-# Windows 10 1809 lacks, so beside the executable it wins over the system copy and the app will not
-# start there. Versioned names such as icuuc74.dll belong to a Qt that ships its own ICU and stay.
+# windeployqt copies Windows' icuuc.dll from System32, a stub that forwards to icu.dll. Beside the
+# executable it wins over the system copy, and Windows 10 1809 has no icu.dll to forward to, so the
+# app will not start there. Versioned names (icuuc74.dll) belong to a Qt with its own ICU and stay.
 if(WIN32)
-    # Not in the deploy script's CONTENT: qt_generate_deploy_script is a macro, which expands the
-    # escaped variables there at configure time, while they are still empty.
+    # Not in the deploy script's CONTENT: qt_generate_deploy_script is a macro, so escaped variables
+    # there are evaluated at configure time. icu_stub would be empty and the removal would do
+    # nothing, and CMAKE_INSTALL_PREFIX would not follow the --prefix of cmake --install.
     install(CODE "
 set(icu_stub \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_BINDIR}/icuuc.dll\")
 if(EXISTS \"\${icu_stub}\")
@@ -424,12 +425,13 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     endif()
 endif()
 
-# The executable and the Qt DLLs import MSVCP140.dll and VCRUNTIME140.dll, which a PC without the
-# Visual C++ Redistributable lacks, and the app then will not start. windeployqt copies the runtime
-# only with VCINSTALLDIR set, which CI does not set, and then just the vc_redist.x64.exe installer.
+# The executable and Qt import MSVCP140.dll, VCRUNTIME140.dll, msvcp140_1/_2 and vcruntime140_1,
+# which a PC without the Visual C++ Redistributable lacks, so the app will not start. windeployqt
+# copies them only with VCINSTALLDIR set, which CI does not set, and then just the installer.
 if(MSVC)
     # App-local, next to the executable (Microsoft permits it): Windows looks there first, so these
-    # copies beat an older installed runtime too, which is not supported and can crash at startup.
+    # copies win over an installed runtime. An installed runtime older than the compiler that built
+    # the application is not supported and can crash at startup.
     set(CMAKE_INSTALL_SYSTEM_RUNTIME_DESTINATION ${CMAKE_INSTALL_BINDIR})
     # The module's whole standard set, including a few DLLs nothing here imports: they are small,
     # and new code using them cannot quietly break the zip. The module only warns when it finds no
