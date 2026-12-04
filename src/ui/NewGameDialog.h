@@ -185,9 +185,9 @@ inline constexpr int DefaultSpeed = 2;
 // The human is seat 0, or there is no human, as in the terminal client.
 [[nodiscard]] std::optional<romanian_whist::Seat> humanSeatOf(const Config& config);
 
-// The seats, the human's first with a null moveProvider, which GameController::start() fills at
-// humanSeatOf()'s index. A fixed deal also seeds the strategies that draw. Names are dealt as they
-// read, so the config must pass firstError(): reading can make two names one, or one empty.
+// The seats, the human's first with a null moveProvider, which GameController::start() fills by
+// the index humanSeatOf() returns: the two must agree. A fixed deal also seeds the strategies that
+// draw. Names are dealt as they read, so a config must pass firstError() or the engine may throw.
 [[nodiscard]] GameDeal buildDeal(const Config& config);
 
 // The combo's rows and their tooltips. Free functions, so a test can read them
