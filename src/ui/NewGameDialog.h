@@ -169,8 +169,8 @@ int estimatedMinutes(const Config& config);
 QString summaryText(const Config& config);
 
 // What is wrong with this config, or nothing. The dialog disables Deal on it, so
-// GameEngine::start() never throws. Stricter than the engine on purpose: it ignores
-// case in names, since "Ana" and "ana" read the same on a scoreboard.
+// GameEngine::start() never throws. Stricter than the engine on purpose: it checks names as they
+// read (ends dropped, inner spaces made one) and ignores case, as "Ana" and "ana" read the same.
 std::optional<QString> firstError(const Config& config);
 
 // The slider position to the three delays. Pacing{}'s defaults are the middle
@@ -185,9 +185,9 @@ inline constexpr int DefaultSpeed = 2;
 // The human is seat 0, or there is no human, as in the terminal client.
 [[nodiscard]] std::optional<romanian_whist::Seat> humanSeatOf(const Config& config);
 
-// The seats, the human's first with a null moveProvider, which
-// GameController::start() fills by the index humanSeatOf() returns: the two must
-// agree. A fixed deal also seeds the strategies that draw.
+// The seats, the human's first with a null moveProvider, which GameController::start() fills by
+// the index humanSeatOf() returns: the two must agree. A fixed deal also seeds the strategies that
+// draw. Names are dealt as they read, so a config must pass firstError() or the engine may throw.
 [[nodiscard]] GameDeal buildDeal(const Config& config);
 
 // The combo's rows and their tooltips. Free functions, so a test can read them

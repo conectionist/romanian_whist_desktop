@@ -166,16 +166,29 @@ BuiltSeat providerFor(newgame::BotLevel level, const std::string& name,
                       nullptr };
 }
 
-// Every name in the config, in seat order, for the duplicate check.
+// A name as it reads: the ends dropped, each inner run of spaces made one, and a letter with a
+// diacritic in one form, since it can come as one character or as a letter and a combining mark.
+// A name is what it reads as.
+QString readName(const QString& typed)
+{
+    return typed.simplified().normalized(QString::NormalizationForm_C);
+}
+
+std::string readName(const std::string& typed)
+{
+    return readName(QString::fromStdString(typed)).toStdString();
+}
+
+// Every name in the config, in seat order, for the checks.
 QStringList allNames(const newgame::Config& config)
 {
     QStringList names;
 
     if(!config.spectator)
-        names.push_back(QString::fromStdString(config.human.name));
+        names.push_back(readName(QString::fromStdString(config.human.name)));
 
     for(const PlayerProfile& bot : config.bots)
-        names.push_back(QString::fromStdString(bot.name));
+        names.push_back(readName(QString::fromStdString(bot.name)));
 
     return names;
 }
@@ -344,10 +357,9 @@ std::optional<QString> newgame::firstError(const Config& config)
 
     for(const QString& name : names)
     {
-        // Trimmed for the test, not for the value. A name of spaces is empty to
-        // a reader and not to the engine, which would accept it and then print a
-        // blank plaque.
-        if(name.trimmed().isEmpty())
+        // A name of spaces reads as empty, but the engine would accept it and then print a blank
+        // plaque.
+        if(name.isEmpty())
             return QCoreApplication::translate("newgame", "Every player needs a name.");
 
         if(name.size() > MaximumNameLength)
@@ -437,8 +449,11 @@ GameDeal newgame::buildDeal(const Config& config)
     // seat. The profiles are pushed beside each seat, so seat i is profile i.
     if(!config.spectator)
     {
-        setup.seats.push_back(SeatSetup{ config.human.name, nullptr });
-        deal.profiles.push_back(config.human);
+        PlayerProfile human = config.human;
+        human.name = readName(human.name);
+
+        setup.seats.push_back(SeatSetup{ human.name, nullptr });
+        deal.profiles.push_back(std::move(human));
     }
 
     for(std::size_t i = 0; i < config.bots.size(); i++)
@@ -452,17 +467,18 @@ GameDeal newgame::buildDeal(const Config& config)
                                                + static_cast<std::uint32_t>(setup.seats.size()))
                 : std::nullopt;
 
-        const std::string& name = config.bots.at(i).name;
+        PlayerProfile profile = config.bots.at(i);
+        profile.name = readName(profile.name);
 
-        BuiltSeat built = providerFor(config.botLevels.at(i), name, seed);
+        BuiltSeat built = providerFor(config.botLevels.at(i), profile.name, seed);
 
         // Collected before the provider is moved away, and only for a seat that
         // watches: runGame() asserts the list holds no nulls.
         if(built.observer != nullptr)
             deal.observers.push_back(built.observer);
 
-        setup.seats.push_back(SeatSetup{ name, std::move(built.provider) });
-        deal.profiles.push_back(config.bots.at(i));
+        setup.seats.push_back(SeatSetup{ profile.name, std::move(built.provider) });
+        deal.profiles.push_back(std::move(profile));
     }
 
     // Every seat's face, chosen now, so each game gets new ones: at random among
@@ -805,8 +821,8 @@ NewGameDialog::NewGameDialog(const newgame::Config& _initial, QWidget* parent)
     error->setObjectName("dealError");
     error->setWordWrap(true);
 
-    // Plain text, because the message quotes a name as the player typed it, and
-    // Qt's default reads anything that looks like markup as rich text.
+    // Plain text, because the message quotes a name as read, and a name can hold markup
+    // characters: Qt's default reads anything that looks like markup as rich text.
     error->setTextFormat(Qt::PlainText);
     stack->addWidget(error);
 
@@ -983,15 +999,16 @@ void NewGameDialog::rebuildOpponentRows()
 QString NewGameDialog::drawName(Gender gender, newgame::BotLevel level, std::size_t seat)
 {
     // Every name at the table but this row's: yours while you play, and the other
-    // rows as they now read.
+    // rows as they now read. Read, or a drawn name could collide with "Ana " and raise a
+    // duplicate error the player did not cause.
     QStringList taken;
 
     if(playing->isChecked())
-        taken.push_back(humanName->text());
+        taken.push_back(readName(humanName->text()));
 
     for(std::size_t other = 0; other < rows.size(); other++)
         if(other != seat)
-            taken.push_back(rows[other].name->text());
+            taken.push_back(readName(rows[other].name->text()));
 
     return playernames::draw(avatars::Wearer{ gender, newgame::avatarStrategyOf(level) },
                              language::current(), playernames::catalogue(), taken,
@@ -1002,7 +1019,7 @@ void NewGameDialog::redrawUntouched(std::size_t seat)
 {
     Row& row = rows.at(seat);
 
-    if(row.name->text() != row.drawn)
+    if(readName(row.name->text()) != row.drawn)
         return;
 
     row.drawn = drawName(genderOf(row.gender), newgame::BotLevels[row.level->currentIndex()], seat);
@@ -1012,14 +1029,18 @@ void NewGameDialog::redrawUntouched(std::size_t seat)
 void NewGameDialog::refresh()
 {
     current.spectator = watching->isChecked();
-    current.human = PlayerProfile{ humanName->text().toStdString(), genderOf(humanGender) };
+
+    // Names are stored as read. The line edits keep what was typed: writing the read text back
+    // would eat a space as it is typed.
+    current.human = PlayerProfile{ readName(humanName->text()).toStdString(),
+                                   genderOf(humanGender) };
 
     current.bots.clear();
     current.botLevels.clear();
 
     for(const Row& row : rows)
     {
-        current.bots.push_back(PlayerProfile{ row.name->text().toStdString(),
+        current.bots.push_back(PlayerProfile{ readName(row.name->text()).toStdString(),
                                               genderOf(row.gender) });
         current.botLevels.push_back(newgame::BotLevels[row.level->currentIndex()]);
     }

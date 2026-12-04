@@ -274,7 +274,8 @@ comment than code.
       reach it. Medium confidence, as it rests on Qt's behaviour. **Done** (#154): a one-letter
       name's line is returned as it is, so it cannot loop.
     - Names are trimmed for the empty test only, so "Ana" and "Ana " pass as two players and draw
-      identically (`ui/NewGameDialog.cpp:350`, `:360-365`, `:1015`).
+      identically (`ui/NewGameDialog.cpp:350`, `:360-365`, `:1015`). **Done** (#155): a name is
+      checked, stored and dealt with its ends dropped and inner spaces made one.
     - `resources/cards.qrc` embeds 52 PNG card faces (4.3 MB) that no code loads; only the SVGs are
       used (`paint/CardRenderer.cpp:23-24`, `:113`). They are compiled into the app and the test
       binary.
