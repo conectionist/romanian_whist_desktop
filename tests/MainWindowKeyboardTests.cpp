@@ -43,16 +43,21 @@ using driving::requireChild;
 TEST_CASE("Esc on the menu page does nothing", "[main-window]")
 {
     // Esc is read on the window, so it arrives whichever page is showing, and the menu page has no
-    // game to pause. Only the key is sent: nothing here asserts on what it does.
+    // game to pause.
     MainWindow window;
     window.show();
     pump(100);
+
+    QStackedWidget* pages = requireChild<QStackedWidget>(window);
+    PauseOverlay* pause = requireChild<PauseOverlay>(window);
 
     QKeyEvent escape(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
     QCoreApplication::sendEvent(&window, &escape);
 
     pump(100);
-    SUCCEED("Esc with no game did not open a dialog");
+    REQUIRE_FALSE(pause->isVisible());
+    REQUIRE(pages->currentIndex() == 0);
+    REQUIRE(QApplication::activeModalWidget() == nullptr);
 }
 
 TEST_CASE("Resuming gives the keyboard back to the table and its digits bid", "[main-window]")
