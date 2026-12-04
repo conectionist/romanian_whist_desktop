@@ -193,7 +193,7 @@ comment than code.
    - Two cases document that their failure mode is a hang, not a message
      (`tests/MainWindowTests.cpp:88-90`). Only the ASan job passes `--timeout`
      (`ci.yml:538`); the three release jobs rely on ctest's 1,500 s default (`ci.yml:134`, `:386`,
-     `:464`) and set no job timeout. **Done** (#153): every test fails after 120 s, and the three
+     `:464`) and set no job timeout. **Done** (#153): a hung test fails after 120 s, and the three
      build jobs stop at 30 minutes.
    - Table, UI and paint tests pin layout against the mock-up: about 477 `REQUIRE(... == literal)`
      and 98 pixel reads. They are thorough, and a deliberate restyle will break many of them.
