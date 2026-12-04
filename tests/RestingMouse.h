@@ -12,13 +12,9 @@
 #include <QWidget>
 #include <QWindow>
 
-// THE MOUSE, PUT BACK WHERE IT WAS. There is one mouse for the whole test binary, and
-// these helpers move it. A mouse left resting mid-screen is over whatever window a
-// later test opens there - with no mouse event to tell that window so, which is the
-// state itemcursor::show() describes, and which crashed a window test that ran after
-// one of these (PR #38's review round). So each move is undone as its owner goes:
-// to where the mouse was before, which is the screen's origin, where the offscreen
-// platform starts it and every other test was written against.
+// These helpers move the one mouse the whole test binary has. Left resting mid-screen, it is over
+// whatever window a later test opens there, with no mouse event to tell that window so, which can
+// crash a window test. So each move is undone as its owner goes.
 class CursorReturn
 {
 public:
@@ -34,6 +30,8 @@ public:
         QCoreApplication::processEvents();
     }
 
+    // Back to where it was before: the screen's origin, where the offscreen platform starts it and
+    // every other test was written against.
     ~CursorReturn()
     {
         QCursor::setPos(home);
@@ -47,38 +45,31 @@ private:
     QPoint home;
 };
 
-// A VIEW WITH THE MOUSE RESTING ON IT, over scene point `at`, as far as Qt can tell:
-// the view is under the mouse and the cursor is there. shown() is the cursor the
-// view shows - the one a player sees - where an item's own cursor() is only what
-// the item asked for. The two part ways under a mouse that does not move (PR #38's
-// review, finding #4).
-//
-// NO FRAME, so the view's coordinates and its viewport's are the same: Qt's
-// QGraphicsItem::setCursor() reads the cursor in one and looks for items in the other.
-//
-// HOW THE MOUSE GOT THERE:
-//
-// - Moved: through the view, as a player's does, so the scene's items hear it as a
-//   hover and the view has a mouse event of its own.
-// - Appeared: the view came up under a mouse that has not moved since, as the table
-//   page does after New Game's dialog. It is under the mouse and has had no mouse
-//   event; QGraphicsItem::unsetCursor() on an item topmost there that has a cursor
-//   then crashes inside Qt (see itemcursor::show()).
+// A view with the mouse resting on it, over scene point `at`, as far as Qt can tell. shown() is the
+// cursor the view shows, the one a player sees; an item's own cursor() is only what it asked for,
+// and the two part ways under a mouse that does not move.
 struct RestingMouse
 {
     enum class Arrival
     {
+        // Through the view, as a player's mouse moves: the scene's items hear it as a hover and the
+        // view has a mouse event of its own.
         Moved,
+        // The view came up under a mouse that has not moved since, as the table page does after the
+        // New Game dialog: it is under the mouse and has had no mouse event, and
+        // QGraphicsItem::unsetCursor() on a topmost item that has a cursor then crashes inside Qt.
         Appeared,
     };
 
-    // FIRST, so it is destroyed last: the mouse goes home once the view has gone.
+    // First, so it is destroyed last: the mouse goes home once the view has gone.
     CursorReturn back;
 
     QGraphicsView view;
 
     RestingMouse(QGraphicsScene& scene, QPointF at, Arrival arrival = Arrival::Moved) : view(&scene)
     {
+        // No frame, so the view's coordinates and its viewport's are the same: Qt's
+        // QGraphicsItem::setCursor() reads the cursor in one and looks for items in the other.
         view.setFrameShape(QFrame::NoFrame);
         view.resize(1200, 800);
         view.centerOn(at);
@@ -89,8 +80,8 @@ struct RestingMouse
 
         if(arrival == Arrival::Appeared)
         {
-            // THE MOUSE FIRST, WITH NO WINDOW THERE TO HEAR IT, and then the view back over
-            // it, in the same place: nothing has told the view of the mouse.
+            // The mouse first, with no window there to hear it, and then the view back over it, in
+            // the same place: nothing has told the view of the mouse.
             view.hide();
             QCoreApplication::processEvents();
 
@@ -121,10 +112,9 @@ struct RestingMouse
     Qt::CursorShape shown() const { return view.viewport()->cursor().shape(); }
 };
 
-// AND FOR A WIDGET: the mouse moved onto the middle of `widget`, through the window
-// system as a player's is, so QApplication picks the window's cursor from the widget
-// under it. The widget's window must be shown. Keep what this returns for as long as
-// the mouse should rest there: it puts the mouse back as it goes.
+// For a widget: the mouse moved onto its middle through the window system, as a player's is, so
+// QApplication picks the window's cursor from the widget under it. The window must be shown. Keep
+// what this returns while the mouse should rest there: it puts the mouse back as it goes.
 [[nodiscard]] inline CursorReturn restOn(QWidget& widget)
 {
     return CursorReturn(widget.mapToGlobal(widget.rect().center()));

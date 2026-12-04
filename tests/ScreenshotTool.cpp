@@ -55,33 +55,9 @@
 #include <utility>
 #include <vector>
 
-// Screenshots of the real window, for comparing the client against the table
-// redesign's mock-up (docs/ui-redesign/screenshots/). A TOOL, NOT A TEST: the
-// tag is hidden, so neither a bare run nor ctest picks it up and the suite's
-// count does not move. Run it by tag:
-//
-//     WHIST_SHOTS_DIR=/some/dir ./build/tests/desktop_tests "[.screenshot]"
-//
-// Without the variable, or with it empty, the pictures go to shots/ under the
-// current directory, which .gitignore keeps out of a commit.
-//
-// IN THE TEST BINARY because that is where everything it needs already is: the
-// offscreen QApplication TestApp.cpp builds, and the card art, which a separate
-// target would have to compile from cards.qrc a third time.
-//
-// THE SAME STATE ON EVERY RUN, which is what makes a before and an after
-// comparable. Every setting the dialog offers is pinned and read back, the deal
-// is fixed, every bot plays a strategy that draws nothing, and the human answers
-// by a fixed rule - so the n-th decision the human is asked for is always the
-// same moment of the same game. A shot is reached by that count rather than by
-// the round and trick it lands on, because the prompts are what the redesign
-// promises to keep and the status bar is not.
-//
-// AND THE MOMENT IS ASSERTED, NOT PROMISED. The count is only as good as the
-// assumptions under it - an engine that stops prompting for a forced card, a
-// strip that hides late - and any of those would move every picture with nothing
-// failing. So each capture states the moment it expects and the scene's own
-// snapshot is checked against it, after the picture is saved.
+// Screenshots of the real window to compare with the mock-up's pictures. A tool, not a test: its
+// tag is hidden, so a bare run and ctest skip it. It is in the test binary for the offscreen
+// QApplication TestApp.cpp builds and the card art, which a separate target would compile again.
 namespace
 {
 using driving::answerModalStrictly;
@@ -91,7 +67,9 @@ using driving::need;
 using driving::pump;
 using driving::pumpUntil;
 
-// What a picture is expected to show, read back off the scene's snapshot.
+// What a picture is expected to show, read back off the scene's snapshot. The decision count is
+// only as good as its assumptions, such as the engine prompting for a forced card, and a change in
+// one would move every picture with nothing failing; so each capture states its moment.
 struct Moment
 {
     unsigned int round;  // 1-based
@@ -104,33 +82,26 @@ struct Capture
 {
     const char* file;
 
-    // How many decisions the human makes before the picture is taken: 0 is the
-    // first bid of round 1. Bids and cards both count.
+    // How many decisions the human makes before the picture is taken: 0 is the first bid of round
+    // 1, and bids and cards both count. The human answers by a fixed rule on a fixed deal, so the
+    // same count is the same moment of the same game on every run.
     int decisions;
 
     Moment expected;
 };
 
-// ONE GAME PER SEAT COUNT, and each game takes every picture it has a moment
-// for: the bidding shot and the 6-player table are the same seeded game, so it
-// is dealt and played once. Captures run in decision order.
+// One game per seat count, and each game takes every picture it has a moment for: the bidding shot
+// and the 6-player table are the same seeded game, so it is dealt and played once. Captures run in
+// decision order.
 struct Game
 {
     int players;
     std::vector<Capture> captures;
 };
 
-// Picked by running this and looking. Each table shot is the human's turn
-// mid-game with every opponent's card already down, so every seat's played card
-// has a position to compare (phase 6). That is the same kind of moment as the
-// mock-up's table-4-players.jpg, which also has all three opponents' cards down
-// and the human to play - BUT NOT THE SAME MOMENT: the mock-up is round 9, trick
-// 3 of 6, and the 4-player shot here is round 8, trick 2 of 5. The bidding shot
-// is round 1's opening bid, as in bidding.jpg.
-//
-// THE ROUND COUNT DIFFERS TOO, and is meant to: the client deals 26 rounds at
-// four seats where the mock-up says 24, because the mock-up leaves out the two
-// appended rounds - see roundCount() in NewGameDialog.h. shotConfig() keeps them.
+// Each table shot is the human's turn with every opponent's card down, so each seat's played card
+// has a position to compare. table-4-players.jpg is that kind of moment, but round 9, trick 3 of 6
+// where the 4-player shot is round 8, trick 2 of 5. The bidding shot is round 1's opening bid.
 const std::vector<Game> games = {
     { 3, { { "table-3-players.png", 26, { 8, 2, 2, 5 } } } },
     { 4, { { "table-4-players.png", 22, { 8, 2, 3, 4 } } } },
@@ -138,14 +109,9 @@ const std::vector<Game> games = {
     { 6, { { "bidding.png", 0, { 1, 0, 0, 1 } }, { "table-6-players.png", 26, { 10, 2, 5, 4 } } } },
 };
 
-// EVERY SETTING THE DIALOG OFFERS, spelled out rather than taken from
-// newgame::defaults(). A default that moves - the structure, the forehead
-// rounds, a stock name - would otherwise move every picture with nothing
-// failing, and the before and the after would be two different games.
-//
-// THE BOTS: LowRisk and Ducking draw nothing, which is GameFixtures.h's rule for
-// a game that has to repeat. The defaults include a Reckoner, which samples -
-// seeded it replays, but it is also slow.
+// Every setting the dialog offers, spelled out rather than taken from newgame::defaults(): a
+// default that moves, such as the structure, the forehead rounds or a stock name, would move every
+// picture with nothing failing, and a before and an after would be two different games.
 newgame::Config shotConfig(int players)
 {
     static const std::vector<PlayerProfile> opponents = { { "Ana", Gender::Female },
@@ -157,18 +123,23 @@ newgame::Config shotConfig(int players)
     newgame::Config config;
     config.spectator = false;
 
-    // NOT THE MOCK-UP'S "You", which is a name to replace rather than a label -
-    // NewGameDialog's default for the same reason.
+    // Not the mock-up's "You", which is a name to replace rather than a label; NewGameDialog's
+    // default is "Player" for the same reason.
     config.human = PlayerProfile{ "Player", Gender::Male };
 
     for(int i = 0; i < players - 1; i++)
     {
         config.bots.push_back(opponents.at(static_cast<std::size_t>(i)));
+        // LowRisk and Ducking draw nothing, which is GameFixtures.h's rule for a game that has to
+        // repeat. The defaults include a Reckoner, which samples: seeded it replays, but it is
+        // slow.
         config.botLevels.push_back(i % 2 == 0 ? newgame::BotLevel::LowRisk
                                               : newgame::BotLevel::Ducking);
     }
 
     config.structure = romanian_whist::GameStructure::S_181;
+    // Kept on, so four seats deal 26 rounds where the mock-up's 24 leaves out the two appended
+    // ones.
     config.endWithForeheadAndHidden = true;
     config.all1GamesAreForehead = false;
     config.shuffleSeed = 42u;
@@ -178,9 +149,8 @@ newgame::Config shotConfig(int players)
     return config;
 }
 
-// The fields of `got` that are not what `want` asked for, by name. A FIELD ADDED
-// TO newgame::Config HAS TO BE ADDED HERE, or the dialog is free to deal it at
-// whatever value it likes.
+// The fields of `got` that are not what `want` asked for, by name. A field added to newgame::Config
+// has to be added here, or the dialog is free to deal it at whatever value it likes.
 QStringList differences(const newgame::Config& want, const newgame::Config& got)
 {
     QStringList wrong;
@@ -206,16 +176,7 @@ QStringList differences(const newgame::Config& want, const newgame::Config& got)
     return wrong;
 }
 
-// Sets the dialog to `want` control by control, then reads back what it would
-// deal and deals it.
-//
-// TWO CHECKS FOR TWO DIFFERENT FAILURES: a control that is gone, which need()
-// names, and a control that is there but no longer feeds the setting it used to,
-// which only the dialog's own config() can show.
-//
-// DEAL IS CLICKED, NOT done(Accepted), so the dialog's own gate applies. A config
-// it would refuse is reported with firstError()'s reason instead of being dealt
-// anyway and surfacing as a timeout at decision 0.
+// Sets the dialog to `want` control by control, then reads back what it would deal and deals it.
 void fillShotDialog(NewGameDialog& dialog, DialogAnswer& answer, const newgame::Config& want)
 {
     if(QRadioButton* playing = need<QRadioButton>(dialog, QStringLiteral("playing"), answer))
@@ -228,12 +189,12 @@ void fillShotDialog(NewGameDialog& dialog, DialogAnswer& answer, const newgame::
     if(QComboBox* gender = need<QComboBox>(dialog, QStringLiteral("humanGender"), answer))
         gender->setCurrentIndex(static_cast<int>(want.human.gender));
 
-    // BEFORE the rows: they follow the opponent count.
+    // Before the rows: they follow the opponent count.
     if(QSpinBox* opponents = need<QSpinBox>(dialog, QStringLiteral("opponents"), answer))
         opponents->setValue(static_cast<int>(want.bots.size()));
 
-    // THE NAME LAST: a new gender or level draws a new name for a row that still
-    // shows the one drawn for it, which could be the very name wanted here.
+    // The name last: a new gender or level draws a new name for a row that still shows the one
+    // drawn for it, which could be the very name wanted here.
     for(std::size_t i = 0; i < want.bots.size(); i++)
     {
         if(QComboBox* gender = need<QComboBox>(dialog, QStringLiteral("botGender%1").arg(i),
@@ -274,6 +235,8 @@ void fillShotDialog(NewGameDialog& dialog, DialogAnswer& answer, const newgame::
        seed && want.shuffleSeed)
         seed->setValue(static_cast<int>(*want.shuffleSeed));
 
+    // A control that is there but no longer feeds its setting, which only the dialog's own config()
+    // can show; need() has already named the controls that are gone.
     for(const QString& field : differences(want, dialog.config()))
         answer.problems << QStringLiteral("the dialog would deal a different %1").arg(field);
 
@@ -294,6 +257,8 @@ void fillShotDialog(NewGameDialog& dialog, DialogAnswer& answer, const newgame::
         return;
     }
 
+    // Clicked, not done(Accepted), so the dialog's own gate applies: a config it would refuse is
+    // reported above, not dealt anyway and surfacing as a timeout at decision 0.
     deal->click();
 }
 
@@ -309,10 +274,9 @@ std::optional<std::size_t> firstPlayableSlot(const HandItem& hand)
     return std::nullopt;
 }
 
-// Clicks the lowest bid the strip offers, through the scene as a player clicks it.
-// Walked up from 0: the strip offers every bid up to the hand size and STRIKES OUT
-// the forbidden one rather than leaving it out, so the first one it offers is the
-// lowest legal bid.
+// Clicks the lowest bid the strip offers, through the scene as a player clicks it. Walked up from
+// 0: the strip strikes out the forbidden bid rather than leaving it out, so the first one it offers
+// is the lowest legal.
 bool clickLowestBid(BidStripItem& strip)
 {
     for(unsigned int bet = 0; bet <= strip.fields().highest; bet++)
@@ -345,10 +309,9 @@ void capture(MainWindow& window, const TableScene& scene, const Capture& shot, c
     const std::shared_ptr<const GameSnapshot> s = scene.lastSnapshot();
     REQUIRE(s != nullptr);
 
-    // NO BID BUBBLES (phase 12). The game is played at the bots' top speed, so this
-    // round's bids are a few milliseconds old and still being said - 1.5 s even with
-    // motion off. A player at that speed sees them too; the pictures compare against
-    // the mock-up's, which show the table between bids.
+    // No bid bubbles: the game is played at the bots' top speed, so this round's bids are a few
+    // milliseconds old and still being said, for 1.5 s even with motion off. The mock-up's pictures
+    // show the table between bids.
     for(std::size_t seat = 0; seat < s->seats.size(); seat++)
     {
         if(BidBubbleItem* bubble = scene.bidBubble(seat))
@@ -361,8 +324,8 @@ void capture(MainWindow& window, const TableScene& scene, const Capture& shot, c
 
     std::cout << path.toStdString() << ": " << describe(s) << '\n';
 
-    // AFTER THE SAVE, every check below: a picture of the wrong moment, or at the
-    // wrong size, is still the thing to look at when working out why.
+    // Every check below comes after the save: a picture of the wrong moment, or at the wrong size,
+    // is still the thing to look at when working out why.
     INFO(shot.file << " shows " << describe(s));
     CHECK(s->roundNumber == shot.expected.round);
     CHECK(s->trickNumber == shot.expected.trick);
@@ -370,10 +333,9 @@ void capture(MainWindow& window, const TableScene& scene, const Capture& shot, c
     CHECK(s->hand.size() == shot.expected.inHand);
     CHECK(s->activeSeat == s->humanSeat);
 
-    // LOGICAL pixels. grab() returns device pixels, so at a device pixel ratio of
-    // 2 a correct window is a 3840x2160 picture. What this is for is a window the
-    // window manager clamped, which is not comparable and is reported here with
-    // the size it got.
+    // Logical pixels: grab() returns device pixels, so at a device pixel ratio of 2 a correct
+    // window is a 3840x2160 picture. This is for a window the window manager clamped, which is not
+    // comparable and is reported with the size it got.
     const QSize logical = picture.deviceIndependentSize().toSize();
     INFO("logical size " << logical.width() << "x" << logical.height());
     CHECK(logical == QSize(1920, 1080));
@@ -382,13 +344,13 @@ void capture(MainWindow& window, const TableScene& scene, const Capture& shot, c
 
 namespace
 {
-// Where the pictures go: WHIST_SHOTS_DIR, or shots/ under the current directory.
-//
-// EMPTY COUNTS AS UNSET. qEnvironmentVariable()'s default applies only to a
-// variable that is not there at all, so `WHIST_SHOTS_DIR= ...` would hand mkpath()
-// an empty string.
+// Where the pictures go: `WHIST_SHOTS_DIR=/some/dir ./build/tests/desktop_tests "[.screenshot]"`
+// sets it, and shots/ under the current directory, which .gitignore keeps out of a commit, is the
+// default.
 QString shotsDirectory()
 {
+    // An empty variable counts as unset: qEnvironmentVariable()'s default applies only to one that
+    // is not there, so an empty one would hand mkpath() an empty string.
     return qEnvironmentVariableIsEmpty("WHIST_SHOTS_DIR") ? QStringLiteral("shots")
                                                           : qEnvironmentVariable("WHIST_SHOTS_DIR");
 }
@@ -396,15 +358,9 @@ QString shotsDirectory()
 
 namespace
 {
-// WHIST_SHOTS_QM: a compiled translation to take the pictures in (phase 12), such as
-// the build's romanian_whist_desktop_ro_RO.qm. Unset, the pictures are in the source
-// language.
-//
-// FOR ONE TEST CASE, declared first in it so it outlives every window the case
-// builds: installed as it is made, before the first window, and taken out again as
-// it goes. Left in for the rest of the run, it turned every case run after the
-// pictures - `"[.screenshot],[bubble]"` - into Romanian, and those assert English
-// (PR #38's review, finding #5).
+// WHIST_SHOTS_QM: a compiled translation to take the pictures in, such as the build's
+// romanian_whist_desktop_ro_RO.qm; unset, they are in the source language. Declared first in a test
+// case, so it is installed before the first window and outlives every window the case builds.
 class ShotsTranslation
 {
 public:
@@ -420,6 +376,8 @@ public:
         REQUIRE(installed);
     }
 
+    // Taken out again so a case run after the pictures, as in `"[.screenshot],[bubble]"`, is not
+    // turned into Romanian: those assert English.
     ~ShotsTranslation()
     {
         if(installed)
@@ -478,9 +436,8 @@ TEST_CASE("Screenshots of the table for the redesign", "[.screenshot]")
             TableScene* scene = window.findChild<TableScene*>();
             REQUIRE(scene != nullptr);
 
-            // EACH PICTURE IS A SETTLED MOMENT: with the cards' motion off, the frame
-            // the game published is the frame shot, not a card half way to the felt. The
-            // window's own pace (phase 12's Card animations) is left as it ships.
+            // Each picture is a settled moment: with the cards' motion off, the frame the game
+            // published is the frame shot, not a card half way to the felt.
             scene->setMotion(motion::Pace::Off);
 
             BidStripItem* bidStrip = scene->bidStripItem();
@@ -511,11 +468,9 @@ TEST_CASE("Screenshots of the table for the redesign", "[.screenshot]")
                         break;
                 }
 
-                // ONE ANSWER, ONE DECISION - and that holds only if the prompt
-                // answered actually goes away before the next one is looked for.
-                // Today both go inside the click; a strip that animated out, or a
-                // card the window refused, would leave the same prompt up to be
-                // counted twice, and every later picture would land early.
+                // One answer is one decision only if the prompt answered goes away before the next
+                // is looked for: a strip that animated out, or a card the window refused, would
+                // stay up to be counted twice, and every later picture would land early.
                 bool taken = false;
 
                 if(bidStrip->isVisible())
@@ -539,16 +494,9 @@ TEST_CASE("Screenshots of the table for the redesign", "[.screenshot]")
     }
 }
 
-// THE TABLE AND NOTHING ELSE, AT THE MOCK-UP'S OWN SCALE, for the redesign's
-// phase 3: table-empty.png, to set beside screenshots/table-4-players.jpg below
-// its 46-pixel menu bar.
-//
-// A BARE VIEW, NOT THE WINDOW. The window's menu bar is not the mock-up's 46
-// pixels until phase 9, so its table is drawn at a slightly different scale and
-// lies a little higher. A view of 1920 x 1034 is the
-// mock-up's viewport less its menu bar: inside the margins both leave 1888 x 1016,
-// so the two tables are drawn at one scale in one place, and the rim, the bead,
-// the gold circle and the logo can be compared pixel for pixel.
+// table-empty.png: the table alone in a bare view of 1920 x 1034, the mock-up's viewport less its
+// 46-pixel menu bar, to set beside table-4-players.jpg below that bar. Inside the margins both
+// leave 1888 x 1016, so the tables are drawn at one scale in one place and compare pixel for pixel.
 TEST_CASE("A screenshot of the empty table at the mock-up's own scale", "[.screenshot]")
 {
     const ShotsTranslation translation;
@@ -573,18 +521,11 @@ TEST_CASE("A screenshot of the empty table at the mock-up's own scale", "[.scree
     CHECK(picture.deviceIndependentSize().toSize() == QSize(1920, 1034));
 }
 
-// ---- the hand, for the redesign's phase 7 ----
-//
-// hand-1-card.png, hand-4-cards.png and hand-8-cards.png: a bare view at the
-// mock-up's own scale, as table-empty.png is, to set beside the pictures of the same
-// names in docs/ui-redesign/screenshots/ below their 46-pixel menu bar. None of the
-// mock-up's own pictures shows a hand of eight, so those three were taken for this by
-// docs/ui-redesign/mockup/source/capture_hands.py, at the same moment: four players,
-// Bogdan on your left has led the King of Hearts, and it is your turn, with the same
-// cards in the same order, those that follow suit lit and the rest dimmed - and in
-// the 8-card picture the Queen of Hearts raised, as though the cursor were on it.
-//
-// KEPT IN STEP WITH capture_hands.py's SHOTS, card for card.
+// ---- the hand ----
+
+// hand-1-card.png, hand-4-cards.png and hand-8-cards.png: a bare view at the mock-up's own scale,
+// as table-empty.png is, to set beside the same-named pictures that capture_hands.py takes, which
+// these follow card for card in its `SHOTS`.
 namespace
 {
 
@@ -602,7 +543,8 @@ struct HandShot
     std::vector<romanian_whist::Card> hand;
     std::vector<bool> legal;
 
-    // The card under the cursor, if any.
+    // The card under the cursor, if any: the 8-card picture has the Queen of Hearts raised, as
+    // though the cursor were on it.
     std::optional<std::size_t> raised;
 
     // Yours first, then clockwise.
@@ -682,14 +624,13 @@ GameSnapshot handMoment(const HandShot& shot)
         seat.name = names[i];
         seat.isHuman = i == 0;
 
-        // THE MOCK-UP'S FACES, which go with its names: You, Bogdan, Ana and Costel
-        // are the catalogue's first four, so these pictures still pair with its.
+        // The mock-up's faces, which go with its names: You, Bogdan, Ana and Costel are the
+        // catalogue's first four, so these pictures pair with its.
         seat.avatar = avatars::catalogue().at(i).id;
         seat.gender = avatars::catalogue().at(i).gender.value_or(Gender::Male);
 
-        // Seat 1 bid first, as it leads. ONE-BASED, as the engine's
-        // getBiddingOrder() is: the scoreboard lists the rows in this order since
-        // the redesign's phase 8, and a 0 there is "not known yet".
+        // Seat 1 bid first, as it leads. One-based, as the engine's getBiddingOrder() is: the
+        // scoreboard lists the rows in this order, and a 0 there is "not known yet".
         seat.bidOrder = (i + 3) % 4 + 1;
         seat.hasBet = true;
         seat.bet = shot.bids[i];
@@ -725,8 +666,8 @@ TEST_CASE("Screenshots of the hand at the mock-up's own scale", "[.screenshot]")
             scene.setTheme(Theme::dark());
             scene.setSnapshot(std::make_shared<const GameSnapshot>(handMoment(shot)));
 
-            // YOUR TURN, as MainWindow hands it to the fan: the prompt's cards, with
-            // which of them may be played.
+            // Your turn, as MainWindow hands it to the fan: the prompt's cards, with which of them
+            // may be played.
             PlayPrompt prompt;
             prompt.promptId = 1;
 
@@ -748,8 +689,8 @@ TEST_CASE("Screenshots of the hand at the mock-up's own scale", "[.screenshot]")
             view.show();
             pump(200);
 
-            // THE CURSOR ON THE RAISED CARD, through the scene as a real one would
-            // arrive: on its middle, which no other card and no panel covers.
+            // The cursor on the raised card, through the scene as a real one would arrive: on its
+            // middle, which no other card and no panel covers.
             if(shot.raised)
             {
                 const CardItem* raised = nullptr;
@@ -787,31 +728,26 @@ TEST_CASE("Screenshots of the hand at the mock-up's own scale", "[.screenshot]")
     }
 }
 
-// ---- the sheets, for the redesign's phase 10 ----
-//
-// sheet-pause.png, sheet-round.png, sheet-game-over.png, sheet-rules.png and
-// sheet-settings.png: each of the five sheets over a table, on a page of 1920 x
-// 1034 - the window less its menu bar, as table-empty.png is. The mock-up has no
-// pictures of its sheets, so these are looked at as they are. Phase 11 adds
-// sheet-history.png and sheet-last-trick.png.
-//
-// A FIXTURE TABLE, NOT A GAME: a round sheet that waits and a game's end are a
-// whole game away, and what is being looked at is the sheet, not the moment. The
-// round has one seat on a streak of four, so the warning line shows, and the game
-// ends in a tie, so two rows are starred.
+// ---- the sheets ----
+
+// sheet-pause.png, sheet-round.png, sheet-game-over.png, sheet-rules.png, sheet-settings.png,
+// sheet-history.png and sheet-last-trick.png: each of the seven sheets over a table, at 1920 x
+// 1034, the window less its menu bar. The mock-up has none, so these are looked at as they are.
 namespace
 {
 
 const char* const sheetNames[] = { "Player", "Ana", "Bogdan", "Cristina", "Dan", "Elena" };
 
-// A face of each player's own gender, as a dealt game gives them. Two women's
-// faces for three women, until there is more art: Elena wears Ana's.
+// A face of each player's own gender, as a dealt game gives them, except that Elena repeats Ana's,
+// which a dealt game would not do while another woman's face is free.
 const PlayerProfile sheetFaces[] = {
     { "", Gender::Male, "man-dark-hair-beard" }, { "", Gender::Female, "woman-long-brown-hair" },
     { "", Gender::Male, "man-hat-mustache" },    { "", Gender::Female, "woman-long-red-hair" },
     { "", Gender::Male, "man-white-hair-hat" },  { "", Gender::Female, "woman-long-brown-hair" }
 };
 
+// A fixture table, not a game: a round sheet that waits and a game's end are a whole game away, and
+// what is looked at is the sheet, not the moment.
 GameSnapshot sheetTable()
 {
     GameSnapshot snapshot = fullTable();
@@ -852,6 +788,7 @@ RoundResult sheetRound()
         seat.tricksWon = static_cast<unsigned int>(taken[i]);
         seat.roundScore = bets[i] == taken[i] ? 5 + bets[i] : -std::abs(bets[i] - taken[i]);
         seat.totalScore = totals[i];
+        // One seat on a streak of four, so the round sheet's warning line shows.
         seat.winStreak = i == 2 ? 4 : 0;
         seat.lossStreak = i == 3 ? 2 : 0;
         result.seats.push_back(seat);
@@ -860,10 +797,9 @@ RoundResult sheetRound()
     return result;
 }
 
-// TWELVE ROUNDS OF THE SIX-SEAT SCHEDULE: six of one card, then two to seven. You,
-// Ana and Bogdan hit all five rounds of two to six cards, and the engine's ten for
-// it lands in the round of six, a +16 or +17; one-card rounds count for no streak
-// (RULES.md).
+// Twelve rounds of the six-seat schedule: six of one card, then two to seven. You, Ana and Bogdan
+// hit all five rounds of two to six cards, and the engine's ten for it lands in the round of six, a
+// +16 or +17; one-card rounds count for no streak (RULES.md).
 std::vector<RoundResult> sheetHistory()
 {
     const unsigned int cards[] = { 1, 1, 1, 1, 1, 1, 2, 3, 4, 5, 6, 7 };
@@ -931,8 +867,7 @@ std::vector<RoundResult> sheetHistory()
     return rounds;
 }
 
-// A FINISHED TRICK OF HEARTS led by Bogdan, which Dan took with the Ace from the
-// middle of the row.
+// A finished trick of Hearts led by Bogdan, which Dan took with the Ace from the middle of the row.
 lasttrick::Trick sheetTrick()
 {
     using romanian_whist::Card;
@@ -964,8 +899,8 @@ TEST_CASE("Screenshots of the sheets", "[.screenshot]")
     const QString dir = shotsDirectory();
     REQUIRE(QDir().mkpath(dir));
 
-    // THE SCENE FIRST, so that its card art outlives the last trick's sheet, which
-    // draws from it and which the page deletes (PR #37's review, finding #9).
+    // Declared before the page, so its card art is destroyed after the page and the last trick's
+    // sheet, which draws from it.
     TableScene scene;
     scene.setTheme(Theme::dark());
     scene.setSnapshot(std::make_shared<const GameSnapshot>(sheetTable()));
@@ -983,6 +918,7 @@ TEST_CASE("Screenshots of the sheets", "[.screenshot]")
 
     GameOverPanel* over = new GameOverPanel(&page);
     std::vector<romanian_whist::Standing> standings;
+    // A tie for first, so two rows are starred.
     const int finals[] = { 63, 63, 51, 47, 40, 22 };
     const unsigned int places[] = { 1, 1, 3, 4, 5, 6 };
     const std::size_t order[] = { 1, 4, 0, 5, 2, 3 };
@@ -999,7 +935,8 @@ TEST_CASE("Screenshots of the sheets", "[.screenshot]")
     SettingsSheet* settings = new SettingsSheet(&page);
     settings->setValues(newgame::DefaultSpeed, true, motion::defaultPace);
 
-    // Phase 11's two: the game's first twelve rounds, and a trick won mid-row.
+    // The history sheet, over the game's first twelve rounds, and the last trick sheet, over a
+    // trick won mid-row.
     HistorySheet* history = new HistorySheet(&page);
     std::vector<QString> names;
 
@@ -1130,11 +1067,11 @@ TEST_CASE("Screenshots of the menu bar's menus", "[.screenshot]")
     }
 }
 
-// ---- the language dialog, for the redesign's phase 13 ----
-//
-// language.png: the dialog that asks for the language before the window is built,
-// at its own size, Romanian lit to start (lit only in an active window, so
-// not here: the offscreen platform never activates one).
+// ---- the language dialog ----
+
+// language.png: the dialog that asks for the language before the window is built, at its own size.
+// Romanian is lit to start only in an active window, and the offscreen platform never activates
+// one, so it is not lit here.
 TEST_CASE("A screenshot of the language dialog", "[.screenshot]")
 {
     const QString dir = shotsDirectory();

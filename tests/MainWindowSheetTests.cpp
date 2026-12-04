@@ -47,12 +47,9 @@ using driving::pump;
 using driving::pumpUntil;
 using driving::requireChild;
 
-// WHAT Qt DOES IN A LIVE WINDOW when the widget with the keyboard is hidden: it
-// hands the keyboard on through the window's own Tab handling, which under a sheet
-// lands on the first control of the sheet beneath. The offscreen platform's windows
-// are never active, so Qt does nothing there and the window's own restoreFocus()
-// looked right in every test - this does what Qt does, at the same moment (found in
-// the running app, phase 11).
+// In a live window Qt hands the keyboard on through the window's Tab handling when its widget is
+// hidden, to the first control of the sheet beneath. The offscreen platform's windows are never
+// active, so Qt does nothing there and a wrong restoreFocus() would pass; this does it.
 class KeyboardMovedOnHide : public QObject
 {
 public:
@@ -99,11 +96,9 @@ protected:
 
 TEST_CASE("A sheet still covers the page when the log comes and goes", "[main-window]")
 {
-    // PR #35's review, finding #2. View stays usable over a sheet, and showing
-    // or hiding the log changes the page's height. A sheet sized only on the
-    // window's resizes was left at the old size: with the log hidden it stopped
-    // short of the bottom, and the hand under it took a click while the sheet
-    // was holding the game.
+    // View stays usable over a sheet, and showing or hiding the log changes the page's height. A
+    // sheet sized only on the window's resizes would keep the old size and stop short of the
+    // bottom, and the hand under it would take a click while the sheet holds the game.
     MainWindow window;
     window.resize(1000, 700);
     window.show();
@@ -177,8 +172,7 @@ TEST_CASE("Rules opens on the menu page for the game New Game offers", "[main-wi
     REQUIRE(pages->currentIndex() == 0);
 }
 
-// THE MENU BAR'S SETTINGS (the redesign's phase 9, Q4): with no game it sets what
-// the next New Game opens on.
+// The menu bar's Settings, with no game, sets what the next New Game opens on.
 TEST_CASE("Settings on the menu page sets the next game's pace", "[main-window]")
 {
     MainWindow window;
@@ -235,9 +229,9 @@ TEST_CASE("Settings on the menu page sets the next game's pace", "[main-window]"
     REQUIRE(dialogWait);
 }
 
-// THE CARDS' ANIMATIONS (the redesign's phase 12) are the table's and not a game's:
-// the window ships them at the mock-up's pace, and the slider reaches the scene at
-// once - with no game, as with one - and is what the sheet opens on next time.
+// The cards' animations belong to the table, not to a game: the window starts them at the mock-up's
+// pace, and the slider reaches the scene at once, with no game as with one, and is what the sheet
+// opens on next time.
 TEST_CASE("Settings' card animations reach the table at once and are remembered", "[main-window]")
 {
     MainWindow window;
@@ -252,7 +246,7 @@ TEST_CASE("Settings' card animations reach the table at once and are remembered"
     REQUIRE(settings != nullptr);
     REQUIRE(settingsItem != nullptr);
 
-    // Shipped at Normal, though a scene on its own starts with its motion off.
+    // The window's own pace is Normal, though a scene on its own starts with its motion off.
     REQUIRE(scene->motionPace() == motion::Pace::Normal);
 
     settingsItem->trigger();
@@ -274,8 +268,8 @@ TEST_CASE("Settings' card animations reach the table at once and are remembered"
     requireChild<QPushButton>(*settings, "settingsDone")->click();
 }
 
-// AND IN PLAY: a watched game running, the slider moved from Settings, reaches the
-// scene the game is drawn on, and the game is none the wiser.
+// With a watched game running, the slider moved from Settings reaches the scene the game is drawn
+// on, and the game is none the wiser.
 TEST_CASE("Settings' card animations change the table of a game in play", "[main-window]")
 {
     MainWindow window;
@@ -320,11 +314,9 @@ TEST_CASE("Settings' card animations change the table of a game in play", "[main
     REQUIRE(scene->motionPace() == motion::Pace::Quick);
 }
 
-// AND OVER A GAME IN PLAY IT CHANGES THAT GAME: a watched game dealt at the
-// slowest pace, sped to the fastest from Settings, reaches its end inside a
-// deadline the slowest pace could not meet. Two bots over 18 rounds at the
-// slowest take about four minutes - a 500 ms beat a card and 2.4 s a trick - and
-// at the fastest a second or two.
+// A watched game dealt at the slowest pace and sped to the fastest from Settings reaches its end
+// inside a deadline the slowest pace could not meet. Two bots over 20 rounds at the slowest take
+// about four minutes (a 500 ms beat a card and 2.4 s a trick), and at the fastest a second or two.
 TEST_CASE("Settings speeds up the game in play", "[main-window]")
 {
     MainWindow window;
@@ -374,9 +366,8 @@ TEST_CASE("Settings speeds up the game in play", "[main-window]")
 
 TEST_CASE("Round history counts the rounds and a new game empties it", "[main-window]")
 {
-    // The redesign's phase 11. The window keeps every RoundResult as it arrives,
-    // and the round sheet's quiet Round history opens them over it - keeping its
-    // hold, and closing back to it with the keyboard on Continue.
+    // The window keeps every RoundResult as it arrives, and the round sheet's quiet Round history
+    // opens them over it, keeping its hold and closing back to it with the keyboard on Continue.
     MainWindow window;
     window.resize(1000, 700);
     window.show();
@@ -408,7 +399,7 @@ TEST_CASE("Round history counts the rounds and a new game empties it", "[main-wi
 
     // Closed, the round sheet is still up and still holding, and Enter is
     // Continue's again - though Qt hands the keyboard to the round sheet's first
-    // button, Round history, as the history goes: Enter there opened it again.
+    // button, Round history, as the history goes: Enter there would open it again.
     KeyboardMovedOnHide qtsMove(fromRound);
     history->installEventFilter(&qtsMove);
 
@@ -431,8 +422,8 @@ TEST_CASE("Round history counts the rounds and a new game empties it", "[main-wi
     REQUIRE(historyRows(history) == 3);
     close->click();
 
-    // A NEW GAME STARTS WITH NO HISTORY: the table's own button finds nothing but
-    // the line that says so.
+    // A new game starts with no history: the table's own button finds nothing but the line that
+    // says so.
     answerModalFreshSeatedGame(window, 300);
     requireChild<QAction>(window, "newGameAction")->trigger();
 
@@ -536,9 +527,9 @@ TEST_CASE("Last trick keeps the trick just won and a new game starts with none",
     REQUIRE_FALSE(last->isVisible());
     REQUIRE(round->isVisible());
 
-    // A NEW GAME'S FIRST ROUND IS ROUND 1 TOO, and the last trick outlasts its
-    // round, so only the window's clearing forgets the old game's trick: a seated
-    // game, parked at your first bid with nothing played.
+    // A new game's first round is round 1 too, and the last trick outlasts its round, so only the
+    // window's clearing forgets the old game's trick: a seated game, parked at your first bid with
+    // nothing played.
     answerModalFreshSeatedGame(window, 300);
     requireChild<QAction>(window, "newGameAction")->trigger();
 
@@ -556,9 +547,8 @@ TEST_CASE("Last trick keeps the trick just won and a new game starts with none",
 
 TEST_CASE("At a new round the last trick is the last round's and says so", "[main-window]")
 {
-    // The owner's call, 2026-10-22: "Last trick" is the last trick played, not
-    // this round's. Round 1 of a seated game is one card; you bid and play it, and
-    // at round 2's bid the last trick is round 1's, named as such.
+    // The last trick is the last one played, not this round's. Round 1 of a seated game is one
+    // card; you bid and play it, and at round 2's bid the last trick is round 1's, named as such.
     MainWindow window;
     window.resize(1000, 700);
     window.show();
@@ -599,11 +589,9 @@ TEST_CASE("At a new round the last trick is the last round's and says so", "[mai
 
 TEST_CASE("A corner button goes out under the sheet it opens", "[main-window]")
 {
-    // The button is lit under the cursor and clicked; its sheet comes up over it
-    // with the cursor still resting there. The scene hears of the cursor only from
-    // the view, which hears nothing until the mouse moves, so the button stayed lit
-    // under the dim (found in the running app, phase 11). As the mock-up's does,
-    // it goes out.
+    // The button is lit under the cursor and clicked, and its sheet comes up over it with the
+    // cursor still there. The scene hears of the cursor only from the view, which hears nothing
+    // until the mouse moves, so the button would stay lit under the dim; the mock-up's goes out.
     MainWindow window;
     window.resize(1000, 700);
     window.show();
@@ -642,10 +630,9 @@ TEST_CASE("A corner button goes out under the sheet it opens", "[main-window]")
 
 TEST_CASE("A sheet tells the table once and only while it is up", "[main-window]")
 {
-    // PR #37's review, finding #2. Every leave closes the application's tooltip, so
-    // a round sheet coming under the history closed the one that shows a shortened
-    // name whole; and an unwaited round sheet at top speed, gone again before its
-    // leave was sent, put out a card lit under a cursor that had not moved.
+    // Every leave closes the application's tooltip, so a round sheet coming under the history would
+    // close the one showing a shortened name whole, and an unwaited round sheet at top speed, gone
+    // before its leave was sent, would put out a card lit under a cursor that has not moved.
     MainWindow window;
     window.resize(1000, 700);
     window.show();
@@ -688,14 +675,9 @@ TEST_CASE("A sheet tells the table once and only while it is up", "[main-window]
 
 TEST_CASE("Rounds scored under the history leave the reader where they were", "[main-window]")
 {
-    // PR #37's review, finding #4. The hold lands at the game's next pause, so a
-    // round can be scored under a history just opened. At its foot, the reader kept
-    // reading there while the new rows went out of view below; scrolled up to the
-    // first rounds, a round that waited took the keyboard and handed it back, and
-    // the history's default threw the reader to its foot.
-    //
-    // THE ROUNDS ARE DELIVERED AS THE BRIDGE DELIVERS THEM, to onRoundScored(), over
-    // a seated game parked at your first bid: nothing else moves while they arrive.
+    // The hold lands at the game's next pause, so a round can be scored under a history just
+    // opened. The reader stays where they were, at the foot or scrolled up, and keeps the keyboard
+    // when a waiting round takes it and hands it back; the history's default would move them.
     MainWindow window;
     window.resize(1000, 700);
     window.show();
@@ -708,6 +690,7 @@ TEST_CASE("Rounds scored under the history leave the reader where they were", "[
     REQUIRE(round != nullptr);
     REQUIRE(scene != nullptr);
 
+    // A seated game parked at your first bid, so nothing else moves while the rounds arrive.
     answerModalFreshSeatedGame(window, 300);
     requireChild<QPushButton>(window, "newGame")->click();
 
@@ -724,6 +707,7 @@ TEST_CASE("Rounds scored under the history leave the reader where they were", "[
     REQUIRE(continueButton != nullptr);
     REQUIRE(window.focusWidget() == close);
 
+    // The rounds are delivered to onRoundScored() as the bridge delivers them.
     const auto score = [&window](unsigned int number, bool held)
     {
         RoundResult result;

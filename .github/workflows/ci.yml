@@ -545,8 +545,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Check src/ for phases, plan sections, PR numbers and review findings
-        run: python3 tools/check_comment_history.py src
+      - name: Check src/ and tests/ for phases, plan sections, PR numbers and review findings
+        run: python3 tools/check_comment_history.py src tests
 
   # Capitals for emphasis make every comment shout, so the warnings do not stand out. Not in
   # release's needs, as above.
@@ -556,8 +556,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Check src/ for words in capitals that are not acronyms
-        run: python3 tools/check_comment_caps.py src
+      - name: Check src/ and tests/ for words in capitals that are not acronyms
+        run: python3 tools/check_comment_caps.py src tests
 
   # Versions of clang-format lay code out differently, so the one tools/format.py names is
   # installed. Not in release's needs, as above: it checks layout only.

@@ -37,24 +37,21 @@
 namespace driving
 {
 
-// Runs the event loop for a while. Not a sleep: the queued snapshots this is
-// waiting for are delivered by the loop, so a blocking wait would hold the very
-// thread that has to deliver them - the asymmetry HumanSeatTests records as
-// "anything answering a prompt has to pump, not wait".
-//
-// AND NOT A SPIN. processEvents() with a time limit returns at once when the
-// queue is empty, so a loop of those kept a core busy for the whole wait - on the
-// machine whose game thread it was waiting for. WaitForMoreEvents blocks instead,
-// and the tick is what bounds the block: with nothing else queued, an idle loop
-// would otherwise sleep straight past the deadline.
+// Runs the event loop for a while. Not a sleep: the queued snapshots this is waiting for are
+// delivered by the loop, so a blocking wait would hold the very thread that has to deliver them.
 inline void pump(int ms)
 {
+    // Bounds the block below: with nothing else queued, an idle loop would otherwise sleep straight
+    // past the deadline.
     QTimer tick;
     tick.start(20);
 
     QElapsedTimer clock;
     clock.start();
 
+    // Not a spin: processEvents() with a time limit returns at once when the queue is empty, which
+    // would keep a core busy for the whole wait, on the machine whose game thread it is waiting
+    // for. WaitForMoreEvents blocks instead.
     while(clock.elapsed() < ms)
         QCoreApplication::processEvents(QEventLoop::WaitForMoreEvents);
 }
@@ -81,11 +78,9 @@ inline bool pumpUntil(int limitMs, const std::function<bool()>& ready)
     return ready();
 }
 
-// CLICKS A BID ON THE STRIP AS A PLAYER DOES: a press and a release through the
-// scene, at the middle of the bid's button, so the scene decides which item takes
-// them. Found by the bid it offers rather than by position. False when the strip
-// is not up or has no button for `bet`; a refused bid's click is made, and the
-// strip refuses it.
+// Clicks a bid on the strip as a player does: a press and a release through the scene, at the
+// middle of the bid's button, so the scene decides which item takes them. False when the strip is
+// not up or has no button for `bet`; a refused bid's click is made, and the strip refuses it.
 inline bool clickBid(BidStripItem& strip, unsigned int bet)
 {
     QGraphicsScene* scene = strip.scene();
@@ -110,8 +105,8 @@ inline bool clickBid(BidStripItem& strip, unsigned int bet)
     return true;
 }
 
-// A CLICK ON ONE OF THE TABLE'S CORNER BUTTONS, through its scene as a player's
-// goes: the button has to be shown, enabled and on top there to take it.
+// Clicks one of the table's corner buttons through its scene, as a player's click goes: the button
+// has to be shown, enabled and on top there to take it.
 inline void clickCorner(TableButtonItem* button)
 {
     QGraphicsScene* scene = button->scene();
@@ -141,12 +136,9 @@ struct DialogAnswer
     QStringList problems;
 };
 
-// A control found BY NAME, or a problem naming the one that was not there.
-//
-// THE DIFFERENCE FROM A BARE findChild() IS THE POINT. A lookup that comes back
-// null and is skipped leaves that setting at whatever the dialog opened with, and
-// nothing fails - a renamed control turns into a different game rather than an
-// error. The caller still null-checks; it just cannot do so quietly.
+// A control found by name, or a problem naming the one that was not there. A bare findChild() that
+// comes back null and is skipped leaves that setting at what the dialog opened with, so a renamed
+// control would turn into a different game, not an error.
 template<class Control>
 Control* need(QObject& parent, const QString& name, DialogAnswer& answer)
 {
@@ -159,7 +151,7 @@ Control* need(QObject& parent, const QString& name, DialogAnswer& answer)
 }
 
 // A child of `parent` by type and, when given, name; a missing one fails this case, naming the
-// caller's line, not the binary. A null name matches any. Not inside a REQUIRE, which would
+// caller's line, not the binary. A null name matches any. Not inside a `REQUIRE`, which would
 // report it twice, nor a timer or nested exec(): a throw out of a slot ends the binary.
 template<class Child>
 Child* requireChild(QObject& parent, const QString& name = {},
@@ -181,33 +173,22 @@ Child* requireChild(QObject& parent, const QString& name = {},
     return child;
 }
 
-// Answers the setup dialog FROM INSIDE ITS NESTED EVENT LOOP. QDialog::exec()
-// does not return until something answers it, so a test that clicked New Game
-// and then looked would never reach the looking - the only way in is a timer
-// that fires within that loop.
-//
-// THE PAUSE MENU NEEDS NONE OF THIS, which is what changed when it stopped
-// being a modal dialog: it is a child widget, so its buttons are clicked
-// directly and the assertion after the click just runs.
-//
-// Flips the dialog to "I'm watching" on the way past.
-//
-// A spectator game, because a seated game cannot show the pause working: at round 1
-// the game thread is parked in makeBet() waiting for a bid, so nothing advances whether
-// it is paused or not. The pause holds pace(), and only a game with bots to pace is
-// ever inside one.
-//
-// `context` owns the timer, so one a failed test leaves queued goes with the window, not into
-// the next test's dialog. Locals declared after the window are safe to capture: they die first,
-// and ~MainWindow runs no events.
+// Answers the setup dialog from inside its nested event loop: QDialog::exec() does not return until
+// something answers it, so only a timer firing within that loop can. The pause menu needs none of
+// this: it is a child widget, so its buttons are clicked directly.
 inline void answerModalWatching(QObject& context, int afterMs)
 {
+    // `context` owns the timer, so one a failed test leaves queued goes with the window, not into
+    // the next test's dialog.
     QTimer::singleShot(afterMs, &context, []
     {
         QDialog* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget());
         if(!dialog)
             return;
 
+        // A spectator game, because a seated game cannot show the pause working: at round 1 the
+        // game thread is parked in makeBet() waiting for a bid, so nothing advances paused or not.
+        // The pause holds pace(), and only a game with bots to pace is ever inside one.
         if(QRadioButton* watch = dialog->findChild<QRadioButton*>("watching"))
             watch->setChecked(true);
 
@@ -215,15 +196,9 @@ inline void answerModalWatching(QObject& context, int afterMs)
     });
 }
 
-// THE SHORTEST GAME THIS CLIENT CAN BE ASKED FOR, and the only reason to want
-// one: a test about the END of a game has to get there. Watched, so the pause
-// and the ending both work without a seat to answer prompts from; two bots,
-// which is the smallest table and an 18-round schedule; and the slider at
-// FastestSpeed, where pacingFor() scales every beat by zero.
-//
-// Every control is reached by NAME, which is D1's own finding - a positional
-// findChildren<QLineEdit*>() typed a bot name into the seed box and asserted
-// nothing, because every QSpinBox owns an editable QLineEdit of its own.
+// The shortest game this client can be asked for, for a test that has to reach the end of one:
+// watched, so no seat has to answer prompts; two bots, the smallest table, 20 rounds; and the
+// slider at FastestSpeed, where pacingFor() scales every beat by zero.
 inline void answerModalShortWatchedGame(QObject& context, int afterMs)
 {
     QTimer::singleShot(afterMs, &context, []
@@ -232,12 +207,14 @@ inline void answerModalShortWatchedGame(QObject& context, int afterMs)
         if(!dialog)
             return;
 
+        // Every control is reached by name: a positional findChildren<QLineEdit*>() would type a
+        // bot name into the seed box and assert nothing, because every QSpinBox owns an editable
+        // QLineEdit of its own.
         if(QRadioButton* watch = dialog->findChild<QRadioButton*>("watching"))
             watch->setChecked(true);
 
-        // AFTER the radio, which is what moves the spinner's range: a watched
-        // game seats two bots at minimum, and setting the value first would set
-        // it against the playing bounds.
+        // After the radio, which is what moves the spinner's range: a watched game seats two bots
+        // at minimum, and setting the value first would set it against the playing bounds.
         if(QSpinBox* opponents = dialog->findChild<QSpinBox*>("opponents"))
             opponents->setValue(2);
 
@@ -248,14 +225,9 @@ inline void answerModalShortWatchedGame(QObject& context, int afterMs)
     });
 }
 
-// A PLAYED game, dealt as fast as the client can be asked to deal one. The
-// dialog's defaults are already a seated game, so this leaves the radio alone
-// and moves only the slider - where pacingFor() scales every beat by zero.
-//
-// THE SPEED IS NOT A CONVENIENCE HERE. With a human seated GameBridge::delayOf() picks 700ms
-// rather than the spectator's 250 (section 4.1's split), so three bots bidding
-// is some two seconds of a test waiting for nothing before the human is asked
-// for a card.
+// A played game, dealt as fast as the client can be asked to deal one. The dialog's defaults are
+// already a seated game, so this leaves the radio alone and moves only the slider, where
+// pacingFor() scales every beat by zero.
 inline void answerModalFastSeatedGame(QObject& context, int afterMs)
 {
     QTimer::singleShot(afterMs, &context, []
@@ -264,6 +236,9 @@ inline void answerModalFastSeatedGame(QObject& context, int afterMs)
         if(!dialog)
             return;
 
+        // The speed is no convenience here: with a human seated GameBridge::delayOf() picks 700 ms
+        // rather than the spectator's 250, so the dialog's three bots bidding would be some two
+        // seconds of a test waiting for nothing before the human is asked for a card.
         if(QSlider* speed = dialog->findChild<QSlider*>("speed"))
             speed->setValue(newgame::FastestSpeed);
 
@@ -271,15 +246,8 @@ inline void answerModalFastSeatedGame(QObject& context, int afterMs)
     });
 }
 
-// A game that stops at every round sheet, dealt as fast as it can be. Section
-// 16.1's dismissal setting, which is off by default - so this is the only
-// helper that turns it on.
-//
-// WATCHED, AND THAT IS NOT A SHORTCUT AROUND THE SEAT. A seated game reaches no
-// round sheet without somebody answering both prompts - round 1 is one card, so
-// the human bids AND plays before anything is scored - and a case about the
-// HOLD would then be half a case about answering prompts. The setting is not
-// seated-only; a player watching bots may want to read each round just as much.
+// A game that stops at every round sheet, dealt as fast as it can be. The wait-after-each-round
+// setting is off by default, and this is the only helper in this file that turns it on.
 inline void answerModalWaitingWatchedGame(QObject& context, int afterMs)
 {
     QTimer::singleShot(afterMs, &context, []
@@ -288,6 +256,9 @@ inline void answerModalWaitingWatchedGame(QObject& context, int afterMs)
         if(!dialog)
             return;
 
+        // Watched, not a shortcut around the seat: a seated game reaches no round sheet until
+        // somebody answers both prompts, round 1 being one card, so a case about the hold would be
+        // half about answering prompts. The setting is not seated-only.
         if(QRadioButton* watch = dialog->findChild<QRadioButton*>("watching"))
             watch->setChecked(true);
 
@@ -304,11 +275,9 @@ inline void answerModalWaitingWatchedGame(QObject& context, int afterMs)
     });
 }
 
-// A PLAYED GAME WITH NOTHING YET PLAYED IN IT, whatever the last game was: seated,
-// as fast as it goes, and not waiting after a round - so it parks at your first
-// bid, round 1's, with no trick won and no round scored. A new game's round 1 is
-// the same number as the last game's, which is what makes it the test of what the
-// window clears.
+// A played game with nothing yet played in it, whatever the last game was: seated, fast and not
+// waiting after a round, so it parks at your first bid with no trick won and no round scored. Round
+// 1 repeats the last game's number, which is what makes it the test of what the window clears.
 inline void answerModalFreshSeatedGame(QObject& context, int afterMs)
 {
     QTimer::singleShot(afterMs, &context, []
@@ -330,23 +299,9 @@ inline void answerModalFreshSeatedGame(QObject& context, int afterMs)
     });
 }
 
-// Answers a modal dialog from inside its nested event loop, as the answerModal*
-// helpers above do, and fails where they would skip or hang.
-//
-// IT KEEPS LOOKING. A single-shot timer that finds no dialog returns; if the
-// dialog then opens late, exec() waits for an answer nobody is going to give.
-// This polls until a `Dialog` is the active modal widget, so one that opens late,
-// or under another modal, is still answered.
-//
-// AND IT GIVES UP LOUDLY. Past the deadline it closes every modal still up -
-// which is what lets the caller's click() return - and says so in `answer`, so a
-// dialog that never came is a failure with a message rather than a run that never
-// ends.
-//
-// `fill` sets the dialog up and answers it, accepted or rejected, itself; it
-// records whatever stopped it in `answer.problems`. The caller owns `poll` and
-// `answer`, both of which must outlive the click() that opens the dialog, and
-// stops `poll` and checks `answer` once that click() returns.
+// Answers a modal dialog from inside its nested event loop, as the answerModal* helpers above do,
+// and fails where they would skip or hang. The caller owns `poll` and `answer`, which must outlive
+// the click() that opens the dialog, and stops `poll` and checks `answer` once click() returns.
 template<class Dialog>
 void answerModalStrictly(QTimer& poll, DialogAnswer& answer,
                          std::function<void(Dialog&, DialogAnswer&)> fill, int deadlineMs = 10000)
@@ -359,10 +314,15 @@ void answerModalStrictly(QTimer& poll, DialogAnswer& answer,
     QObject::connect(&poll, &QTimer::timeout, &poll,
                      [&poll, &answer, fill = std::move(fill), clock, deadlineMs]
     {
+        // Polled until a `Dialog` is the active modal widget, not a single shot: a dialog that
+        // opens late, or under another modal, is still answered, where a single shot that finds
+        // none would return and leave exec() waiting for an answer nobody gives.
         if(Dialog* dialog = qobject_cast<Dialog*>(QApplication::activeModalWidget()))
         {
             poll.stop();
             answer.found = true;
+            // `fill` sets the dialog up and answers it, accepted or rejected, itself, and records
+            // whatever stopped it in `answer.problems`.
             fill(*dialog, answer);
             return;
         }
@@ -371,12 +331,14 @@ void answerModalStrictly(QTimer& poll, DialogAnswer& answer,
             return;
 
         poll.stop();
+        // Said in `answer`, so a dialog that never came is a failure with a message rather than a
+        // run that never ends.
         answer.problems << QStringLiteral("no %1 appeared within %2 ms")
                                .arg(QString::fromUtf8(Dialog::staticMetaObject.className()))
                                .arg(deadlineMs);
 
-        // BOUNDED, so a modal that refuses to close turns a hang into a failure
-        // rather than into a spin.
+        // Closes every modal still up, which is what lets the caller's click() return. Bounded, so
+        // a modal that refuses to close turns a hang into a failure rather than into a spin.
         for(int i = 0; i < 8; i++)
         {
             QWidget* modal = QApplication::activeModalWidget();
