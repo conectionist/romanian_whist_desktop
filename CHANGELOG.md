@@ -12,6 +12,23 @@ into the GitHub release. A section runs to the next line that starts with two ha
 so its own headings take three.
 -->
 
+## 2.3.1
+
+**New Game reads a name as it looks, and the trick panel can no longer freeze the game.**
+
+### Fixed
+
+- **Names that differ only in spaces are the same name.** New Game drops the spaces at the start
+  and end of a name, and makes each run of spaces inside it one. So "Ana" and "Ana " are one name,
+  and New Game says "Two players cannot both be called Ana." Before, they passed as two players and
+  looked the same on the table. The length limit counts the name without those spaces.
+- **A letter with a diacritic is the same letter however it was typed.** An "ă" can arrive as one
+  character, or as an "a" followed by a separate breve, as macOS often pastes it. The two look the
+  same, and New Game now treats them as the same, so they cannot make two players of one name.
+- **The trick panel no longer freezes the game on a one-letter name** whose line is too wide for
+  the panel. No English or Romanian sentence is that long, so only a longer translation could cause
+  it.
+
 ## 2.3.0
 
 **The menu bar is now three menus: File, Game and View.**
