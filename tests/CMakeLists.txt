@@ -129,4 +129,5 @@ target_compile_definitions(desktop_tests PRIVATE
 
 list(APPEND CMAKE_MODULE_PATH ${catch2_SOURCE_DIR}/extras)
 include(Catch)
-catch_discover_tests(desktop_tests)
+# A hung test fails after 120 s instead of running until the CI job's limit.
+catch_discover_tests(desktop_tests PROPERTIES TIMEOUT 120)
