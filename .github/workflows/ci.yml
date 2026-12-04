@@ -559,6 +559,17 @@ jobs:
       - name: Check src/ and tests/ for words in capitals that are not acronyms
         run: python3 tools/check_comment_caps.py src tests
 
+  # A comment of more than three lines holds several reasons, and each belongs above the line it
+  # explains. Not in release's needs: it checks comments only.
+  comment-length:
+    name: No comment longer than three lines
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check src/ for comments longer than three lines
+        run: python3 tools/check_comment_length.py src
+
   # Versions of clang-format lay code out differently, so the one tools/format.py names is
   # installed. Not in release's needs, as above: it checks layout only.
   clang-format:
