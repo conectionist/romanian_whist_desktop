@@ -8,44 +8,27 @@ project(romanian_whist_desktop
 # ---------------------------------------------------------------------------
 # Qt
 # ---------------------------------------------------------------------------
-# Qt 6 only. The engine is C++20 and the client is written against Qt 6 APIs, so a Qt 5
-# fallback would only half-support a configuration nothing is tested against.
-#
-# Svg is linked for QSvgRenderer, not for the qsvg imageformat plugin: the
-# deploy step below (see EXCLUDE_PLUGIN_TYPES / --skip-plugin-types) deliberately
-# drops iconengines and imageformats, so QPixmap(":/cards/....svg") would come
-# back null in an installed build. Rasterizing through QSvgRenderer sidesteps
-# that plugin entirely - Svg is a linked library, not a plugin - so the card
-# art can stay vector without reopening the plugin trimming above.
-#
-# 6.7 IS THE FLOOR because the translation steps below need it:
-# qt_add_translations(SOURCE_TARGETS), QT_EXCLUDE_SOURCES_FROM_TRANSLATION and
-# tests/CMakeLists.txt's qt_add_lrelease(LRELEASE_TARGET) all arrived in 6.7.
-# Before it they do not fail with a version message: the older signatures read
-# these keywords as file or target names (PR #42's review, finding #1).
-#
 # Qt6::Gui passes OpenGL::GL on to us. Its default, libglvnd's libOpenGL and libGLX, ends up in
 # the executable's DT_NEEDED although nothing here calls OpenGL, and many desktops lack libOpenGL.
 # libGL is already needed by Qt's own libraries, so the linker drops it from ours.
 set(OpenGL_GL_PREFERENCE LEGACY)
+
+# Qt 6 only, since Qt 5 is untested, and 6.7 or newer: the translation keywords SOURCE_TARGETS,
+# QT_EXCLUDE_SOURCES_FROM_TRANSLATION and LRELEASE_TARGET arrived in 6.7, and older Qt reads them as
+# file or target names instead of failing with a version message.
 find_package(Qt6 6.7 REQUIRED COMPONENTS Widgets LinguistTools Svg)
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT OPENGL_gl_LIBRARY)
     message(WARNING "libGL.so not found (apt install libgl-dev): the executable will need "
                     "libOpenGL.so.0, which many desktops lack.")
 endif()
 
-# Turns on AUTOMOC and AUTOUIC and the rest of the modern defaults, so they do
-# not have to be set one at a time. NOT AUTORCC - see the card art below, where
-# that gap is the second of the three silent ways to embed no resources at all.
+# Turns on AUTOMOC and AUTOUIC and the rest of the modern defaults, so they do not have to be set
+# one at a time, but not AUTORCC: a .qrc listed as a target source embeds nothing without it.
 qt_standard_project_setup(REQUIRES 6.7)
 
-# MSVC compiles one .cpp per cl.exe invocation by default, leaving the rest of
-# a multi-core CI runner idle during the build - this is what made CI's Build
-# step take 9+ minutes on a 4-core/8-thread machine. /MP lets cl.exe compile
-# multiple files from one project in parallel. Set here, before any
-# add_subdirectory(), so it also reaches the engine submodule and Catch2 -
-# unlike WHIST_DESKTOP_WARNINGS below, this changes nothing about compiler
-# output, only how many files compile at once.
+# MSVC compiles one .cpp per cl.exe invocation by default, which leaves most of a CI runner's cores
+# idle. /MP compiles the files of one project in parallel. Set before any add_subdirectory() so it
+# reaches the engine and Catch2 too: it changes how many files compile at once, not the output.
 if(MSVC)
     add_compile_options(/MP)
 endif()
@@ -53,14 +36,9 @@ endif()
 # ---------------------------------------------------------------------------
 # Application
 # ---------------------------------------------------------------------------
-# Everything but main(), so the tests have something to link against - the
-# executable is then just an entry point. Copied from romanian_whist_terminal,
-# whose CMakeLists.txt splits terminal_core out for exactly this reason.
-#
-# qt_add_library rather than add_library so the Qt tooling treats it as a Qt
-# target: AUTOMOC and AUTOUIC are on globally via qt_standard_project_setup()
-# above, and MainWindow needs both - Q_OBJECT for the first, the .ui for the
-# second.
+# Everything but main(), so the tests have something to link against. qt_add_library rather than
+# add_library so the Qt tooling treats it as a Qt target: MainWindow needs AUTOMOC for Q_OBJECT and
+# AUTOUIC for its .ui.
 qt_add_library(desktop_core STATIC
     src/MainWindow.h
     src/MainWindow.cpp
@@ -238,6 +216,9 @@ endif()
 
 target_compile_options(desktop_core PRIVATE ${WHIST_DESKTOP_WARNINGS})
 
+# Svg is for QSvgRenderer, not the qsvg image plugin: the deploy step drops imageformats, so
+# QPixmap(":/cards/....svg") would be null in an installed build. QSvgRenderer is a linked library
+# and needs no plugin, so the card art can stay vector.
 target_link_libraries(desktop_core PUBLIC Qt6::Widgets Qt6::Svg)
 
 qt_add_executable(romanian_whist_desktop
@@ -251,46 +232,9 @@ target_compile_options(romanian_whist_desktop PRIVATE ${WHIST_DESKTOP_WARNINGS})
 # ---------------------------------------------------------------------------
 # Resources
 # ---------------------------------------------------------------------------
-# The 52 card faces live in resources/images/cards/{png,svg}/ and are listed by
-# resources/cards.qrc, which aliases each one to a flat name under the /cards
-# prefix. So the source path is resources/images/cards/png/ace_of_spades.png and
-# the runtime path is :/cards/ace_of_spades.png (and likewise ace_of_spades.svg
-# for the vector set) - moving the files on disk does not move the URLs.
-#
-# Two more .qrc files follow the same pattern, both added by the table redesign
-# (docs/ui-redesign/): resources/table.qrc puts the wood and felt textures under
-# /table, and resources/fonts.qrc puts the three bundled typefaces and their
-# licences under /fonts. A fourth, resources/avatars.qrc, puts the seat portraits
-# and their catalogue under /avatars, and a fifth, resources/names.qrc, the names
-# New Game draws under /names. A sixth, resources/icon.qrc, puts the application's
-# icon under /icon. Everything below applies to all six - they are one call because
-# they share every one of its pitfalls.
-#
-# Compiled in explicitly, because there are three silent ways to embed nothing
-# here and this call has none of them:
-#
-#   1. Listing the .png files themselves as target sources - which is what
-#      "Add Existing Files" in Qt Creator does - only puts them in the project
-#      tree. Nothing embeds them.
-#   2. Listing the .qrc as a target source embeds it only if AUTORCC is on, and
-#      qt_standard_project_setup() turns on AUTOMOC and AUTOUIC but NOT AUTORCC.
-#   3. qt_add_resources(<TARGET> resources/cards.qrc) reads its second argument
-#      as a resource NAME, not a file - the target form wants PREFIX and FILES -
-#      so it builds an empty resource and generates nothing.
-#
-# All three configure and build cleanly, run no rcc step, and show up first as
-# QPixmap(":/cards/...") returning null at runtime with nothing on stderr.
-#
-# This is the form that actually consumes a .qrc: an output variable, then the
-# .qrc files, with the generated .cpp put into the target by hand. It does not
-# depend on AUTORCC. If cards ever stop appearing, look for qrc_cards.cpp in the
-# build tree - no such file means nothing was embedded. Likewise qrc_table.cpp
-# for the textures, qrc_fonts.cpp for the typefaces, qrc_avatars.cpp for the
-# portraits, qrc_names.cpp for the names and qrc_icon.cpp for the icon.
-#
-# The list is a variable because tests/CMakeLists.txt consumes the same one (see
-# below), and absolute because that directory would resolve a relative path
-# against itself. A .qrc added here reaches both binaries.
+# The .qrc files are absolute paths in one variable because tests/CMakeLists.txt compiles the same
+# list, and a relative path would resolve against that directory. A .qrc added here reaches both
+# binaries.
 set(WHIST_DESKTOP_RESOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/resources/cards.qrc
     ${CMAKE_CURRENT_SOURCE_DIR}/resources/table.qrc
@@ -299,72 +243,48 @@ set(WHIST_DESKTOP_RESOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/resources/names.qrc
     ${CMAKE_CURRENT_SOURCE_DIR}/resources/icon.qrc
 )
-qt_add_resources(APP_RESOURCES ${WHIST_DESKTOP_RESOURCES})
-target_sources(romanian_whist_desktop PRIVATE ${APP_RESOURCES})
 
-# The TESTS need the same blob, and it is not inherited. CardRenderer lives in
-# desktop_core, but resources are not a library property: the generated
-# qrc_cards.cpp is a translation unit, and this executable is the only target it
-# was put into. So desktop_tests would link a CardRenderer whose art is not
-# there, and every card would come back null - the same symptom as all three
-# failures above, from a fourth cause.
-#
-# tests/CMakeLists.txt therefore calls qt_add_resources AGAIN, on the same .qrc
-# files (WHIST_DESKTOP_RESOURCES above), for its own target. That looks
-# redundant and is not - see the comment there, which records the two ways of
-# sharing this one that were tried and failed.
-#
-# NOT by moving this into desktop_core, which is the obvious-looking fix. A
-# static library's qrc_*.cpp is a translation unit nothing references - the
-# resource registers itself from a static initializer - and a linker is entitled
-# to drop it. That is silent-embedding failure number four, and it would be
-# hidden behind a build that still worked for the executable.
+# qt_add_resources(<target> file.qrc) reads its argument as a resource name and embeds nothing, so
+# this form takes an output variable. Embedding nothing fails silently, as QPixmap(":/cards/...")
+# returning null: look for qrc_cards.cpp in the build tree; none means nothing was embedded.
+qt_add_resources(APP_RESOURCES ${WHIST_DESKTOP_RESOURCES})
+
+# The generated .cpp goes on the executable, not desktop_core: nothing references a static library's
+# qrc_*.cpp (the resource registers itself from a static initializer), so a linker may drop it.
+# Listing the images as sources instead only puts them in the project tree.
+target_sources(romanian_whist_desktop PRIVATE ${APP_RESOURCES})
 
 # ---------------------------------------------------------------------------
 # Translations
 # ---------------------------------------------------------------------------
-# Embeds the compiled .qm under :/i18n/, which is where main.cpp looks for it.
-# Also defines an update_translations target that refreshes the .ts from source.
-#
-# SOURCE_TARGETS NAMES THE LIBRARY. The executable's only source is main.cpp, and
-# every string the player reads is in desktop_core; left to choose, lupdate also
-# reads the tests, whose translate() calls are there to compare against, and the
-# engine, which has none. Locations are relative so the .ts does not carry this
-# machine's paths.
-#
-# AND NOT THE .qrc FILES, which lupdate otherwise reads as C++ and warns about the
+# This stops lupdate reading the .qrc files as C++, which it otherwise does and warns about the
 # apostrophes in their comments.
 set_property(TARGET romanian_whist_desktop PROPERTY
     QT_EXCLUDE_SOURCES_FROM_TRANSLATION ${WHIST_DESKTOP_RESOURCES})
 
-# THE .ts FILES, absolute for the reason WHIST_DESKTOP_RESOURCES is:
-# tests/CMakeLists.txt compiles them again for the test binary, which loads the
-# Romanian as main() does.
+# Absolute because tests/CMakeLists.txt compiles the same files for the test binary, which loads
+# the Romanian as main() does.
 set(WHIST_DESKTOP_TS_FILES
     ${CMAKE_CURRENT_SOURCE_DIR}/i18n/romanian_whist_desktop_ro_RO.ts
 )
 
+# Embeds the compiled .qm under :/i18n/, where main.cpp looks for it, and defines the
+# update_translations target.
 qt_add_translations(romanian_whist_desktop
     TS_FILES ${WHIST_DESKTOP_TS_FILES}
+    # Every string the player reads is in desktop_core, and the executable has only main.cpp. Left
+    # to choose, lupdate also reads the tests, whose translate() calls are there to compare against.
     SOURCE_TARGETS desktop_core romanian_whist_desktop
+    # Relative, so the .ts does not carry this machine's paths.
     LUPDATE_OPTIONS -locations relative
 )
 
 # ---------------------------------------------------------------------------
 # Engine
 # ---------------------------------------------------------------------------
-# All game logic lives in the engine repository, consumed as a git submodule,
-# exactly as romanian_whist_terminal does it:
-#
-#     git clone --recurse-submodules git@github.com:conectionist/romanian_whist_desktop.git
-#
-# Cloned without --recurse-submodules? Run:
-#
-#     git submodule update --init --recursive
-#
-# A missing engine is fatal rather than a warning: there is no useful build
-# without it, and skipping it would only defer the failure to link errors that
-# say nothing about submodules.
+# The engine, which holds all the game logic, is a git submodule (clone with --recurse-submodules).
+# A missing engine is fatal rather than a warning: skipping it would only defer the failure to link
+# errors that say nothing about submodules.
 if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/libs/RomanianWhistEngine/CMakeLists.txt")
     message(FATAL_ERROR
         "The Romanian Whist engine submodule is missing.\n"
@@ -398,77 +318,26 @@ install(TARGETS romanian_whist_desktop
 # ---------------------------------------------------------------------------
 # Deployment
 # ---------------------------------------------------------------------------
-# Ships only what the application actually loads. The default
-# qt_generate_deploy_app_script() is deliberately generous - it deploys every
-# plugin type Qt knows about plus the whole of Qt's own translation catalogue,
-# which here came to 88 files where about a dozen do the work.
-#
-# The excess is not arbitrary; it follows a chain worth understanding before
-# changing any of this. The executable itself links only Qt6Widgets and
-# Qt6Core. Every other library in lib/ is there because some *plugin* needed it:
-# Qt6Network arrives only because of the tls and networkinformation plugins,
-# Qt6Svg only because of the SVG image format and icon engine, Qt6WaylandClient
-# only because of the wayland-* plugins. So the plugin list is the real input -
-# restrict it and the libraries follow on their own, because the deploy tool
-# computes the closure from what it deployed.
-#
-# The wayland-* plugins deserve a specific mention, since they are the clearest
-# case of shipping something inert: they can only ever be loaded by the Wayland
-# *platform* plugin, which the default deployment does not include. On a Wayland
-# desktop this application runs through XWayland via the xcb platform plugin,
-# which is exactly what it did before this change - dropping them costs nothing.
-#
-# The translations directory is a separate confusion worth naming: it holds
-# *Qt's* own strings (the text on standard dialog buttons), not this
-# application's. The Romanian translation is compiled into the binary by
-# qt_add_translations() above and is unaffected by NO_TRANSLATIONS. Qt ships no
-# Romanian catalogue at all - there is no qt_ro.qm - and Qt's built-in strings
-# are already English, so an English-only catalogue would be a no-op too.
-#
-# Each platform needs saying differently, because the options below are only
-# honoured on the code path that reads them:
-#
-#   Linux   the "generic" deploy tool, which is the only one that reads
-#           EXCLUDE_PLUGIN_TYPES and NO_TRANSLATIONS. Passing DEPLOY_TOOL_OPTIONS
-#           here would draw a warning, hence the separate branch.
-#   Windows windeployqt, which ignores those keywords entirely and has to be
-#           told in its own flags. Two of those flags are not about plugins:
-#           windeployqt ships D3Dcompiler_47.dll and opengl32sw.dll by default,
-#           together 24 MB of a 54 MB tree. The first is for ANGLE, which Qt 6
-#           no longer uses at all. The second is Mesa's software OpenGL, a
-#           fallback for machines with no usable GL driver - a widgets
-#           application paints through the raster engine and never asks for a GL
-#           context, so it goes too. If Windows users on bare VMs or over RDP
-#           ever report the application failing to start, --no-opengl-sw is the
-#           first thing to put back.
-#   macOS   macdeployqt, which has no plugin filtering at all. Nothing here can
-#           trim it, so it keeps the stock behaviour and stays generous.
-#
-# Both lists are denylists, and that is a limitation of Qt rather than a choice.
-# There is no "deploy only these" form: INCLUDE_PLUGIN_TYPES reads as though it
-# were one, but Qt6CoreDeploySupport.cmake ADDS it to the types inferred from the
-# linked modules rather than replacing them, so passing it changes nothing here.
-# windeployqt likewise offers only --skip-plugin-types. The consequence is that a
-# future Qt introducing a new plugin type will deploy it until it is named below,
-# so these lists are worth re-reading after a Qt upgrade. The platforms type is
-# absent from both deliberately: it is the one that must ship, and Qt deploys it
-# separately no matter what these lists say.
-#
-# Note that dropping every plugin type but platforms also drops the ones that
-# affect how the application LOOKS rather than whether it runs: the GTK platform
-# theme on Linux and the native style plugin on Windows. That is the intended
-# trade - "only what it needs" - but it is the line to revisit first if the
-# application ever looks out of place on either desktop.
+# Ship only what the application loads: the default deploy takes every plugin type and all of Qt's
+# own translations, 88 files where about a dozen do the work. Most Qt libraries in lib/ come in with
+# a plugin, so denying plugin types trims them too.
 if(APPLE)
+    # macdeployqt has no plugin filtering, so macOS keeps the stock, generous deployment.
     qt_generate_deploy_app_script(
         TARGET romanian_whist_desktop
         OUTPUT_SCRIPT deploy_script
         NO_UNSUPPORTED_PLATFORM_ERROR
     )
 elseif(WIN32)
+    # windeployqt ignores EXCLUDE_PLUGIN_TYPES and NO_TRANSLATIONS and has only --skip-plugin-types,
+    # so it takes its own flags. If the application fails to start on a bare VM or over RDP, first
+    # try removing --no-opengl-sw so windeployqt ships opengl32sw.dll again.
     qt_generate_deploy_script(
         TARGET romanian_whist_desktop
         OUTPUT_SCRIPT deploy_script
+        # --no-system-d3d-compiler drops D3Dcompiler_47.dll (for ANGLE, which Qt 6 no longer uses)
+        # and --no-opengl-sw drops opengl32sw.dll (Mesa's software OpenGL, which a widgets
+        # application never needs).
         CONTENT "
 qt_deploy_runtime_dependencies(
     EXECUTABLE \"$<TARGET_FILE:romanian_whist_desktop>\"
@@ -481,9 +350,14 @@ qt_deploy_runtime_dependencies(
 )
 ")
 else()
+    # Only the generic deploy tool reads EXCLUDE_PLUGIN_TYPES and NO_TRANSLATIONS;
+    # DEPLOY_TOOL_OPTIONS here would draw a warning.
     qt_generate_deploy_script(
         TARGET romanian_whist_desktop
         OUTPUT_SCRIPT deploy_script
+        # NO_TRANSLATIONS is safe: Qt ships no Romanian catalogue and its strings are already
+        # English. The wayland-* plugins are inert: the Wayland platform plugin that loads them is
+        # not deployed, since Wayland desktops run the application through XWayland.
         CONTENT "
 qt_deploy_runtime_dependencies(
     EXECUTABLE \"$<TARGET_FILE:romanian_whist_desktop>\"
@@ -506,6 +380,9 @@ qt_deploy_runtime_dependencies(
 ")
 endif()
 
+# Both plugin lists are denylists, as INCLUDE_PLUGIN_TYPES only adds to the inferred types: re-read
+# them after a Qt upgrade. Denying all but platforms, which must ship, also drops the GTK theme and
+# the native Windows style: look there first if the application looks out of place.
 install(SCRIPT ${deploy_script})
 
 # windeployqt copies Windows' own icuuc.dll from System32: a stub that forwards to icu.dll,
@@ -575,9 +452,8 @@ endif()
 # ---------------------------------------------------------------------------
 # Tests
 # ---------------------------------------------------------------------------
-# Off when this project is consumed by another, exactly as the engine's
-# WHIST_BUILD_TESTS is - so nothing downstream builds or fetches our test
-# dependencies. Same shape romanian_whist_terminal uses.
+# Off when this project is consumed by another, so nothing downstream builds or fetches our test
+# dependencies.
 option(WHIST_DESKTOP_BUILD_TESTS "Build the desktop client's test suite" ${PROJECT_IS_TOP_LEVEL})
 
 if(WHIST_DESKTOP_BUILD_TESTS)
