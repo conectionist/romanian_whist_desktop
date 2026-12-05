@@ -1,5 +1,7 @@
 #include "TableSpace.h"
 
+#include "paint/CardRenderer.h"
+
 #include <QtMath>
 
 #include <algorithm>
@@ -24,4 +26,12 @@ QSize tablespace::minimumViewport()
 qreal tablespace::playedCardHeight(std::size_t seatCount)
 {
     return seatCount <= 4 ? 205.2 : 181.2;
+}
+
+QSizeF tablespace::trumpTraySize(std::size_t seatCount)
+{
+    const qreal margin = 2.0 * (trumpTrayAir + trumpTrayFrame);
+
+    return QSizeF(CardRenderer::sizeForHeight(playedCardHeight(seatCount)))
+         + QSizeF(margin, margin);
 }

@@ -230,6 +230,18 @@ Theme::TablePalette tablePalette()
     table.hudRule = rgba(201, 164, 92, 0.25);
     table.trumpShadow = rgba(0, 0, 0, 0.55);
 
+    // The trump's tray, which the mock-up does not have: a green darker than the
+    // felt, the sash in the card backs' burgundy.
+    table.trayShadow = rgba(0, 0, 0, 0.65);
+    table.trayFloor = QColor(0x12, 0x28, 0x1C);
+    table.trayFloorShadow = rgba(0, 0, 0, 0.8);
+    table.trayLine = rgba(154, 122, 60, 0.9);
+    table.trayLetters = QColor(0xC4, 0xA2, 0x60);
+    table.trayLettersLip = rgba(0, 0, 0, 0.78);
+    table.trayLettersLight = rgba(150, 200, 160, 0.24);
+    table.sash = QColor(0x7A, 0x1C, 0x1C);
+    table.sashShadow = rgba(0, 0, 0, 0.6);
+
     // .menubar: linear-gradient(180deg, #2e1c10, #1a1009); border-bottom 1px #806137,
     // which is panelBorder; box-shadow 0 1px 0 rgba(201, 164, 92, 0.22), 0 6px 16px
     // rgba(0, 0, 0, 0.45). .menubar .btn:hover: background rgba(201, 164, 92, 0.13).

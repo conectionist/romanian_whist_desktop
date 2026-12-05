@@ -295,11 +295,6 @@ tabletop::LogoShape tabletop::medallion(qreal diameter)
     return { QSizeF(side, side), radius, innerLine, false };
 }
 
-tabletop::LogoShape tabletop::tableLogo()
-{
-    return medallion(tablespace::logoDiameter);
-}
-
 qreal tabletop::letteringScale(const LogoShape& shape, const QStringList& lines)
 {
     if(shape.clubs)
@@ -528,7 +523,6 @@ QPixmap tabletop::render(const Theme& theme, qreal ratio)
     painter.translate(-box.topLeft());
 
     paintTable(painter, theme, ratio);
-    paintLogo(painter, theme, tablespace::centre, logoLines(), tableLogo());
 
     return picture;
 }

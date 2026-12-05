@@ -1198,4 +1198,19 @@ Whist</source>
         <translation>%1 câștigă mâna.</translation>
     </message>
 </context>
+<context>
+    <name>trumptray</name>
+    <message>
+        <location filename="../src/table/TrumpTrayItem.cpp" line="+132"/>
+        <source>Trump</source>
+        <comment>The word on the trump tray&apos;s sash.</comment>
+        <translation>Atu</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>No trump in rounds of 8</source>
+        <comment>Cut in the trump tray&apos;s floor, shown when it is empty.</comment>
+        <translation>Nu există atu la jocurile de 8</translation>
+    </message>
+</context>
 </TS>

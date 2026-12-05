@@ -3,6 +3,7 @@
 #include <catch2/generators/catch_generators.hpp>
 
 #include "core/GameSnapshot.h"
+#include "paint/CardRenderer.h"
 #include "paint/CardShadow.h"
 #include "paint/Theme.h"
 #include "table/CardItem.h"
@@ -19,6 +20,8 @@
 #include <QPainter>
 #include <QPointF>
 #include <QPolygonF>
+#include <QRectF>
+#include <QSizeF>
 #include <QTransform>
 #include <QtMath>
 
@@ -120,10 +123,6 @@ TEST_CASE("An opponent's card lies in front of their rack, turned to it", "[tric
 {
     for(unsigned int seatCount = 2; seatCount <= 6; seatCount++)
     {
-        // Its inner edge on the round logo's rim.
-        const qreal radius = tablespace::playedFromCentre
-                           + tablespace::playedCardHeight(seatCount) / 2.0;
-
         for(int humanSeat = -1; humanSeat < static_cast<int>(seatCount); humanSeat++)
         {
             for(unsigned int seat = 0; seat < seatCount; seat++)
@@ -139,8 +138,9 @@ TEST_CASE("An opponent's card lies in front of their rack, turned to it", "[tric
 
                 const qreal rack = seatlayout::place(seatCount, humanSeat, seat)->angle.value();
 
-                // On the line to the rack, touching the logo...
-                REQUIRE(distanceFromCentre(place->centre) == Catch::Approx(radius));
+                // On the line to the rack, as near the tray as the gap lets it...
+                REQUIRE(distanceFromCentre(place->centre)
+                        == Catch::Approx(trickitem::distanceFromCentre(seatCount, rack)));
                 REQUIRE(std::cos(angleOf(place->centre) - rack) == Catch::Approx(1.0));
 
                 // ...and turned as the rack is: table.js's a - 90 degrees.
@@ -165,13 +165,13 @@ TEST_CASE("Four players' cards are turned by exact quarter turns", "[trick]")
     REQUIRE(trickitem::cardPlacement(4, 0, 1)->centre.y() == Catch::Approx(tablespace::centre.y()));
 }
 
-// The trick sits on one circle: yours is as far from the centre as everyone else's, where the
-// mock-up put it 60 above your hand and well off the others' circle.
-TEST_CASE("Your card touches the logo below it on the others' circle", "[trick]")
+TEST_CASE("Your card lies straight below the trump's tray, clear of your hand", "[trick]")
 {
     for(unsigned int seatCount = 2; seatCount <= 6; seatCount++)
     {
-        const qreal height = tablespace::playedCardHeight(seatCount);
+        // The art's height, rounded to whole units as every card on the table is.
+        const qreal height =
+            CardRenderer::sizeForHeight(tablespace::playedCardHeight(seatCount)).height();
 
         for(unsigned int human = 0; human < seatCount; human++)
         {
@@ -181,22 +181,17 @@ TEST_CASE("Your card touches the logo below it on the others' circle", "[trick]"
                 trickitem::cardPlacement(seatCount, static_cast<int>(human), human);
             REQUIRE(place);
 
-            // Straight below the centre and unturned, its top edge on the logo's rim.
+            // Straight below the centre and unturned, its top edge the gap below the tray.
+            const qreal trayBottom = tablespace::centre.y()
+                                   + tablespace::trumpTraySize(seatCount).height() / 2.0;
+
             REQUIRE(place->centre.x() == tablespace::centre.x());
             REQUIRE(place->centre.y() - height / 2.0
-                    == Catch::Approx(tablespace::centre.y() + tablespace::playedFromCentre));
+                    == Catch::Approx(trayBottom + tablespace::trickGap));
             REQUIRE(place->rotation == 0.0);
 
-            // As far out as an opponent's.
-            const unsigned int other = (human + 1) % seatCount;
-            const std::optional<tablespace::Placement> theirs =
-                trickitem::cardPlacement(seatCount, static_cast<int>(human), other);
-            REQUIRE(theirs);
-            REQUIRE(distanceFromCentre(place->centre)
-                    == Catch::Approx(distanceFromCentre(theirs->centre)));
-
-            // And clear of your hand, with room for your rhombus between them.
-            REQUIRE(place->centre.y() + height / 2.0 < tablespace::handTop - 20.0);
+            // And whole above your hand.
+            REQUIRE(place->centre.y() + height / 2.0 < tablespace::handTop);
         }
     }
 }
@@ -213,8 +208,7 @@ TEST_CASE("A spectated seat 0's card lies in front of its rack at the bottom", "
                                                                                     0);
         REQUIRE(place);
 
-        const qreal radius = tablespace::playedFromCentre
-                           + tablespace::playedCardHeight(seatCount) / 2.0;
+        const qreal radius = trickitem::distanceFromCentre(seatCount, qDegreesToRadians(90.0));
 
         REQUIRE(place->centre.x() == Catch::Approx(tablespace::centre.x()));
         REQUIRE(place->centre.y() == Catch::Approx(tablespace::centre.y() + radius));
@@ -222,14 +216,28 @@ TEST_CASE("A spectated seat 0's card lies in front of its rack at the bottom", "
     }
 }
 
-// None covers the logo, and each stays on the felt. Up to four players no two touch. Five and six
-// seats are not evenly spaced, as the panels are placed by hand, and some neighbours' inner corners
-// overlap a little, but never their outer halves: every card reads whole where its owner looks.
-TEST_CASE("Played cards ring the logo without covering it", "[trick]")
+// Each comes as near the tray as the gap allows and stays on the felt. Up to four players no two
+// touch. Five and six seats, placed by hand, may overlap neighbours' inner corners a little, but
+// never their outer halves: every card reads whole where its owner looks.
+TEST_CASE("Played cards ring the trump's tray without touching it", "[trick]")
 {
     for(unsigned int seatCount = 2; seatCount <= 6; seatCount++)
     {
         const qreal height = tablespace::playedCardHeight(seatCount);
+
+        // The tray grown by a hair under the gap, which no card reaches, and a little over
+        // it, which every card does: none lies further out than it has to.
+        const QSizeF tray = tablespace::trumpTraySize(seatCount);
+        const auto around = [&](qreal margin)
+        {
+            const QRectF grown(tablespace::centre.x() - tray.width() / 2.0 - margin,
+                               tablespace::centre.y() - tray.height() / 2.0 - margin,
+                               tray.width() + 2.0 * margin, tray.height() + 2.0 * margin);
+            return QPolygonF(grown);
+        };
+
+        const QPolygonF clear = around(tablespace::trickGap - 0.5);
+        const QPolygonF near = around(tablespace::trickGap + 1.0);
 
         for(int humanSeat = -1; humanSeat < static_cast<int>(seatCount); humanSeat++)
         {
@@ -258,13 +266,11 @@ TEST_CASE("Played cards ring the logo without covering it", "[trick]")
             {
                 INFO("seatCount " << seatCount << ", humanSeat " << humanSeat << ", seat " << left);
 
-                // On the felt, and nothing inside the logo's rim: the inner edge is a
-                // tangent, so every corner is further out than the rim.
                 for(const QPointF& corner : cards[left])
-                {
                     REQUIRE(distanceFromCentre(corner) < tablespace::feltRadius);
-                    REQUIRE(distanceFromCentre(corner) > tablespace::playedFromCentre);
-                }
+
+                REQUIRE_FALSE(cards[left].intersects(clear));
+                REQUIRE(cards[left].intersects(near));
 
                 for(std::size_t right = left + 1; right < cards.size(); right++)
                 {
@@ -559,21 +565,30 @@ TEST_CASE("The rhombus sits on the gold circle, or between your card and your ha
             REQUIRE(tablespace::goldLineRadius < tablespace::rackRadius);
         }
 
-        // Yours, half way between your card's bottom edge and your hand's top, and
-        // clear of both: the rhombus is 11 turned 45 degrees and stretched 1.45, so
-        // it reaches about 11.3 either way along its long axis.
+        // Yours beside your card, on its left and half way down it, clear of it and of every
+        // other card: the rhombus is 11 turned 45 degrees, so it reaches about 7.8 either way
+        // across its long axis, and 11.3 along it.
         const std::optional<tablespace::Placement> yours = trickitem::leadMarkPlacement(seatCount,
                                                                                         0, 0);
         REQUIRE(yours);
 
-        const qreal cardBottom = trickitem::cardPlacement(seatCount, 0, 0)->centre.y()
-                               + tablespace::playedCardHeight(seatCount) / 2.0;
+        const tablespace::Placement card = *trickitem::cardPlacement(seatCount, 0, 0);
+        const QSizeF size(CardRenderer::sizeForHeight(tablespace::playedCardHeight(seatCount)));
 
-        REQUIRE(yours->centre.x() == tablespace::centre.x());
-        REQUIRE(yours->centre.y() == Catch::Approx((cardBottom + tablespace::handTop) / 2.0));
-        REQUIRE(yours->centre.y() - cardBottom > 11.3);
-        REQUIRE(tablespace::handTop - yours->centre.y() > 11.3);
+        REQUIRE(yours->centre.y() == Catch::Approx(card.centre.y()));
+        REQUIRE(card.centre.x() - size.width() / 2.0 - yours->centre.x() > 7.8);
+        REQUIRE(yours->centre.y() + 11.3 < tablespace::handTop);
         REQUIRE(yours->rotation == 0.0);
+
+        const QRectF mark(yours->centre - QPointF(7.8, 11.3), QSizeF(15.6, 22.6));
+
+        for(unsigned int seat = 1; seat < seatCount; seat++)
+        {
+            INFO("and seat " << seat);
+            const QPolygonF theirs = outlineOf(seatCount,
+                                               *trickitem::cardPlacement(seatCount, 0, seat));
+            REQUIRE_FALSE(theirs.intersects(QPolygonF(mark)));
+        }
     }
 }
 

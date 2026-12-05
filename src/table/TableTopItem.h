@@ -13,9 +13,9 @@
 
 #include <cstddef>
 
-// The table itself: its shadow on the room, the wooden rim, the bead, the felt with
-// its vignette and gold circle, and the logo in the middle. One picture, in table
-// space, drawn as the mock-up's page.html has it.
+// The table itself: its shadow on the room, the wooden rim, the bead, and the felt
+// with its vignette and gold circle. One picture, in table space, drawn as the
+// mock-up's page.html has it. The logo is drawn here too, for the main-menu page.
 namespace tabletop
 {
 
@@ -37,7 +37,7 @@ QStringList logoLines();
 QStringList logoLinesFrom(const QString& phrase);
 
 // The logo's outline, in its own frame before the 0.9 it is drawn at: page.html's
-// plaque, 270 x 142 rounded 14, for the main-menu page; or on the table a
+// plaque, 270 x 142 rounded 14, for the main-menu page; or for the app's icon a
 // medallion, a circle, which is a square box rounded by half its side.
 struct LogoShape
 {
@@ -58,9 +58,6 @@ LogoShape plaque();
 
 // A circle `diameter` table units across, its border included.
 LogoShape medallion(qreal diameter);
-
-// The logo on the table: the medallion, at tablespace::logoDiameter.
-LogoShape tableLogo();
 
 // How much the ornaments and lettering are scaled to sit in `shape`: 1 on the
 // plaque. In a medallion, as large as fits inside its fine gold line, and never
@@ -84,7 +81,7 @@ QRectF logoBounds(const LogoShape& shape = plaque());
 } // namespace tabletop
 
 // The table in the scene: tabletop::render(), cached. At the bottom of the stack
-// (tablespace::z::table), with the logo in the same picture. A plain QGraphicsItem:
+// (tablespace::z::table). A plain QGraphicsItem:
 // nothing animates the table, and it takes no input.
 class TableTopItem : public QGraphicsItem
 {

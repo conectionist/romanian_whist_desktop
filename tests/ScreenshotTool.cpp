@@ -892,6 +892,58 @@ lasttrick::Trick sheetTrick()
 
 }
 
+// A trick you led: your card on the felt below the trump's tray, your rhombus beside it, and the
+// two seats after you have followed. Costel is to play, so your fan is drawn and not playable.
+TEST_CASE("A screenshot of a trick you led", "[.screenshot]")
+{
+    using romanian_whist::Card;
+    using romanian_whist::Rank;
+    using romanian_whist::Suit;
+
+    const ShotsTranslation translation;
+
+    const QString dir = shotsDirectory();
+    REQUIRE(QDir().mkpath(dir));
+
+    const HandShot shot{ "trick-you-led.png",
+                         7,
+                         Card(Rank::Seven, Suit::Clubs),
+                         { Card(Rank::Nine, Suit::Clubs), Card(Rank::Ace, Suit::Spades),
+                           Card(Rank::Eight, Suit::Hearts) },
+                         { false, false, false },
+                         std::nullopt,
+                         { 1, 2, 0, 1 } };
+
+    GameSnapshot snapshot = handMoment(shot);
+
+    snapshot.activeSeat = 3;
+    snapshot.leadSeat = 0;
+    snapshot.trickCount = 4;
+    snapshot.table = { PlayedCardView{ 0, Card(Rank::Ten, Suit::Hearts) },
+                       PlayedCardView{ 1, Card(Rank::King, Suit::Hearts), true },
+                       PlayedCardView{ 2, Card(Rank::Nine, Suit::Hearts) } };
+
+    for(unsigned int i = 0; i < 4; i++)
+        snapshot.seats[i].cardsLeft = i == 3 ? 4 : 3;
+
+    TableScene scene;
+    scene.setTheme(Theme::dark());
+    scene.setSnapshot(std::make_shared<const GameSnapshot>(snapshot));
+
+    TableView view(&scene);
+    view.resize(1920, 1034);
+    view.show();
+    pump(200);
+
+    const QPixmap picture = view.grab();
+    const QString path = QDir(dir).filePath(QString::fromUtf8(shot.file));
+    REQUIRE(picture.save(path));
+
+    std::cout << path.toStdString() << ": a trick you led\n";
+
+    CHECK(picture.deviceIndependentSize().toSize() == QSize(1920, 1034));
+}
+
 TEST_CASE("Screenshots of the sheets", "[.screenshot]")
 {
     const ShotsTranslation translation;

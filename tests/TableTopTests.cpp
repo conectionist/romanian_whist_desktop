@@ -193,33 +193,25 @@ TEST_CASE("The table's shadow fades outward from the rim", "[table-top]")
     REQUIRE(at(picture(), up(tablespace::tableReach - 1.0)).alpha() <= 1);
 }
 
-// A circle tablespace::logoDiameter across, centred on the table: its gold border is the same
-// distance out up, down, left and right, and the felt is just past it.
-TEST_CASE("The table's logo is a round medallion on its centre", "[table-top]")
+// The trump's tray lies in the middle of the felt (TrumpTrayItem), so the table's own picture has
+// only felt there: green, darker toward the rim, and no gold.
+TEST_CASE("The table's picture has plain felt in the middle", "[table-top]")
 {
     const Theme::TablePalette table = Theme::dark().table;
 
-    const qreal radius = tablespace::logoDiameter / 2.0;
-    const qreal border = 2.0 * tablespace::logoScale;
-
-    // In the middle of the 2-unit border, drawn at 1.8, in four directions: a circle, where the
-    // plaque's border is 64 above the centre and 121 beside it.
-    const qreal middle = radius - border / 2.0;
-
-    for(const QPointF direction :
-        { QPointF(0.0, -1.0), QPointF(0.0, 1.0), QPointF(-1.0, 0.0), QPointF(1.0, 0.0) })
+    for(const qreal out : { 0.0, 60.0, 106.0, 130.0 })
     {
-        INFO("direction " << direction.x() << ", " << direction.y());
-        REQUIRE(same(at(picture(), tablespace::centre + direction * middle), table.logoBorder));
+        for(const QPointF direction :
+            { QPointF(0.0, -1.0), QPointF(0.0, 1.0), QPointF(-1.0, 0.0), QPointF(1.0, 0.0) })
+        {
+            INFO("direction " << direction.x() << ", " << direction.y() << ", " << out << " out");
 
-        // And past it, the felt: green, not the border's gold.
-        const QColor felt = at(picture(), tablespace::centre + direction * (radius + 6.0));
-        REQUIRE(felt.green() > felt.red());
+            const QColor felt = at(picture(), tablespace::centre + direction * out);
+
+            REQUIRE(felt.green() > felt.red());
+            REQUIRE_FALSE(same(felt, table.logoBorder));
+        }
     }
-
-    // Along a diagonal, where a rectangle's corner would be, the felt again.
-    const QColor corner = at(picture(), tablespace::centre + QPointF(radius, -radius) * 0.85);
-    REQUIRE(corner.green() > corner.red());
 }
 
 // Shrunk until its corners and the ornaments' are well inside the fine gold line, and never larger
@@ -227,7 +219,8 @@ TEST_CASE("The table's logo is a round medallion on its centre", "[table-top]")
 // lines shrink.
 TEST_CASE("The medallion's lettering fits inside it and never outgrows the plaque's", "[table-top]")
 {
-    const tabletop::LogoShape round = tabletop::tableLogo();
+    // The app's icon draws one 140 across (IconTool); 215 is the size the words fill.
+    const tabletop::LogoShape round = tabletop::medallion(215.0);
 
     REQUIRE(round.box.width() == Catch::Approx(round.box.height()));
     REQUIRE(round.radius == Catch::Approx(round.box.width() / 2.0));

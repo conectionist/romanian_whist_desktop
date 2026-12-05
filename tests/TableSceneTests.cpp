@@ -702,12 +702,14 @@ TEST_CASE("Played cards are the mock-up's size and ring the logo", "[table]")
     REQUIRE(played.size() == 2);
 
     const qreal height = tablespace::playedCardHeight(4);
-    const qreal radius = tablespace::playedFromCentre + height / 2.0;
-    const QPointF yours = tablespace::centre + QPointF(0.0, radius);
+    const QPointF yours = tablespace::centre
+                        + QPointF(0.0, trickitem::distanceFromCentre(4, qDegreesToRadians(90.0)));
 
     // Seat 2 is the first clockwise of you, on the left, where its rack is.
     const qreal rack = seatlayout::place(4, 1, 2)->angle.value();
-    const QPointF theirs = tablespace::centre + radius * QPointF(std::cos(rack), std::sin(rack));
+    const QPointF theirs = tablespace::centre
+                         + trickitem::distanceFromCentre(4, rack)
+                               * QPointF(std::cos(rack), std::sin(rack));
 
     bool sawYours = false;
     bool sawTheirs = false;
@@ -788,17 +790,20 @@ TEST_CASE("The rhombus is on the felt only while a trick is played", "[table]")
     REQUIRE(mark()->isVisible());
     REQUIRE(mark()->pos() == trickitem::leadMarkPlacement(4, 1, 3)->centre);
 
-    // Your lead: half way between your card's bottom edge and your hand's top.
+    // Your lead: beside your card, on its left.
     snapshot.activeSeat = 1;
     snapshot.table = { PlayedCardView{ 1, Card(Rank::Ten, Suit::Hearts) } };
     scene.setSnapshot(std::make_shared<const GameSnapshot>(snapshot));
 
-    const qreal cardBottom = tablespace::centre.y() + tablespace::playedFromCentre
-                           + tablespace::playedCardHeight(4);
+    const QPointF yourCard = tablespace::centre
+                           + QPointF(0.0,
+                                     trickitem::distanceFromCentre(4, qDegreesToRadians(90.0)));
 
     REQUIRE(mark()->isVisible());
-    REQUIRE(mark()->pos().x() == tablespace::centre.x());
-    REQUIRE(mark()->pos().y() == Approx((cardBottom + tablespace::handTop) / 2.0));
+    REQUIRE(mark()->pos().y() == Approx(yourCard.y()));
+    REQUIRE(mark()->pos().x()
+            < yourCard.x()
+                  - CardRenderer::sizeForHeight(tablespace::playedCardHeight(4)).width() / 2.0);
 
     // The round scored, its last trick still on the table: nothing marked.
     snapshot.phase = romanian_whist::GamePhase::RoundScored;

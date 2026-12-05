@@ -28,6 +28,7 @@ class TableButtonItem;
 class TableTopItem;
 class TrickItem;
 class TrickPanelItem;
+class TrumpTrayItem;
 
 // The table, in table space (TableSpace.h), which TableView scales to the window: a
 // resize moves nothing here. It reads one snapshot and never the engine, which has
@@ -70,7 +71,7 @@ public:
     // this, so the room and the table cannot be in two different themes.
     [[nodiscard]] const Theme& currentTheme() const { return theme; }
 
-    // The bid strip, on the felt over the logo. Like the fan and the trick panel it
+    // The bid strip, on the felt over the trump's tray. Like the fan and the trick panel it
     // has a second source: MainWindow hands it the prompt for your bid through
     // here.
     [[nodiscard]] BidStripItem* bidStripItem() const { return bidStrip; }
@@ -95,6 +96,9 @@ public:
 
     // The lead rhombus. For tests.
     [[nodiscard]] const LeadMarkItem* leadMarkItem() const { return leadMark; }
+
+    // The trump's tray in the middle of the felt. For tests.
+    [[nodiscard]] const TrumpTrayItem* trumpTrayItem() const { return tray; }
 
     // The trick, and with it the cards in flight. For tests.
     [[nodiscard]] const TrickItem* trickItem() const { return trick; }
@@ -171,8 +175,11 @@ private:
 
     std::shared_ptr<const GameSnapshot> snapshot;
 
-    // The table and its logo, under everything else (tablespace::z).
+    // The table, under everything else (tablespace::z).
     TableTopItem* top = nullptr;
+
+    // The trump's tray, hidden until the first snapshot.
+    TrumpTrayItem* tray = nullptr;
 
     std::vector<SeatItem*> seats;
 

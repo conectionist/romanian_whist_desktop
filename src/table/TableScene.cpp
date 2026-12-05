@@ -14,6 +14,7 @@
 #include "table/TableTopItem.h"
 #include "table/TrickItem.h"
 #include "table/TrickPanelItem.h"
+#include "table/TrumpTrayItem.h"
 #include "table/Turn.h"
 
 #include <QGraphicsSceneHoverEvent>
@@ -33,6 +34,11 @@ TableScene::TableScene(QObject* parent) : QGraphicsScene(parent)
     top = new TableTopItem;
     top->setTheme(theme);
     addItem(top);
+
+    tray = new TrumpTrayItem(&cards, &shadowPictures);
+    tray->setTheme(theme);
+    tray->hide();
+    addItem(tray);
 
     trick = new TrickItem(&cards, &shadowPictures);
     trick->setZValue(tablespace::z::playedCards);
@@ -146,6 +152,7 @@ void TableScene::setTheme(const Theme& newTheme)
     theme = newTheme;
 
     top->setTheme(theme);
+    tray->setTheme(theme);
     hand->setTheme(theme);
     history->setTheme(theme);
     lastTrick->setTheme(theme);
@@ -332,6 +339,11 @@ seatlayout::Places TableScene::relayout()
         rack->setRack(snapshot->seats[i], theme);
         rack->show();
     }
+
+    // The trump, sized as this table's played cards are, or the tray's words in a
+    // round of 8, which has none.
+    tray->setRound(seatCount, snapshot->hasTrump ? std::optional(snapshot->trump) : std::nullopt);
+    tray->show();
 
     // The trick and who leads it. A card of yours that is new on the felt flies
     // from where it stood in the fan, so the trick is placed before the fan is

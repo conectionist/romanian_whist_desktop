@@ -170,6 +170,19 @@ struct ThemeColours
         // The trump card's shadow on the scoreboard.
         QColor trumpShadow;
 
+        // The trump's tray, framed in the rim's wood: its shadow, its floor, the floor's
+        // shadow and gold line, the gilt words cut in the floor with a dark lip above and
+        // a light one below, and the sash across its corner, with its shadow.
+        QColor trayShadow;
+        QColor trayFloor;
+        QColor trayFloorShadow;
+        QColor trayLine;
+        QColor trayLetters;
+        QColor trayLettersLip;
+        QColor trayLettersLight;
+        QColor sash;
+        QColor sashShadow;
+
         // The menu bar: a vertical gradient over a panelBorder hairline, and an
         // item's faint gold background under the cursor. Beneath the bar, on the
         // page, a faint gold glint along its edge and a soft shadow.

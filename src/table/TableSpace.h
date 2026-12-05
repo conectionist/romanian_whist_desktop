@@ -50,7 +50,7 @@ constexpr QRectF squareAround(qreal radius)
 inline constexpr qreal woodRadius = 510.0;
 
 // The felt. Every played card stays inside it; where they lie is measured from the
-// logo's rim, playedFromCentre below.
+// trump's tray, trickGap below.
 inline constexpr qreal feltRadius = 440.0;
 
 // The bead between the two: three rings just outside the felt, each given by its
@@ -67,15 +67,9 @@ inline constexpr qreal goldLineRadius = 416.0;
 inline constexpr qreal goldLineWidth = 1.5;
 
 // The logo plaque: the mock-up's 270 x 142 box, drawn at 0.9 of that. The main-menu
-// page and the language dialog use it; the table's logo is round (logoDiameter
-// below).
+// page and the language dialog use it.
 inline constexpr QSizeF logoBox(270.0, 142.0);
 inline constexpr qreal logoScale = 0.9;
-
-// The logo on the table is round: a medallion this many units across, its border
-// included. At 215 the English lettering is close to the plaque's size. Every
-// played card's inner edge touches its rim (playedFromCentre below).
-inline constexpr qreal logoDiameter = 215.0;
 
 // The table's shadow: CSS's blur of 70 round the rim, which is a Gaussian of
 // sigma 35 - and shadows::reach() is where it has faded to nothing, so the
@@ -91,10 +85,19 @@ inline constexpr qreal handCardHeight = 225.0;
 // Where the top of the human's hand is.
 inline constexpr qreal handTop = 850.0;
 
-// The trick round the logo: every played card, yours too, lies with its inner edge
-// this far from the centre, touching the round logo, so the trick sits on one
-// circle (trickitem::cardPlacement()). The mock-up has yours above your hand.
-inline constexpr qreal playedFromCentre = logoDiameter / 2.0;
+// Your lead rhombus beside your played card: its middle this far left of the card's
+// left edge. Below the card there is no room for it before your hand.
+inline constexpr qreal leadMarkBeside = 22.0;
+
+// The trump's tray in the middle of the felt: the trump at a played card's size,
+// this much air round it, and a wooden frame this wide. trumpTraySize() adds them up.
+inline constexpr qreal trumpTrayAir = 3.0;
+inline constexpr qreal trumpTrayFrame = 6.0;
+
+// The trick round the tray: each played card lies along the line to its seat, as
+// close to the centre as it can come and still keep this far from the tray
+// (trickitem::cardPlacement()). Yours then ends above your hand at every table size.
+inline constexpr qreal trickGap = 12.0;
 
 // The name panels. Where each one goes is seatlayout::panelRect(), from a table
 // hand-tuned per player count for the mock-up's panel of this size: every panel is
@@ -131,7 +134,7 @@ inline constexpr qreal hudScale = 1.2;
 // which is 214 wide.
 inline constexpr qreal buttonGap = 14.0;
 
-// The bid strip: a panel on the felt, over the logo, while you bid. page.html's
+// The bid strip: a panel on the felt, over the middle, while you bid. page.html's
 // .bidstrip: its top-left at (428, 486) and 680 wide, border and padding included,
 // so it is centred on the table. bidstrip::sizeFor() gives its height.
 inline constexpr QPointF bidStripOrigin(428.0, 486.0);
@@ -151,6 +154,10 @@ QSize minimumViewport();
 // where six cards have to share the felt.
 qreal playedCardHeight(std::size_t seatCount);
 
+// The trump's tray, its frame included: a played card's size, with the tray's air
+// and frame on every side.
+QSizeF trumpTraySize(std::size_t seatCount);
+
 // A card's or a mark's place in table space: its centre, and its turn in degrees as
 // QGraphicsItem::setRotation() takes it. The played cards, the lead rhombus and the
 // cards in your hand are each placed by one.
@@ -166,12 +173,16 @@ struct Placement
 namespace z
 {
 
-// The table and its logo, which are one picture: nothing goes between them.
+// The table: the wood, the bead and the felt, in one picture.
 inline constexpr qreal table = 0.0;
 
 // Under the played cards and under every panel: table.js builds the racks first,
 // "so each plaque sits over the base of its own fan".
 inline constexpr qreal racks = 10.0;
+
+// Under the played cards, which fly over it on their way in and out.
+inline constexpr qreal trumpTray = 15.0;
+
 inline constexpr qreal playedCards = 20.0;
 inline constexpr qreal leadMark = 30.0;
 inline constexpr qreal hand = 40.0;
