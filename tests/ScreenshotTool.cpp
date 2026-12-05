@@ -104,7 +104,10 @@ struct Game
 // where the 4-player shot is round 8, trick 2 of 5. The bidding shot is round 1's opening bid.
 const std::vector<Game> games = {
     { 3, { { "table-3-players.png", 26, { 8, 2, 2, 5 } } } },
-    { 4, { { "table-4-players.png", 22, { 8, 2, 3, 4 } } } },
+    { 4,
+      { { "table-4-players.png", 22, { 8, 2, 3, 4 } },
+        // Round 11 is the first round of 8: nine bids on offer.
+        { "bidding-8-cards.png", 41, { 11, 0, 0, 8 } } } },
     { 5, { { "table-5-players.png", 24, { 9, 2, 4, 4 } } } },
     { 6, { { "bidding.png", 0, { 1, 0, 0, 1 } }, { "table-6-players.png", 26, { 10, 2, 5, 4 } } } },
 };

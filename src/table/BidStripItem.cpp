@@ -31,19 +31,19 @@ constexpr qreal paddingBottom = 18.0;
 
 constexpr qreal contentWidth = tablespace::bidStripWidth - 2.0 * (borderWidth + paddingX);
 
-// .bidstrip h2: Marcellus 25, 12 above the bids.
-constexpr qreal titleSize = 25.0;
+// The question: Marcellus 34, 12 above the bids. Near the numbers' size, so neither
+// dwarfs the other, and the English still fits on one line.
+constexpr qreal titleSize = 34.0;
 constexpr qreal titleGap = 12.0;
 
 // Each bid's button: 44 x 48, 8 apart, a border of 1 rounded 7, and a shadow of
-// 0 4px 10px. Its number is as large as the button holds: Marcellus 50, whose
-// tallest digit is 35, with room above and below it.
+// 0 4px 10px. Its number is Marcellus 38.
 constexpr qreal optWidth = 44.0;
 constexpr qreal optHeight = 48.0;
 constexpr qreal optGap = 8.0;
 constexpr qreal optRadius = 7.0;
 constexpr qreal optBorder = 1.0;
-constexpr qreal numeralSize = 50.0;
+constexpr qreal numeralSize = 38.0;
 constexpr QPointF optShadowOffset(0.0, 4.0);
 constexpr qreal optShadowBlur = 10.0;
 

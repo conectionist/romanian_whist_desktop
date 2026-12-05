@@ -98,7 +98,8 @@ The owner wants to see each phase's visual result without running the app. When 
    at its own size, with four players. And `menu-file-open.png`, `menu-game-open.png` and
    `menu-view-open.png`: the 1920×1080 window on the main-menu page with each menu bar menu
    open, drawn in where Qt placed it. And `trick-you-led.png`: a four-player trick you led, with
-   your card and your lead rhombus on the felt, at 1920×1034.
+   your card and your lead rhombus on the felt, at 1920×1034. And `bidding-8-cards.png`: the
+   1920×1080 window at your first bid in a round of 8, with all nine bids on offer.
 2. Pair each one with the mock-up picture of the same name in `docs/ui-redesign/screenshots/`
    (`.jpg`): client on the left, mock-up on the right, each labelled. Save the pair as
    `shots/phase-N/compare-<name>.png` (Pillow is installed). `shots/` is git-ignored, so these
