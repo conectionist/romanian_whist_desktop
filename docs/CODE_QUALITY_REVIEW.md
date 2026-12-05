@@ -318,7 +318,7 @@ comment than code.
    separate measuring from painting.
 6. **Tidy what misleads.** Rewrite `LOCAL_VERIFICATION.md` for the CI that exists, fix the three
    stale comments, remove the unused PNG set, replace the vestigial `.ui`, and persist the language
-   and settings.
+   and settings. The PNG set is no longer embedded (#97); its files stay for the mock-up.
 
 Items 1 to 3 would lift threading and testing to 9 or above; items 4 to 6 would do the same for
 maintainability and readability.

@@ -8,6 +8,7 @@
 #include <QByteArray>
 #include <QCryptographicHash>
 #include <QDir>
+#include <QDirIterator>
 #include <QFile>
 #include <QImage>
 #include <QPixmap>
@@ -76,8 +77,13 @@ TEST_CASE("The card art is embedded, and its resource paths are flat", "[card-re
 TEST_CASE("Only the 52 SVG faces are embedded", "[card-renderer]")
 {
     // CardRenderer draws the SVGs alone, so any other file under /cards is dead weight in the app
-    // and in this binary.
-    const QStringList files = QDir(QStringLiteral(":/cards")).entryList(QDir::Files);
+    // and in this binary. The search goes into subdirectories, because a file listed without an
+    // alias lands in one.
+    QStringList files;
+    QDirIterator it(QStringLiteral(":/cards"), QDir::Files, QDirIterator::Subdirectories);
+    while(it.hasNext())
+        files.append(it.next());
+
     REQUIRE(files.size() == 52);
 
     for(const QString& file : files)
