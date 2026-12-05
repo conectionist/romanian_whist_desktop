@@ -278,7 +278,8 @@ comment than code.
       checked, stored and dealt with its ends dropped and inner spaces made one.
     - `resources/cards.qrc` embeds 52 PNG card faces (4.3 MB) that no code loads; only the SVGs are
       used (`paint/CardRenderer.cpp:23-24`, `:113`). They are compiled into the app and the test
-      binary.
+      binary. **Done** (#97): only the SVGs are embedded; the PNGs stay in the repository for the
+      mock-up.
     - A card SVG that fails to load is silent and parsed again on every paint
       (`paint/CardRenderer.cpp:247-249`), where textures and fonts warn.
     - `Ui::MainWindow` is a raw `new`/`delete` (`MainWindow.cpp:45`, `:315`). The `.ui` file's
@@ -317,7 +318,7 @@ comment than code.
    separate measuring from painting.
 6. **Tidy what misleads.** Rewrite `LOCAL_VERIFICATION.md` for the CI that exists, fix the three
    stale comments, remove the unused PNG set, replace the vestigial `.ui`, and persist the language
-   and settings.
+   and settings. The PNG set is no longer embedded (#97); its files stay for the mock-up.
 
 Items 1 to 3 would lift threading and testing to 9 or above; items 4 to 6 would do the same for
 maintainability and readability.

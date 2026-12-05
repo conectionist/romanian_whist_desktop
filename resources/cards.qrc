@@ -1,63 +1,8 @@
 <!DOCTYPE RCC><RCC version="1.0">
-    <!-- Runtime paths are :/cards/<rank>_of_<suit>.<ext> - the alias strips the
-         source directory, so moving the files does not move the URLs.
-
-         Two formats are embedded side by side under the same alias stem: the
-         raster set (images/cards/png/) and the vector set (images/cards/svg/). -->
+    <!-- Runtime paths are :/cards/<rank>_of_<suit>.svg - the alias strips the source directory,
+         so moving the files does not move the URLs. The PNG set in images/cards/png/ is not
+         embedded: the client draws only the SVGs, and the mock-up build reads the PNGs. -->
     <qresource prefix="/cards">
-        <file alias="2_of_clubs.png">images/cards/png/2_of_clubs.png</file>
-        <file alias="3_of_clubs.png">images/cards/png/3_of_clubs.png</file>
-        <file alias="4_of_clubs.png">images/cards/png/4_of_clubs.png</file>
-        <file alias="5_of_clubs.png">images/cards/png/5_of_clubs.png</file>
-        <file alias="6_of_clubs.png">images/cards/png/6_of_clubs.png</file>
-        <file alias="7_of_clubs.png">images/cards/png/7_of_clubs.png</file>
-        <file alias="8_of_clubs.png">images/cards/png/8_of_clubs.png</file>
-        <file alias="9_of_clubs.png">images/cards/png/9_of_clubs.png</file>
-        <file alias="10_of_clubs.png">images/cards/png/10_of_clubs.png</file>
-        <file alias="jack_of_clubs.png">images/cards/png/jack_of_clubs.png</file>
-        <file alias="queen_of_clubs.png">images/cards/png/queen_of_clubs.png</file>
-        <file alias="king_of_clubs.png">images/cards/png/king_of_clubs.png</file>
-        <file alias="ace_of_clubs.png">images/cards/png/ace_of_clubs.png</file>
-        <file alias="2_of_diamonds.png">images/cards/png/2_of_diamonds.png</file>
-        <file alias="3_of_diamonds.png">images/cards/png/3_of_diamonds.png</file>
-        <file alias="4_of_diamonds.png">images/cards/png/4_of_diamonds.png</file>
-        <file alias="5_of_diamonds.png">images/cards/png/5_of_diamonds.png</file>
-        <file alias="6_of_diamonds.png">images/cards/png/6_of_diamonds.png</file>
-        <file alias="7_of_diamonds.png">images/cards/png/7_of_diamonds.png</file>
-        <file alias="8_of_diamonds.png">images/cards/png/8_of_diamonds.png</file>
-        <file alias="9_of_diamonds.png">images/cards/png/9_of_diamonds.png</file>
-        <file alias="10_of_diamonds.png">images/cards/png/10_of_diamonds.png</file>
-        <file alias="jack_of_diamonds.png">images/cards/png/jack_of_diamonds.png</file>
-        <file alias="queen_of_diamonds.png">images/cards/png/queen_of_diamonds.png</file>
-        <file alias="king_of_diamonds.png">images/cards/png/king_of_diamonds.png</file>
-        <file alias="ace_of_diamonds.png">images/cards/png/ace_of_diamonds.png</file>
-        <file alias="2_of_hearts.png">images/cards/png/2_of_hearts.png</file>
-        <file alias="3_of_hearts.png">images/cards/png/3_of_hearts.png</file>
-        <file alias="4_of_hearts.png">images/cards/png/4_of_hearts.png</file>
-        <file alias="5_of_hearts.png">images/cards/png/5_of_hearts.png</file>
-        <file alias="6_of_hearts.png">images/cards/png/6_of_hearts.png</file>
-        <file alias="7_of_hearts.png">images/cards/png/7_of_hearts.png</file>
-        <file alias="8_of_hearts.png">images/cards/png/8_of_hearts.png</file>
-        <file alias="9_of_hearts.png">images/cards/png/9_of_hearts.png</file>
-        <file alias="10_of_hearts.png">images/cards/png/10_of_hearts.png</file>
-        <file alias="jack_of_hearts.png">images/cards/png/jack_of_hearts.png</file>
-        <file alias="queen_of_hearts.png">images/cards/png/queen_of_hearts.png</file>
-        <file alias="king_of_hearts.png">images/cards/png/king_of_hearts.png</file>
-        <file alias="ace_of_hearts.png">images/cards/png/ace_of_hearts.png</file>
-        <file alias="2_of_spades.png">images/cards/png/2_of_spades.png</file>
-        <file alias="3_of_spades.png">images/cards/png/3_of_spades.png</file>
-        <file alias="4_of_spades.png">images/cards/png/4_of_spades.png</file>
-        <file alias="5_of_spades.png">images/cards/png/5_of_spades.png</file>
-        <file alias="6_of_spades.png">images/cards/png/6_of_spades.png</file>
-        <file alias="7_of_spades.png">images/cards/png/7_of_spades.png</file>
-        <file alias="8_of_spades.png">images/cards/png/8_of_spades.png</file>
-        <file alias="9_of_spades.png">images/cards/png/9_of_spades.png</file>
-        <file alias="10_of_spades.png">images/cards/png/10_of_spades.png</file>
-        <file alias="jack_of_spades.png">images/cards/png/jack_of_spades.png</file>
-        <file alias="queen_of_spades.png">images/cards/png/queen_of_spades.png</file>
-        <file alias="king_of_spades.png">images/cards/png/king_of_spades.png</file>
-        <file alias="ace_of_spades.png">images/cards/png/ace_of_spades.png</file>
-
         <file alias="2_of_clubs.svg">images/cards/svg/2_of_clubs.svg</file>
         <file alias="3_of_clubs.svg">images/cards/svg/3_of_clubs.svg</file>
         <file alias="4_of_clubs.svg">images/cards/svg/4_of_clubs.svg</file>

@@ -7,6 +7,8 @@
 
 #include <QByteArray>
 #include <QCryptographicHash>
+#include <QDir>
+#include <QDirIterator>
 #include <QFile>
 #include <QImage>
 #include <QPixmap>
@@ -66,10 +68,29 @@ TEST_CASE("The card art is embedded, and its resource paths are flat", "[card-re
 
     REQUIRE(QFile::exists(QStringLiteral(":/cards/ace_of_spades.svg")));
 
-    // cards.qrc aliases every file to a flat name, so a path through the png/ or svg/ directory the
-    // sources live in names nothing. Asked of the resource system, not of QSvgRenderer: it is
-    // invalid for a missing path and a malformed file alike, and warns on stderr.
+    // cards.qrc aliases every file to a flat name, so a path through the svg/ directory the sources
+    // live in names nothing. Asked of the resource system, not of QSvgRenderer: it is invalid for
+    // a missing path and a malformed file alike, and warns on stderr.
     REQUIRE_FALSE(QFile::exists(QStringLiteral(":/cards/svg/ace_of_spades.svg")));
+}
+
+TEST_CASE("Only the 52 SVG faces are embedded", "[card-renderer]")
+{
+    // CardRenderer draws the SVGs alone, so any other file under /cards is dead weight in the app
+    // and in this binary. The search goes into subdirectories, because a file listed without an
+    // alias lands in one.
+    QStringList files;
+    QDirIterator it(QStringLiteral(":/cards"), QDir::Files, QDirIterator::Subdirectories);
+    while(it.hasNext())
+        files.append(it.next());
+
+    REQUIRE(files.size() == 52);
+
+    for(const QString& file : files)
+    {
+        INFO("file " << file.toStdString());
+        REQUIRE(file.endsWith(QStringLiteral(".svg")));
+    }
 }
 
 TEST_CASE("Every one of the 52 cards renders", "[card-renderer]")
