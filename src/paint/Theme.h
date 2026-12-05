@@ -163,12 +163,9 @@ struct ThemeColours
         QColor panelInnerLineHover;
         QColor buttonGlow;
 
-        // The faint gold rules inside a panel: under the scoreboard's headings,
-        // above its trump, and over the trick panel's prompt.
+        // The faint gold rules inside a panel: under the scoreboard's headings and
+        // over the trick panel's prompt.
         QColor hudRule;
-
-        // The trump card's shadow on the scoreboard.
-        QColor trumpShadow;
 
         // The trump's tray, framed in the rim's wood: its shadow, its floor, the floor's
         // shadow and gold line, the gilt words cut in the floor with a dark lip above and

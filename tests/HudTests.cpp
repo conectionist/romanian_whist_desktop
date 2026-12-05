@@ -4,7 +4,6 @@
 #include "RomanianTranslation.h"
 #include "TableFixtures.h"
 
-#include "paint/CardRenderer.h"
 #include "paint/Fonts.h"
 #include "paint/Icons.h"
 #include "paint/Theme.h"
@@ -352,14 +351,13 @@ TEST_CASE("The corner buttons are live once a game is on the table", "[hud]")
 }
 
 // A window dragged from a 1x screen to a 2x one repaints at the new ratio, and everything on the
-// scoreboard, its trump card included, has to be drawn again at it. The scoreboard's picture is
-// keyed on the ratio it is painted at, trump and all, so this holds it to that.
+// scoreboard has to be drawn again at it. The scoreboard's picture is keyed on the ratio it is
+// painted at, so this holds it to that.
 TEST_CASE("The scoreboard is drawn again at a new pixel ratio and not otherwise", "[hud]")
 {
-    CardRenderer renderer;
     QGraphicsScene scene;
 
-    auto* board = new ScoreboardItem(&renderer, nullptr);
+    auto* board = new ScoreboardItem(nullptr);
     board->setSnapshot(tableOf(4), Theme::dark());
     board->setScale(tablespace::hudScale);
     scene.addItem(board);
@@ -379,11 +377,8 @@ TEST_CASE("The scoreboard is drawn again at a new pixel ratio and not otherwise"
         return image;
     };
 
-    REQUIRE(board->shown().trump.hasCard);
-
     renderAt(1.0);
     const std::size_t first = board->compositions();
-    const std::size_t faces = renderer.rasterizations();
 
     REQUIRE(first >= 1);
 
@@ -391,10 +386,9 @@ TEST_CASE("The scoreboard is drawn again at a new pixel ratio and not otherwise"
     renderAt(1.0);
     REQUIRE(board->compositions() == first);
 
-    // Another screen: the picture, and the trump card inside it, at the new ratio.
+    // Another screen: the picture at the new ratio.
     renderAt(2.0);
     REQUIRE(board->compositions() == first + 1);
-    REQUIRE(renderer.rasterizations() > faces);
 
     // And back again, the memo holding one ratio at a time.
     renderAt(1.0);

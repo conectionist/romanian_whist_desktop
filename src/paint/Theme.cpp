@@ -224,11 +224,10 @@ Theme::TablePalette tablePalette()
 
     // .panel.btn:hover: inset 0 0 0 4px rgba(242, 211, 140, 0.6) and 0 0 18px
     // rgba(242, 211, 140, 0.25). The dividing lines in .score and .trickinfo: 1px
-    // rgba(201, 164, 92, 0.25). .score .trump img: 0 4px 12px rgba(0, 0, 0, 0.55).
+    // rgba(201, 164, 92, 0.25).
     table.panelInnerLineHover = rgba(242, 211, 140, 0.6);
     table.buttonGlow = rgba(242, 211, 140, 0.25);
     table.hudRule = rgba(201, 164, 92, 0.25);
-    table.trumpShadow = rgba(0, 0, 0, 0.55);
 
     // The trump's tray, which the mock-up does not have: a green darker than the
     // felt, the sash in the card backs' burgundy.

@@ -4,7 +4,6 @@
 #include "CardStringMaker.h"
 #include "RomanianTranslation.h"
 
-#include "paint/CardRenderer.h"
 #include "paint/TextRuns.h"
 #include "table/RoundText.h"
 #include "table/ScoreboardItem.h"
@@ -138,7 +137,7 @@ TEST_CASE("One card reads as one card", "[scoreboard]")
     REQUIRE(scoreboard::dealtText(6) == QStringLiteral("6 cards dealt"));
 }
 
-// Card's default is a real two of clubs, so a scoreboard that draws snapshot.trump without
+// Card's default is a real two of clubs, so round text that copies snapshot.trump without
 // checking hasTrump claims a trump in the one round that has none.
 TEST_CASE("The eight-card round has no trump, and none is offered", "[scoreboard]")
 {
@@ -154,12 +153,6 @@ TEST_CASE("The eight-card round has no trump, and none is offered", "[scoreboard
 
     REQUIRE_FALSE(fields.hasTrump);
     REQUIRE(fields.trump == Card());
-
-    // And the scoreboard says so, in words, with no card under them.
-    const scoreboard::Trump trump = scoreboard::trumpFor(snapshot);
-
-    REQUIRE_FALSE(trump.hasCard);
-    REQUIRE(trump.name == QStringLiteral("None this round"));
 }
 
 TEST_CASE("A round with a trump carries the card itself", "[scoreboard]")
@@ -173,11 +166,6 @@ TEST_CASE("A round with a trump carries the card itself", "[scoreboard]")
 
     REQUIRE(fields.hasTrump);
     REQUIRE(fields.trump == Card(Rank::Queen, Suit::Spades));
-
-    const scoreboard::Trump trump = scoreboard::trumpFor(snapshot);
-
-    REQUIRE(trump.hasCard);
-    REQUIRE(trump.card == Card(Rank::Queen, Suit::Spades));
 }
 
 // The user-facing spelling, which is not the log's: snapshotlog prints fixed ASCII that its tests
@@ -504,26 +492,6 @@ TEST_CASE("A snapshot with no seats produces no rows", "[scoreboard]")
     REQUIRE(scoreboard::rowsFor(GameSnapshot()).empty());
 }
 
-// ---- the trump ----
-
-// The card says its suit itself: at a hand card's size, the "♣ Clubs" the mock-up puts under it
-// would say nothing the card does not.
-TEST_CASE("A trump card has no suit named under it", "[scoreboard]")
-{
-    GameSnapshot snapshot = roundOf(7, 24, 6);
-    snapshot.hasTrump = true;
-
-    for(const Suit suit : { Suit::Hearts, Suit::Diamonds, Suit::Spades, Suit::Clubs })
-    {
-        snapshot.trump = Card(Rank::Two, suit);
-
-        const scoreboard::Trump trump = scoreboard::trumpFor(snapshot);
-
-        REQUIRE(trump.hasCard);
-        REQUIRE(trump.name.isEmpty());
-    }
-}
-
 // ---- the columns ----
 
 // As wide as its columns, not the mock-up's 236 shared out, so the panel clears the seat beside
@@ -534,8 +502,7 @@ TEST_CASE("The panel is as wide as its columns", "[scoreboard]")
 
     REQUIRE(columns.run > 0.0);
 
-    const CardRenderer cards;
-    const QSizeF size = scoreboard::sizeFor(scoreboard::shownFor(fourSeats()), cards);
+    const QSizeF size = scoreboard::sizeFor(scoreboard::shownFor(fourSeats()));
 
     // The columns, and the border and padding round them - narrower than the
     // mock-up, for names this short.
@@ -566,16 +533,14 @@ TEST_CASE("A longer name widens the panel, up to the mock-up's width", "[scorebo
 // everything under it down a line.
 TEST_CASE("The panel keeps its height as the bids come in", "[scoreboard]")
 {
-    const CardRenderer cards;
-
-    const auto heightFor = [&cards](unsigned int placed, unsigned int sum)
+    const auto heightFor = [](unsigned int placed, unsigned int sum)
     {
         GameSnapshot snapshot = bidsIn(placed, sum, 8);
 
         for(SeatView& seat : snapshot.seats)
             seat.name = "A";
 
-        return scoreboard::sizeFor(scoreboard::shownFor(snapshot), cards).height();
+        return scoreboard::sizeFor(scoreboard::shownFor(snapshot)).height();
     };
 
     // So far, then even, under by all eight, and over by as much as four seats
@@ -592,9 +557,7 @@ TEST_CASE("The panel keeps its height as the bids come in", "[scoreboard]")
 // of "Bids total 24 for 4 tricks: over by 20". Six seats, so the totals run as high as they go.
 TEST_CASE("No total a game can reach wraps the tension", "[scoreboard]")
 {
-    const CardRenderer cards;
-
-    const auto heightFor = [&cards](unsigned int placed, unsigned int sum, unsigned int tricks)
+    const auto heightFor = [](unsigned int placed, unsigned int sum, unsigned int tricks)
     {
         GameSnapshot snapshot = roundOf(5, 24, tricks);
 
@@ -608,7 +571,7 @@ TEST_CASE("No total a game can reach wraps the tension", "[scoreboard]")
         for(SeatView& seat : snapshot.seats)
             seat.name = "A";
 
-        return scoreboard::sizeFor(scoreboard::shownFor(snapshot), cards).height();
+        return scoreboard::sizeFor(scoreboard::shownFor(snapshot)).height();
     };
 
     const qreal bidding = heightFor(2, 3, 6);
@@ -671,27 +634,23 @@ TEST_CASE("Names too long for the panel are what gives way", "[scoreboard]")
     REQUIRE(std::abs(longer.sum() - (scoreboard::mockupWidth - 30.0)) < 1e-6);
 }
 
-TEST_CASE("The panel is taller with the trump's card than without it", "[scoreboard]")
+// The trump is shown in its tray on the felt, so the scoreboard ends at its last row in every
+// round, with a trump or without.
+TEST_CASE("The panel ends at its last row, with a trump or without", "[scoreboard]")
 {
-    const CardRenderer cards;
-
     GameSnapshot snapshot = roundOf(7, 24, 6);
     snapshot.hasTrump = true;
     snapshot.trump = Card(Rank::Queen, Suit::Clubs);
 
-    const QSizeF withCard = scoreboard::sizeFor(scoreboard::shownFor(snapshot), cards);
+    const QSizeF withTrump = scoreboard::sizeFor(scoreboard::shownFor(snapshot));
 
     snapshot.hasTrump = false;
 
-    const QSizeF without = scoreboard::sizeFor(scoreboard::shownFor(snapshot), cards);
+    REQUIRE(scoreboard::sizeFor(scoreboard::shownFor(snapshot)) == withTrump);
 
-    // The card - a hand card's height inside a panel drawn 1.2 times the table -
-    // takes the place of "None this round", a line of 19.8 at 1.1, and ends the
-    // panel: no suit's name and no gap under it.
-    REQUIRE(std::abs(withCard.height() - without.height() - (225.0 / 1.2 - 19.8 * 1.1)) < 1e-6);
-
-    // And a row more is a row taller.
+    // A row more is a row taller.
+    const qreal before = withTrump.height();
     snapshot.seats.push_back(seatWith("Elena", 5));
 
-    REQUIRE(scoreboard::sizeFor(scoreboard::shownFor(snapshot), cards).height() > without.height());
+    REQUIRE(scoreboard::sizeFor(scoreboard::shownFor(snapshot)).height() > before);
 }

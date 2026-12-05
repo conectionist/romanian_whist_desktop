@@ -53,7 +53,7 @@ TableScene::TableScene(QObject* parent) : QGraphicsScene(parent)
 
     // The scoreboard, drawn larger than the table as the mock-up's is, and hidden
     // until placeHud() has a corner and a game for it.
-    scoreboard = new ScoreboardItem(&cards, &hudPanels);
+    scoreboard = new ScoreboardItem(&hudPanels);
     scoreboard->setZValue(tablespace::z::hud);
     scoreboard->setScale(tablespace::hudScale);
     scoreboard->hide();

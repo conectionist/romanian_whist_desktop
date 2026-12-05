@@ -2,13 +2,10 @@
 #define SCOREBOARD_ITEM_H
 
 #include "core/GameSnapshot.h"
-#include "paint/CardRenderer.h"
 #include "paint/Panel.h"
 #include "paint/PictureMemo.h"
 #include "paint/TextRuns.h"
 #include "paint/Theme.h"
-
-#include <romanian_whist/Card.h>
 
 #include <QCoreApplication>
 #include <QGraphicsObject>
@@ -19,8 +16,8 @@
 #include <vector>
 
 // The scoreboard, pinned to the window's top-right corner: the round, the bids
-// against the tricks, a row per seat in bid order, and the trump. Its words come
-// from free functions that need no scene. Never animated.
+// against the tricks, and a row per seat in bid order. Its words come from free
+// functions that need no scene. Never animated.
 namespace scoreboard
 {
 
@@ -106,20 +103,6 @@ QString headingTaken();
 QString headingPoints();
 QString headingRun();
 
-// The trump: its card alone, or in a round with no trump, no card and "None this
-// round". Unlike the mock-up, the suit is not named under the card: the card is a
-// hand card's size, and its face says its suit.
-struct Trump
-{
-    bool hasCard = false;
-    romanian_whist::Card card{};
-    QString name;
-
-    bool operator==(const Trump&) const = default;
-};
-
-Trump trumpFor(const GameSnapshot& snapshot);
-
 // Everything the panel's picture shows, worked out once per snapshot. The picture
 // is composed again only when this changes, so whatever is drawn has to be in here.
 struct Shown
@@ -127,7 +110,6 @@ struct Shown
     Header header;
     textruns::Line tension;
     std::vector<Row> rows;
-    Trump trump;
 
     bool operator==(const Shown&) const = default;
 };
@@ -153,9 +135,8 @@ struct Columns
 Columns columnsFor(const std::vector<Row>& rows);
 
 // The panel's size in its own units, for what it shows: the content's width and
-// the height its lines stack to, with its border and padding. `cards` is what
-// knows how tall the trump card is.
-QSizeF sizeFor(const Shown& shown, const CardRenderer& cards);
+// the height its lines stack to, with its border and padding.
+QSizeF sizeFor(const Shown& shown);
 
 } // namespace scoreboard
 
@@ -164,11 +145,10 @@ class ScoreboardItem : public QGraphicsObject
     Q_OBJECT
 
 public:
-    // `cards` draws the trump and `panels` is the corner panels' chrome cache, both
-    // TableScene's and gone before it deletes its items: a destructor here must not
-    // use them. A null `panels` gives the item one of its own.
-    ScoreboardItem(const CardRenderer* cards, panel::Cache* panels,
-                   QGraphicsItem* parent = nullptr);
+    // `panels` is the corner panels' chrome cache, TableScene's and gone before it
+    // deletes its items: a destructor here must not use it. A null `panels` gives
+    // the item one of its own.
+    explicit ScoreboardItem(panel::Cache* panels, QGraphicsItem* parent = nullptr);
 
     // Everything this draws, from one snapshot. Composed again only when what it
     // shows changes: most of a game's snapshots change none of it.
@@ -199,9 +179,7 @@ protected:
 private:
     [[nodiscard]] const panel::Picture& picture(qreal ratio) const;
 
-    void paintContent(QPainter& painter, qreal ratio) const;
-
-    const CardRenderer* cards;
+    void paintContent(QPainter& painter) const;
 
     mutable panel::Cache ownPanels;
     panel::Cache* panels;

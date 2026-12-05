@@ -933,12 +933,7 @@ Whist</source>
 <context>
     <name>scoreboard</name>
     <message>
-        <location filename="../src/table/ScoreboardItem.cpp" line="+318"/>
-        <source>Trump</source>
-        <translation>Atu</translation>
-    </message>
-    <message>
-        <location line="+58"/>
+        <location filename="../src/table/ScoreboardItem.cpp" line="+376"/>
         <source>1 card dealt</source>
         <translation>1 carte împărțită</translation>
     </message>
@@ -1027,11 +1022,6 @@ Whist</source>
         <location line="+5"/>
         <source>Run</source>
         <translation>Serie</translation>
-    </message>
-    <message>
-        <location line="+9"/>
-        <source>None this round</source>
-        <translation>Niciunul în această rundă</translation>
     </message>
 </context>
 <context>
