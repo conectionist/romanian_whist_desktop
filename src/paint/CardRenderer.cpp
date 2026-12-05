@@ -99,9 +99,8 @@ QString suitName(Suit suit)
     return QString();
 }
 
-// The qrc aliases every file flat under the /cards prefix, so the png/ and svg/
-// directories the sources live in are not part of the runtime path. Only the
-// extension tells the two sets apart.
+// The qrc aliases every file flat under the /cards prefix, so the svg/ directory
+// the sources live in is not part of the runtime path.
 QString filePath(Card card)
 {
     const QString rank = rankName(card.rank);
