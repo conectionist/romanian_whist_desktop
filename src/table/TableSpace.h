@@ -134,11 +134,10 @@ inline constexpr qreal hudScale = 1.2;
 // which is 214 wide.
 inline constexpr qreal buttonGap = 14.0;
 
-// The bid strip: a panel on the felt, over the middle, while you bid. page.html's
-// .bidstrip: its top-left at (428, 486) and 680 wide, border and padding included,
-// so it is centred on the table. bidstrip::sizeFor() gives its height.
-inline constexpr QPointF bidStripOrigin(428.0, 486.0);
-inline constexpr qreal bidStripWidth = 680.0;
+// The bid strip: a panel on the felt while you bid, 560 wide with its border and
+// padding, narrow enough that its corners stay on the felt below the trump's tray.
+// bidstrip::sizeFor() gives its height and bidstrip::origin() its place.
+inline constexpr qreal bidStripWidth = 560.0;
 
 // The scale that fits the box, margins and all, into a viewport of this size -
 // table.js fit()'s `scale`. Zero when the viewport has no room left inside its

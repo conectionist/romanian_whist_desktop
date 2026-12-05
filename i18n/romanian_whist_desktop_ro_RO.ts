@@ -407,28 +407,6 @@ Whist</source>
         <source>How many tricks will you take?</source>
         <translation>Câte mâini faci?</translation>
     </message>
-    <message>
-        <location line="-206"/>
-        <source>You bid last. %1 would make the bids add up to %2, and somebody has to be wrong.</source>
-        <comment>about you, a man</comment>
-        <translation>Licitezi ultimul. Cu %1, licitațiile ar face %2 și cineva trebuie să se pârlească.</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>You bid last. %1 would make the bids add up to %2, and somebody has to be wrong.</source>
-        <comment>about you, a woman</comment>
-        <translation>Licitezi ultima. Cu %1, licitațiile ar face %2 și cineva trebuie să se pârlească.</translation>
-    </message>
-    <message>
-        <location line="+231"/>
-        <source>%1 bid so far, totalling %2 of %3 trick.</source>
-        <translation>Licitații până acum: %1, în total %2 din %3 mână.</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>%1 bid so far, totalling %2 of %3 tricks.</source>
-        <translation>Licitații până acum: %1, în total %2 din %3 mâini.</translation>
-    </message>
 </context>
 <context>
     <name>cardtext</name>

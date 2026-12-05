@@ -71,7 +71,7 @@ public:
     // this, so the room and the table cannot be in two different themes.
     [[nodiscard]] const Theme& currentTheme() const { return theme; }
 
-    // The bid strip, on the felt over the trump's tray. Like the fan and the trick panel it
+    // The bid strip, on the felt below the trump's tray. Like the fan and the trick panel it
     // has a second source: MainWindow hands it the prompt for your bid through
     // here.
     [[nodiscard]] BidStripItem* bidStripItem() const { return bidStrip; }

@@ -17,8 +17,8 @@
 #include <memory>
 #include <optional>
 
-// The bid strip: the question, a button per legal bid, and a line under them. An
-// item on the felt, cached and scaled with the table. Never a modal QDialog: the
+// The bid strip: the question and a button per legal bid. An item on the felt,
+// cached and scaled with the table. Never a modal QDialog: the
 // window could not be closed while the game thread waits in makeBet().
 namespace bidstrip
 {
@@ -44,17 +44,11 @@ struct Fields
     // the trick count. The client asks; it does not reimplement the arithmetic.
     std::optional<unsigned int> forbidden;
 
-    // The line under the bids, never empty: why the struck-out bid is out, or -
-    // the mock-up's other sentence - how many have bid so far and what their bids
-    // add up to.
-    QString note;
-
     bool operator==(const Fields&) const = default;
 };
 
-// The two sources: the prompt says what may be bid, and the snapshot published
-// just before it (GameBridge::onBetRequested()) says how the others have bid.
-Fields fieldsFor(const BetPrompt& prompt, const GameSnapshot& snapshot);
+// From the prompt, which says what may be bid.
+Fields fieldsFor(const BetPrompt& prompt);
 
 // Whether `bet` is one the strip offers: on it, and not the forbidden one.
 bool offers(const Fields& fields, unsigned int bet);
@@ -87,8 +81,12 @@ struct KeyAnswer
 KeyAnswer answerKey(int key, Qt::KeyboardModifiers modifiers, const Fields& fields);
 
 // The strip's size in table units, its top-left at its origin: the mock-up's width,
-// and the height its question, bids and note stack to.
+// and the height its question and bids stack to.
 QSizeF sizeFor(const Fields& fields);
+
+// Where a strip of `size` goes at a table of `seatCount`: centred across the table,
+// and half way down from the trump's tray to your hand.
+QPointF origin(std::size_t seatCount, QSizeF size);
 
 // Where the button for `bet` is, in the strip's own frame. Empty for a bid the
 // strip has no button for.

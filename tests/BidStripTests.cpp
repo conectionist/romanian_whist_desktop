@@ -1,9 +1,8 @@
+#include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
-#include "DisambiguationTranslator.h"
 #include "GameFixtures.h"
 #include "RestingMouse.h"
-#include "RomanianTranslation.h"
 
 #include "core/GameSnapshot.h"
 #include "engine/Prompts.h"
@@ -79,7 +78,15 @@ GameSnapshot biddingTable(unsigned int seats, unsigned int placed = 0, unsigned 
 bidstrip::Fields fieldsOf(std::size_t handSize,
                           std::optional<unsigned int> forbidden = std::nullopt)
 {
-    return bidstrip::fieldsFor(promptFor(handSize, forbidden), biddingTable(4));
+    return bidstrip::fieldsFor(promptFor(handSize, forbidden));
+}
+
+// Where bid `bet`'s button is in the scene, on a strip asked `prompt` at a table of four.
+QPointF bidInScene(const BetPrompt& prompt, unsigned int bet)
+{
+    const bidstrip::Fields fields = bidstrip::fieldsFor(prompt);
+    return bidstrip::origin(4, bidstrip::sizeFor(fields))
+         + bidstrip::buttonRect(fields, bet).center();
 }
 
 // Through the scene: which item takes the event is part of the question.
@@ -151,64 +158,15 @@ TEST_CASE("The strip offers every bid from zero to the hand size", "[bid-strip]"
     REQUIRE_FALSE(bidstrip::offers(fields, 9));
 
     REQUIRE(fields.question == QStringLiteral("How many tricks will you take?"));
-    REQUIRE_FALSE(fields.note.isEmpty());
 }
 
-TEST_CASE("A forbidden bid is carried with the reason for it", "[bid-strip]")
+TEST_CASE("A forbidden bid is carried and refused", "[bid-strip]")
 {
     const bidstrip::Fields fields = fieldsOf(6, 3u);
 
     REQUIRE(fields.forbidden == 3u);
     REQUIRE_FALSE(bidstrip::offers(fields, 3));
-
-    // Both numbers, because either alone is unreadable: "3 is not allowed" does not say why, and
-    // "the bids would add up to 6" does not say which bid.
-    REQUIRE(fields.note
-            == QStringLiteral("You bid last. 3 would make the bids add up to 6, "
-                              "and somebody has to be wrong."));
-}
-
-TEST_CASE("You bid last is said as a man or as a woman", "[bid-strip]")
-{
-    // Romanian agrees with you: "Licitezi ultimul", "Licitezi ultima". The translator reports which
-    // variant was asked for; English reads the same.
-    const DisambiguationTranslator translator;
-
-    GameSnapshot snapshot = biddingTable(4);
-    const QString rest = QStringLiteral("You bid last. 3 would make the bids add up to 6, "
-                                        "and somebody has to be wrong.");
-
-    REQUIRE(bidstrip::fieldsFor(promptFor(6, 3u), snapshot).note
-            == QStringLiteral("[you man] ") + rest);
-
-    snapshot.seats[0].gender = Gender::Female;
-    REQUIRE(bidstrip::fieldsFor(promptFor(6, 3u), snapshot).note
-            == QStringLiteral("[you woman] ") + rest);
-
-    // Somebody else's gender is not yours.
-    snapshot.seats[0].gender = Gender::Male;
-    snapshot.seats[1].gender = Gender::Female;
-    REQUIRE(bidstrip::fieldsFor(promptFor(6, 3u), snapshot).note
-            == QStringLiteral("[you man] ") + rest);
-}
-
-TEST_CASE("You bid last is in Romanian as a man and as a woman", "[bid-strip]")
-{
-    // The sentence's translation context is written in the QT_TRANSLATE_NOOP3s and again where it
-    // is looked up; copies that disagree show English in the Romanian app.
-    const RomanianTranslation romanian;
-
-    GameSnapshot snapshot = biddingTable(4);
-
-    for(const Gender gender : { Gender::Male, Gender::Female })
-    {
-        snapshot.seats[0].gender = gender;
-        const QString note = bidstrip::fieldsFor(promptFor(6, 3u), snapshot).note;
-
-        INFO((gender == Gender::Female ? "a woman: " : "a man: ") << note.toStdString());
-        REQUIRE_FALSE(note.isEmpty());
-        REQUIRE_FALSE(note.contains(QStringLiteral("You bid last")));
-    }
+    REQUIRE(bidstrip::offers(fields, 2));
 }
 
 TEST_CASE("A forbidden bid of zero is still a forbidden bid", "[bid-strip]")
@@ -221,22 +179,6 @@ TEST_CASE("A forbidden bid of zero is still a forbidden bid", "[bid-strip]")
     REQUIRE(fields.forbidden == 0u);
     REQUIRE_FALSE(bidstrip::offers(fields, 0));
     REQUIRE(bidstrip::offers(fields, 1));
-    REQUIRE(fields.note.startsWith(QStringLiteral("You bid last.")));
-}
-
-TEST_CASE("Without a forbidden bid the note says how the bids stand", "[bid-strip]")
-{
-    // The mock-up's other sentence: how many have bid, and what their bids add up
-    // to against the round's tricks - read off the frame the engine published as
-    // it asked (GameBridge::onBetRequested()), not added up here.
-    const bidstrip::Fields six = bidstrip::fieldsFor(promptFor(6), biddingTable(4, 2, 3));
-
-    REQUIRE(six.note == QStringLiteral("2 bid so far, totalling 3 of 6 tricks."));
-
-    // A round of one trick says trick, not tricks.
-    const bidstrip::Fields one = bidstrip::fieldsFor(promptFor(1), biddingTable(4));
-
-    REQUIRE(one.note == QStringLiteral("0 bid so far, totalling 0 of 1 trick."));
 }
 
 TEST_CASE("A blind round's strip is built from the count, never from a card", "[bid-strip]")
@@ -249,7 +191,7 @@ TEST_CASE("A blind round's strip is built from the count, never from a card", "[
 
     REQUIRE(prompt.hand.empty());
 
-    const bidstrip::Fields fields = bidstrip::fieldsFor(prompt, biddingTable(4));
+    const bidstrip::Fields fields = bidstrip::fieldsFor(prompt);
 
     REQUIRE(fields.highest == 1);
 }
@@ -471,11 +413,10 @@ TEST_CASE("A press on the strip between its bids goes no further", "[bid-strip]"
     REQUIRE(lone.chosen.empty());
 }
 
-TEST_CASE("The strip lies on the felt clear of your hand and your panel", "[bid-strip]")
+TEST_CASE("The strip lies half way between the trump's tray and your hand", "[bid-strip]")
 {
-    // The strip lies on the felt, over the logo, so it clears your hand and your panel by
-    // construction; this holds it to that for every table and for the taller strip a forbidden
-    // bid's note makes.
+    // Below the tray, so the trump shows while you bid, and above your hand and your panel, for
+    // every table and with or without a forbidden bid.
     for(unsigned int seats = 2; seats <= 6; seats++)
     {
         TableScene scene;
@@ -494,8 +435,16 @@ TEST_CASE("The strip lies on the felt clear of your hand and your panel", "[bid-
 
             const QRectF placed = strip->mapRectToScene(QRectF(QPointF(), strip->size()));
 
-            REQUIRE(placed.topLeft() == tablespace::bidStripOrigin);
+            REQUIRE(placed.topLeft() == bidstrip::origin(seats, strip->size()));
             REQUIRE(placed.width() == tablespace::bidStripWidth);
+            REQUIRE(placed.center().x() == Catch::Approx(tablespace::centre.x()));
+
+            const qreal trayBottom = tablespace::centre.y()
+                                   + tablespace::trumpTraySize(seats).height() / 2.0;
+
+            REQUIRE(placed.top() > trayBottom);
+            REQUIRE(placed.top() - trayBottom
+                    == Catch::Approx(tablespace::handTop - placed.bottom()));
 
             // On the felt: every corner inside its circle.
             for(const QPointF corner :
@@ -537,7 +486,7 @@ TEST_CASE("The strip clears the corner panels at the sizes people play at", "[bi
         BidStripItem* strip = scene.bidStripItem();
         REQUIRE(strip != nullptr);
 
-        // The tallest strip: a forbidden bid's note is the longer sentence.
+        // The widest row of bids, an 8-card round's nine.
         strip->setPrompt(promptFor(8, std::optional<unsigned int>(2u)));
 
         const QRectF placed = strip->mapRectToScene(QRectF(QPointF(), strip->size()));
@@ -565,21 +514,20 @@ TEST_CASE("The strip clears the corner panels at the sizes people play at", "[bi
     }
 }
 
-TEST_CASE("A long note wraps and the strip grows to hold it", "[bid-strip]")
+TEST_CASE("A long question wraps and the strip grows to hold it", "[bid-strip]")
 {
     // A translation may need two lines where English needs one. The strip keeps its width, 680, and
-    // grows down instead.
-    bidstrip::Fields shortNote = fieldsOf(6);
-    bidstrip::Fields longNote = shortNote;
+    // grows down instead, the bids with it.
+    const bidstrip::Fields shortQuestion = fieldsOf(6);
+    bidstrip::Fields longQuestion = shortQuestion;
 
-    longNote.note = shortNote.note + QLatin1Char(' ') + shortNote.note + QLatin1Char(' ')
-                  + shortNote.note + QLatin1Char(' ') + shortNote.note;
+    longQuestion.question = shortQuestion.question + QLatin1Char(' ') + shortQuestion.question
+                          + QLatin1Char(' ') + shortQuestion.question;
 
-    REQUIRE(bidstrip::sizeFor(longNote).width() == tablespace::bidStripWidth);
-    REQUIRE(bidstrip::sizeFor(longNote).height() > bidstrip::sizeFor(shortNote).height());
-
-    // The bids stay where they were: the note is under them.
-    REQUIRE(bidstrip::buttonRect(longNote, 0) == bidstrip::buttonRect(shortNote, 0));
+    REQUIRE(bidstrip::sizeFor(longQuestion).width() == tablespace::bidStripWidth);
+    REQUIRE(bidstrip::sizeFor(longQuestion).height() > bidstrip::sizeFor(shortQuestion).height());
+    REQUIRE(bidstrip::buttonRect(longQuestion, 0).top()
+            > bidstrip::buttonRect(shortQuestion, 0).top());
 }
 
 TEST_CASE("A bid under a still cursor lights when you are asked", "[bid-strip]")
@@ -594,8 +542,7 @@ TEST_CASE("A bid under a still cursor lights when you are asked", "[bid-strip]")
     scene.setSnapshot(std::make_shared<const GameSnapshot>(table));
 
     const BetPrompt prompt = promptFor(6);
-    const QPointF one = tablespace::bidStripOrigin
-                      + bidstrip::buttonRect(bidstrip::fieldsFor(prompt, table), 1).center();
+    const QPointF one = bidInScene(prompt, 1);
 
     // The cursor comes to rest there while nothing is asking.
     hoverAt(scene, one);
@@ -632,8 +579,7 @@ TEST_CASE("A bid lit under a still cursor goes out when the cursor leaves the st
 
     BidStripItem* strip = scene.bidStripItem();
     const BetPrompt prompt = promptFor(6);
-    const QPointF one = tablespace::bidStripOrigin
-                      + bidstrip::buttonRect(bidstrip::fieldsFor(prompt, table), 1).center();
+    const QPointF one = bidInScene(prompt, 1);
 
     // Off the strip in one move.
     hoverAt(scene, one);
@@ -658,10 +604,9 @@ TEST_CASE("A bid lit under a still cursor goes out when the cursor leaves the st
     REQUIRE_FALSE(strip->hoveredBid().has_value());
 }
 
-TEST_CASE("A bid lit under a still cursor stays lit when the note changes", "[bid-strip]")
+TEST_CASE("A bid lit under a still cursor stays lit when a snapshot arrives", "[bid-strip]")
 {
-    // A change to what the strip says must not put the light out, or nothing lights it again until
-    // the mouse moves. The bids do not move when the note does.
+    // A new frame must not put the light out, or nothing lights it again until the mouse moves.
     TableScene scene;
     scene.setTheme(Theme::dark());
 
@@ -670,17 +615,14 @@ TEST_CASE("A bid lit under a still cursor stays lit when the note changes", "[bi
 
     BidStripItem* strip = scene.bidStripItem();
     const BetPrompt prompt = promptFor(6);
-    const QPointF one = tablespace::bidStripOrigin
-                      + bidstrip::buttonRect(bidstrip::fieldsFor(prompt, table), 1).center();
+    const QPointF one = bidInScene(prompt, 1);
 
     hoverAt(scene, one);
     strip->setPrompt(prompt);
     REQUIRE(strip->hoveredBid() == 1u);
 
-    const bidstrip::Fields before = strip->fields();
     scene.setSnapshot(std::make_shared<const GameSnapshot>(biddingTable(4, 1, 2)));
 
-    REQUIRE(strip->fields().note != before.note);
     REQUIRE(strip->hoveredBid() == 1u);
 }
 
@@ -714,8 +656,8 @@ TEST_CASE("A snapshot that changes nothing does not compose the strip again", "[
 
     REQUIRE(strip->compositions() == composed);
 
-    // The control: a frame that changes the note is seen to.
-    scene.setSnapshot(std::make_shared<const GameSnapshot>(biddingTable(4, 2, 5)));
+    // The control: a prompt that changes the bids on offer is seen to.
+    strip->setPrompt(promptFor(8, 2u));
     render();
 
     REQUIRE(strip->compositions() == composed + 1);
