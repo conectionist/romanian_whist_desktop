@@ -68,6 +68,7 @@ add_executable(desktop_tests
     LanguageTests.cpp
     ScoreboardTests.cpp
     ScreenshotTool.cpp
+    AppIconTests.cpp
     IconTool.cpp
     ResizeTiming.cpp
     TestApp.cpp
@@ -125,6 +126,12 @@ target_compile_options(desktop_tests PRIVATE ${WHIST_DESKTOP_WARNINGS})
 # catch_tostring.hpp, which catch_test_macros.hpp pulls in, so a #define in our headers cannot win.
 target_compile_definitions(desktop_tests PRIVATE
     CATCH_CONFIG_ENABLE_OPTIONAL_STRINGMAKER
+)
+
+# The executable's and the bundle's icon are read from the source tree: the app never loads them, so
+# they are not embedded.
+target_compile_definitions(desktop_tests PRIVATE
+    WHIST_ICON_DIR="${PROJECT_SOURCE_DIR}/resources/images/icon"
 )
 
 list(APPEND CMAKE_MODULE_PATH ${catch2_SOURCE_DIR}/extras)

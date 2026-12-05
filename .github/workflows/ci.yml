@@ -427,6 +427,37 @@ jobs:
             find staging
             exit 1
           fi
+          # The icon Explorer and the taskbar read is in the executable. The 256 entry alone proves
+          # nothing, since icon.qrc already embeds those bytes: the smaller ones reach the executable
+          # only through the .rc.
+          exe=$(find staging -name romanian_whist_desktop.exe -print -quit)
+          if [ -z "$exe" ]; then
+            echo "::error::No romanian_whist_desktop.exe in the staging tree."
+            find staging
+            exit 1
+          fi
+          python - "$exe" resources/images/icon/romanian_whist_desktop.ico <<'EOF'
+          import struct
+          import sys
+
+          with open(sys.argv[1], "rb") as f:
+              exe = f.read()
+          with open(sys.argv[2], "rb") as f:
+              ico = f.read()
+
+          def fail(message):
+              print("::error::" + message)
+              sys.exit(1)
+
+          reserved, kind, count = struct.unpack_from("<HHH", ico)
+          if reserved != 0 or kind != 1 or count == 0:
+              fail("The committed .ico is not an icon file.")
+          for i in range(count):
+              width, _, _, _, _, _, size, offset = struct.unpack_from("<BBBBHHII", ico, 6 + 16 * i)
+              picture = ico[offset:offset + size]
+              if len(picture) != size or picture not in exe:
+                  fail("The %d px icon is not in the executable - Explorer and the taskbar show a generic one." % (width or 256))
+          EOF
 
       - name: Archive
         shell: bash
@@ -495,6 +526,31 @@ jobs:
           if [ -z "$(find staging -name 'libqcocoa.dylib' -print -quit)" ]; then
             echo "::error::No platform plugin inside the .app - the app cannot start."
             find staging -maxdepth 6
+            exit 1
+          fi
+          # Finder and the Dock read the bundle's own icon, not the window's. iconutil is Apple's own
+          # parser, standing in for opening a Mac build here.
+          app="staging/${{ steps.version.outputs.name }}/romanian_whist_desktop.app"
+          icon=$(plutil -extract CFBundleIconFile raw "$app/Contents/Info.plist") || icon=""
+          if [ -z "$icon" ]; then
+            echo "::error::Info.plist names no icon file - Finder and the Dock show a generic icon."
+            exit 1
+          fi
+          if ! cmp "$app/Contents/Resources/$icon" resources/images/icon/romanian_whist_desktop.icns; then
+            echo "::error::Resources/$icon is not the committed romanian_whist_desktop.icns."
+            exit 1
+          fi
+          if ! iconutil --convert iconset --output "$RUNNER_TEMP/icon.iconset" "$app/Contents/Resources/$icon"; then
+            echo "::error::iconutil cannot read the bundle's icon."
+            exit 1
+          fi
+          expected=$(printf '%s\n' icon_16x16.png icon_16x16@2x.png icon_32x32.png icon_32x32@2x.png \
+            icon_128x128.png icon_128x128@2x.png icon_256x256.png icon_256x256@2x.png \
+            icon_512x512.png icon_512x512@2x.png | sort)
+          found=$(ls "$RUNNER_TEMP/icon.iconset" | sort)
+          if [ "$found" != "$expected" ]; then
+            echo "::error::The bundle's icon does not hold the ten pictures of an iconset."
+            diff <(echo "$expected") <(echo "$found") || true
             exit 1
           fi
 

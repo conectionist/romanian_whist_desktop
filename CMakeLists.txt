@@ -229,6 +229,17 @@ qt_add_executable(romanian_whist_desktop
 target_link_libraries(romanian_whist_desktop PRIVATE desktop_core)
 target_compile_options(romanian_whist_desktop PRIVATE ${WHIST_DESKTOP_WARNINGS})
 
+# Explorer, a pinned taskbar button, Finder and the Dock read the executable's or the bundle's own
+# icon, not the one the window sets at run time. tests/IconTool.cpp paints all three pictures.
+if(WIN32)
+    target_sources(romanian_whist_desktop PRIVATE packaging/windows/romanian_whist_desktop.rc)
+elseif(APPLE)
+    set(WHIST_BUNDLE_ICON ${CMAKE_CURRENT_SOURCE_DIR}/resources/images/icon/romanian_whist_desktop.icns)
+    set_source_files_properties(${WHIST_BUNDLE_ICON} PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+    target_sources(romanian_whist_desktop PRIVATE ${WHIST_BUNDLE_ICON})
+    set_target_properties(romanian_whist_desktop PROPERTIES MACOSX_BUNDLE_ICON_FILE romanian_whist_desktop.icns)
+endif()
+
 # ---------------------------------------------------------------------------
 # Resources
 # ---------------------------------------------------------------------------
