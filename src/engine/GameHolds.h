@@ -10,6 +10,7 @@ enum class HoldReason
     RoundSheet,
     NewGameDialog,
     MenuSheet,
+    ForeheadNotice,
     Count
 };
 

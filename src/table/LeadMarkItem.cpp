@@ -88,7 +88,8 @@ void LeadMarkItem::paint(QPainter* painter, const QStyleOptionGraphicsItem*, QWi
     // At the pixels the stretch will spread it over, so its long axis stays sharp.
     const qreal pictureAt = ratio * stretch;
 
-    const devicepixels::Canvas& picture = memo.picture(pictureAt, [&]
+    const devicepixels::Canvas& picture = memo.picture(pictureAt, devicepixels::frozen(*painter),
+                                                       [&]
     {
         devicepixels::Canvas made = devicepixels::canvas(QRectF(-pictureReach, -pictureReach,
                                                                 2.0 * pictureReach,

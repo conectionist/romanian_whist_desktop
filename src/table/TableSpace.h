@@ -5,14 +5,13 @@
 
 #include <QPointF>
 #include <QRectF>
-#include <QSize>
 #include <QSizeF>
 
 #include <cstddef>
 
 // The table's own coordinates, and the only place their numbers are written.
-// Everything is laid out in a fixed logical space, as the mock-up is, and TableView
-// scales that space to the window: no layout is recomputed on a resize.
+// The table is laid out in a fixed logical space, as the mock-up is. TableView scales
+// that space to the window, and tablelayout places the panels round it (TableLayout.h).
 namespace tablespace
 {
 
@@ -31,11 +30,6 @@ inline constexpr QRectF fitBox(-172.0, -150.0, 1880.0, 1324.0);
 inline constexpr qreal marginX = 16.0;
 inline constexpr qreal marginTop = 10.0;
 inline constexpr qreal marginBottom = 8.0;
-
-// The smallest scale the table is drawn at. Below it the panels' names fall under
-// nine pixels (the heading face at 25, seatitem::nameSize) and the Taken/Bid pill
-// under seven, which is past reading. TableSpaceTests pins the nine pixels.
-inline constexpr qreal minimumScale = 0.36;
 
 // The table, every circle centred on `centre`. The square a circle of `radius`
 // about the centre sits in: what a texture is laid over, a gradient sized to, the
@@ -104,9 +98,8 @@ inline constexpr qreal trickGap = 12.0;
 // centred where that one was.
 inline constexpr QSizeF panelSpot(280.0, 118.0);
 
-// Every panel's size, yours included: the portrait, and a text column as wide as
-// the widest Taken/Bid pill and no wider. SeatItemTests holds the column to the
-// pill.
+// Every panel's size, yours included: the portrait, and a text column every T/B
+// pill fits in.
 inline constexpr QSizeF panelSize(259.0, 118.0);
 
 // The racks: each opponent's hand, standing in a wooden rack on the rim. A rack's
@@ -121,19 +114,9 @@ inline constexpr qreal rackCardHeight = 90.0;
 inline constexpr QRectF bottomPanel(768.0 - panelSize.width() / 2.0, 1046.0, panelSize.width(),
                                     panelSize.height());
 
-// The corner panels: the two buttons top-left and the round panel top-right. Pinned
-// to the window, not to table space: this many pixels in from the corner, at the
-// table's scale.
-inline constexpr qreal hudInset = 8.0;
-
-// The trick panel and the scoreboard stand this far either side of the widest fan,
-// past the cards' shadows, their bottoms level with your panel's. In table space,
-// so they keep their place in every window and every round.
-inline constexpr qreal besideHand = 36.0;
-
-// The round panel, the scoreboard and the trick panel are drawn this much larger
-// than the table (page.html's transform: scale(1.2)); the buttons at the table's
-// own scale.
+// The round panel's, the scoreboard's and the trick panel's text is this much larger
+// than the table's (page.html's transform: scale(1.2)) before the layout grows it
+// with the window; the buttons' starts at the table's own.
 inline constexpr qreal hudScale = 1.2;
 
 // Between the two buttons: the mock-up puts Last trick 228 right of Round history,
@@ -146,14 +129,9 @@ inline constexpr qreal buttonGap = 14.0;
 inline constexpr qreal bidStripWidth = 560.0;
 
 // The scale that fits the box, margins and all, into a viewport of this size -
-// table.js fit()'s `scale`. Zero when the viewport has no room left inside its
-// margins, which a caller reads as "leave the transform alone".
+// table.js fit()'s `scale`, which the layout grows the text from and caps the table
+// by. Zero when the viewport has no room left inside its margins.
 qreal fitScale(QSizeF viewport);
-
-// The smallest viewport that fits the box at minimumScale, margins and all, in
-// whole pixels: 596 x 416. TableView's minimum size, which the layouts carry up
-// to the window.
-QSize minimumViewport();
 
 // A played card's height: the larger size up to four seats, the smaller from five,
 // where six cards have to share the felt.
@@ -211,6 +189,9 @@ inline constexpr qreal bubbles = 65.0;
 // The corner panels, over everything on the table: in a window too narrow for
 // them they overlap a seat's panel, and they are the ones being read.
 inline constexpr qreal hud = 70.0;
+
+// The Forehead notice, over the panels but under the bid strip, which waits for it.
+inline constexpr qreal notice = 75.0;
 
 // The bid strip, the top rung. It is the one thing on the table you are being asked
 // to answer, so nothing on the table may cover it, a corner panel in a narrow

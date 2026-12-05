@@ -48,7 +48,7 @@ struct ThemeColours
         QColor cream;
         QColor muted;
 
-        // The Taken/Bid pill: on target, still owing, over. Its text always
+        // The T/B pill: on target, still owing, over. Its text always
         // carries the numbers, so the colour is never the only cue.
         QColor good;
         QColor warn;
@@ -103,7 +103,7 @@ struct ThemeColours
         QColor logoOrnament;
 
         // The name panels. The active seat's glow, round its gold-bright ring; the
-        // Taken/Bid pill's border while it is neutral, which a coloured state
+        // T/B pill's border while it is neutral, which a coloured state
         // replaces with its own.
         QColor activeGlow;
         QColor pillBorder;

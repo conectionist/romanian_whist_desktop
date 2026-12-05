@@ -107,6 +107,8 @@ void MainWindow::buildTable()
     bidStrip = scene->bidStripItem();
 
     connect(bidStrip, &BidStripItem::bidChosen, this, &MainWindow::onBidChosen);
+    connect(scene, &TableScene::foreheadNoticeAccepted, this,
+            &MainWindow::onForeheadNoticeAccepted);
 
     hand = scene->handItem();
 
@@ -254,6 +256,7 @@ void MainWindow::abandonToMenu()
     // The prompts go here, because onGameStopped() never runs on this path: the
     // purge above drops the queued gameStopped. The strip is a scene item, so
     // hiding the table's page does not hide it.
+    dropForeheadNotice();
     bidStrip->clearPrompt();
     hand->setPlayable(false);
     trickPanel->clearPrompt();
@@ -274,6 +277,8 @@ void MainWindow::startGame(GameDeal deal, std::optional<Seat> humanSeat, Pacing 
     activeBetPrompt = BetPrompt{};
     activePrompt = PlayPrompt{};
 
+    dropForeheadNotice();
+    foreheadNoticeRound = 0;
     bidStrip->clearPrompt();
     hand->clear();
     hand->setPlayable(false);
@@ -331,6 +336,44 @@ void MainWindow::render(std::shared_ptr<const GameSnapshot> snapshot)
     hand->setPlayable(false);
 
     overlays->trickObserved(*snapshot);
+
+    // A Forehead round's first frame, at a table you sit at: what it is, before you bid.
+    const bool forehead = snapshot->roundType == romanian_whist::RoundType::Forehead;
+
+    if(forehead && snapshot->humanSeat >= 0 && snapshot->roundNumber != foreheadNoticeRound)
+    {
+        foreheadNoticeRound = snapshot->roundNumber;
+        showForeheadNotice();
+    }
+}
+
+void MainWindow::showForeheadNotice()
+{
+    foreheadNoticeUp = true;
+    scene->showForeheadNotice(true);
+    overlays->setForeheadNotice(true);
+}
+
+void MainWindow::dropForeheadNotice()
+{
+    waitingBetPrompt.reset();
+
+    if(!foreheadNoticeUp)
+        return;
+
+    foreheadNoticeUp = false;
+    scene->showForeheadNotice(false);
+    overlays->setForeheadNotice(false);
+}
+
+void MainWindow::onForeheadNoticeAccepted()
+{
+    const std::optional<BetPrompt> waiting = waitingBetPrompt;
+
+    dropForeheadNotice();
+
+    if(waiting)
+        bidStrip->setPrompt(*waiting);
 }
 
 // The game thread waits in makeBet() from here until onBidChosen(), for as long
@@ -341,6 +384,14 @@ void MainWindow::onBetRequested(BetPrompt prompt)
     log->prompt(prompt);
 
     activeBetPrompt = prompt;
+
+    // After the Forehead notice, which the game may not have waited for yet: the
+    // prompt can be on its way before the notice's hold lands.
+    if(foreheadNoticeUp)
+    {
+        waitingBetPrompt = prompt;
+        return;
+    }
 
     // Shown by the strip itself, which holds the prompt until onBidChosen() or the
     // game's end takes it back. No focus to give it: its digit keys are read on
@@ -438,6 +489,18 @@ void MainWindow::keyPressEvent(QKeyEvent* event)
         return;
     }
 
+    // The Forehead notice's "OK", by Enter or Space.
+    if(foreheadNoticeUp)
+    {
+        const int key = event->key();
+
+        if(key == Qt::Key_Return || key == Qt::Key_Enter || key == Qt::Key_Space)
+        {
+            onForeheadNoticeAccepted();
+            return;
+        }
+    }
+
     // The bid's digits, while the strip is asking: zero-based, because a bid of
     // zero is a real bid. The strip's own rule decides (bidstrip::answerKey()),
     // modifiers included. The fan is never playable while the strip is up.
@@ -494,6 +557,7 @@ void MainWindow::onGameStopped()
     // Every ending clears the strip itself, as none can count on another running
     // after it: a strip left over a finished game is a live button whose click
     // would go to a provider with no engine.
+    dropForeheadNotice();
     bidStrip->clearPrompt();
     hand->setPlayable(false);
     trickPanel->clearPrompt();
@@ -530,6 +594,7 @@ void MainWindow::onGameOver(std::vector<Standing> standings, std::vector<Standin
     // panel below would otherwise be raised behind it.
     overlays->hideRoundSheet();
 
+    dropForeheadNotice();
     bidStrip->clearPrompt();
     hand->setPlayable(false);
     trickPanel->clearPrompt();
@@ -551,6 +616,7 @@ void MainWindow::showFailure(QString what)
     // reachable on a game whose thread has already unwound.
     overlays->setTableState(OverlayStack::TableState::Finished);
 
+    dropForeheadNotice();
     bidStrip->clearPrompt();
     hand->setPlayable(false);
     trickPanel->clearPrompt();

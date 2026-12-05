@@ -302,6 +302,37 @@ TEST_CASE("Names too long for the panel are what gives way", "[scoreboard]")
     REQUIRE(std::abs(longer.sum() - (scoreboard::mockupWidth - 30.0)) < 1e-6);
 }
 
+// Folded at the window's edge, the scoreboard keeps the names, bids and tricks, and the names keep
+// the column they have open: folding narrows it by the points and the run whatever the names, so a
+// table with long ones still fits the least window.
+TEST_CASE("Folded, the panel loses its points and its run and keeps its names", "[scoreboard]")
+{
+    for(const char* name : { "Cris", "Alexandrina-Maria Constantinescu" })
+    {
+        INFO(name);
+
+        GameSnapshot snapshot = fourSeats();
+        snapshot.seats[2].name = name;
+
+        const std::vector<scoreboard::Row> rows = scoreboard::rowsFor(snapshot);
+        const scoreboard::Columns open = scoreboard::columnsFor(rows);
+        const scoreboard::Columns folded = scoreboard::columnsFor(rows, true);
+
+        REQUIRE(folded.points == 0.0);
+        REQUIRE(folded.run == 0.0);
+        REQUIRE(folded.player == open.player);
+        REQUIRE(folded.bid == open.bid);
+        REQUIRE(folded.taken == open.taken);
+
+        const scoreboard::Shown shown = scoreboard::shownFor(snapshot);
+        const QSizeF openSize = scoreboard::sizeFor(shown);
+        const QSizeF foldedSize = scoreboard::sizeFor(shown, true);
+
+        REQUIRE(std::abs(openSize.width() - foldedSize.width() - open.points - open.run) < 1e-6);
+        REQUIRE(foldedSize.height() == openSize.height());
+    }
+}
+
 // The round's words have a panel of their own and the trump its tray, so only the seats move the
 // scoreboard's height: a row each.
 TEST_CASE("The panel's height follows the seat count and nothing else", "[scoreboard]")

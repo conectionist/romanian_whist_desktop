@@ -8,11 +8,11 @@
 #include "paint/Fonts.h"
 #include "paint/Icons.h"
 #include "paint/Theme.h"
-#include "table/HandItem.h"
+#include "table/PanelTabItem.h"
 #include "table/RoundPanelItem.h"
 #include "table/ScoreboardItem.h"
-#include "table/SeatLayout.h"
 #include "table/TableButtonItem.h"
+#include "table/TableLayout.h"
 #include "table/TableScene.h"
 #include "table/TableSpace.h"
 #include "table/TableView.h"
@@ -30,16 +30,18 @@
 #include <QPainter>
 #include <QRectF>
 #include <QSize>
+#include <QSizeF>
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <memory>
 #include <string>
 #include <vector>
 
-// The panels round the table: the buttons and the round panel pinned to the window's top corners,
-// the trick panel and the scoreboard beside your hand. Their place has a right answer, and so does
-// what a button does with the cursor and a click; how they look is checked by eye.
+// The panels round the table: the buttons and the round panel in the window's top corners, the
+// trick panel and the scoreboard at its edges, where the layout puts them. Their place has a right
+// answer, and so does what a button does with the cursor and a click; their look is checked by eye.
 namespace
 {
 
@@ -142,10 +144,47 @@ GameSnapshot widestTableOf(unsigned int seats)
     return snapshot;
 }
 
-// Windows of every shape: the screenshot size, a laptop, the size the suite plays
-// at, an ultra-wide, and one taller than it is wide.
-const QSize shapes[] = { QSize(1920, 1080), QSize(1440, 900), QSize(1000, 700), QSize(2560, 1080),
-                         QSize(800, 1200) };
+// Windows of every shape from the least up: the screenshot size, a laptop, the least, an
+// ultra-wide, and one taller than it is wide.
+const QSize shapes[] = { QSize(1920, 1080), QSize(1440, 900), QSize(1366, 640), QSize(2560, 1080),
+                         QSize(1366, 1300) };
+
+// The view at `size`, its resize settled, so that the layout is not a drag's.
+void fit(TableView& view, QSize size)
+{
+    view.resize(size);
+    QCoreApplication::processEvents();
+    view.finishResize();
+}
+
+// The same rect, edge by edge, up to rounding.
+void requireSame(const QRectF& drawn, const QRectF& laid)
+{
+    INFO("drawn " << drawn.x() << ", " << drawn.y() << ", " << drawn.width() << " x "
+                  << drawn.height() << "; laid out " << laid.x() << ", " << laid.y() << ", "
+                  << laid.width() << " x " << laid.height());
+
+    REQUIRE(std::abs(drawn.left() - laid.left()) < 1e-6);
+    REQUIRE(std::abs(drawn.top() - laid.top()) < 1e-6);
+    REQUIRE(std::abs(drawn.right() - laid.right()) < 1e-6);
+    REQUIRE(std::abs(drawn.bottom() - laid.bottom()) < 1e-6);
+}
+
+// `drawn` inside `laid`, up to rounding: a panel smaller than the room kept for it.
+void requireWithin(const QRectF& drawn, const QRectF& laid)
+{
+    INFO("drawn " << drawn.x() << ", " << drawn.y() << ", " << drawn.width() << " x "
+                  << drawn.height() << "; laid out " << laid.x() << ", " << laid.y() << ", "
+                  << laid.width() << " x " << laid.height());
+
+    REQUIRE(laid.adjusted(-1e-6, -1e-6, 1e-6, 1e-6).contains(drawn));
+}
+
+bool apart(const QRectF& a, const QRectF& b)
+{
+    return a.right() <= b.left() + 1e-6 || b.right() <= a.left() + 1e-6
+        || a.bottom() <= b.top() + 1e-6 || b.bottom() <= a.top() + 1e-6;
+}
 
 }
 
@@ -399,9 +438,8 @@ TEST_CASE("The scoreboard is drawn again at a new pixel ratio and not otherwise"
     REQUIRE(board->compositions() == first + 2);
 }
 
-// Eight pixels in from the window's left and top edges, whatever its shape: the mock-up's fit()
-// recomputes them on every resize, so the buttons' place in table space changes with the window
-// while the table's does not.
+// Eight pixels in from the window's left and top edges, whatever its shape, where the layout puts
+// them: the table's place in table space stays and theirs changes with the window.
 TEST_CASE("The corner buttons stay eight pixels in from the top-left corner", "[hud]")
 {
     TableScene scene;
@@ -415,22 +453,23 @@ TEST_CASE("The corner buttons stay eight pixels in from the top-left corner", "[
     {
         INFO("window " << size.width() << "x" << size.height());
 
-        view.resize(size);
-        QCoreApplication::processEvents();
+        fit(view, size);
 
-        const qreal scale = view.transform().m11();
+        const tablelayout::Layout& layout = *scene.layout();
         const QRectF history = onScreen(view, *scene.historyButton());
         const QRectF last = onScreen(view, *scene.lastTrickButton());
 
-        REQUIRE(std::abs(history.left() - tablespace::hudInset) < 1e-6);
-        REQUIRE(std::abs(history.top() - tablespace::hudInset) < 1e-6);
+        requireSame(history, layout.history);
+        requireSame(last, layout.lastTrick);
 
-        // Side by side, 14 table units apart, tops level.
-        REQUIRE(std::abs(last.left() - (history.right() + tablespace::buttonGap * scale)) < 1e-6);
+        REQUIRE(std::abs(history.left() - tablelayout::inset) < 1e-6);
+        REQUIRE(std::abs(history.top() - tablelayout::inset) < 1e-6);
+
+        // Side by side, 14 of their units apart, tops level.
+        REQUIRE(std::abs(last.left()
+                         - (history.right() + tablespace::buttonGap * layout.scales.button))
+                < 1e-6);
         REQUIRE(std::abs(last.top() - history.top()) < 1e-6);
-
-        // At the table's own scale: 76 units tall.
-        REQUIRE(std::abs(history.height() - tablebutton::height * scale) < 1e-6);
     }
 }
 
@@ -447,22 +486,20 @@ TEST_CASE("The round panel stays eight pixels in from the top-right corner", "[h
     {
         INFO("window " << size.width() << "x" << size.height());
 
-        view.resize(size);
-        QCoreApplication::processEvents();
+        fit(view, size);
 
-        const qreal scale = view.transform().m11();
+        const tablelayout::Layout& layout = *scene.layout();
         const RoundPanelItem& panel = *scene.roundPanelItem();
         const QRectF placed = onScreen(view, panel);
 
-        // Placed by its right edge, as wide as its widest line.
+        // Placed by its right edge, as wide as its widest line, at the layout's scale.
         REQUIRE(panel.isVisible());
-        REQUIRE(std::abs(placed.right() - (view.viewport()->width() - tablespace::hudInset))
-                < 1e-6);
-        REQUIRE(std::abs(placed.top() - tablespace::hudInset) < 1e-6);
+        REQUIRE(std::abs(placed.right() - (view.viewport()->width() - tablelayout::inset)) < 1e-6);
+        REQUIRE(std::abs(placed.top() - tablelayout::inset) < 1e-6);
+        REQUIRE(std::abs(placed.width() - panel.size().width() * layout.scales.round) < 1e-6);
 
-        // Drawn 1.2 times the table, as page.html's .score is.
-        REQUIRE(std::abs(placed.width() - panel.size().width() * tablespace::hudScale * scale)
-                < 1e-6);
+        // Inside the room the layout keeps for it.
+        requireWithin(placed, layout.round);
     }
 }
 
@@ -485,7 +522,7 @@ TEST_CASE("The round panel keeps its right edge on the corner as its width chang
         return onScreen(view, *scene.roundPanelItem()).right();
     };
 
-    const qreal corner = view.viewport()->width() - tablespace::hudInset;
+    const qreal corner = view.viewport()->width() - tablelayout::inset;
     const qreal english = scene.roundPanelItem()->size().width();
 
     REQUIRE(std::abs(rightEdge() - corner) < 1e-6);
@@ -505,9 +542,10 @@ TEST_CASE("The round panel keeps its right edge on the corner as its width chang
     REQUIRE(std::abs(rightEdge() - corner) < 1e-6);
 }
 
-// In table space, so the same place in every window: its right edge this far left of the widest
-// hand, its bottom level with your panel's. A prompt does not move it.
-TEST_CASE("The trick panel stands left of your hand, level with your panel", "[hud]")
+// Eight pixels in from the window's left edge, its middle where the layout puts it, whatever it
+// says: a prompt, which comes between snapshots, does not move it. Hidden where the layout has no
+// room for it.
+TEST_CASE("The trick panel stands at the window's left edge", "[hud]")
 {
     TableScene scene;
     scene.setTheme(Theme::dark());
@@ -516,96 +554,110 @@ TEST_CASE("The trick panel stands left of your hand, level with your panel", "[h
     TableView view(&scene);
     view.show();
 
-    const QRectF fan = handitem::fanBounds(handitem::mostCards);
-
-    const auto placedRight = [&]
+    const auto placedLeft = [&]
     {
+        const tablelayout::Layout& layout = *scene.layout();
         const TrickPanelItem& panel = *scene.trickPanelItem();
-        const QRectF placed = inScene(panel);
 
-        REQUIRE(panel.isVisible());
-        REQUIRE(placed.right() == Catch::Approx(fan.left() - tablespace::besideHand));
-        REQUIRE(placed.bottom() == Catch::Approx(tablespace::bottomPanel.bottom()));
+        REQUIRE(panel.isVisible() == layout.trickShown);
 
-        // 264 units, drawn 1.2 times the table, as page.html's .trickinfo is.
-        REQUIRE(placed.width() == Catch::Approx(trickpanel::width * tablespace::hudScale));
+        const QRectF placed = onScreen(view, panel);
+
+        if(layout.trickShown)
+        {
+            REQUIRE(std::abs(placed.left() - tablelayout::inset) < 1e-6);
+            REQUIRE(std::abs(placed.center().y() - layout.trick.center().y()) < 1e-6);
+            REQUIRE(std::abs(placed.width() - trickpanel::width * layout.scales.trick) < 1e-6);
+            requireWithin(placed, layout.trick);
+        }
+
+        return placed;
     };
 
     for(const QSize& size : shapes)
     {
         INFO("window " << size.width() << "x" << size.height());
 
-        view.resize(size);
-        QCoreApplication::processEvents();
-
-        placedRight();
+        fit(view, size);
+        placedLeft();
     }
+
+    fit(view, QSize(1920, 1080));
+    REQUIRE(scene.layout()->trickShown);
+
+    const QRectF before = placedLeft();
 
     PlayPrompt prompt;
     prompt.promptId = 7;
     prompt.entries.push_back(HandEntry{
         romanian_whist::Card(romanian_whist::Rank::Ace, romanian_whist::Suit::Spades), true });
+    prompt.entries.push_back(HandEntry{
+        romanian_whist::Card(romanian_whist::Rank::Two, romanian_whist::Suit::Hearts), false });
 
     scene.trickPanelItem()->setPrompt(prompt);
-    placedRight();
+
+    // The premise: the panel says something else.
+    REQUIRE_FALSE(scene.trickPanelItem()->fields().prompt.empty());
+    placedLeft();
 
     scene.trickPanelItem()->clearPrompt();
-    placedRight();
+    REQUIRE(placedLeft() == before);
 }
 
-// Its left edge this far right of the widest hand and its bottom level with your panel's, whatever
-// its size: it grows right with the names and up with the seats.
-TEST_CASE("The scoreboard stands right of your hand as it grows", "[hud]")
+// Eight pixels in from the window's right edge and its middle where the layout puts it, whatever
+// its size: it grows left with the names and up and down with the seats.
+TEST_CASE("The scoreboard stands at the window's right edge as it grows", "[hud]")
 {
     TableScene scene;
     scene.setTheme(Theme::dark());
     scene.setSnapshot(std::make_shared<const GameSnapshot>(tableOf(3)));
 
     TableView view(&scene);
-    view.resize(1920, 1080);
     view.show();
-    QCoreApplication::processEvents();
+    fit(view, QSize(1920, 1080));
 
-    const QRectF fan = handitem::fanBounds(handitem::mostCards);
-    const QSizeF small = scene.scoreboardItem()->size();
+    const QSizeF small = scene.scoreboardItem()->sizeWhen(false);
 
     const auto placedRight = [&]
     {
-        const QRectF placed = inScene(*scene.scoreboardItem());
+        const tablelayout::Layout& layout = *scene.layout();
+        const QRectF placed = onScreen(view, *scene.scoreboardItem());
 
         REQUIRE(scene.scoreboardItem()->isVisible());
-        REQUIRE(placed.left() == Catch::Approx(fan.right() + tablespace::besideHand));
-        REQUIRE(placed.bottom() == Catch::Approx(tablespace::bottomPanel.bottom()));
+        REQUIRE(scene.scoreboardItem()->isFolded() == !layout.scoresOpen);
+        REQUIRE(std::abs(placed.right() - (view.viewport()->width() - tablelayout::inset)) < 1e-6);
+        REQUIRE(std::abs(placed.center().y() - layout.scores.center().y()) < 1e-6);
+        requireWithin(placed, layout.scores);
     };
 
     placedRight();
 
     // Six seats with long names: wider and taller, and in the same place.
     scene.setSnapshot(std::make_shared<const GameSnapshot>(widestTableOf(6)));
-    REQUIRE(scene.scoreboardItem()->size().width() > small.width());
-    REQUIRE(scene.scoreboardItem()->size().height() > small.height());
+    REQUIRE(scene.scoreboardItem()->sizeWhen(false).width() > small.width());
+    REQUIRE(scene.scoreboardItem()->sizeWhen(false).height() > small.height());
     placedRight();
 
     // Three short ones again.
     scene.setSnapshot(std::make_shared<const GameSnapshot>(tableOf(3)));
-    REQUIRE(scene.scoreboardItem()->size() == small);
+    REQUIRE(scene.scoreboardItem()->sizeWhen(false) == small);
     placedRight();
 }
 
-// Every panel inside the window and clear of every seat, for 3 to 6 players at each
-// of `windows`, on the table `tableFor` lays; the two beside your hand clear of it at
-// its widest and of your panel too. The scoreboard no wider than the mock-up's 236.
+// Every panel where the layout put it, in the window and clear of the seats, your hand and each
+// other, for 2 to 6 players at each of `windows`, on `tableFor`'s table; a tab overlaps its own
+// panel, and your card your hand, on purpose. The scoreboard no wider than the mock-up's 236.
 namespace
 {
 void requireCornersClear(GameSnapshot (*tableFor)(unsigned int), const std::vector<QSize>& windows)
 {
-    for(unsigned int seats = 3; seats <= 6; seats++)
+    for(unsigned int seats = 2; seats <= 6; seats++)
     {
         TableScene scene;
         scene.setTheme(Theme::dark());
         scene.setSnapshot(std::make_shared<const GameSnapshot>(tableFor(seats)));
 
-        REQUIRE(scene.scoreboardItem()->size().width() <= scoreboard::mockupWidth + 1e-6);
+        REQUIRE(scene.scoreboardItem()->sizeWhen(false).width() <= scoreboard::mockupWidth + 1e-6);
 
         TableView view(&scene);
         view.show();
@@ -614,65 +666,97 @@ void requireCornersClear(GameSnapshot (*tableFor)(unsigned int), const std::vect
         {
             INFO(seats << " seats, window " << window.width() << "x" << window.height());
 
-            view.resize(window);
-            QCoreApplication::processEvents();
+            fit(view, window);
 
-            const QRectF viewport(QPointF(), QSizeF(view.viewport()->size()));
+            const tablelayout::Layout& layout = *scene.layout();
+            REQUIRE(layout.fits);
 
-            const std::vector<QRectF> corners = { inScene(*scene.roundPanelItem()),
-                                                  inScene(*scene.historyButton()),
-                                                  inScene(*scene.lastTrickButton()) };
-            const std::vector<QRectF> besideHand = { inScene(*scene.trickPanelItem()),
-                                                     inScene(*scene.scoreboardItem()) };
+            // Up to rounding: a hidden trick panel's tab lies flush with the window's edge.
+            const QRectF viewport = QRectF(QPointF(), QSizeF(view.viewport()->size()))
+                                        .adjusted(-1e-6, -1e-6, 1e-6, 1e-6);
 
-            std::vector<QRectF> every = corners;
-            every.insert(every.end(), besideHand.begin(), besideHand.end());
+            const QRectF scores = onScreen(view, *scene.scoreboardItem());
+            const QRectF scoreTab = onScreen(view, *scene.scoreTabItem());
+            const QRectF trickTab = onScreen(view, *scene.trickTabItem());
+
+            requireWithin(onScreen(view, *scene.roundPanelItem()), layout.round);
+            requireSame(onScreen(view, *scene.historyButton()), layout.history);
+            requireSame(onScreen(view, *scene.lastTrickButton()), layout.lastTrick);
+            requireWithin(scores, layout.scores);
+            requireSame(scoreTab, layout.scoreTab);
+            requireSame(trickTab, layout.trickTab);
+
+            std::vector<QRectF> every = { onScreen(view, *scene.roundPanelItem()),
+                                          onScreen(view, *scene.historyButton()),
+                                          onScreen(view, *scene.lastTrickButton()),
+                                          scores,
+                                          scoreTab,
+                                          trickTab };
+
+            REQUIRE(scene.trickPanelItem()->isVisible() == layout.trickShown);
+
+            if(layout.trickShown)
+            {
+                const QRectF trick = onScreen(view, *scene.trickPanelItem());
+
+                requireWithin(trick, layout.trick);
+                every.push_back(trick);
+            }
+
+            // The others' cards; yours lies over your hand.
+            const std::vector<QRectF> others(layout.seats.begin() + 1, layout.seats.end());
+            const std::size_t panels = every.size();
+
+            every.insert(every.end(), others.begin(), others.end());
+            every.push_back(layout.fan);
 
             for(std::size_t i = 0; i < every.size(); i++)
             {
-                INFO("panel " << i);
+                INFO("rect " << i << " of " << panels << " panels, " << others.size()
+                             << " seats and your hand");
 
-                REQUIRE(viewport.contains(view.viewportTransform().mapRect(every[i])));
+                REQUIRE(viewport.contains(every[i]));
 
-                for(unsigned int seat = 0; seat < seats; seat++)
+                for(std::size_t j = std::max(i + 1, panels); j < every.size(); j++)
                 {
-                    INFO("seat " << seat);
-
-                    REQUIRE_FALSE(every[i].intersects(seatlayout::panelRect(seats, 0, seat)));
+                    INFO("against " << j);
+                    REQUIRE(apart(every[i], every[j]));
                 }
 
-                for(std::size_t j = i + 1; j < every.size(); j++)
-                    REQUIRE_FALSE(every[i].intersects(every[j]));
-            }
+                for(std::size_t j = i + 1; j < panels; j++)
+                {
+                    const bool ownTab = (every[i] == scores && every[j] == scoreTab)
+                                     || (every[i] == trickTab && j == panels - 1
+                                         && layout.trickShown);
 
-            for(const QRectF& panel : besideHand)
-            {
-                REQUIRE_FALSE(panel.intersects(handitem::fanBounds(handitem::mostCards)));
-                REQUIRE_FALSE(panel.intersects(tablespace::bottomPanel));
+                    INFO("against " << j);
+
+                    if(!ownTab)
+                        REQUIRE(apart(every[i], every[j]));
+                }
             }
         }
     }
 }
 }
 
-// At the window sizes people play at, no panel covers a seat or is cut off. Each is a bare view as
-// large as the window, a little stricter than the real one, which loses height to the menu bar.
-// 3840 x 2880 is where the round panel comes closest to the top-right seat.
+// At the window sizes people play at, no panel covers a seat or is cut off, from the least window
+// up. Each is a bare view as large as the window's table, which loses height to the menu bar.
 TEST_CASE("The corner panels sit inside the window and clear of every seat", "[hud]")
 {
-    // The scoreboard at its widest (widestTableOf(), its 236 cap), growing towards the seat on your
-    // right.
+    // The scoreboard at its widest (widestTableOf(), its 236 cap).
     {
         TableScene scene;
         scene.setTheme(Theme::dark());
         scene.setSnapshot(std::make_shared<const GameSnapshot>(widestTableOf(3)));
 
-        REQUIRE(scene.scoreboardItem()->size().width() == Catch::Approx(scoreboard::mockupWidth));
+        REQUIRE(scene.scoreboardItem()->sizeWhen(false).width()
+                == Catch::Approx(scoreboard::mockupWidth));
     }
 
-    requireCornersClear(&widestTableOf,
-                        { QSize(1920, 1080), QSize(1920, 1200), QSize(1440, 900), QSize(1024, 768),
-                          QSize(1280, 1024), QSize(2560, 1440), QSize(3840, 2880) });
+    requireCornersClear(&widestTableOf, { QSize(1366, 640), QSize(1366, 722), QSize(1440, 810),
+                                          QSize(1920, 1034), QSize(1920, 1154), QSize(2560, 1394),
+                                          QSize(3840, 2114), QSize(1366, 1300), QSize(2400, 640) });
 }
 
 // Ordinary names, in Romanian, whose words set the round panel's width and the trick panel's
@@ -681,8 +765,163 @@ TEST_CASE("In Romanian the corner panels clear every seat too", "[hud]")
 {
     const RomanianTranslation romanian;
 
-    requireCornersClear(&tableOf, { QSize(1920, 1080), QSize(1024, 768), QSize(1280, 1024),
-                                    QSize(1600, 1200), QSize(2048, 1536) });
+    requireCornersClear(&tableOf, { QSize(1366, 640), QSize(1920, 1034), QSize(1600, 1154),
+                                    QSize(2048, 1490) });
+}
+
+// ---- the edge panels' tabs ----
+
+// The scores fold to their names, bids and tricks at the tab's click, and stay folded in every
+// window after it: the click is the player's choice for the rest of the session, whether or not
+// the panel would fit open. The tab's arrow points the way the panel will move.
+TEST_CASE("A tab folds the scores, and the choice holds as the window changes", "[hud]")
+{
+    TableScene scene;
+    scene.setTheme(Theme::dark());
+    scene.setSnapshot(std::make_shared<const GameSnapshot>(tableOf(4)));
+
+    TableView view(&scene);
+    view.show();
+    fit(view, QSize(1920, 1080));
+
+    PanelTabItem& tab = *scene.scoreTabItem();
+    const ScoreboardItem& board = *scene.scoreboardItem();
+    const qreal edge = view.viewport()->width() - tablelayout::inset;
+
+    // Open where it fits, its arrow toward the window's edge, where it would fold to.
+    REQUIRE(scene.layout()->scoresOpen);
+    REQUIRE_FALSE(board.isFolded());
+    REQUIRE(tab.isVisible());
+    REQUIRE(tab.pointsRight());
+
+    const qreal open = onScreen(view, board).width();
+    const auto click = [&]
+    {
+        const QPointF middle = inScene(tab).center();
+        pressAndRelease(scene, middle, middle);
+    };
+
+    click();
+
+    REQUIRE_FALSE(scene.layout()->scoresOpen);
+    REQUIRE(board.isFolded());
+    REQUIRE(onScreen(view, board).width() < open);
+    REQUIRE(std::abs(onScreen(view, board).right() - edge) < 1e-6);
+    REQUIRE_FALSE(tab.pointsRight());
+
+    // A window with room to spare: still folded, as the player left it.
+    fit(view, QSize(2560, 1440));
+    REQUIRE_FALSE(scene.layout()->scoresOpen);
+    REQUIRE(board.isFolded());
+
+    click();
+
+    REQUIRE(scene.layout()->scoresOpen);
+    REQUIRE_FALSE(board.isFolded());
+    REQUIRE(tab.pointsRight());
+}
+
+// The trick panel hides to its tab at the window's left edge, and comes back at the next click.
+TEST_CASE("A tab hides the trick panel and shows it again", "[hud]")
+{
+    TableScene scene;
+    scene.setTheme(Theme::dark());
+    scene.setSnapshot(std::make_shared<const GameSnapshot>(tableOf(4)));
+
+    TableView view(&scene);
+    view.show();
+    fit(view, QSize(1920, 1080));
+
+    PanelTabItem& tab = *scene.trickTabItem();
+    const TrickPanelItem& panel = *scene.trickPanelItem();
+
+    // Shown, its tab on its right edge, the arrow toward the window's edge.
+    REQUIRE(scene.layout()->trickShown);
+    REQUIRE(panel.isVisible());
+    REQUIRE(onScreen(view, tab).left() < onScreen(view, panel).right());
+    REQUIRE_FALSE(tab.pointsRight());
+
+    const auto click = [&]
+    {
+        const QPointF middle = inScene(tab).center();
+        pressAndRelease(scene, middle, middle);
+    };
+
+    click();
+
+    REQUIRE_FALSE(scene.layout()->trickShown);
+    REQUIRE_FALSE(panel.isVisible());
+    REQUIRE(std::abs(onScreen(view, tab).left()) < 1e-6);
+    REQUIRE(tab.pointsRight());
+
+    click();
+
+    REQUIRE(scene.layout()->trickShown);
+    REQUIRE(panel.isVisible());
+    REQUIRE_FALSE(tab.pointsRight());
+}
+
+// Dragging a window smaller folds what no longer fits. Dragging it back opens nothing while the
+// drag goes on, so a panel does not flicker open and shut under the cursor; letting go does.
+TEST_CASE("A drag may fold an edge panel but opens it again only once it ends", "[hud]")
+{
+    TableScene scene;
+    scene.setTheme(Theme::dark());
+    scene.setSnapshot(std::make_shared<const GameSnapshot>(tableOf(6)));
+
+    TableView view(&scene);
+    view.show();
+    fit(view, QSize(1920, 1080));
+
+    REQUIRE(scene.layout()->scoresOpen);
+    REQUIRE(scene.layout()->trickShown);
+
+    // Down to the least window and back, without letting go.
+    view.resize(tablelayout::leastViewport);
+    QCoreApplication::processEvents();
+
+    const bool folded = !scene.layout()->scoresOpen;
+    const bool hidden = !scene.layout()->trickShown;
+
+    // The premise: the least window has no room for one of them at least.
+    REQUIRE((folded || hidden));
+
+    view.resize(1920, 1080);
+    QCoreApplication::processEvents();
+
+    REQUIRE(scene.layout()->scoresOpen == !folded);
+    REQUIRE(scene.layout()->trickShown == !hidden);
+
+    view.finishResize();
+
+    REQUIRE(scene.layout()->scoresOpen);
+    REQUIRE(scene.layout()->trickShown);
+    REQUIRE(scene.trickPanelItem()->isVisible());
+    REQUIRE_FALSE(scene.scoreboardItem()->isFolded());
+}
+
+// The buttons' last form in a small window: the icon alone, the label in a tooltip.
+TEST_CASE("A compact button is its icon alone, with its label as its tooltip", "[hud]")
+{
+    LoneButton lone;
+
+    const QSizeF full = lone.button->size();
+    REQUIRE(lone.button->toolTip().isEmpty());
+
+    lone.button->setCompact(true);
+
+    REQUIRE(lone.button->size() == tablelayout::iconButton);
+    REQUIRE(lone.button->size().width() < full.width());
+    REQUIRE(lone.button->toolTip() == lone.button->label());
+
+    // And it still clicks.
+    pressAndRelease(lone.scene, lone.middle(), lone.middle());
+    REQUIRE(lone.clicks == 1);
+
+    lone.button->setCompact(false);
+
+    REQUIRE(lone.button->size() == full);
+    REQUIRE(lone.button->toolTip().isEmpty());
 }
 
 // page.html's .btn: `cursor: pointer` while a click would do something.

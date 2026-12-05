@@ -9,6 +9,7 @@
 #include "table/ItemCursor.h"
 #include "table/TableScene.h"
 #include "table/TableSpace.h"
+#include "table/Turn.h"
 
 #include <QCoreApplication>
 #include <QFont>
@@ -412,6 +413,28 @@ bool BidStripItem::activate(unsigned int bet)
     return true;
 }
 
+void BidStripItem::setPlacement(QPointF centre, qreal scale)
+{
+    placement = Placement{ centre, scale };
+
+    const std::size_t seatCount = snapshot && !snapshot->seats.empty() ? snapshot->seats.size()
+                                                                       : std::size_t{ 4 };
+    place(seatCount);
+}
+
+void BidStripItem::place(std::size_t seatCount)
+{
+    if(!placement)
+    {
+        setPos(bidstrip::origin(seatCount, stripSize));
+        return;
+    }
+
+    scaleTo(*this, placement->scale);
+    setPos(placement->centre
+           - QPointF(stripSize.width(), stripSize.height()) * placement->scale / 2.0);
+}
+
 void BidStripItem::refresh()
 {
     if(!prompt)
@@ -429,7 +452,7 @@ void BidStripItem::refresh()
     // update() repaints the strip and the table beneath it.
     if(now == showing && !stripSize.isEmpty())
     {
-        setPos(bidstrip::origin(seatCount, stripSize));
+        place(seatCount);
         return;
     }
 
@@ -444,7 +467,7 @@ void BidStripItem::refresh()
         stripSize = size;
     }
 
-    setPos(bidstrip::origin(seatCount, stripSize));
+    place(seatCount);
 
     firstBid = firstButton(now, measured.bidsTop);
     showing = std::move(now);
@@ -563,7 +586,8 @@ void BidStripItem::paint(QPainter* painter, const QStyleOptionGraphicsItem*, QWi
     if(stripSize.isEmpty())
         return;
 
-    const panel::Picture& made = picture(devicepixels::effectiveRatio(*painter));
+    const panel::Picture& made = picture(devicepixels::effectiveRatio(*painter),
+                                         devicepixels::frozen(*painter));
 
     if(made.pixmap.isNull())
         return;
@@ -572,9 +596,9 @@ void BidStripItem::paint(QPainter* painter, const QStyleOptionGraphicsItem*, QWi
     painter->drawPixmap(devicepixels::snapped(*painter, made.offset), made.pixmap);
 }
 
-const panel::Picture& BidStripItem::picture(qreal ratio) const
+const panel::Picture& BidStripItem::picture(qreal ratio, bool frozen) const
 {
-    return memo.picture(ratio, [&]() -> panel::Picture
+    return memo.picture(ratio, frozen, [&]() -> panel::Picture
     {
         const panel::Picture frame = panels->picture(stripSize, theme.table, panel::State::Plain,
                                                      ratio);

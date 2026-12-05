@@ -104,6 +104,12 @@ qt_add_library(desktop_core STATIC
     src/table/TableTopItem.cpp
     src/table/SeatLayout.h
     src/table/SeatLayout.cpp
+    src/table/TableLayout.h
+    src/table/TableLayout.cpp
+    src/table/PanelTabItem.h
+    src/table/PanelTabItem.cpp
+    src/table/ForeheadNoticeItem.h
+    src/table/ForeheadNoticeItem.cpp
     src/table/CardItem.h
     src/table/CardItem.cpp
     src/table/RackItem.h

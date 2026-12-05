@@ -1,10 +1,12 @@
 #include "SeatItem.h"
 
+#include "paint/CardRenderer.h"
 #include "paint/DevicePixels.h"
 #include "paint/Fonts.h"
 #include "paint/Paths.h"
 
 #include <QBrush>
+#include <QColor>
 #include <QCoreApplication>
 #include <QFont>
 #include <QFontMetricsF>
@@ -29,10 +31,16 @@ constexpr qreal paddingY = 8.0;
 constexpr qreal gap = 12.0;
 
 // .portrait: 88 x 100, border-box, rounded 7, with a 1-unit gold border - so the
-// picture inside it is 86 x 98, rounded 6.
+// picture inside it is 86 x 98, rounded 6. A slim panel's is as tall as its content and
+// keeps this shape.
 constexpr QSizeF portraitSize(88.0, 100.0);
 constexpr qreal portraitRadius = 7.0;
 constexpr qreal portraitBorder = 1.0;
+
+// A Forehead card's height over the portrait, and the shadow under it.
+constexpr qreal foreheadOver = 1.08;
+constexpr QPointF foreheadShadow(2.0, 4.0);
+constexpr int foreheadShadowAlpha = 120;
 
 // The active seat's "▸" sits 6 before the name.
 constexpr qreal markerGap = 6.0;
@@ -94,15 +102,25 @@ seatitem::Layout seatitem::layoutFor(QSizeF panel)
 
     // align-items: center, though the portrait fills the content box's height and
     // so lands at its top.
-    layout.portrait = QRectF(QPointF(content.left(),
-                                     content.center().y() - portraitSize.height() / 2.0),
-                             portraitSize);
+    const qreal tall = content.height();
+    const QSizeF portrait(tall * portraitSize.width() / portraitSize.height(), tall);
+
+    layout.portrait = QRectF(QPointF(content.left(), content.center().y() - tall / 2.0), portrait);
 
     layout.text = QRectF(layout.portrait.right() + gap, content.top(),
                          std::max(0.0, content.right() - layout.portrait.right() - gap),
                          content.height());
 
     return layout;
+}
+
+QRectF seatitem::foreheadRect(const Layout& layout)
+{
+    const qreal height = layout.portrait.height() * foreheadOver;
+    const QSize unit = CardRenderer::sizeForHeight(1000.0);
+    const QSizeF size(height * unit.width() / 1000.0, height);
+
+    return QRectF(layout.portrait.center() - QPointF(size.width(), size.height()) / 2.0, size);
 }
 
 seatitem::PillView seatitem::pillFor(const SeatView& seat, bool active, bool biddingOpen)
@@ -115,10 +133,10 @@ seatitem::PillView seatitem::pillFor(const SeatView& seat, bool active, bool bid
                  Pill::Neutral };
 
     // Tricks taken first, then the bid, as the label says.
-    PillView view{ QCoreApplication::translate("SeatItem", "Taken/Bid: %1/%2")
-                       .arg(seat.tricksWon)
-                       .arg(seat.bet),
-                   Pill::Neutral };
+    PillView view{
+        QCoreApplication::translate("SeatItem", "T/B: %1/%2").arg(seat.tricksWon).arg(seat.bet),
+        Pill::Neutral
+    };
 
     if(biddingOpen)
         return view;
@@ -151,8 +169,8 @@ seatitem::NameLine seatitem::nameLineFor(const SeatView& seat, bool active, qrea
     return line;
 }
 
-SeatItem::SeatItem(panel::Cache* _panels, QGraphicsItem* parent)
-    : QGraphicsObject(parent), panels(_panels ? _panels : &ownPanels)
+SeatItem::SeatItem(panel::Cache* _panels, const CardRenderer* cards, QGraphicsItem* parent)
+    : QGraphicsObject(parent), panels(_panels ? _panels : &ownPanels), renderer(cards)
 {
     // Your panel covers the bottom of your hand, and Qt sends hover only to the
     // topmost item that asks for it. Without this the hand is that item, and lifts
@@ -174,6 +192,14 @@ seatitem::Shown SeatItem::shownNow() const
 void SeatItem::setSeat(const SeatView& view, bool isActive, bool isBiddingOpen,
                        const Theme& newTheme)
 {
+    // The card over the portrait is drawn on top of the picture, not in it.
+    if(view.hand.size() != seat.hand.size()
+       || (!view.hand.empty() && view.hand.front().card != seat.hand.front().card))
+    {
+        foreheadFace = QPixmap();
+        update();
+    }
+
     seat = view;
     active = isActive;
     biddingOpen = isBiddingOpen;
@@ -233,6 +259,42 @@ void SeatItem::mousePressEvent(QGraphicsSceneMouseEvent* event)
     event->accept();
 }
 
+void SeatItem::hoverEnterEvent(QGraphicsSceneHoverEvent*)
+{
+    pointed = true;
+    update();
+}
+
+void SeatItem::hoverLeaveEvent(QGraphicsSceneHoverEvent*)
+{
+    pointed = false;
+    update();
+}
+
+void SeatItem::setRackPointed(bool now)
+{
+    if(rackPointed == now)
+        return;
+
+    rackPointed = now;
+    update();
+}
+
+std::optional<romanian_whist::Card> SeatItem::foreheadCard() const
+{
+    // A Forehead round deals one card, and the snapshot shows a seat's hand only where
+    // you may see it.
+    if(seat.hand.size() != 1)
+        return std::nullopt;
+
+    return seat.hand.front().card;
+}
+
+bool SeatItem::showsForeheadCard() const
+{
+    return renderer && (pointed || rackPointed) && foreheadCard().has_value();
+}
+
 seatitem::Layout SeatItem::layoutFor() const
 {
     return seatitem::layoutFor(size);
@@ -247,9 +309,10 @@ void SeatItem::paint(QPainter* painter, const QStyleOptionGraphicsItem*, QWidget
 
     const seatitem::Layout layout = layoutFor();
 
-    // At the pixels it lands on - or, while a resize settles, at the scale it
-    // began from, so the cached panel is drawn scaled rather than composed again.
-    const panel::Picture& panel = picture(layout, devicepixels::effectiveRatio(*painter));
+    // At the pixels it lands on - or, while a resize settles, the panel it has, drawn
+    // scaled rather than composed again.
+    const panel::Picture& panel = picture(layout, devicepixels::effectiveRatio(*painter),
+                                          devicepixels::frozen(*painter));
 
     if(panel.pixmap.isNull())
         return;
@@ -257,11 +320,38 @@ void SeatItem::paint(QPainter* painter, const QStyleOptionGraphicsItem*, QWidget
     // On a whole device pixel, as the picture's own pixels were laid out to be.
     painter->drawPixmap(devicepixels::snapped(*painter, layout.panel.topLeft() + panel.offset),
                         panel.pixmap);
+
+    if(showsForeheadCard())
+        paintForehead(*painter, layout);
 }
 
-const panel::Picture& SeatItem::picture(const seatitem::Layout& layout, qreal ratio) const
+void SeatItem::paintForehead(QPainter& painter, const seatitem::Layout& layout) const
 {
-    return memo.picture(ratio, [&]() -> panel::Picture
+    const std::optional<romanian_whist::Card> card = foreheadCard();
+
+    if(!card || !renderer)
+        return;
+
+    const QRectF rect = seatitem::foreheadRect(layout);
+    const qreal corner = rect.width() * 0.07;
+
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(QColor(0, 0, 0, foreheadShadowAlpha));
+    painter.drawRoundedRect(rect.translated(foreheadShadow), corner, corner);
+
+    if(foreheadFace.isNull() || !devicepixels::frozen(painter))
+    {
+        foreheadFace = renderer->face(*card, QSize(qRound(rect.width()), qRound(rect.height())),
+                                      devicepixels::effectiveRatio(painter));
+    }
+
+    painter.drawPixmap(devicepixels::snapped(painter, rect.topLeft()), foreheadFace);
+}
+
+const panel::Picture& SeatItem::picture(const seatitem::Layout& layout, qreal ratio,
+                                        bool frozen) const
+{
+    return memo.picture(ratio, frozen, [&]() -> panel::Picture
     {
         const panel::Picture frame =
             panels->picture(size, theme.table, active ? panel::State::Active : panel::State::Plain,
@@ -298,7 +388,7 @@ const panel::Picture& SeatItem::picture(const seatitem::Layout& layout, qreal ra
 void SeatItem::paintPortrait(QPainter& painter, const QRectF& box) const
 {
     const QRectF laidOut(box.topLeft() + QPointF(portraitBorder, portraitBorder),
-                         seatitem::portraitPicture());
+                         box.size() - QSizeF(2.0 * portraitBorder, 2.0 * portraitBorder));
     const qreal innerRadius = portraitRadius - portraitBorder;
 
     const qreal ratio = devicepixels::effectiveRatio(painter);

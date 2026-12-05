@@ -406,7 +406,8 @@ void RoundPanelItem::paint(QPainter* painter, const QStyleOptionGraphicsItem*, Q
     if(panelSize.isEmpty())
         return;
 
-    const panel::Picture& made = picture(devicepixels::effectiveRatio(*painter));
+    const panel::Picture& made = picture(devicepixels::effectiveRatio(*painter),
+                                         devicepixels::frozen(*painter));
 
     if(made.pixmap.isNull())
         return;
@@ -414,9 +415,9 @@ void RoundPanelItem::paint(QPainter* painter, const QStyleOptionGraphicsItem*, Q
     painter->drawPixmap(devicepixels::snapped(*painter, made.offset), made.pixmap);
 }
 
-const panel::Picture& RoundPanelItem::picture(qreal ratio) const
+const panel::Picture& RoundPanelItem::picture(qreal ratio, bool frozen) const
 {
-    return memo.picture(ratio, [&]() -> panel::Picture
+    return memo.picture(ratio, frozen, [&]() -> panel::Picture
     {
         const panel::Picture frame = panels->picture(panelSize, theme.table, panel::State::Plain,
                                                      ratio);

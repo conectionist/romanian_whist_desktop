@@ -4,8 +4,8 @@
 #include "WindowDriving.h"
 #include "table/BidStripItem.h"
 #include "table/HandItem.h"
+#include "table/TableLayout.h"
 #include "table/TableScene.h"
-#include "table/TableSpace.h"
 #include "table/TableView.h"
 #include "ui/GameOverPanel.h"
 #include "ui/MenuBar.h"
@@ -452,10 +452,10 @@ TEST_CASE("New Game over a finished game takes the standings down while it is op
     REQUIRE(window.focusWidget() == panel->findChild<QPushButton*>("playAgain"));
 }
 
-// The table is a fixed space the view scales to fit, and a window small enough would take that
-// scale to a size nobody can read. The view's minimum size is the floor, and the layouts carry it
-// up to the window, so the window refuses the size rather than drawing the table smaller.
-TEST_CASE("The window cannot shrink the table below a readable scale", "[main-window]")
+// Below the least viewport the table and its panels no longer fit at a size that can be read. The
+// view's minimum size is that floor, and the layouts carry it up to the window, so the window
+// refuses the size rather than drawing the table smaller.
+TEST_CASE("The window cannot shrink the table below the least viewport", "[main-window]")
 {
     MainWindow window;
     window.resize(1000, 700);
@@ -480,11 +480,12 @@ TEST_CASE("The window cannot shrink the table below a readable scale", "[main-wi
     window.resize(300, 200);
     pump(100);
 
-    const qreal scale = tablespace::fitScale(table->viewport()->size());
+    const QSize viewport = table->viewport()->size();
 
-    INFO("table " << table->viewport()->width() << "x" << table->viewport()->height() << ", window "
-                  << window.width() << "x" << window.height());
-    REQUIRE(scale >= tablespace::minimumScale - 1e-9);
+    INFO("table " << viewport.width() << "x" << viewport.height() << ", window " << window.width()
+                  << "x" << window.height());
+    REQUIRE(viewport.width() >= tablelayout::leastViewport.width());
+    REQUIRE(viewport.height() >= tablelayout::leastViewport.height());
 }
 
 // The table is the page: the scoreboard, the trick panel and the corner buttons are items in its

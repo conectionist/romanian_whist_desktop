@@ -139,6 +139,10 @@ public:
     // The strip's own rect, its top-left at the item's origin.
     [[nodiscard]] QSizeF size() const { return stripSize; }
 
+    // Where the layout puts the strip: its centre in table space, and its scale. Without
+    // one, it is centred below the trump's tray at the table's own scale.
+    void setPlacement(QPointF centre, qreal scale);
+
     // The panel plus its drop shadow.
     [[nodiscard]] QRectF boundingRect() const override;
 
@@ -169,6 +173,9 @@ private:
     // that changed.
     void refresh();
 
+    // Moves it to setPlacement()'s place, or bidstrip::origin() for `seatCount`.
+    void place(std::size_t seatCount);
+
     // Lights the bid offered under `point`, in the strip's frame, or none.
     void hoverAt(std::optional<QPointF> point);
 
@@ -180,7 +187,7 @@ private:
     // strip's frame, or nothing.
     [[nodiscard]] std::optional<QPointF> cursorHere() const;
 
-    [[nodiscard]] const panel::Picture& picture(qreal ratio) const;
+    [[nodiscard]] const panel::Picture& picture(qreal ratio, bool frozen = false) const;
 
     mutable panel::Cache ownPanels;
     panel::Cache* panels;
@@ -191,6 +198,14 @@ private:
 
     bidstrip::Fields showing;
     QSizeF stripSize;
+
+    struct Placement
+    {
+        QPointF centre;
+        qreal scale = 1.0;
+    };
+
+    std::optional<Placement> placement;
 
     // The first bid's button in the strip's frame, worked out with `showing`
     // (refresh()). The others follow it at a fixed step.

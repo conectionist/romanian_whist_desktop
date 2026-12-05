@@ -71,11 +71,16 @@ public:
     explicit TrickItem(const CardRenderer* renderer, cardshadow::Cache* shadows = nullptr,
                        QGraphicsItem* parent = nullptr);
 
-    // Where a card of yours stood in the fan, asked when it is new on the felt and
-    // before the fan is redrawn without it. Empty for a table with no fan or a card
-    // it does not hold: the card then flies from your panel, as a bot's does.
-    using HandPlace =
-        std::function<std::optional<tablespace::Placement>(const romanian_whist::Card&)>;
+    // Where a card of yours stood in the fan, in table space, and its height in the fan,
+    // which is scaled to the window. Empty for a table with no fan or a card it does not
+    // hold: the card then flies from your panel, as a bot's does.
+    struct Departure
+    {
+        tablespace::Placement place;
+        qreal cardHeight = tablespace::handCardHeight;
+    };
+
+    using HandPlace = std::function<std::optional<Departure>(const romanian_whist::Card&)>;
 
     // Every card on the table, each where trickitem::cardPlacement() puts it. `places`
     // is seatlayout::places() for the snapshot's table. A card new since the last

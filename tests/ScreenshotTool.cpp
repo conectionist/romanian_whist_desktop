@@ -11,6 +11,7 @@
 #include "table/BidStripItem.h"
 #include "table/CardItem.h"
 #include "table/HandItem.h"
+#include "table/RackItem.h"
 #include "table/TableScene.h"
 #include "table/TableView.h"
 #include "table/TrickPanelItem.h"
@@ -33,10 +34,13 @@
 #include <QGraphicsItem>
 #include <QGraphicsSceneHoverEvent>
 #include <QLineEdit>
+#include <QList>
 #include <QPainter>
 #include <QPixmap>
+#include <QPointF>
 #include <QPushButton>
 #include <QRadioButton>
+#include <QRectF>
 #include <QSize>
 #include <QSlider>
 #include <QSpinBox>
@@ -45,6 +49,7 @@
 #include <QTimer>
 #include <QTranslator>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -1175,4 +1180,318 @@ TEST_CASE("A screenshot of the new game dialog", "[.screenshot]")
     std::cout << path.toStdString() << ": the new game dialog\n";
 
     CHECK(picture.deviceIndependentSize().toSize() == dialog.size());
+}
+
+// ---- the window's sizes ----
+
+// window-Np-WxH.png: a game of N at your turn to play, in a bare view the size of a window's table
+// (W x H), from a large screen down to the least window. forehead-notice-Np-WxH.png: a Forehead
+// round's first frame with its notice up, and forehead-pointed-6p-WxH.png one player's rack pointed at.
+namespace
+{
+
+const char* const windowNames[] = { "Player", "Ana", "Bogdan", "Cristina", "Dan", "Elena" };
+
+// The table less its menu bar: a 2560 x 1440 screen and a 1920 x 1080 one, full; 1536 x 864 and
+// 1366 x 768 maximized; and the least window.
+const std::pair<const char*, QSize> windowSizes[] = {
+    { "2560x1394", QSize(2560, 1394) }, { "1920x1034", QSize(1920, 1034) },
+    { "1536x739", QSize(1536, 739) },   { "1366x643", QSize(1366, 643) },
+    { "1366x640", QSize(1366, 640) },
+};
+
+// Round 12, your turn in the first trick, the two seats before you down.
+GameSnapshot windowTable(unsigned int seats)
+{
+    using romanian_whist::Card;
+    using romanian_whist::Rank;
+    using romanian_whist::Suit;
+
+    GameSnapshot s = fullTable();
+    s.seats.resize(seats);
+
+    s.roundNumber = 12;
+    s.roundCount = seats == 6 ? 32 : 24;
+    s.trickCount = 7;
+    s.trickNumber = 1;
+    s.hasTrump = true;
+    s.trump = Card(Rank::Queen, Suit::Hearts);
+    s.leadSeat = seats - 2;
+    s.activeSeat = 0;
+    s.hasLeadSuit = true;
+    s.leadSuit = Suit::Clubs;
+    s.table = { PlayedCardView{ seats - 2, Card(Rank::Nine, Suit::Clubs), false },
+                PlayedCardView{ seats - 1, Card(Rank::King, Suit::Clubs), true } };
+    s.hand = { HandEntry{ Card(Rank::Seven, Suit::Clubs) },
+               HandEntry{ Card(Rank::Ace, Suit::Clubs) },
+               HandEntry{ Card(Rank::Nine, Suit::Diamonds) },
+               HandEntry{ Card(Rank::Queen, Suit::Diamonds) },
+               HandEntry{ Card(Rank::Ten, Suit::Hearts) },
+               HandEntry{ Card(Rank::King, Suit::Hearts) },
+               HandEntry{ Card(Rank::Jack, Suit::Spades) } };
+
+    const unsigned int bets[] = { 2, 1, 0, 3, 1, 0 };
+    const int totals[] = { 18, 33, 20, 47, 45, 41 };
+    const unsigned int wins[] = { 0, 2, 0, 3, 3, 1 };
+    const unsigned int losses[] = { 2, 0, 1, 0, 0, 0 };
+
+    s.betSum = 0;
+    s.betsPlaced = seats;
+
+    for(unsigned int i = 0; i < seats; i++)
+    {
+        SeatView& seat = s.seats[i];
+
+        seat.name = windowNames[i];
+        seat.hasBet = true;
+        seat.bet = bets[i];
+        seat.tricksWon = 0;
+        seat.totalScore = totals[i];
+        seat.winStreak = wins[i];
+        seat.lossStreak = losses[i];
+        seat.bidOrder = (i + 2) % seats + 1;
+        seat.cardsLeft = i >= seats - 2 ? 6 : 7;
+        s.betSum += bets[i];
+    }
+
+    return s;
+}
+
+// The same players at the start of a Forehead round, you to bid first: every other player's one
+// card in view, yours not.
+GameSnapshot foreheadWindowTable(unsigned int seats)
+{
+    using romanian_whist::Card;
+    using romanian_whist::Rank;
+    using romanian_whist::Suit;
+
+    const Card cards[] = { Card(Rank::Ace, Suit::Spades),    Card(Rank::Ten, Suit::Hearts),
+                           Card(Rank::King, Suit::Diamonds), Card(Rank::Nine, Suit::Clubs),
+                           Card(Rank::Jack, Suit::Hearts),   Card(Rank::Queen, Suit::Spades) };
+
+    GameSnapshot s = windowTable(seats);
+    s.roundType = romanian_whist::RoundType::Forehead;
+    s.roundNumber = s.roundCount - 1;
+    s.phase = romanian_whist::GamePhase::Betting;
+    s.trickCount = 1;
+    s.trickNumber = 0;
+    s.hasLeadSuit = false;
+    s.table.clear();
+    s.hand.clear();
+    s.betsPlaced = 0;
+    s.betSum = 0;
+
+    for(unsigned int i = 0; i < seats; i++)
+    {
+        SeatView& seat = s.seats[i];
+
+        seat.hasBet = false;
+        seat.cardsLeft = 1;
+        seat.hand.clear();
+
+        if(i != 0)
+            seat.hand = { HandEntry{ cards[i] } };
+    }
+
+    return s;
+}
+
+// The view at `size` and settled, as a window is once its resize ends.
+QPixmap grabAt(TableView& view, QSize size)
+{
+    view.resize(size);
+    pump(100);
+    view.finishResize();
+    pump(100);
+
+    return view.grab();
+}
+
+void saveShot(const QPixmap& picture, const QString& dir, const QString& file, QSize size)
+{
+    const QString path = QDir(dir).filePath(file);
+    REQUIRE(picture.save(path));
+
+    std::cout << path.toStdString() << "\n";
+
+    CHECK(picture.deviceIndependentSize().toSize() == size);
+}
+
+}
+
+TEST_CASE("Screenshots of the table from a large screen to the least window", "[.screenshot]")
+{
+    const ShotsTranslation translation;
+
+    const QString dir = shotsDirectory();
+    REQUIRE(QDir().mkpath(dir));
+
+    for(unsigned int seats : { 4u, 5u, 6u })
+    {
+        const GameSnapshot snapshot = windowTable(seats);
+
+        TableScene scene;
+        scene.setTheme(Theme::dark());
+        scene.setSnapshot(std::make_shared<const GameSnapshot>(snapshot));
+
+        // Your turn: the two clubs may follow, the rest are dimmed.
+        PlayPrompt prompt;
+        prompt.promptId = 1;
+
+        for(std::size_t i = 0; i < snapshot.hand.size(); i++)
+        {
+            prompt.entries.push_back(HandEntry{ snapshot.hand[i].card, i < 2 });
+            prompt.handIndex.push_back(i);
+        }
+
+        scene.handItem()->setPrompt(prompt);
+        scene.handItem()->setPlayable(true);
+        scene.trickPanelItem()->setPrompt(prompt);
+
+        TableView view(&scene);
+        view.show();
+
+        for(const auto& [name, size] : windowSizes)
+        {
+            saveShot(grabAt(view, size), dir,
+                     QStringLiteral("window-%1p-%2.png").arg(seats).arg(QString::fromUtf8(name)),
+                     size);
+        }
+    }
+}
+
+TEST_CASE("Screenshots of a Forehead round's notice and a pointed card", "[.screenshot]")
+{
+    const ShotsTranslation translation;
+
+    const QString dir = shotsDirectory();
+    REQUIRE(QDir().mkpath(dir));
+
+    const std::pair<const char*, QSize> sizes[] = { windowSizes[1], windowSizes[3] };
+
+    for(unsigned int seats : { 4u, 6u })
+    {
+        TableScene scene;
+        scene.setTheme(Theme::dark());
+        scene.setSnapshot(std::make_shared<const GameSnapshot>(foreheadWindowTable(seats)));
+
+        TableView view(&scene);
+        view.show();
+
+        scene.showForeheadNotice(true);
+
+        for(const auto& [name, size] : sizes)
+        {
+            saveShot(grabAt(view, size), dir,
+                     QStringLiteral("forehead-notice-%1p-%2.png")
+                         .arg(seats)
+                         .arg(QString::fromUtf8(name)),
+                     size);
+        }
+
+        if(seats != 6)
+            continue;
+
+        // Bogdan's rack pointed at, after the notice, with your bid asked: his card over his
+        // portrait.
+        scene.showForeheadNotice(false);
+
+        BetPrompt bid;
+        bid.promptId = 1;
+        bid.handSize = 1;
+        bid.roundType = romanian_whist::RoundType::Forehead;
+        scene.bidStripItem()->setPrompt(bid);
+
+        const romanian_whist::Card bogdans = scene.lastSnapshot()->seats[2].hand.front().card;
+
+        for(const auto& [name, size] : sizes)
+        {
+            static_cast<void>(grabAt(view, size));
+
+            std::optional<QPointF> over;
+
+            for(QGraphicsItem* item : scene.items())
+            {
+                const auto* rack = dynamic_cast<const RackItem*>(item);
+
+                if(!rack || !rack->isVisible() || rack->shown().faces.empty()
+                   || rack->shown().faces.front() != bogdans)
+                    continue;
+
+                // A point on the card with nothing over it: the rack's foot is under the player's
+                // card.
+                const QRectF box = rack->shape().boundingRect();
+
+                for(int step = 1; step < 10 && !over; step++)
+                {
+                    const QPointF at = rack->mapToScene(
+                        QPointF(box.center().x(), box.top() + box.height() * step / 10.0));
+                    const QList<QGraphicsItem*> under = scene.items(at, Qt::IntersectsItemShape,
+                                                                    Qt::DescendingOrder);
+
+                    if(!under.isEmpty() && under.front() == rack)
+                        over = at;
+                }
+            }
+
+            REQUIRE(over.has_value());
+
+            QGraphicsSceneHoverEvent hover(QEvent::GraphicsSceneHoverMove);
+            hover.setScenePos(*over);
+            QCoreApplication::sendEvent(&scene, &hover);
+            pump(100);
+
+            saveShot(view.grab(), dir,
+                     QStringLiteral("forehead-pointed-6p-%1.png").arg(QString::fromUtf8(name)),
+                     size);
+        }
+    }
+}
+
+// drag-Np-NN.png: a window dragged by its corner from 1920 x 1034 down to the least, a frame at
+// each step as the screen would show it mid-drag, and a last frame once the corner is let go.
+TEST_CASE("Frames of a window dragged from full screen to the least", "[.screenshot]")
+{
+    const ShotsTranslation translation;
+
+    const QString dir = shotsDirectory();
+    REQUIRE(QDir().mkpath(dir));
+
+    const QSize from(1920, 1034);
+    const QSize to(1366, 640);
+    constexpr int frames = 36;
+
+    for(unsigned int seats : { 4u, 6u })
+    {
+        TableScene scene;
+        scene.setTheme(Theme::dark());
+        scene.setSnapshot(std::make_shared<const GameSnapshot>(windowTable(seats)));
+
+        TableView view(&scene);
+        view.resize(from);
+        view.show();
+        pump(200);
+        static_cast<void>(view.grab());
+
+        for(int frame = 0; frame <= frames + 1; frame++)
+        {
+            const qreal f = static_cast<qreal>(std::min(frame, frames)) / frames;
+            const QSize size(qRound(from.width() + f * (to.width() - from.width())),
+                             qRound(from.height() + f * (to.height() - from.height())));
+
+            // The last frame is the corner let go.
+            if(frame <= frames)
+                view.resize(size);
+            else
+                view.finishResize();
+
+            QCoreApplication::processEvents();
+
+            const QString file =
+                QStringLiteral("drag-%1p-%2.png").arg(seats).arg(frame, 2, 10, QLatin1Char('0'));
+            REQUIRE(view.grab().save(QDir(dir).filePath(file)));
+        }
+
+        std::cout << dir.toStdString() << "/drag-" << seats << "p-*.png\n";
+    }
 }

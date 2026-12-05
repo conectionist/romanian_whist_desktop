@@ -100,7 +100,9 @@ TEST_CASE("A sheet still covers the page when the log comes and goes", "[main-wi
     // sheet sized only on the window's resizes would keep the old size and stop short of the
     // bottom, and the hand under it would take a click while the sheet holds the game.
     MainWindow window;
-    window.resize(1000, 700);
+
+    // Tall enough that the log fits above the table's least height.
+    window.resize(1600, 1000);
     window.show();
     pump(200);
 

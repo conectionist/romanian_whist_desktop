@@ -121,6 +121,7 @@ void CardItem::paint(QPainter* painter, const QStyleOptionGraphicsItem*, QWidget
     // ratio times the view's scale, so the pixmap is not resampled. Without the
     // item's own scale: a card in flight would miss the cache on every frame.
     const qreal dpr = devicepixels::effectiveRatio(*painter) / std::max(scale(), 1e-3);
+    const bool frozen = devicepixels::frozen(*painter);
 
     const QRectF body = cardRect();
 
@@ -139,7 +140,7 @@ void CardItem::paint(QPainter* painter, const QStyleOptionGraphicsItem*, QWidget
     // rotation, so the shadow falls toward the card's own bottom.
     if(cast && shadows)
     {
-        const cardshadow::Picture& picture = shadow(size, dpr);
+        const cardshadow::Picture& picture = shadow(size, dpr, frozen);
 
         if(!picture.pixmap.isNull())
             painter->drawPixmap(at + (picture.offset - body.topLeft()), picture.pixmap);
@@ -150,13 +151,20 @@ void CardItem::paint(QPainter* painter, const QStyleOptionGraphicsItem*, QWidget
     const CardRenderer::State state = dimmed ? CardRenderer::State::Dimmed
                                              : CardRenderer::State::Normal;
 
-    const QPixmap pixmap = card ? renderer->face(*card, pixels, dpr, state)
-                                : renderer->back(pixels, dpr);
+    const bool same = !drawn.pixmap.isNull() && drawn.card == card && drawn.pixels == pixels
+                   && drawn.dimmed == dimmed;
 
-    painter->drawPixmap(at, pixmap);
+    if(!frozen || !same)
+    {
+        drawn = { card, pixels, dimmed,
+                  card ? renderer->face(*card, pixels, dpr, state) : renderer->back(pixels, dpr) };
+    }
+
+    painter->drawPixmap(at, drawn.pixmap);
 }
 
-const cardshadow::Picture& CardItem::shadow(QSizeF size, qreal ratio) const
+const cardshadow::Picture& CardItem::shadow(QSizeF size, qreal ratio, bool frozen) const
 {
-    return shadowMemo.picture(ratio, [&] { return shadows->picture(size, *cast, colours, ratio); });
+    return shadowMemo.picture(ratio, frozen,
+                              [&] { return shadows->picture(size, *cast, colours, ratio); });
 }

@@ -6,12 +6,14 @@
 #include "paint/CardRenderer.h"
 #include "paint/Theme.h"
 #include "table/BidStripItem.h"
+#include "table/HandItem.h"
 #include "table/LeadMarkItem.h"
 #include "table/RackItem.h"
 #include "table/RoundPanelItem.h"
 #include "table/ScoreboardItem.h"
 #include "table/SeatItem.h"
 #include "table/TableButtonItem.h"
+#include "table/TableLayout.h"
 #include "table/TableScene.h"
 #include "table/TableSpace.h"
 #include "table/TableTopItem.h"
@@ -31,6 +33,7 @@
 #include <QRectF>
 #include <QSize>
 #include <QTimer>
+#include <QTransform>
 #include <QtMath>
 
 #include <cmath>
@@ -42,8 +45,8 @@ using romanian_whist::Card;
 using romanian_whist::Rank;
 using romanian_whist::Suit;
 
-// The scale itself: the view fits a fixed table to the window, centred, and a resize changes that
-// scale and nothing in the scene.
+// The scale itself: the view draws a fixed table at the scale its layout gives, and a resize
+// changes that scale and nothing on the table.
 
 namespace
 {
@@ -72,10 +75,10 @@ const QSize shapes[] = { QSize(1920, 1080), QSize(1440, 900),  QSize(1000, 700),
 
 }
 
-// The mock-up's fit(): one scale for both axes, the largest that fits the fit box inside the
-// viewport's margins, and the table in the middle. Asked of the view through its own mapping, so it
-// is what is drawn and not what the scale function returns.
-TEST_CASE("The table is scaled to fit the window and centred in it", "[table]")
+// The view draws table space as the layout says: the table's centre where the layout puts it, at
+// the layout's scale. Asked of the view through its own mapping, so it is what is drawn and not
+// what the layout returns.
+TEST_CASE("The table is drawn where its layout puts it, at its scale", "[table]")
 {
     TableScene scene;
 
@@ -90,53 +93,37 @@ TEST_CASE("The table is scaled to fit the window and centred in it", "[table]")
         INFO("window " << size.width() << "x" << size.height());
 
         view.resize(size);
+        view.finishResize();
 
-        const QSize viewport = view.viewport()->size();
+        REQUIRE(scene.layout().has_value());
 
-        // The fit box's corners, in viewport pixels. Whole pixels, so every bound
-        // below allows the one a corner can round by.
-        const QRect box = view.mapFromScene(scene.sceneRect()).boundingRect();
+        const tablelayout::Layout& layout = *scene.layout();
+        const QTransform drawn = view.viewportTransform();
+        const QPointF centre = drawn.map(tablespace::centre);
 
-        const qreal across = box.right() - box.left();
-        const qreal down = box.bottom() - box.top();
+        REQUIRE(std::abs(centre.x() - layout.centre.x()) <= 1e-6);
+        REQUIRE(std::abs(centre.y() - layout.centre.y()) <= 1e-6);
+        REQUIRE(std::abs(drawn.m11() - layout.board) <= 1e-9);
+        REQUIRE(std::abs(drawn.m22() - layout.board) <= 1e-9);
 
-        // Inside the viewport, margins and all.
-        REQUIRE(box.left() >= tablespace::marginX - 1.0);
-        REQUIRE(box.right() <= viewport.width() - tablespace::marginX + 1.0);
-        REQUIRE(box.top() >= tablespace::marginTop - 2.0);
-        REQUIRE(box.bottom() <= viewport.height() - tablespace::marginBottom + 2.0);
+        // Where the table fits, the wood is wholly in the window.
+        if(layout.fits)
+        {
+            const qreal wood = tablespace::woodRadius * layout.board;
+            const QSize viewport = view.viewport()->size();
 
-        // One scale for both axes, so the box keeps its own shape.
-        REQUIRE(std::abs(across / down - tablespace::fitBox.width() / tablespace::fitBox.height())
-                < 0.01);
-
-        // As large as fits: touching the margins on the axis that limits it.
-        const bool widthLimited = std::abs(across - (viewport.width() - 2.0 * tablespace::marginX))
-                               <= 2.0;
-        const bool heightLimited =
-            std::abs(down - (viewport.height() - tablespace::marginTop - tablespace::marginBottom))
-            <= 2.0;
-
-        REQUIRE((widthLimited || heightLimited));
-
-        // Centred in the padded area, as fit() does: margins of 16 either side but 10 above and 8
-        // below put the table's centre a pixel below the viewport's. Exact, through the transform,
-        // not a rounded QPoint: QGraphicsView's own centring is in whole pixels, up to one off.
-        const QPointF centre = view.viewportTransform().map(tablespace::centre);
-
-        const qreal paddedMiddle =
-            tablespace::marginTop
-            + (viewport.height() - tablespace::marginTop - tablespace::marginBottom) / 2.0;
-
-        REQUIRE(std::abs(centre.x() - viewport.width() / 2.0) <= 1e-6);
-        REQUIRE(std::abs(centre.y() - paddedMiddle) <= 1e-6);
+            REQUIRE(centre.x() - wood >= -1e-6);
+            REQUIRE(centre.y() - wood >= -1e-6);
+            REQUIRE(centre.x() + wood <= viewport.width() + 1e-6);
+            REQUIRE(centre.y() + wood <= viewport.height() + 1e-6);
+        }
     }
 }
 
-// A resize scales the picture and moves nothing in it: the layout is table space and only the
-// view's transform changes, so a window dragged a few pixels cannot reflow the table. Every item
-// the scene holds, asked for where it is, before and after.
-TEST_CASE("A resize moves nothing in the scene", "[table]")
+// A resize scales the table and moves nothing on it: the table, the racks, the trick and the rhombus
+// are table space and only the view's transform changes, so a window dragged a few pixels cannot
+// reflow them. Every item under your hand, asked for where it is, before and after.
+TEST_CASE("A resize moves nothing on the table", "[table]")
 {
     GameSnapshot snapshot = seatedTable(6, 1);
 
@@ -167,11 +154,11 @@ TEST_CASE("A resize moves nothing in the scene", "[table]")
 
         REQUIRE(scene.items().size() == static_cast<qsizetype>(before.size()));
 
-        // All but the corner panels, which belong to the window's corners rather than to the table
-        // and are meant to move: HudTests holds them to their corners.
+        // Your hand and everything over it are placed for the window and are meant to move:
+        // TableLayoutTests and HudTests hold them to their places.
         for(const QGraphicsItem* item : scene.items())
         {
-            if(item->zValue() != tablespace::z::hud)
+            if(item->topLevelItem()->zValue() < tablespace::z::hand)
                 REQUIRE(item->sceneBoundingRect() == before.at(item));
         }
     }
@@ -348,7 +335,8 @@ qreal liveRatio(const TableView& view)
 }
 
 // Whether the table's picture and a card from your hand - fullTable()'s Ace of
-// Spades - are both cached at `ratio`: asked for there, neither count moves.
+// Spades - are both cached at `ratio`: asked for there, neither count moves. The
+// hand is drawn at a scale of its own, which its card's ratio takes in.
 bool cachedAt(const TableScene& scene, qreal ratio)
 {
     const std::size_t tables = scene.tableTop()->renders();
@@ -358,7 +346,8 @@ bool cachedAt(const TableScene& scene, qreal ratio)
     // Asked for only so the counts below show whether either had to be made.
     static_cast<void>(scene.tableTop()->picture(ratio));
     static_cast<void>(cards.face(Card(Rank::Ace, Suit::Spades),
-                                 cards.sizeForHeight(tablespace::handCardHeight), ratio));
+                                 cards.sizeForHeight(tablespace::handCardHeight),
+                                 ratio * scene.handItem()->scale()));
 
     return scene.tableTop()->renders() == tables && cards.rasterizations() == rasterized;
 }
@@ -370,7 +359,7 @@ struct ShownTable
     TableScene scene;
     TableView view{ &scene };
 
-    explicit ShownTable(QSize size = QSize(1000, 700))
+    explicit ShownTable(QSize size = QSize(1600, 900))
     {
         dealFullTable(scene);
         showAndPaint(view, size);
@@ -379,10 +368,10 @@ struct ShownTable
     // One frame, painted now: what a screen refresh during the drag would do.
     void paint() { view.viewport()->grab(); }
 
-    // Step `at` of a drag outward from 1000 x 700, and its frame.
+    // Step `at` of a drag outward from 1600 x 900, and its frame.
     void step(int at)
     {
-        view.resize(1000 + 7 * at, 700 + 3 * at);
+        view.resize(1600 + 7 * at, 900 + 3 * at);
         paint();
     }
 
@@ -422,7 +411,7 @@ TEST_CASE("A single resize is drawn sharp at once and not painted again", "[tabl
 
     const std::size_t tables = table.paintedTables();
 
-    table.view.resize(1400, 900);
+    table.view.resize(1800, 1000);
     table.paint();
 
     REQUIRE_FALSE(table.view.isSettling());
@@ -712,8 +701,8 @@ TEST_CASE("Two resizes with no frame between them freeze nothing", "[table]")
     // freeze at - only a frame that would be soft, and everything rasterized twice.
     ShownTable table;
 
-    table.view.resize(1050, 730);
-    table.view.resize(1100, 760);
+    table.view.resize(1650, 930);
+    table.view.resize(1700, 960);
 
     REQUIRE_FALSE(table.view.isSettling());
 
@@ -721,7 +710,7 @@ TEST_CASE("Two resizes with no frame between them freeze nothing", "[table]")
     // whose pixmaps are the ones in the caches, so the frame after rasterizes
     // nothing.
     table.paint();
-    table.view.resize(1110, 765);
+    table.view.resize(1710, 965);
     REQUIRE(table.view.isSettling());
 
     const std::size_t cards = table.rasterizedCards();
@@ -767,17 +756,17 @@ TEST_CASE("A view destroyed while it settles leaves the next view sharp", "[tabl
 
     {
         TableView first(&scene);
-        showAndPaint(first, QSize(1000, 700));
+        showAndPaint(first, QSize(1600, 900));
 
-        first.resize(1010, 705);
+        first.resize(1610, 905);
         first.viewport()->grab();
-        first.resize(1020, 710);
+        first.resize(1620, 910);
 
         REQUIRE(first.isSettling());
     }
 
     TableView second(&scene);
-    showAndPaint(second, QSize(900, 650));
+    showAndPaint(second, QSize(1500, 850));
 
     REQUIRE_FALSE(second.isSettling());
     REQUIRE(cachedAt(scene, liveRatio(second)));
@@ -816,7 +805,7 @@ TEST_CASE("A settling view still paints the room into its corners", "[table]")
     ShownTable table;
 
     table.step(1);
-    table.view.resize(1200, 800);
+    table.view.resize(1900, 1000);
     REQUIRE(table.view.isSettling());
 
     const QImage frame = table.view.viewport()->grab().toImage();

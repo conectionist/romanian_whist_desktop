@@ -20,7 +20,7 @@ namespace historysheet
 {
 
 // The small muted part of a cell, after the round's score: tricks taken, then the
-// bid, "1/2". Taken first, as the seat's pill reads "Taken/Bid"; the mock-up writes
+// bid, "1/2". Taken first, as the seat's pill reads "T/B"; the mock-up writes
 // bid/taken. A dash for a seat that never bid.
 QString noteFor(const RoundSeatResult& seat);
 

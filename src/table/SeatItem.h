@@ -6,25 +6,30 @@
 #include "paint/PictureMemo.h"
 #include "paint/Theme.h"
 
+#include <romanian_whist/Card.h>
+
 #include <QGraphicsObject>
+#include <QPixmap>
 #include <QRectF>
 #include <QSizeF>
 #include <QString>
 
 #include <cstddef>
+#include <optional>
 #include <string>
 
-// One seat's name panel: a portrait, the name, the Taken/Bid pill and the turn
+class CardRenderer;
+
+// One seat's name panel: a portrait, the name, the T/B pill and the turn
 // ring. The ring follows snapshot.activeSeat and nothing else: never count it
 // forward from the leader. The layout and the two lines' words are free functions.
 namespace seatitem
 {
 
-// The two lines' type sizes in table units: .name is Marcellus 25 and .pill
-// Alegreya Sans 19. Here rather than private because tablespace::minimumScale is
-// chosen to keep the name readable, and a test holds the two together.
+// The two lines' type sizes in the panel's units: the name in Marcellus and the pill in
+// Alegreya Sans. The layout scales the panel by the name's size in pixels.
 inline constexpr int nameSize = 25;
-inline constexpr int pillSize = 19;
+inline constexpr int pillSize = 22;
 
 // page.html's .plaque, in table units, centred on the item's origin.
 struct Layout
@@ -32,7 +37,8 @@ struct Layout
     // The panel's border box.
     QRectF panel;
 
-    // The portrait's box, its 1-unit gold border included.
+    // The portrait's box, its 1-unit gold border included: as tall as the panel's
+    // content, so a slim panel has a smaller one.
     QRectF portrait;
 
     // The column the name and the pill share: from 12 past the portrait to the
@@ -43,9 +49,12 @@ struct Layout
 // The panel's border box for a panel of `size`, centred on the item's origin.
 QRectF panelRect(QSizeF size);
 
-// No card on the panel: a Forehead round's card is face up in the seat's rack
-// (RackItem), so the panel is the same in every round.
+// No card on the panel but under the mouse: a Forehead round's card is face up in the
+// seat's rack (RackItem), and shown over the portrait only while pointed at.
 Layout layoutFor(QSizeF panel);
+
+// Where a Forehead card is drawn over the portrait: centred on it, a little taller.
+QRectF foreheadRect(const Layout& layout);
 
 // The portrait's picture, inside its gold border: 86 x 98 table units. What
 // Theme::avatar() is asked for at, so the Card art window can show it at the size
@@ -111,8 +120,9 @@ class SeatItem : public QGraphicsObject
 
 public:
     // `panels` is the chrome cache every seat shares, owned by TableScene. Null
-    // gives the item one of its own.
-    explicit SeatItem(panel::Cache* panels, QGraphicsItem* parent = nullptr);
+    // gives the item one of its own. `cards` draws a Forehead card; with none, none is.
+    explicit SeatItem(panel::Cache* panels, const CardRenderer* cards = nullptr,
+                      QGraphicsItem* parent = nullptr);
 
     // Everything this draws, from one snapshot's SeatView plus the facts that are
     // not on it. Taken whole, not as a dozen setters, so that a half-updated panel
@@ -137,6 +147,14 @@ public:
     // What this panel decided, exposed because it is a pure query.
     [[nodiscard]] seatitem::Layout layoutFor() const;
 
+    // The seat's one card in a Forehead round, which you can see and they cannot: shown
+    // over the portrait while the mouse is on the panel or on the seat's rack.
+    [[nodiscard]] std::optional<romanian_whist::Card> foreheadCard() const;
+    [[nodiscard]] bool showsForeheadCard() const;
+
+    // The mouse is on this seat's rack, or has left it.
+    void setRackPointed(bool now);
+
     // How many times this panel has been composed: read-only and for tests, which
     // show with it that a resize settling, or a snapshot that changes nothing
     // here, leaves the cached panel alone - TableTopItem::renders()'s twin.
@@ -144,8 +162,12 @@ public:
 
 protected:
     void mousePressEvent(QGraphicsSceneMouseEvent* event) override;
+    void hoverEnterEvent(QGraphicsSceneHoverEvent* event) override;
+    void hoverLeaveEvent(QGraphicsSceneHoverEvent* event) override;
 
 private:
+    void paintForehead(QPainter& painter, const seatitem::Layout& layout) const;
+
     // What the picture would show now, from the seat, the turn and the size.
     [[nodiscard]] seatitem::Shown shownNow() const;
 
@@ -155,13 +177,21 @@ private:
     // The whole panel as one picture, composed again only when what it shows or the
     // ratio changes: a drag paints every panel every step, and a snapshot changes
     // one or two panels' text. `layout` is layoutFor()'s, which paint() already has.
-    [[nodiscard]] const panel::Picture& picture(const seatitem::Layout& layout, qreal ratio) const;
+    [[nodiscard]] const panel::Picture& picture(const seatitem::Layout& layout, qreal ratio,
+                                                bool frozen) const;
 
     // The panel's chrome, shared with every other seat: its two shadows are blurs,
     // too dear to paint on every frame of a resize. `ownPanels` only when no
     // shared cache was given.
     mutable panel::Cache ownPanels;
     panel::Cache* panels;
+
+    const CardRenderer* renderer;
+    bool pointed = false;
+    bool rackPointed = false;
+
+    // The Forehead card's art last drawn, kept while a resize settles.
+    mutable QPixmap foreheadFace;
 
     SeatView seat;
     bool active = false;

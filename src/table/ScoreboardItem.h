@@ -20,9 +20,9 @@
 namespace scoreboard
 {
 
-// page.html's .score is 236 wide in its own units, drawn at tablespace::hudScale
-// times the table's. Here it is the widest the panel grows: it is as wide as its
-// columns, and names that would take it past this are elided.
+// page.html's .score is 236 wide in its own units. Here it is the widest the panel
+// grows: it is as wide as its columns, and names that would take it past this are
+// elided.
 inline constexpr qreal mockupWidth = 236.0;
 
 // A seat's run of exact bids, or of misses: RULES.md pays the fifth either way.
@@ -90,7 +90,7 @@ Shown shownFor(const GameSnapshot& snapshot);
 
 // The table's columns: each as wide as its widest content, with a gap before each
 // number column, measured so they do not shift as the turn and the scores move.
-// Past 236 wide, the names are elided.
+// Past 236 wide, the names are elided. Folded, the points and the run take none.
 struct Columns
 {
     qreal player = 0.0;
@@ -104,11 +104,11 @@ struct Columns
     bool operator==(const Columns&) const = default;
 };
 
-Columns columnsFor(const std::vector<Row>& rows);
+Columns columnsFor(const std::vector<Row>& rows, bool folded = false);
 
 // The panel's size in its own units, for what it shows: the content's width and
 // the height its lines stack to, with its border and padding.
-QSizeF sizeFor(const Shown& shown);
+QSizeF sizeFor(const Shown& shown, bool folded = false);
 
 } // namespace scoreboard
 
@@ -129,9 +129,15 @@ public:
     // What the panel shows: read-only and for tests.
     [[nodiscard]] const scoreboard::Shown& shown() const { return showing; }
 
-    // The panel's size in its own units, its top-left at the item's origin. The
-    // scene draws the item at tablespace::hudScale.
-    [[nodiscard]] QSizeF size() const { return panelSize; }
+    // The panel's size in its own units, its top-left at the item's origin, as it is
+    // drawn now, and open or folded.
+    [[nodiscard]] QSizeF size() const { return folded ? foldedSize : openSize; }
+    [[nodiscard]] QSizeF sizeWhen(bool isFolded) const { return isFolded ? foldedSize : openSize; }
+
+    // Folded to the names, the bids and the tricks taken, for a window with no room for
+    // the whole table at the edge.
+    void setFolded(bool fold);
+    [[nodiscard]] bool isFolded() const { return folded; }
 
     [[nodiscard]] QRectF boundingRect() const override;
 
@@ -149,7 +155,7 @@ protected:
     void mousePressEvent(QGraphicsSceneMouseEvent* event) override;
 
 private:
-    [[nodiscard]] const panel::Picture& picture(qreal ratio) const;
+    [[nodiscard]] const panel::Picture& picture(qreal ratio, bool frozen = false) const;
 
     void paintContent(QPainter& painter) const;
 
@@ -158,11 +164,14 @@ private:
 
     Theme theme = Theme::dark();
     scoreboard::Shown showing;
-    QSizeF panelSize;
+    QSizeF openSize;
+    QSizeF foldedSize;
+    bool folded = false;
 
-    // columnsFor()'s for `showing`, worked out once when it changed and painted
-    // from, rather than measured again on every composition.
+    // columnsFor()'s for `showing`, open and folded, worked out once when it changed and
+    // painted from, rather than measured again on every composition.
     scoreboard::Columns columns;
+    scoreboard::Columns foldedColumns;
 
     mutable PictureMemo memo;
 };

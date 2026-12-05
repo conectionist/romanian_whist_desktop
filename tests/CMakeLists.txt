@@ -54,6 +54,8 @@ add_executable(desktop_tests
     PictureCacheTests.cpp
     GradientsTests.cpp
     SeatLayoutTests.cpp
+    TableLayoutTests.cpp
+    ForeheadTests.cpp
     TrickItemTests.cpp
     TrumpTrayTests.cpp
     RackItemTests.cpp

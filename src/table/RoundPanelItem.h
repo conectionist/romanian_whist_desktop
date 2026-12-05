@@ -80,8 +80,7 @@ public:
     // What the panel shows: read-only and for tests.
     [[nodiscard]] const roundpanel::Shown& shown() const { return showing; }
 
-    // The panel's size in its own units, its top-left at the item's origin. The
-    // scene draws the item at tablespace::hudScale.
+    // The panel's size in its own units, its top-left at the item's origin.
     [[nodiscard]] QSizeF size() const { return panelSize; }
 
     [[nodiscard]] QRectF boundingRect() const override;
@@ -100,7 +99,7 @@ protected:
     void mousePressEvent(QGraphicsSceneMouseEvent* event) override;
 
 private:
-    [[nodiscard]] const panel::Picture& picture(qreal ratio) const;
+    [[nodiscard]] const panel::Picture& picture(qreal ratio, bool frozen = false) const;
 
     mutable panel::Cache ownPanels;
     panel::Cache* panels;

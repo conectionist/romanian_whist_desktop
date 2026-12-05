@@ -32,18 +32,20 @@ QImage canvas(qreal ratio)
     return image;
 }
 
-// A widget that asks effectiveRatio() from its own paint event, which is the only
+// A widget that asks effectiveRatio() and frozen() from its own paint event, which is the only
 // place a painter can be opened on a widget.
 class RatioProbe : public QWidget
 {
 public:
     std::optional<qreal> seen;
+    bool wasFrozen = false;
 
 protected:
     void paintEvent(QPaintEvent*) override
     {
         QPainter painter(this);
         seen = devicepixels::effectiveRatio(painter);
+        wasFrozen = devicepixels::frozen(painter);
     }
 };
 
@@ -86,37 +88,40 @@ TEST_CASE("The effective ratio ignores rotation and translation", "[device-pixel
     REQUIRE(devicepixels::effectiveRatio(painter) == Catch::Approx(0.75));
 }
 
-// A resize's freeze reaches every pixmap item on a frozen view without asking it: the live ratio
-// times the factor, until the freeze is lifted.
-TEST_CASE("A frozen widget's painters get its live ratio times the freeze", "[device-pixels]")
+// A resize's freeze reaches every pixmap item on a frozen view without asking it, and leaves the
+// ratio alone: an item that composes while frozen still composes at the live pixels.
+TEST_CASE("A frozen widget's painters are told so until it is thawed", "[device-pixels]")
 {
     RatioProbe probe;
     probe.resize(32, 32);
 
     const qreal live = probe.devicePixelRatioF();
 
-    devicepixels::setFreeze(probe, 0.5);
+    devicepixels::setFrozen(probe, true);
     probe.grab();
 
     REQUIRE(probe.seen.has_value());
-    REQUIRE(*probe.seen == Catch::Approx(live * 0.5));
+    REQUIRE(*probe.seen == Catch::Approx(live));
+    REQUIRE(probe.wasFrozen);
 
-    devicepixels::setFreeze(probe, std::nullopt);
+    devicepixels::setFrozen(probe, false);
     probe.grab();
 
     REQUIRE(*probe.seen == Catch::Approx(live));
+    REQUIRE_FALSE(probe.wasFrozen);
 }
 
 // The freeze is the widget's: a scene rendered into an image while its view is
-// frozen is drawn at the image's own pixels.
+// frozen is drawn afresh at the image's own pixels.
 TEST_CASE("A freeze on a widget leaves a painter on an image alone", "[device-pixels]")
 {
     QWidget frozen;
-    devicepixels::setFreeze(frozen, 0.5);
+    devicepixels::setFrozen(frozen, true);
 
     QImage image = canvas(1.5);
     QPainter painter(&image);
 
+    REQUIRE_FALSE(devicepixels::frozen(painter));
     REQUIRE(devicepixels::effectiveRatio(painter) == Catch::Approx(1.5));
 }
 

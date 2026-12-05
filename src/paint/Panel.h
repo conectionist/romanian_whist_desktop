@@ -59,8 +59,8 @@ using Picture = devicepixels::Canvas;
 Picture render(QSizeF size, const Theme::TablePalette& palette, State state, qreal ratio);
 
 // render()'s pictures, shared by every panel of the same size, state, ratio and palette.
-// One ratio and one palette at a time, so items at different scales need a cache each.
-// Its owner keeps it alive while anything paints from it, and no destructor may use it.
+// One palette at a time. Its owner keeps it alive while anything paints from it, and no
+// destructor may use it.
 class Cache
 {
 public:
@@ -80,10 +80,10 @@ private:
         bool operator==(const Key&) const = default;
     };
 
-    // Room to spare. One cache holds the seats' panels, the two buttons' in each state
-    // and the bid strip's; the other the two corner panels', whose heights follow what
-    // they say, so an old height or two lingers.
-    PictureCache<Key, Theme::TablePalette, 16> pictures;
+    // Room to spare. One cache holds the seats' panels, whole and slim at two scales, the
+    // two buttons' in each state and the bid strip's; the other the corner and edge panels',
+    // whose heights follow what they say, so an old height or two lingers.
+    PictureCache<Key, Theme::TablePalette, 24> pictures;
 };
 
 } // namespace panel

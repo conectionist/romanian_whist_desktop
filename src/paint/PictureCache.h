@@ -8,9 +8,9 @@
 #include <utility>
 #include <vector>
 
-// Pictures shared by every item that draws the same one, found by key. One ratio and
-// one style at a time: after a resize or a theme change the old pictures are
-// dropped. At `Most`, only the least recently asked for goes.
+// Pictures shared by every item that draws the same one, found by key and ratio: items
+// drawn at different scales share it. One style at a time: after a theme change the old
+// pictures are dropped. At `Most`, only the least recently asked for goes.
 template<typename Key, typename Style, std::size_t Most>
 class PictureCache
 {
@@ -22,16 +22,15 @@ public:
     {
         const int wanted = devicepixels::ratioKey(ratio);
 
-        if(wanted != ratioKey || !(style == held))
+        if(!(style == held))
         {
             entries.clear();
-            ratioKey = wanted;
             held = style;
         }
 
         for(auto entry = entries.begin(); entry != entries.end(); ++entry)
         {
-            if(entry->key == key)
+            if(entry->key == key && entry->ratio == wanted)
             {
                 // To the back, the most recently asked for.
                 std::rotate(entry, entry + 1, entries.end());
@@ -49,7 +48,7 @@ public:
         if(entries.size() >= Most)
             entries.erase(entries.begin());
 
-        entries.push_back({ key, std::move(made) });
+        entries.push_back({ key, wanted, std::move(made) });
         rendered++;
 
         return entries.back().picture;
@@ -62,10 +61,10 @@ private:
     struct Entry
     {
         Key key;
+        int ratio = 0;
         devicepixels::Canvas picture;
     };
 
-    int ratioKey = 0;
     Style held{};
     std::vector<Entry> entries;
     std::size_t rendered = 0;

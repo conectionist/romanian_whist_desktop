@@ -236,13 +236,13 @@ void TrickItem::launch(std::size_t index, const seatlayout::Place& seat,
 
     // Yours from the fan where it stood, when the fan can say; every other card from
     // its owner's panel, turned as it will lie, so it only has to travel.
-    const std::optional<tablespace::Placement> departure = seat.human() && fromHand ? fromHand(card)
-                                                                                    : std::nullopt;
+    const std::optional<Departure> departure = seat.human() && fromHand ? fromHand(card)
+                                                                        : std::nullopt;
 
     if(departure)
     {
-        tween.from = *departure;
-        tween.fromScale = tablespace::handCardHeight / cardHeight;
+        tween.from = departure->place;
+        tween.fromScale = departure->cardHeight / cardHeight;
         tween.fromOpacity = 1.0;
         tween.fromHand = true;
     }

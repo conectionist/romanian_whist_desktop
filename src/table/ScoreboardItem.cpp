@@ -137,7 +137,8 @@ void rightAligned(QPainter& painter, const QString& text, const textruns::Style&
 
 // One row of the table on `baseline`. `nameWidth` is the names' column.
 void paintRow(QPainter& painter, const Theme::TablePalette& palette, const textruns::Style& base,
-              const scoreboard::Row& row, qreal nameWidth, const Edges& edges, qreal baseline)
+              const scoreboard::Row& row, qreal nameWidth, const Edges& edges, qreal baseline,
+              bool folded)
 {
     // The row being asked to move, gold-bright, its name after a "▸".
     textruns::Style cell = base;
@@ -163,6 +164,10 @@ void paintRow(QPainter& painter, const Theme::TablePalette& palette, const textr
 
     rightAligned(painter, row.bid, cell, edges.bid, baseline);
     rightAligned(painter, row.taken, cell, edges.taken, baseline);
+
+    if(folded)
+        return;
+
     rightAligned(painter, row.points, cell, edges.points, baseline);
 
     // The run in its own colour, on the turn's row as on any other: the
@@ -177,7 +182,7 @@ void paintRow(QPainter& painter, const Theme::TablePalette& palette, const textr
 // and returns its height. `columns` are columnsFor()'s for the rows, worked out
 // once and handed to both the walk that sizes the panel and the one that paints it.
 qreal layOut(const scoreboard::Shown& shown, const scoreboard::Columns& columns,
-             const Styles& styles, const Canvas& canvas)
+             const Styles& styles, const Canvas& canvas, bool folded)
 {
     QPainter* painter = canvas.painter;
 
@@ -202,8 +207,13 @@ qreal layOut(const scoreboard::Shown& shown, const scoreboard::Columns& columns,
 
         rightAligned(*painter, scoreboard::headingBid(), styles.head, edges.bid, baseline);
         rightAligned(*painter, scoreboard::headingTaken(), styles.head, edges.taken, baseline);
-        rightAligned(*painter, scoreboard::headingPoints(), styles.head, edges.points, baseline);
-        rightAligned(*painter, scoreboard::headingRun(), styles.head, edges.run, baseline);
+
+        if(!folded)
+        {
+            rightAligned(*painter, scoreboard::headingPoints(), styles.head, edges.points,
+                         baseline);
+            rightAligned(*painter, scoreboard::headingRun(), styles.head, edges.run, baseline);
+        }
 
         painter->fillRect(QRectF(left, y + headHeight - ruleWidth, width, ruleWidth),
                           canvas.palette->hudRule);
@@ -219,7 +229,8 @@ qreal layOut(const scoreboard::Shown& shown, const scoreboard::Columns& columns,
         if(painter)
         {
             const qreal baseline = textruns::baselineIn(styles.cell, y + cellPadding, cellLine);
-            paintRow(*painter, *canvas.palette, styles.cell, row, columns.player, edges, baseline);
+            paintRow(*painter, *canvas.palette, styles.cell, row, columns.player, edges, baseline,
+                     folded);
         }
 
         y += rowHeight;
@@ -319,7 +330,7 @@ scoreboard::Shown scoreboard::shownFor(const GameSnapshot& snapshot)
     return { rowsFor(snapshot) };
 }
 
-scoreboard::Columns scoreboard::columnsFor(const std::vector<Row>& rows)
+scoreboard::Columns scoreboard::columnsFor(const std::vector<Row>& rows, bool folded)
 {
     const Styles& styles = measuring();
 
@@ -363,33 +374,35 @@ scoreboard::Columns scoreboard::columnsFor(const std::vector<Row>& rows)
     // Names too long for the mock-up's width: the numbers at their widest, and the
     // names what is left of it.
     const qreal numbers = widest.bid + widest.taken + widest.points + widest.run;
+    Columns columns = widest;
 
     if(widest.player + numbers >= widestContent)
-    {
-        Columns columns = widest;
         columns.player = std::max(0.0, widestContent - numbers);
-        return columns;
-    }
 
-    return widest;
+    // Folded, the names keep the column they have open, so that folding narrows the
+    // panel whatever the names.
+    if(folded)
+        columns.points = columns.run = 0.0;
+
+    return columns;
 }
 
 namespace
 {
 
 // sizeFor() for columns already worked out.
-QSizeF sizeWith(const scoreboard::Shown& shown, const scoreboard::Columns& columns)
+QSizeF sizeWith(const scoreboard::Shown& shown, const scoreboard::Columns& columns, bool folded)
 {
-    const qreal height = layOut(shown, columns, measuring(), Canvas{ nullptr, nullptr });
+    const qreal height = layOut(shown, columns, measuring(), Canvas{ nullptr, nullptr }, folded);
 
     return QSizeF(columns.sum() + 2.0 * (borderWidth + paddingX), height);
 }
 
 }
 
-QSizeF scoreboard::sizeFor(const Shown& shown)
+QSizeF scoreboard::sizeFor(const Shown& shown, bool folded)
 {
-    return sizeWith(shown, columnsFor(shown.rows));
+    return sizeWith(shown, columnsFor(shown.rows, folded), folded);
 }
 
 // ---- the item ----
@@ -406,40 +419,55 @@ void ScoreboardItem::setSnapshot(const GameSnapshot& snapshot, const Theme& newT
     // Repainted only when it changes: this runs on every snapshot, and an update() of
     // a panel that shows the same as before repaints it, and what is beneath it, for
     // nothing.
-    if(now == showing && theme.table == newTheme.table && !panelSize.isEmpty())
+    if(now == showing && theme.table == newTheme.table && !openSize.isEmpty())
         return;
 
     theme = newTheme;
 
-    scoreboard::Columns laid = scoreboard::columnsFor(now.rows);
-    const QSizeF size = sizeWith(now, laid);
+    const scoreboard::Columns laid = scoreboard::columnsFor(now.rows);
+    const scoreboard::Columns laidFolded = scoreboard::columnsFor(now.rows, true);
+    const QSizeF open = sizeWith(now, laid, false);
+    const QSizeF shut = sizeWith(now, laidFolded, true);
 
-    if(size != panelSize)
+    if(open != openSize || shut != foldedSize)
     {
         prepareGeometryChange();
-        panelSize = size;
+        openSize = open;
+        foldedSize = shut;
     }
 
     showing = std::move(now);
     columns = laid;
+    foldedColumns = laidFolded;
+    memo.invalidate();
+    update();
+}
+
+void ScoreboardItem::setFolded(bool fold)
+{
+    if(fold == folded)
+        return;
+
+    prepareGeometryChange();
+    folded = fold;
     memo.invalidate();
     update();
 }
 
 QRectF ScoreboardItem::boundingRect() const
 {
-    if(panelSize.isEmpty())
+    if(size().isEmpty())
         return QRectF();
 
-    return QRectF(QPointF(), panelSize).marginsAdded(panel::reach());
+    return QRectF(QPointF(), size()).marginsAdded(panel::reach());
 }
 
 QPainterPath ScoreboardItem::shape() const
 {
-    if(panelSize.isEmpty())
+    if(size().isEmpty())
         return QPainterPath();
 
-    return panel::shape(QRectF(QPointF(), panelSize));
+    return panel::shape(QRectF(QPointF(), size()));
 }
 
 void ScoreboardItem::mousePressEvent(QGraphicsSceneMouseEvent* event)
@@ -449,10 +477,11 @@ void ScoreboardItem::mousePressEvent(QGraphicsSceneMouseEvent* event)
 
 void ScoreboardItem::paint(QPainter* painter, const QStyleOptionGraphicsItem*, QWidget*)
 {
-    if(panelSize.isEmpty())
+    if(size().isEmpty())
         return;
 
-    const panel::Picture& made = picture(devicepixels::effectiveRatio(*painter));
+    const panel::Picture& made = picture(devicepixels::effectiveRatio(*painter),
+                                         devicepixels::frozen(*painter));
 
     if(made.pixmap.isNull())
         return;
@@ -460,11 +489,11 @@ void ScoreboardItem::paint(QPainter* painter, const QStyleOptionGraphicsItem*, Q
     painter->drawPixmap(devicepixels::snapped(*painter, made.offset), made.pixmap);
 }
 
-const panel::Picture& ScoreboardItem::picture(qreal ratio) const
+const panel::Picture& ScoreboardItem::picture(qreal ratio, bool frozen) const
 {
-    return memo.picture(ratio, [&]() -> panel::Picture
+    return memo.picture(ratio, frozen, [&]() -> panel::Picture
     {
-        const panel::Picture frame = panels->picture(panelSize, theme.table, panel::State::Plain,
+        const panel::Picture frame = panels->picture(size(), theme.table, panel::State::Plain,
                                                      ratio);
 
         if(frame.pixmap.isNull())
@@ -493,5 +522,6 @@ const panel::Picture& ScoreboardItem::picture(qreal ratio) const
 
 void ScoreboardItem::paintContent(QPainter& painter) const
 {
-    layOut(showing, columns, stylesFor(theme.table), Canvas{ &painter, &theme.table });
+    layOut(showing, folded ? foldedColumns : columns, stylesFor(theme.table),
+           Canvas{ &painter, &theme.table }, folded);
 }

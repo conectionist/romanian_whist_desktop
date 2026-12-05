@@ -100,7 +100,7 @@ public:
     // The picture at `ratio`, from the cache when it holds that ratio and the
     // table's colours. What paint() blits; public because it is the contract a test can
     // check without a view.
-    [[nodiscard]] QPixmap picture(qreal ratio) const;
+    [[nodiscard]] QPixmap picture(qreal ratio, bool frozen = false) const;
 
     // How many times the picture has been painted. Read-only and for tests, which
     // are how a resize is shown to leave the cache alone (TableViewTests).

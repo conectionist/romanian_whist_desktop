@@ -28,7 +28,8 @@ QSizeF sizeFor(const QString& text);
 
 // Where it goes over a panel whose rect is `panel`, in table space: centred on it,
 // its top 18 above the panel's padding box (`top: -18px` inside a 1-unit border).
-QRectF rectOver(const QRectF& panel, const QString& text);
+// `scale` is the panel's own, which the bubble is drawn at too.
+QRectF rectOver(const QRectF& panel, const QString& text, qreal scale = 1.0);
 
 // How it looks `progress` of the way through its 1.6 s (page.html's @keyframes
 // bubble): rising 6 and fading in over the first 12%, held to 80%, then fading out.
@@ -50,10 +51,10 @@ class BidBubbleItem : public QGraphicsObject
 public:
     explicit BidBubbleItem(QGraphicsItem* parent = nullptr);
 
-    // Shows `text` over the panel at `panel` and lets it go by itself: 1.6 s, or at
-    // Off held still for 1.5 s and then gone (the mock-up's reduced-motion rule). A
-    // new bid replaces the one showing, from the start.
-    void say(const QString& text, const QRectF& panel, motion::Pace pace,
+    // Shows `text` over the panel at `panel`, drawn at its `scale`, and lets it go by
+    // itself: 1.6 s, or at Off held still for 1.5 s and then gone (the mock-up's
+    // reduced-motion rule). A new bid replaces the one showing, from the start.
+    void say(const QString& text, const QRectF& panel, qreal scale, motion::Pace pace,
              const Theme::TablePalette& colours);
 
     // Gone now: a new game, or a table with fewer seats.

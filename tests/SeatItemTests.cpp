@@ -27,8 +27,8 @@
 
 using namespace romanian_whist;
 
-// The name panel: a portrait, the name and a Taken/Bid pill, the same in every round, as a Forehead
-// round's card is drawn in the seat's rack and not on the panel. Its size does not change, and its
+// The name panel: a portrait, the name and a T/B pill, the same in every round. A Forehead round's
+// card is drawn in the seat's rack, and over the portrait only while either is pointed at. Its size does not change, and its
 // text is measured at the width it is drawn into.
 namespace
 {
@@ -145,9 +145,8 @@ TEST_CASE("The panel's parts are the sizes of the mock-up's plaque", "[seat]")
     }
 }
 
-// The column is as wide as the widest pill and no wider: every pill the game can show fits whole,
-// and the column has under a unit to spare. Taken and bid run 0 to 8.
-TEST_CASE("The text column is as wide as the widest pill", "[seat]")
+// Every pill the game can show fits the column whole. Taken and bid run 0 to 8.
+TEST_CASE("The text column is as wide as the widest pill or wider", "[seat]")
 {
     QFont font = fonts::body();
     font.setPixelSize(seatitem::pillSize);
@@ -174,7 +173,6 @@ TEST_CASE("The text column is as wide as the widest pill", "[seat]")
 
     INFO("widest pill " << widest << ", column " << column);
     REQUIRE(widest <= column);
-    REQUIRE(column - widest < 1.0);
 }
 
 TEST_CASE("A long name is elided to the column", "[seat]")
@@ -275,7 +273,7 @@ TEST_CASE("A bid of zero is a bid and not no bid", "[seat]")
     // one that has not bid is not anything yet.
     const seatitem::PillView pill = seatitem::pillFor(bidding(0, 0), false, false);
 
-    REQUIRE(pill.text == QStringLiteral("Taken/Bid: 0/0"));
+    REQUIRE(pill.text == QStringLiteral("T/B: 0/0"));
     REQUIRE(pill.state == seatitem::Pill::OnTarget);
 }
 
@@ -285,7 +283,7 @@ TEST_CASE("A bid is shown but not judged while others still bid", "[seat]")
     // trick, so "on target" would be a claim about nothing.
     const seatitem::PillView pill = seatitem::pillFor(bidding(2, 0), false, true);
 
-    REQUIRE(pill.text == QStringLiteral("Taken/Bid: 0/2"));
+    REQUIRE(pill.text == QStringLiteral("T/B: 0/2"));
     REQUIRE(pill.state == seatitem::Pill::Neutral);
 }
 
@@ -297,7 +295,7 @@ TEST_CASE("Once play starts the pill says on target or owing or over", "[seat]")
     {
         const seatitem::PillView pill = seatitem::pillFor(bidding(2, 2), false, false);
 
-        REQUIRE(pill.text == QStringLiteral("Taken/Bid: 2/2"));
+        REQUIRE(pill.text == QStringLiteral("T/B: 2/2"));
         REQUIRE(pill.state == seatitem::Pill::OnTarget);
     }
 
@@ -305,7 +303,7 @@ TEST_CASE("Once play starts the pill says on target or owing or over", "[seat]")
     {
         const seatitem::PillView pill = seatitem::pillFor(bidding(3, 1), true, false);
 
-        REQUIRE(pill.text == QStringLiteral("Taken/Bid: 1/3"));
+        REQUIRE(pill.text == QStringLiteral("T/B: 1/3"));
         REQUIRE(pill.state == seatitem::Pill::Owing);
     }
 
@@ -313,7 +311,7 @@ TEST_CASE("Once play starts the pill says on target or owing or over", "[seat]")
     {
         const seatitem::PillView pill = seatitem::pillFor(bidding(1, 2), false, false);
 
-        REQUIRE(pill.text == QStringLiteral("Taken/Bid: 2/1"));
+        REQUIRE(pill.text == QStringLiteral("T/B: 2/1"));
         REQUIRE(pill.state == seatitem::Pill::Over);
     }
 }

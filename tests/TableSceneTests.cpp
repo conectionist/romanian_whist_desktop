@@ -983,9 +983,9 @@ TEST_CASE("A snapshot that changes nothing repaints nothing", "[table]")
     REQUIRE_FALSE(repainted.isEmpty());
 }
 
-// The corner panels keep their chrome apart from the seats': drawn at tablespace::hudScale, they
-// ask for it at 1.2 times the seats' ratio, and a panel::Cache holds one ratio at a time, so a
-// shared one would be cleared every turn and the seats would draw their two blurred shadows again.
+// Each panel is drawn at a scale of its own, the top seat's, the others', the corner panels', and
+// a turn moving from one to another must find their chrome still held rather than draw their two
+// blurred shadows again.
 TEST_CASE("A turn passing draws no seat's chrome again", "[table]")
 {
     TableScene scene;
@@ -995,14 +995,15 @@ TEST_CASE("A turn passing draws no seat's chrome again", "[table]")
     snapshot.activeSeat = 1;
     scene.setSnapshot(std::make_shared<const GameSnapshot>(snapshot));
 
-    // The corner panels show once there are a window's corners to pin them to: the
-    // fit box itself, drawn at half its size.
-    const QRectF visible = scene.sceneRect();
-    scene.pinHud(visible, 0.5);
+    // The corner panels show once a window is laid out: one of 1880 x 1034, drawn at half
+    // its size.
+    const QSizeF window(1880.0, 1034.0);
+    const QRectF visible =
+        scene.fitTo(window, false).transform().inverted().mapRect(QRectF(QPointF(), window));
 
     const auto render = [&scene, &visible]
     {
-        QImage image(QSize(940, 662), QImage::Format_ARGB32_Premultiplied);
+        QImage image(QSize(940, 517), QImage::Format_ARGB32_Premultiplied);
         image.fill(Qt::transparent);
 
         QPainter painter(&image);

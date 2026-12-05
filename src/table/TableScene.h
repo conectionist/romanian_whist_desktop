@@ -9,10 +9,12 @@
 #include "table/Motion.h"
 #include "table/RackItem.h"
 #include "table/SeatLayout.h"
+#include "table/TableLayout.h"
 
 #include <QGraphicsScene>
 #include <QPointF>
 #include <QRectF>
+#include <QSizeF>
 
 #include <memory>
 #include <optional>
@@ -20,8 +22,10 @@
 
 class BidBubbleItem;
 class BidStripItem;
+class ForeheadNoticeItem;
 class HandItem;
 class LeadMarkItem;
+class PanelTabItem;
 class RoundPanelItem;
 class ScoreboardItem;
 class SeatItem;
@@ -31,8 +35,8 @@ class TrickItem;
 class TrickPanelItem;
 class TrumpTrayItem;
 
-// The table, in table space (TableSpace.h), which TableView scales to the window: a
-// resize moves nothing here. It reads one snapshot and never the engine, which has
+// The table, in table space (TableSpace.h), which fitTo() scales to the window with the
+// panels round it (TableLayout.h). It reads one snapshot and never the engine, which has
 // no locking. Items are built once and updated in place, so a card can be animated.
 class TableScene : public QGraphicsScene
 {
@@ -111,18 +115,42 @@ public:
         return seat < bubbles.size() ? bubbles[seat] : nullptr;
     }
 
-    // Pins the corner panels to the window, each tablespace::hudInset pixels in
-    // from its corner: `visible` is the part of the scene the viewport shows, in
-    // table space, and `scale` the view's pixels per table unit.
-    void pinHud(const QRectF& visible, qreal scale);
+    // Lays the table out for a viewport of `size` and places every item by it: the
+    // view then draws table space with the layout's transform(). `dragging` is a resize
+    // still going on, which may fold an edge panel but not open one.
+    tablelayout::Layout fitTo(QSizeF size, bool dragging);
+
+    // The layout fitTo() last made, or none before a view has fitted the table.
+    [[nodiscard]] const std::optional<tablelayout::Layout>& layout() const { return laidOut; }
+
+    // What the layout is given of the panels: each one's size at its largest so far.
+    [[nodiscard]] tablelayout::Sizes layoutSizes() const;
+
+    // The tabs that fold the scores and hide the trick panel. For tests.
+    [[nodiscard]] PanelTabItem* scoreTabItem() const { return scoreTab; }
+    [[nodiscard]] PanelTabItem* trickTabItem() const { return trickTab; }
+
+    // What a Forehead round is, on the felt until its "OK" (foreheadNoticeAccepted()).
+    void showForeheadNotice(bool show);
+    [[nodiscard]] ForeheadNoticeItem* foreheadNotice() const { return notice; }
+
+signals:
+    // The layout is out of date - a new table, a panel grown, a tab clicked - and the
+    // view should fit the table again.
+    void refitNeeded();
+
+    // The Forehead notice's "OK".
+    void foreheadNoticeAccepted();
+
+public:
 
     // The round panel, top-right. Read-only, for tests.
     [[nodiscard]] const RoundPanelItem* roundPanelItem() const { return roundPanel; }
 
-    // The scoreboard, right of your hand. Read-only, for tests.
+    // The scoreboard, at the window's right edge. Read-only, for tests.
     [[nodiscard]] const ScoreboardItem* scoreboardItem() const { return scoreboard; }
 
-    // The trick panel, left of your hand. Like the fan, it has a second source:
+    // The trick panel, at the window's left edge. Like the fan, it has a second source:
     // MainWindow hands it the prompt for your card through here.
     [[nodiscard]] TrickPanelItem* trickPanelItem() const { return trickPanel; }
 
@@ -135,10 +163,23 @@ protected:
     bool event(QEvent* event) override;
 
 private:
-    // Puts every item where the snapshot says, in table space. Run on a new snapshot
-    // and a new theme only: a resize changes no position here. Returns every seat's
-    // place for announceBids(); none before the first snapshot.
+    // Puts every item where the snapshot says. Run on a new snapshot and a new theme.
+    // Returns every seat's place, its panel where the layout put it, for
+    // announceBids(); none before the first snapshot.
     seatlayout::Places relayout();
+
+    // The places with each seat's panel where the layout put it, in table space.
+    [[nodiscard]] seatlayout::Places laidOutPlaces(const seatlayout::Places& places) const;
+
+    // The seat count the layout is for: the snapshot's, or four before there is one.
+    [[nodiscard]] unsigned int layoutSeats() const;
+
+    // Whether the layout was made for another table or other panel sizes.
+    [[nodiscard]] bool layoutStale() const;
+
+    // A tab was clicked: the player's choice for that panel from now on.
+    void toggleScores();
+    void toggleTrick();
 
     // A bid just made, between the last frame and `next`: each seat whose bid is in
     // now and was not then, in the same round, says it over its panel. Another
@@ -150,10 +191,9 @@ private:
     // together. Six at most, and reused across games.
     void ensureSeats(std::size_t count);
 
-    // Puts the corner panels where the last pinHud() said, and the trick panel and
-    // the scoreboard beside your hand, or hides them all while there is no pin or
-    // no game.
-    void placeHud();
+    // Puts the seats, your hand and the panels where the last layout said, or with no
+    // layout, the seats where seatlayout puts them and the panels hidden.
+    void placeLaidOut();
 
     Theme theme = Theme::light();
 
@@ -168,8 +208,7 @@ private:
     panel::Cache panels;
 
     // The round panel's, the scoreboard's and the trick panel's, apart from the
-    // seats': drawn at tablespace::hudScale, they ask at 1.2 times the seats'
-    // ratio, and a cache holds one ratio at a time.
+    // seats': their heights follow what they say, and would push the seats' out.
     panel::Cache hudPanels;
 
     // The racks' pictures, shared by every rack showing the same cards.
@@ -213,17 +252,28 @@ private:
     // The bid strip (tablespace::z::bidStrip), hidden until you are asked to bid.
     BidStripItem* bidStrip = nullptr;
 
+    // The edge panels' tabs, and the Forehead notice.
+    PanelTabItem* scoreTab = nullptr;
+    PanelTabItem* trickTab = nullptr;
+    ForeheadNoticeItem* notice = nullptr;
+    bool noticeShown = false;
+
     std::optional<QPointF> cursor;
 
-    // Where pinHud() last said the viewport is: none before a view has fitted the
-    // table.
-    struct Pin
-    {
-        QRectF visible;
-        qreal scale = 0.0;
-    };
+    // The last layout, the viewport it was made for, its seat count and the sizes it was
+    // given: none before a view has fitted the table.
+    std::optional<tablelayout::Layout> laidOut;
+    QSizeF laidViewport;
+    unsigned int laidSeats = 0;
+    tablelayout::Sizes laidSizes;
 
-    std::optional<Pin> pin;
+    // The trick and round panels at their largest so far, which the layout keeps room for.
+    mutable QSizeF trickMost;
+    mutable QSizeF roundMost;
+
+    // The player's own choice for each edge panel, kept from the click on its tab on.
+    std::optional<bool> scoresChoice;
+    std::optional<bool> trickChoice;
 };
 
 #endif

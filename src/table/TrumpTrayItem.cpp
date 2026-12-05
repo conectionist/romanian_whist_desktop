@@ -205,7 +205,8 @@ public:
     {
         const qreal ratio = devicepixels::effectiveRatio(*painter);
 
-        const devicepixels::Canvas& picture = memo.picture(ratio, [&] { return render(ratio); });
+        const devicepixels::Canvas& picture = memo.picture(ratio, devicepixels::frozen(*painter),
+                                                           [&] { return render(ratio); });
 
         if(!picture.pixmap.isNull())
             painter->drawPixmap(picture.offset, picture.pixmap);
@@ -339,7 +340,8 @@ void TrumpTrayItem::paint(QPainter* painter, const QStyleOptionGraphicsItem*, QW
 {
     const qreal ratio = devicepixels::effectiveRatio(*painter);
 
-    const devicepixels::Canvas& picture = memo.picture(ratio, [&] { return render(ratio); });
+    const devicepixels::Canvas& picture = memo.picture(ratio, devicepixels::frozen(*painter),
+                                                       [&] { return render(ratio); });
 
     if(!picture.pixmap.isNull())
         painter->drawPixmap(picture.offset, picture.pixmap);
