@@ -12,6 +12,25 @@ into the GitHub release. A section runs to the next line that starts with two ha
 so its own headings take three.
 -->
 
+## 2.4.0
+
+**The game shows its icon on Windows and macOS before it starts, and every download is about 4 MB
+smaller.**
+
+### Added
+
+- **The game's icon on Windows**: the gold "Whist" medallion now shows on the program in File
+  Explorer, on a shortcut and on a button pinned to the taskbar. Before, they showed a generic
+  icon.
+- **The game's icon on macOS**: the medallion shows on the app in Finder and in the Dock. In the
+  Dock it is the size of the icons beside it, also while the game is open. On macOS 26 it sits on
+  the grey rounded square that macOS draws behind a round icon.
+
+### Changed
+
+- **Every download is about 4 MB smaller.** The game carried a second set of card pictures that it
+  never showed. The cards look the same.
+
 ## 2.3.1
 
 **New Game reads a name as it looks, and the trick panel can no longer freeze the game.**
