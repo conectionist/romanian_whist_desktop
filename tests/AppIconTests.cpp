@@ -14,8 +14,7 @@
 #include <vector>
 
 // The three files the icon is committed as (see tests/IconTool.cpp) must agree: the window's
-// picture, the one in the executable and the one in the bundle. The executable's and the bundle's
-// are read from the source tree because the app never loads them, so they are not embedded.
+// picture, the one in the executable and the one in the bundle.
 namespace
 {
 QByteArray readFile(const QString& path)
@@ -155,8 +154,6 @@ TEST_CASE("The executable's icon holds the sizes Windows asks for", "[app-icon]"
     std::sort(sides.begin(), sides.end());
     REQUIRE(sides == std::vector<int>{ 16, 20, 24, 32, 40, 48, 64, 256 });
 
-    // The window's picture is already in the executable through the resources, so the 256
-    // entry proves nothing about the .rc: the deploy check in the workflow looks at the smaller ones.
     const auto largest = std::find_if(entries.begin(), entries.end(),
                                       [](const Entry& entry) { return entry.side == 256; });
     REQUIRE(largest != entries.end());

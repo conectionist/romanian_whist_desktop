@@ -27,7 +27,11 @@ int main(int argc, char* argv[])
     // application name, which would otherwise be the AppImage's file name. Launchers match the
     // window to the .desktop file by that class and by the desktop file name.
     QCoreApplication::setApplicationName(QStringLiteral("romanian_whist_desktop"));
+#ifndef Q_OS_MACOS
+    // On macOS this icon would replace the bundle's in the Dock while the game runs, larger, since
+    // the bundle's keeps Apple's margin. A window there shows no icon of its own.
     QApplication::setWindowIcon(QIcon(QStringLiteral(":/icon/romanian_whist_desktop.png")));
+#endif
     QGuiApplication::setDesktopFileName(QStringLiteral("romanian_whist_desktop"));
 
     // The language, before anything is built in it: --language en|ro says it, and

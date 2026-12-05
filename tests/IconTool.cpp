@@ -9,7 +9,6 @@
 #include <QDir>
 #include <QFile>
 #include <QImage>
-#include <QList>
 #include <QPainter>
 #include <QString>
 #include <QStringList>
@@ -55,8 +54,8 @@ constexpr std::array<BundleEntry, 10> bundleEntries{ {
     { "ic10", 1024 },
 } };
 
-// Apple draws an icon 824 px across on a 1024 px canvas. 13/16 is 832, near that, and keeps the
-// box a whole number of pixels from 32 px up.
+// Apple draws an icon 824 px across on a 1024 px canvas. 13/16 is 832, near that, and puts the
+// box's edges on whole pixels from 32 px up.
 constexpr qreal bundleBoxShare = 13.0 / 16.0;
 
 // A picture of `side` px square with the medallion's disc in a centred square of `boxSide`: the

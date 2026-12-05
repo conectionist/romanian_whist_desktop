@@ -1,3 +1,2 @@
-/* Explorer, shortcuts and a pinned taskbar button read the executable's own icon, not the one the
-   window sets at run time. rc.exe resolves the path from this file's folder. */
+/* rc.exe resolves the path from this file's folder. */
 IDI_ICON1 ICON "../../resources/images/icon/romanian_whist_desktop.ico"
