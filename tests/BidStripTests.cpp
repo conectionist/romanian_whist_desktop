@@ -8,6 +8,7 @@
 #include "engine/Prompts.h"
 #include "paint/Theme.h"
 #include "table/BidStripItem.h"
+#include "table/RoundPanelItem.h"
 #include "table/ScoreboardItem.h"
 #include "table/SeatLayout.h"
 #include "table/TableButtonItem.h"
@@ -466,9 +467,9 @@ TEST_CASE("The strip lies half way between the trump's tray and your hand", "[bi
     }
 }
 
-// The corner panels are pinned to the window's corners and the strip is in table space, so at a
-// window shape where the panels reach furthest into the table the strip must still clear all four,
-// or, drawn over them, it would hide part of the scoreboard.
+// The corner panels are pinned to the window's corners, and at a window shape where they reach
+// furthest into the table the strip must still clear them, and the two beside your hand, or, drawn
+// over them, it would hide part of one.
 TEST_CASE("The strip clears the corner panels at the sizes people play at", "[bid-strip]")
 {
     const QSize windows[] = { QSize(1920, 1080), QSize(2560, 1440), QSize(1920, 1200),
@@ -506,6 +507,7 @@ TEST_CASE("The strip clears the corner panels at the sizes people play at", "[bi
                                                                              corner.size()))));
             };
 
+            clear(*scene.roundPanelItem());
             clear(*scene.scoreboardItem());
             clear(*scene.trickPanelItem());
             clear(*scene.historyButton());

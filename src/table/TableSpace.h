@@ -121,13 +121,19 @@ inline constexpr qreal rackCardHeight = 90.0;
 inline constexpr QRectF bottomPanel(768.0 - panelSize.width() / 2.0, 1046.0, panelSize.width(),
                                     panelSize.height());
 
-// The corner panels: the trick panel top-left, the scoreboard top-right (swapped
-// from the mock-up), the two buttons bottom-left. Pinned to the window, not to
-// table space: this many pixels in from the corner, at the table's scale.
+// The corner panels: the two buttons top-left and the round panel top-right. Pinned
+// to the window, not to table space: this many pixels in from the corner, at the
+// table's scale.
 inline constexpr qreal hudInset = 8.0;
 
-// The scoreboard and the trick panel are drawn this much larger than the table
-// (page.html's transform: scale(1.2)); the buttons at the table's own scale.
+// The trick panel and the scoreboard stand this far either side of the widest fan,
+// past the cards' shadows, their bottoms level with your panel's. In table space,
+// so they keep their place in every window and every round.
+inline constexpr qreal besideHand = 36.0;
+
+// The round panel, the scoreboard and the trick panel are drawn this much larger
+// than the table (page.html's transform: scale(1.2)); the buttons at the table's
+// own scale.
 inline constexpr qreal hudScale = 1.2;
 
 // Between the two buttons: the mock-up puts Last trick 228 right of Round history,

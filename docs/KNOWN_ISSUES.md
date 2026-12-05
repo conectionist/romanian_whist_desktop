@@ -178,38 +178,6 @@ the changes to both modules and their tests. The owner's call after PR #40's rev
 fields (gender, strategy, nationality), and keep each file's own rules for its id or name and its
 duplicates.
 
-## In a huge, squarish window the scoreboard touches the top-right player's panel
-
-*Found in PR #41's review (findings #1 and #2). Not scheduled.*
-
-**What you see.** In a window about 4:3 or squarer and more than about 3,230 pixels wide, with three,
-five or six players and long names, the scoreboard's left edge reaches the top-right player's panel.
-The two panels touch, the scoreboard's border over the panel's rounded edge by a pixel or two at
-3840 × 2880. Nothing on either is covered: the name, the pill and the portrait stay clear.
-
-**Why.** In a window narrower than the fit box's 1880 : 1324, about 1.42 : 1, the window's width sets
-the table's scale. The scoreboard's right edge is pinned 8 pixels from the window's edge, and the
-table's side margin is 16 pixels. Both shrink in table units as the scale grows. So the scoreboard's
-left edge (283 units wide at its cap, with 20-character names) moves out towards 1424.8 units, short
-of the top-right seat's right edge at 1429.5 once the scale passes about 1.7. With ordinary names
-the scoreboard is narrower and clear, in English and in Romanian alike since the Romanian bid line
-was shortened (PR #42's review). The old layout had the same edge case, mirrored, on the top-left
-seat.
-
-**Why it was left.** No common setup reaches it. 16:9, 16:10 and wider screens are always clear,
-because there the window's height sets the scale. Squarish monitors are far narrower than 3,230
-pixels, and a 4K screen at the usual 150% or 200% scaling counts as 2560 or 1920 wide. About the only
-way there is a window stretched over two big monitors stacked one above the other, at 100% scaling.
-And what you see is two panels touching. The owner saw it simulated and left it, after PR #41's
-review.
-
-**Where it goes.** Not scheduled. If it is wanted: widen `tablespace::fitBox` from 1880 to about 1900
-units. That leaves about 5 units of room at any scale, and changes nothing in windows wider than
-about 1.43 : 1 (the screenshots included). In narrower windows the table is drawn at most about 1%
-smaller, and the window's minimum size grows by a few pixels (update `TableSpaceTests`). Then add
-large squarish sizes, such as 2560 × 1800 and 3840 × 2700, to `HudTests`' clearance case; the
-second fails without the change.
-
 ## In Forehead and Hidden rounds your own card is drawn nowhere between your turns
 
 *Found in PR #42's review (finding #2). Not scheduled.*
@@ -239,24 +207,26 @@ fan: a mistake there once left a blind round with nothing to click, and the game
 the tests around "A snapshot arriving mid-prompt leaves a blind round's backs standing"
 (`HandItemTests.cpp`).
 
-## Five table items copy the same panel-drawing code
+## Six table items copy the same panel-drawing code
 
 *Found in PR #42's review (finding #8). Not scheduled.*
 
-**What you see.** Nothing on screen. It is a cost for the next change. `SeatItem`, `ScoreboardItem`,
-`TrickPanelItem`, `BidStripItem` and `TableButtonItem` build their pictures with the same lines:
-take the panel from `panel::Cache`, give up if it is null, make a transparent pixmap of its size at
-the same ratio, draw the panel into it, move by the panel's offset, and only then draw their own
-content. That is about 15 lines in five places (`SeatItem.cpp:280`, `ScoreboardItem.cpp:789`,
-`TrickPanelItem.cpp:486`, `BidStripItem.cpp:631`, `TableButtonItem.cpp:191`). A change to how a
-panel is drawn at a pixel ratio has to be made five times, and the copies can drift.
+**What you see.** Nothing on screen. It is a cost for the next change. `SeatItem`, `RoundPanelItem`,
+`ScoreboardItem`, `TrickPanelItem`, `BidStripItem` and `TableButtonItem` build their pictures with
+the same lines: take the panel from `panel::Cache`, give up if it is null, make a transparent pixmap
+of its size at the same ratio, draw the panel into it, move by the panel's offset, and only then
+draw their own content. That is about 15 lines in six places (`SeatItem.cpp:267`,
+`RoundPanelItem.cpp:421`, `ScoreboardItem.cpp:467`, `TrickPanelItem.cpp:513`,
+`BidStripItem.cpp:579`, `TableButtonItem.cpp:183`). A change to how a panel is drawn at a pixel
+ratio has to be made six times, and the copies can drift.
 
 **Why.** The seat came first, in phase B2a. The scoreboard, the trick panel and the corner buttons
-were built on its pattern in phase 8, and the bid strip in phase 10. Each kept its own copy.
+were built on its pattern in phase 8, and the bid strip in phase 10, each with its own copy. The
+round panel, split from the scoreboard, took one too.
 
-**Why it was left.** It changes nothing the player sees, and it touches five items whose pictures
+**Why it was left.** It changes nothing the player sees, and it touches six items whose pictures
 the screenshots check. The owner's call after PR #42's review.
 
 **Where it goes.** Not scheduled. If it is wanted: one helper in `src/paint/Panel.h` that takes the
 panel's picture, the ratio and a function drawing the content in the panel's own units, used by all
-five. The screenshot tool should then give pixel-identical shots.
+six. The screenshot tool should then give pixel-identical shots.

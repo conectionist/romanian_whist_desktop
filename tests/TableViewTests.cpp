@@ -8,6 +8,7 @@
 #include "table/BidStripItem.h"
 #include "table/LeadMarkItem.h"
 #include "table/RackItem.h"
+#include "table/RoundPanelItem.h"
 #include "table/ScoreboardItem.h"
 #include "table/SeatItem.h"
 #include "table/TableButtonItem.h"
@@ -494,6 +495,9 @@ TEST_CASE("While a drag settles no panel is composed again", "[table]")
             // again either.
             if(const auto* button = dynamic_cast<const TableButtonItem*>(item))
                 total += button->compositions();
+
+            if(const auto* round = dynamic_cast<const RoundPanelItem*>(item))
+                total += round->compositions();
 
             if(const auto* scoreboard = dynamic_cast<const ScoreboardItem*>(item))
                 total += scoreboard->compositions();

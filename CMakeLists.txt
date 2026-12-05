@@ -127,6 +127,8 @@ qt_add_library(desktop_core STATIC
     src/table/HudText.cpp
     src/table/RoundText.h
     src/table/RoundText.cpp
+    src/table/RoundPanelItem.h
+    src/table/RoundPanelItem.cpp
     src/table/ScoreboardItem.h
     src/table/ScoreboardItem.cpp
     src/table/TrickPanelItem.h

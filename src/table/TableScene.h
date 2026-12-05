@@ -22,6 +22,7 @@ class BidBubbleItem;
 class BidStripItem;
 class HandItem;
 class LeadMarkItem;
+class RoundPanelItem;
 class ScoreboardItem;
 class SeatItem;
 class TableButtonItem;
@@ -115,14 +116,17 @@ public:
     // table space, and `scale` the view's pixels per table unit.
     void pinHud(const QRectF& visible, qreal scale);
 
-    // The scoreboard, top-right. Read-only, for tests.
+    // The round panel, top-right. Read-only, for tests.
+    [[nodiscard]] const RoundPanelItem* roundPanelItem() const { return roundPanel; }
+
+    // The scoreboard, right of your hand. Read-only, for tests.
     [[nodiscard]] const ScoreboardItem* scoreboardItem() const { return scoreboard; }
 
-    // The trick panel, top-left. Like the fan, it has a second source: MainWindow
-    // hands it the prompt for your card through here.
+    // The trick panel, left of your hand. Like the fan, it has a second source:
+    // MainWindow hands it the prompt for your card through here.
     [[nodiscard]] TrickPanelItem* trickPanelItem() const { return trickPanel; }
 
-    // The two corner buttons, whose clicked() OverlayStack opens a sheet on.
+    // The two buttons top-left, whose clicked() OverlayStack opens a sheet on.
     [[nodiscard]] TableButtonItem* historyButton() const { return history; }
     [[nodiscard]] TableButtonItem* lastTrickButton() const { return lastTrick; }
 
@@ -146,8 +150,9 @@ private:
     // together. Six at most, and reused across games.
     void ensureSeats(std::size_t count);
 
-    // Puts the corner panels where the last pinHud() said, or hides them while
-    // there is no pin or no game.
+    // Puts the corner panels where the last pinHud() said, and the trick panel and
+    // the scoreboard beside your hand, or hides them all while there is no pin or
+    // no game.
     void placeHud();
 
     Theme theme = Theme::light();
@@ -162,9 +167,9 @@ private:
     // The seats', the corner buttons' and the bid strip's panel chrome.
     panel::Cache panels;
 
-    // The scoreboard's and the trick panel's, apart from the seats': drawn at
-    // tablespace::hudScale, they ask at 1.2 times the seats' ratio, and a cache
-    // holds one ratio at a time.
+    // The round panel's, the scoreboard's and the trick panel's, apart from the
+    // seats': drawn at tablespace::hudScale, they ask at 1.2 times the seats'
+    // ratio, and a cache holds one ratio at a time.
     panel::Cache hudPanels;
 
     // The racks' pictures, shared by every rack showing the same cards.
@@ -198,7 +203,8 @@ private:
     // The human's fan. Built for every game, and hidden in a spectator one.
     HandItem* hand = nullptr;
 
-    // The corner panels (tablespace::z::hud).
+    // The panels round the table (tablespace::z::hud).
+    RoundPanelItem* roundPanel = nullptr;
     ScoreboardItem* scoreboard = nullptr;
     TrickPanelItem* trickPanel = nullptr;
     TableButtonItem* history = nullptr;

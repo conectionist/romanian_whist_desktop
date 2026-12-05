@@ -6,6 +6,7 @@
 #include "table/HandItem.h"
 #include "table/LeadMarkItem.h"
 #include "table/RackItem.h"
+#include "table/RoundPanelItem.h"
 #include "table/ScoreboardItem.h"
 #include "table/SeatItem.h"
 #include "table/SeatLayout.h"
@@ -51,15 +52,21 @@ TableScene::TableScene(QObject* parent) : QGraphicsScene(parent)
     hand->setZValue(tablespace::z::hand);
     addItem(hand);
 
-    // The scoreboard, drawn larger than the table as the mock-up's is, and hidden
-    // until placeHud() has a corner and a game for it.
+    // The round panel, drawn larger than the table as the mock-up's scoreboard is,
+    // and hidden until placeHud() has a corner and a game for it.
+    roundPanel = new RoundPanelItem(&hudPanels);
+    roundPanel->setZValue(tablespace::z::hud);
+    roundPanel->setScale(tablespace::hudScale);
+    roundPanel->hide();
+    addItem(roundPanel);
+
+    // The scoreboard and the trick panel, the same.
     scoreboard = new ScoreboardItem(&hudPanels);
     scoreboard->setZValue(tablespace::z::hud);
     scoreboard->setScale(tablespace::hudScale);
     scoreboard->hide();
     addItem(scoreboard);
 
-    // The trick panel, the same.
     trickPanel = new TrickPanelItem(&hudPanels);
     trickPanel->setZValue(tablespace::z::hud);
     trickPanel->setScale(tablespace::hudScale);
@@ -209,6 +216,7 @@ void TableScene::placeHud()
 {
     const bool shown = pin && snapshot;
 
+    roundPanel->setVisible(shown);
     scoreboard->setVisible(shown);
     trickPanel->setVisible(shown);
 
@@ -222,24 +230,31 @@ void TableScene::placeHud()
     // smaller the table is drawn.
     const qreal inset = tablespace::hudInset / pin->scale;
 
-    // The trick panel top-left and the scoreboard top-right, the mock-up's corners
-    // swapped: the short panel with "Your turn" where reading starts, and the tall
-    // scoreboard on its own. Both clear every seat (HudTests).
-    trickPanel->setPos(pin->visible.left() + inset, pin->visible.top() + inset);
+    // The buttons top-left, side by side.
+    const QPointF corner(pin->visible.left() + inset, pin->visible.top() + inset);
 
-    // Top-right, growing left and down: placed by its right edge at its drawn width,
-    // which follows the names. This runs again on every snapshot, so the panel stays
-    // pinned as it grows or shrinks.
-    scoreboard->setPos(pin->visible.right() - inset
-                           - scoreboard->size().width() * scoreboard->scale(),
+    history->setPos(corner);
+    lastTrick->setPos(corner.x() + history->size().width() + tablespace::buttonGap, corner.y());
+
+    // The round panel top-right, placed by its right edge at its drawn width, which
+    // can follow the translation. This runs again on every snapshot, so the panel
+    // stays pinned as it grows or shrinks.
+    roundPanel->setPos(pin->visible.right() - inset
+                           - roundPanel->size().width() * roundPanel->scale(),
                        pin->visible.top() + inset);
 
-    // Bottom-left, side by side (table.js fit()).
-    const QPointF corner(pin->visible.left() + inset, pin->visible.bottom() - inset);
+    // Either side of your hand at its widest, so they keep their place from round
+    // to round. Placed by their bottom edges: the scoreboard's height follows the
+    // seat count, the trick panel's the phase. Both clear every seat (HudTests).
+    static const QRectF fan = handitem::fanBounds(handitem::mostCards);
+    const qreal bottom = tablespace::bottomPanel.bottom();
 
-    history->setPos(corner.x(), corner.y() - history->size().height());
-    lastTrick->setPos(history->pos().x() + history->size().width() + tablespace::buttonGap,
-                      corner.y() - lastTrick->size().height());
+    trickPanel->setPos(fan.left() - tablespace::besideHand
+                           - trickPanel->size().width() * trickPanel->scale(),
+                       bottom - trickPanel->size().height() * trickPanel->scale());
+
+    scoreboard->setPos(fan.right() + tablespace::besideHand,
+                       bottom - scoreboard->size().height() * scoreboard->scale());
 }
 
 bool TableScene::event(QEvent* event)
@@ -376,6 +391,7 @@ seatlayout::Places TableScene::relayout()
                                              snapshot->humanSeat));
 
     // The corner panels, shown from the first snapshot on.
+    roundPanel->setSnapshot(*snapshot, theme);
     scoreboard->setSnapshot(*snapshot, theme);
     trickPanel->setSnapshot(snapshot, theme);
     placeHud();

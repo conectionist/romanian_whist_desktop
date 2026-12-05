@@ -4,7 +4,6 @@
 #include "core/GameSnapshot.h"
 #include "paint/Panel.h"
 #include "paint/PictureMemo.h"
-#include "paint/TextRuns.h"
 #include "paint/Theme.h"
 
 #include <QCoreApplication>
@@ -15,9 +14,9 @@
 #include <cstddef>
 #include <vector>
 
-// The scoreboard, pinned to the window's top-right corner: the round, the bids
-// against the tricks, and a row per seat in bid order. Its words come from free
-// functions that need no scene. Never animated.
+// The scoreboard, right of your hand: a row per seat in bid order, with its bid,
+// the tricks taken, the points and the run. Its words come from free functions
+// that need no scene. Never animated.
 namespace scoreboard
 {
 
@@ -25,31 +24,6 @@ namespace scoreboard
 // times the table's. Here it is the widest the panel grows: it is as wide as its
 // columns, and names that would take it past this are elided.
 inline constexpr qreal mockupWidth = 236.0;
-
-// The first two lines: "Round 11 of 30", then "6 cards dealt · Normal".
-struct Header
-{
-    QString round;
-    QString dealt;
-    QString roundType;
-
-    // Forehead and Hidden are named in gold-bright (infostrip::isCalledOut()).
-    bool calledOut = false;
-
-    bool operator==(const Header&) const = default;
-};
-
-Header headerFor(const GameSnapshot& snapshot);
-
-// "6 cards dealt", or "1 card dealt". Its own pair of strings rather than
-// infostrip::cardsText() and a word after it: a translation may need the word
-// anywhere.
-QString dealtText(unsigned int trickCount);
-
-// How the bids stand against the tricks, with the number that matters in bold:
-// "Bids so far: 3 of 6 tricks" while anyone has still to bid, then "Bids total 7
-// for 6 tricks: over by 1", or "… under by 1".
-textruns::Line tensionFor(const GameSnapshot& snapshot);
 
 // A seat's run of exact bids, or of misses: RULES.md pays the fifth either way.
 enum class Streak
@@ -107,8 +81,6 @@ QString headingRun();
 // is composed again only when this changes, so whatever is drawn has to be in here.
 struct Shown
 {
-    Header header;
-    textruns::Line tension;
     std::vector<Row> rows;
 
     bool operator==(const Shown&) const = default;
@@ -118,7 +90,7 @@ Shown shownFor(const GameSnapshot& snapshot);
 
 // The table's columns: each as wide as its widest content, with a gap before each
 // number column, measured so they do not shift as the turn and the scores move.
-// Never narrower than the bid tension line. Past 236 wide, the names are elided.
+// Past 236 wide, the names are elided.
 struct Columns
 {
     qreal player = 0.0;

@@ -744,6 +744,63 @@ Whist</source>
     </message>
 </context>
 <context>
+    <name>roundpanel</name>
+    <message>
+        <location filename="../src/table/RoundPanelItem.cpp" line="+86"/>
+        <source>1 card dealt</source>
+        <translation>1 carte împărțită</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>%1 cards dealt</source>
+        <translation>%1 cărți împărțite</translation>
+    </message>
+    <message>
+        <location line="+37"/>
+        <source>Bids so far: %1 of %2 trick</source>
+        <translation>Licitate până acum: %1 din %2 mână</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <location line="+81"/>
+        <source>Bids so far: %1 of %2 tricks</source>
+        <translation>Licitate până acum: %1 din %2 mâini</translation>
+    </message>
+    <message>
+        <location line="-76"/>
+        <source>Bids total %1 for %2 trick: over by %3</source>
+        <translation>S-a licitat %1 (cu %3 peste)</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <location line="+75"/>
+        <source>Bids total %1 for %2 tricks: over by %3</source>
+        <translation>S-a licitat %1 (cu %3 peste)</translation>
+    </message>
+    <message>
+        <location line="-69"/>
+        <source>Bids total %1 for %2 trick: under by %3</source>
+        <translation>S-a licitat %1 (cu %3 sub)</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <location line="+68"/>
+        <source>Bids total %1 for %2 tricks: under by %3</source>
+        <translation>S-a licitat %1 (cu %3 sub)</translation>
+    </message>
+    <message>
+        <location line="-62"/>
+        <source>Bids total %1 for %2 trick</source>
+        <translation>S-a licitat %1</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <location line="+62"/>
+        <source>Bids total %1 for %2 tricks</source>
+        <translation>S-a licitat %1</translation>
+    </message>
+</context>
+<context>
     <name>roundsheet</name>
     <message>
         <location filename="../src/ui/RoundSheet.cpp" line="+25"/>
@@ -933,61 +990,7 @@ Whist</source>
 <context>
     <name>scoreboard</name>
     <message>
-        <location filename="../src/table/ScoreboardItem.cpp" line="+376"/>
-        <source>1 card dealt</source>
-        <translation>1 carte împărțită</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>%1 cards dealt</source>
-        <translation>%1 cărți împărțite</translation>
-    </message>
-    <message>
-        <location line="+37"/>
-        <source>Bids so far: %1 of %2 trick</source>
-        <translation>Licitate până acum: %1 din %2 mână</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <location line="+81"/>
-        <source>Bids so far: %1 of %2 tricks</source>
-        <translation>Licitate până acum: %1 din %2 mâini</translation>
-    </message>
-    <message>
-        <location line="-76"/>
-        <source>Bids total %1 for %2 trick: over by %3</source>
-        <translation>S-a licitat %1 (cu %3 peste)</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <location line="+75"/>
-        <source>Bids total %1 for %2 tricks: over by %3</source>
-        <translation>S-a licitat %1 (cu %3 peste)</translation>
-    </message>
-    <message>
-        <location line="-69"/>
-        <source>Bids total %1 for %2 trick: under by %3</source>
-        <translation>S-a licitat %1 (cu %3 sub)</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <location line="+68"/>
-        <source>Bids total %1 for %2 tricks: under by %3</source>
-        <translation>S-a licitat %1 (cu %3 sub)</translation>
-    </message>
-    <message>
-        <location line="-62"/>
-        <source>Bids total %1 for %2 trick</source>
-        <translation>S-a licitat %1</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <location line="+62"/>
-        <source>Bids total %1 for %2 tricks</source>
-        <translation>S-a licitat %1</translation>
-    </message>
-    <message>
-        <location line="+89"/>
+        <location filename="../src/table/ScoreboardItem.cpp" line="+268"/>
         <location line="+86"/>
         <source>W%1</source>
         <translation>C%1</translation>

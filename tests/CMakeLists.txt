@@ -68,6 +68,7 @@ add_executable(desktop_tests
     MainMenuPageTests.cpp
     LanguageTests.cpp
     ScoreboardTests.cpp
+    RoundPanelTests.cpp
     ScreenshotTool.cpp
     AppIconTests.cpp
     IconTool.cpp
