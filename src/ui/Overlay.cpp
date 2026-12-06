@@ -467,7 +467,8 @@ QPalette sheet::paletteFor(QPalette scheme, const Theme::TablePalette& table)
     // QPalette::Window is the panel's border, not its fill: nothing here fills with it
     // (the plaque is transparent), and Fusion draws a control's outline in it, darkened.
     // From the panel's own near-black, the checkbox's box would vanish into the panel.
-    for(const QPalette::ColorGroup group : { QPalette::Active, QPalette::Inactive })
+    for(const QPalette::ColorGroup group :
+        { QPalette::Active, QPalette::Inactive, QPalette::Disabled })
     {
         scheme.setColor(group, QPalette::Window, table.panelBorder);
         scheme.setColor(group, QPalette::WindowText, table.cream);
@@ -486,6 +487,8 @@ QPalette sheet::paletteFor(QPalette scheme, const Theme::TablePalette& table)
         scheme.setColor(group, QPalette::PlaceholderText, table.muted);
     }
 
+    // A disabled control keeps the panel's colours, and only its words are muted: left to
+    // the scheme, it would be filled in the system's colours, light ones in a light scheme.
     scheme.setColor(QPalette::Disabled, QPalette::WindowText, table.muted);
     scheme.setColor(QPalette::Disabled, QPalette::Text, table.muted);
     scheme.setColor(QPalette::Disabled, QPalette::ButtonText, table.muted);
