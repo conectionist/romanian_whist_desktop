@@ -1822,3 +1822,27 @@ TEST_CASE("More options closed over an open Technical options reopens closed", "
     REQUIRE(seed != nullptr);
     REQUIRE(seed->isVisibleTo(&again));
 }
+
+TEST_CASE("Typing a bot's drawn name as yours draws the bot another", "[new-game]")
+{
+    NewGameDialog dialog(newgame::defaults());
+
+    QLineEdit* yours = dialog.findChild<QLineEdit*>("humanName");
+    QLineEdit* bot = dialog.findChild<QLineEdit*>("botName0");
+    QPushButton* deal = dialog.findChild<QPushButton*>("deal");
+    REQUIRE(yours != nullptr);
+    REQUIRE(bot != nullptr);
+    REQUIRE(deal != nullptr);
+
+    const QString drawn = bot->text();
+    yours->setText(drawn.toLower());
+
+    REQUIRE(bot->text().compare(drawn, Qt::CaseInsensitive) != 0);
+    REQUIRE(deal->isEnabled());
+
+    // A name you typed into the row is yours to keep, and the clash is reported instead.
+    bot->setText(QStringLiteral("Zamfira"));
+    yours->setText(QStringLiteral("Zamfira"));
+    REQUIRE(bot->text() == QStringLiteral("Zamfira"));
+    REQUIRE_FALSE(deal->isEnabled());
+}

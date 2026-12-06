@@ -277,6 +277,11 @@ private:
     // shows the one drawn for it.
     void redrawUntouched(std::size_t seat);
 
+    // A new name for each opponent drawn with the name you have just typed as yours,
+    // the way the duplicate check compares them. With More options closed the rows
+    // are out of sight, and Deal would be refused for a name you cannot see.
+    void redrawYourName();
+
     // One opponent. Held as a struct rather than as parallel vectors of widgets
     // because a row is added and removed as a unit.
     struct Row

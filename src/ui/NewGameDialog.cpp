@@ -1121,7 +1121,11 @@ NewGameDialog::NewGameDialog(const newgame::Config& _initial, QWidget* parent)
         refresh();
     });
 
-    connect(humanName, &QLineEdit::textChanged, this, onChange);
+    connect(humanName, &QLineEdit::textChanged, this, [this]
+    {
+        redrawYourName();
+        refresh();
+    });
     connect(humanGender, &QComboBox::currentIndexChanged, this, onChange);
     connect(opponents, &QSlider::valueChanged, this, [this]
     {
@@ -1298,6 +1302,18 @@ void NewGameDialog::redrawUntouched(std::size_t seat)
 
     row.drawn = drawName(genderOf(row.gender), newgame::BotLevels[row.level->currentIndex()], seat);
     row.name->setText(row.drawn);
+}
+
+void NewGameDialog::redrawYourName()
+{
+    if(!playing->isChecked())
+        return;
+
+    const QString yours = readName(humanName->text());
+
+    for(std::size_t seat = 0; seat < rows.size(); seat++)
+        if(readName(rows[seat].name->text()).compare(yours, Qt::CaseInsensitive) == 0)
+            redrawUntouched(seat);
 }
 
 void NewGameDialog::refresh()
