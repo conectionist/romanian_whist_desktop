@@ -748,14 +748,12 @@ public:
         setTickPosition(QSlider::TicksBelow);
     }
 
+    // The numbers' band, and as much again for the bar, which is centred in what is
+    // left: its ticks stand clear of the numbers, and it is level with the row's label.
+    // Only here, since QSlider::minimumSizeHint() starts from this sizeHint().
     [[nodiscard]] QSize sizeHint() const override
     {
-        return QSlider::sizeHint() + QSize(0, numberBand());
-    }
-
-    [[nodiscard]] QSize minimumSizeHint() const override
-    {
-        return QSlider::minimumSizeHint() + QSize(0, numberBand());
+        return QSlider::sizeHint() + QSize(0, 2 * numberBand());
     }
 
     // A label beside the slider, held level with its bar. The label sits at the

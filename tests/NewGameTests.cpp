@@ -1782,3 +1782,14 @@ TEST_CASE("The line-up says who plays, in words, and never the game's shape", "[
     REQUIRE(newgame::lineupText(newgame::defaults())
                 .endsWith(newgame::summaryText(newgame::defaults())));
 }
+
+TEST_CASE("The opponents slider's height is set in one place", "[new-game]")
+{
+    NewGameDialog dialog(newgame::defaults());
+
+    QSlider* count = dialog.findChild<QSlider*>("opponents");
+    REQUIRE(count != nullptr);
+
+    // The layout takes the larger of the two, so a minimum of its own would change the height.
+    REQUIRE(count->minimumSizeHint().height() == count->sizeHint().height());
+}
