@@ -68,7 +68,7 @@ private:
     QWidget* to;
 };
 
-// The rows under the history's headings, its Total row included.
+// The rows under the history's headings: a round each.
 int historyRows(const HistorySheet* sheet)
 {
     SheetTable* rows = sheet->findChild<SheetTable*>("historyRows");
@@ -198,17 +198,17 @@ TEST_CASE("Settings on the menu page sets the next game's pace", "[main-window]"
 
     // Opened on the dialog's defaults, which are the game New Game would deal.
     REQUIRE(speed->value() == newgame::DefaultSpeed);
-    REQUIRE_FALSE(wait->isChecked());
+    REQUIRE(wait->isChecked());
 
     speed->setValue(newgame::FastestSpeed);
-    wait->setChecked(true);
+    wait->setChecked(false);
 
     requireChild<QPushButton>(*settings, "settingsDone")->click();
     REQUIRE_FALSE(settings->isVisible());
 
     // Read from inside the dialog's own event loop, then cancelled.
     int dialogSpeed = -1;
-    bool dialogWait = false;
+    bool dialogWait = true;
 
     QTimer::singleShot(300, &window, [&]
     {
@@ -228,7 +228,7 @@ TEST_CASE("Settings on the menu page sets the next game's pace", "[main-window]"
     requireChild<QAction>(window, "newGameAction")->trigger();
 
     REQUIRE(dialogSpeed == newgame::FastestSpeed);
-    REQUIRE(dialogWait);
+    REQUIRE_FALSE(dialogWait);
 }
 
 // The cards' animations belong to the table, not to a game: the window starts them at the mock-up's
@@ -293,7 +293,7 @@ TEST_CASE("Settings' card animations change the table of a game in play", "[main
         if(QRadioButton* watch = dialog->findChild<QRadioButton*>("watching"))
             watch->setChecked(true);
 
-        if(QSpinBox* opponents = dialog->findChild<QSpinBox*>("opponents"))
+        if(QSlider* opponents = dialog->findChild<QSlider*>("opponents"))
             opponents->setValue(2);
 
         dialog->done(QDialog::Accepted);
@@ -340,11 +340,15 @@ TEST_CASE("Settings speeds up the game in play", "[main-window]")
         if(QRadioButton* watch = dialog->findChild<QRadioButton*>("watching"))
             watch->setChecked(true);
 
-        if(QSpinBox* opponents = dialog->findChild<QSpinBox*>("opponents"))
+        if(QSlider* opponents = dialog->findChild<QSlider*>("opponents"))
             opponents->setValue(2);
 
         if(QSlider* speed = dialog->findChild<QSlider*>("speed"))
             speed->setValue(newgame::SlowestSpeed);
+
+        // Not held at each round sheet, so the game runs on to its end by itself.
+        if(QCheckBox* wait = dialog->findChild<QCheckBox*>("waitEachRound"))
+            wait->setChecked(false);
 
         dialog->done(QDialog::Accepted);
     });
@@ -397,7 +401,7 @@ TEST_CASE("Round history counts the rounds and a new game empties it", "[main-wi
     fromRound->click();
 
     REQUIRE(history->isVisible());
-    REQUIRE(historyRows(history) == 2);
+    REQUIRE(historyRows(history) == 1);
 
     // Closed, the round sheet is still up and still holding, and Enter is
     // Continue's again - though Qt hands the keyboard to the round sheet's first
@@ -421,7 +425,7 @@ TEST_CASE("Round history counts the rounds and a new game empties it", "[main-wi
     REQUIRE(pumpUntil(20000, [&] { return round->isVisible() && log->blockCount() > atSheet; }));
 
     fromRound->click();
-    REQUIRE(historyRows(history) == 3);
+    REQUIRE(historyRows(history) == 2);
     close->click();
 
     // A new game starts with no history: the table's own button finds nothing but the line that
@@ -471,7 +475,7 @@ TEST_CASE("The standings open the whole history and its last round", "[main-wind
     requireChild<QPushButton>(*panel, "gameOverHistory")->click();
 
     REQUIRE(history->isVisible());
-    REQUIRE(historyRows(history) == static_cast<int>(rounds) + 1);
+    REQUIRE(historyRows(history) == static_cast<int>(rounds));
 
     SheetTable* rows = requireChild<SheetTable>(*history, "historyRows");
     QLabel* lastRound = rows->cell(static_cast<int>(rounds) - 1, 0);

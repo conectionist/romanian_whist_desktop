@@ -24,12 +24,12 @@ class QVBoxLayout;
 QT_END_NAMESPACE
 
 // The sheets' look: page.html's .scrim and .sheet, a dim over the page and on it a
-// panel 720 wide. In device-independent pixels, not table units: a sheet is read,
+// panel at most 720 wide. In device-independent pixels, not table units: a sheet is read,
 // so it keeps its size, and in a small window its body scrolls.
 namespace sheet
 {
 
-// .sheet: 720 wide, its border included; never closer than 16 to the page's edges.
+// .sheet: at most 720 wide, its border included; never closer than 16 to the page's edges.
 inline constexpr int width = 720;
 inline constexpr int pageMargin = 16;
 
@@ -63,11 +63,6 @@ enum class Role
 
 QFont fontFor(Role role);
 QColor colourFor(Role role, const Theme::TablePalette& palette);
-
-// The text as rich text, every ♥ and ♦ in the red suit's colour: what a label that
-// can show a suit glyph is given, as textruns colours one on the table. Escaped on
-// the way, so nothing else in it is read as markup.
-QString withSuits(const QString& text, const Theme::TablePalette& palette);
 
 // A whole number as a sheet's table writes it: a negative one with the minus sign
 // U+2212, as wide as a digit in tabular figures, not QString::number()'s narrower
@@ -126,6 +121,11 @@ public:
         // A heading that may be shortened, with an ellipsis, to fit the table into
         // a width: a player's name over a column of numbers (fitHeadingsTo()).
         bool elide = false;
+
+        // At most this wide: a longer cell is shortened with an ellipsis and keeps
+        // its whole text as a tooltip, and the column takes none of the table's
+        // spare room. At 0, no limit, and it shares that room with the others.
+        int widest = 0;
     };
 
     // A cell's colour: the text's own, or a score's, green for a gain and red for a
@@ -139,6 +139,15 @@ public:
         Muted
     };
 
+    // A figure at a cell's left edge, in its tone; a struck one has a red line
+    // through it, as the history crosses out a missed bid.
+    struct Mark
+    {
+        QString text;
+        Tone tone = Tone::Plain;
+        bool struck = false;
+    };
+
     // Given its first few parts, { text, tone, strong }, a cell takes the defaults
     // for the rest. Every part after the text has an initializer, which keeps
     // -Wmissing-field-initializers quiet.
@@ -150,10 +159,14 @@ public:
         // Bold: your own row, or a winner's.
         bool strong = false;
 
-        // A second, smaller part after the text, in .note's muted 15 on the text's
-        // baseline: the history's "+6 1/1", where the tone colours the score and
-        // the note stays muted whatever it is. Plain text, as the cell's own.
-        QString note{};
+        // Words before and after the text, in its font but always in the plain
+        // colour: the round sheet's "34 +6 → 40", where only the score is toned.
+        QString lead{};
+        QString tail{};
+
+        // Figures against the cell's left edge, the text keeping to its own
+        // alignment: the history's bid and taken, with the score at the right.
+        std::vector<Mark> marks{};
     };
 
     explicit SheetTable(QWidget* parent = nullptr);
@@ -176,13 +189,19 @@ public:
     // width if wider. The whole text stays as a tooltip. Run after the rows are in.
     void fitHeadingsTo(int width);
 
+    // How wide the table would be with all the room it wants: every heading whole.
+    [[nodiscard]] int naturalWidth() const;
+
     // The rows added since the last clear, not counting the headings; and one
     // row's cell, 0 being the first row under them. Read by the sheets' tests.
     [[nodiscard]] int rowCount() const { return static_cast<int>(rows.size()); }
     [[nodiscard]] QLabel* cell(int row, int column) const;
 
-    // A cell's note, empty for none; and a column's heading. Read by tests.
-    [[nodiscard]] QString note(int row, int column) const;
+    // A cell's marks, none for a cell without; and a column's heading. Read by tests.
+    [[nodiscard]] std::vector<Mark> marks(int row, int column) const;
+
+    // A cell's words as they read, its lead and tail included. Read by tests.
+    [[nodiscard]] QString words(int row, int column) const;
     [[nodiscard]] QLabel* heading(int column) const;
 
     void setColours(const Theme::TablePalette& palette);
@@ -192,6 +211,10 @@ protected:
 
 private:
     QLabel* addLabel(const QString& text, int row, int column, bool heading);
+
+    // Makes every marked cell in `column` room for a text `width` wide, if that is
+    // wider than it has.
+    void widenSlot(std::size_t column, qreal width);
     void colour(QLabel* label, Tone tone) const;
 
     // Each column's widest cell, a note row left out.
@@ -210,6 +233,10 @@ private:
     std::vector<QLabel*> headings;
     std::vector<std::vector<QLabel*>> rows;
     std::vector<std::vector<Tone>> tones;
+
+    // Each column's widest text after marks, which every marked cell in it makes
+    // room for.
+    std::vector<qreal> slotWidths;
     Theme::TablePalette colours;
 };
 
@@ -254,7 +281,7 @@ protected:
     // names must read as typed.
     void dress(QLabel* label, sheet::Role role);
 
-    // The sheet's buttons, at the bottom right, 12 apart and 20 below what is
+    // The sheet's buttons, centred at the bottom, 12 apart and 20 below what is
     // above them, in the order given: the primary one last. Returns their row, for
     // a sheet whose primary button changes (GameOverPanel's failure face).
     QHBoxLayout* addActions(std::initializer_list<SheetButton*> buttons);
@@ -264,9 +291,10 @@ protected:
     // margins, and no taller than the page - past that, its body scrolls.
     void placeSheet();
 
-    // How wide the sheet is, its border included, on a page with room for it: 720,
-    // unless a sheet says otherwise. placeSheet() still keeps it on the page.
-    [[nodiscard]] virtual int preferredWidth() const { return sheet::width; }
+    // How wide the sheet is, its border included, on a page with room for it: as
+    // wide as its widest line, table or row of buttons, and the scroll bar when the
+    // body scrolls, and no wider than 720. placeSheet() still keeps it on the page.
+    [[nodiscard]] int preferredWidth() const;
 
     // What the sheet's content has across, inside its border and padding: 658 at
     // full width, less on a narrow page, and less the scroll bar when the body

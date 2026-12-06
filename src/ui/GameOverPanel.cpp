@@ -105,7 +105,7 @@ GameOverPanel::GameOverPanel(QWidget* parent) : Overlay(parent)
     playAgain->setObjectName("playAgain");
     playAgain->setDefault(true);
 
-    // Side by side at the bottom right: two ways on from a game that has ended, the
+    // Side by side at the bottom: two ways on from a game that has ended, the
     // green one last, and a look back between them. No Close button: the window's
     // close button and the menu page's Quit already end the session.
     actions = addActions({ mainMenu, history, playAgain });

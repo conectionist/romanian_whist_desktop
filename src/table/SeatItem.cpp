@@ -125,18 +125,15 @@ QRectF seatitem::foreheadRect(const Layout& layout)
 
 seatitem::PillView seatitem::pillFor(const SeatView& seat, bool active, bool biddingOpen)
 {
-    // An explicit context and a literal at every call site, for BidStripItem.h's
-    // reason: a wrapper of our own would hide these from lupdate.
+    // Before a bid, "?/?" where the numbers will be, the same in every language.
+    // "Bidding…" has an explicit context: a wrapper would hide it from lupdate.
     if(!seat.hasBet)
         return { active && biddingOpen ? QCoreApplication::translate("SeatItem", "Bidding…")
-                                       : QCoreApplication::translate("SeatItem", "No bid yet"),
+                                       : QStringLiteral("?/?"),
                  Pill::Neutral };
 
-    // Tricks taken first, then the bid, as the label says.
-    PillView view{
-        QCoreApplication::translate("SeatItem", "T/B: %1/%2").arg(seat.tricksWon).arg(seat.bet),
-        Pill::Neutral
-    };
+    // Tricks taken first, then the bid.
+    PillView view{ QStringLiteral("%1/%2").arg(seat.tricksWon).arg(seat.bet), Pill::Neutral };
 
     if(biddingOpen)
         return view;

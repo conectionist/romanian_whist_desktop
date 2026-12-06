@@ -38,27 +38,6 @@ logo's circle. Each changes how the table looks, and that choice is the owner's.
 
 **Where it goes.** Not scheduled. It needs the owner's choice of where the rhombus goes.
 
-## The Last trick sheet is cut off on the right in a short window
-
-*Found in PR #39's review (phase 13). Not scheduled.*
-
-**What you see.** Open the Last trick sheet in a window too short for it, so that its body scrolls,
-and its right edge is clipped: the last card of the row, or the end of the title, or the end of a
-line like "Bartholomew Fairbank won it · round 12". A window narrower than the sheet does the same.
-
-**Why.** Phase 13 made the sheet exactly as wide as its widest line or row plus padding
-(`LastTrickSheet::preferredWidth()`), and stopped the title and the line under it wrapping so that
-measure holds. That width leaves no room for the vertical scroll bar, which `Overlay::contentWidth()`
-takes off when the body scrolls, and the body's horizontal scroll bar is always off
-(`Overlay.cpp`). So the row of cards, whose size is fixed, and the two lines that no longer wrap are
-wider than the space they get. Before phase 13 the sheet was 720 wide and its lines wrapped.
-
-**Why it was left.** Only a short or narrow window shows it, and the app opens maximized. The fix is
-small: add the scroll bar's width in `preferredWidth()` when the body scrolls, and let the two lines
-wrap again when the sheet is narrower than they are.
-
-**Where it goes.** Not scheduled. Left by the owner's call after PR #39's review.
-
 ## The language dialog copies the main-menu page's code
 
 *Found in PR #39's review (phase 13). Not scheduled.*

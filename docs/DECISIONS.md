@@ -121,7 +121,7 @@ and `NewGameDialog`, which the player opens and which holds a running game while
 
 **What was decided.** Whatever colour says, something else says too. The seat to move has a gold
 ring and a "▸" before its name. The T/B (taken/bid) pill is green, amber or red and also reads
-"T/B: 1/2". A streak on the scoreboard is green or red and also reads "W2" or "L3". A card
+"1/2". A streak on the scoreboard is green or red and also reads "W2" or "L3". A card
 you can play is lit and also lifts under the cursor; one you cannot is dimmed and stays down.
 
 **Why.** A player who cannot tell the colours apart has to be able to read the table. The plan

@@ -17,6 +17,8 @@
 #include <QPalette>
 #include <QScrollArea>
 #include <QScrollBar>
+#include <QStringList>
+#include <QTextDocument>
 #include <QVariant>
 
 #include <algorithm>
@@ -53,6 +55,10 @@ constexpr int cellPaddingY = 7;
 constexpr int headingPaddingY = 6;
 constexpr int cellPaddingX = 8;
 constexpr int ruleDepth = 1;
+
+// What a table sized to its content adds to each column, so its columns do not
+// crowd together on a narrow sheet.
+constexpr int columnAir = 16;
 
 // Where a label keeps its role, so a new theme can colour it again.
 constexpr const char* roleProperty = "sheet.role";
@@ -98,27 +104,65 @@ QFont noteFont()
     return font;
 }
 
-// A table's cell: its text and, when it has one, a note after it in smaller muted
-// type on the text's own baseline, as in the history's "+6 1/1". One QLabel
-// painting both parts, so text() is the text alone. Not rich text.
+QColor toneColour(SheetTable::Tone tone, const Theme::TablePalette& palette)
+{
+    switch(tone)
+    {
+    case SheetTable::Tone::Good:  return palette.good;
+    case SheetTable::Tone::Bad:   return palette.bad;
+    case SheetTable::Tone::Muted: return palette.muted;
+    case SheetTable::Tone::Plain: break;
+    }
+
+    return palette.cream;
+}
+
+// A table's cell: its text, any words before and after it, and marks before all of
+// it, as in the history's "2 1  40". One QLabel painting every part, so text() is
+// the text alone. Not rich text.
 class CellLabel : public QLabel
 {
 public:
     CellLabel(const QString& text, QWidget* parent) : QLabel(text, parent) {}
 
-    [[nodiscard]] const QString& note() const { return noteText; }
+    [[nodiscard]] const QString& lead() const { return leadText; }
+    [[nodiscard]] const QString& tail() const { return tailText; }
+    [[nodiscard]] const std::vector<SheetTable::Mark>& marks() const { return markList; }
 
-    void setNote(const QString& text)
+    void setAround(const QString& before, const QString& after)
     {
-        noteText = text;
+        leadText = before;
+        tailText = after;
         updateGeometry();
         update();
     }
 
-    void setNoteColour(const QColor& colour)
+    void setMarks(const std::vector<SheetTable::Mark>& given)
     {
-        noteColour = colour;
+        markList = given;
+        updateGeometry();
         update();
+    }
+
+    void setColours(const Theme::TablePalette& palette)
+    {
+        colours = palette;
+        update();
+    }
+
+    // The room the text has after the marks: its column's widest, so every row's
+    // marks line up.
+    void setSlot(qreal width)
+    {
+        slot = width;
+        updateGeometry();
+        update();
+    }
+
+    // What the text and the words round it take across, side by side.
+    [[nodiscard]] qreal across() const
+    {
+        return QFontMetricsF(font()).horizontalAdvance(leadText + text() + tailText);
     }
 
     [[nodiscard]] QSize sizeHint() const override { return widened(QLabel::sizeHint()); }
@@ -130,63 +174,210 @@ public:
 protected:
     void paintEvent(QPaintEvent* event) override
     {
-        if(noteText.isEmpty())
+        if(plain())
         {
             QLabel::paintEvent(event);
             return;
         }
 
         QPainter painter(this);
+        painter.setFont(font());
 
         const QRectF box = contentsRect();
-        const QFont small = noteFont();
         const QFontMetricsF main(font());
-        const QFontMetricsF side(small);
 
-        const qreal across = main.horizontalAdvance(text()) + gap()
-                           + side.horizontalAdvance(noteText);
+        // Centred down the cell as the label centres its text.
+        const qreal baseline = fonts::baselineIn(main, box.top(), box.height());
 
+        // The whole group placed as the label places its text.
         qreal x = box.left();
 
         if(alignment() & Qt::AlignRight)
-            x = box.right() - across;
+            x = box.right() - groupWidth();
         else if(alignment() & Qt::AlignHCenter)
-            x = box.left() + (box.width() - across) / 2.0;
+            x = box.left() + (box.width() - groupWidth()) / 2.0;
 
-        // Centred down the cell as the label centres its text, and the note on the
-        // same baseline.
-        const qreal baseline = fonts::baselineIn(main, box.top(), box.height());
+        if(!markList.empty())
+        {
+            paintMarks(painter, x, baseline);
 
-        painter.setFont(font());
-        painter.setPen(palette().color(QPalette::WindowText));
-        painter.drawText(QPointF(x, baseline), text());
+            // The text right-aligned in its slot, so every row's marks line up.
+            x += marksWidth() + marksGap() + slotWidth() - across();
+        }
 
-        painter.setFont(small);
-        painter.setPen(noteColour);
-        painter.drawText(QPointF(x + main.horizontalAdvance(text()) + gap(), baseline), noteText);
+        const auto draw = [&](const QString& part, const QColor& colour)
+        {
+            painter.setPen(colour);
+            painter.drawText(QPointF(x, baseline), part);
+            x += main.horizontalAdvance(part);
+        };
+
+        draw(leadText, colours.cream);
+        draw(text(), palette().color(QPalette::WindowText));
+        draw(tailText, colours.cream);
     }
 
 private:
-    // The space between the two, which the mock-up writes as one: a space of the
-    // text's font.
-    [[nodiscard]] qreal gap() const
+    [[nodiscard]] bool plain() const
     {
-        return QFontMetricsF(font()).horizontalAdvance(QLatin1Char(' '));
+        return leadText.isEmpty() && tailText.isEmpty() && markList.empty();
+    }
+
+    [[nodiscard]] qreal figure() const
+    {
+        return QFontMetricsF(font()).horizontalAdvance(QLatin1Char('0'));
+    }
+
+    // Between two marks: more than the font's narrow space, so "1 1" never reads
+    // as eleven.
+    [[nodiscard]] qreal markSpace() const { return 0.6 * figure(); }
+
+    // Between the marks and the text, a figure's width.
+    [[nodiscard]] qreal marksGap() const { return figure(); }
+
+    [[nodiscard]] qreal slotWidth() const { return std::max(slot, across()); }
+
+    // The marks one space apart; a struck one has a line across it in the loss's
+    // red, from its foot on the left to its top on the right, so the white figure
+    // under it still reads.
+    void paintMarks(QPainter& painter, qreal x, qreal baseline) const
+    {
+        const QFontMetricsF main(font());
+
+        for(const SheetTable::Mark& mark : markList)
+        {
+            const qreal width = main.horizontalAdvance(mark.text);
+
+            painter.setPen(toneColour(mark.tone, colours));
+            painter.drawText(QPointF(x, baseline), mark.text);
+
+            if(mark.struck)
+            {
+                const qreal pad = 0.15 * figure();
+                painter.setRenderHint(QPainter::Antialiasing, true);
+                painter.setPen(QPen(colours.bad, std::max(1.5, main.lineWidth() * 1.5)));
+                painter.drawLine(QPointF(x - pad, baseline + pad),
+                                 QPointF(x + width + pad, baseline - main.capHeight() - pad));
+            }
+
+            x += width + markSpace();
+        }
+    }
+
+    [[nodiscard]] qreal marksWidth() const
+    {
+        if(markList.empty())
+            return 0.0;
+
+        const QFontMetricsF main(font());
+        qreal width = -markSpace();
+
+        for(const SheetTable::Mark& mark : markList)
+            width += main.horizontalAdvance(mark.text) + markSpace();
+
+        return width;
+    }
+
+    // Everything the cell paints, side by side.
+    [[nodiscard]] qreal groupWidth() const
+    {
+        return markList.empty() ? across() : marksWidth() + marksGap() + slotWidth();
     }
 
     [[nodiscard]] QSize widened(QSize size) const
     {
-        if(noteText.isEmpty())
+        if(plain())
             return size;
 
-        const qreal extra = gap() + QFontMetricsF(noteFont()).horizontalAdvance(noteText);
+        const qreal extra = groupWidth() - QFontMetricsF(font()).horizontalAdvance(text());
         size.rwidth() += static_cast<int>(std::ceil(extra));
         return size;
     }
 
-    QString noteText;
-    QColor noteColour;
+    QString leadText;
+    QString tailText;
+    std::vector<SheetTable::Mark> markList;
+    qreal slot = 0.0;
+    Theme::TablePalette colours = Theme::dark().table;
 };
+
+}
+
+namespace
+{
+
+int naturalWidth(const QLayout* layout);
+
+// How wide a widget would be with all the room it wants: a wrapping label on one
+// line, up to its own maximum, so a sheet can be as narrow as its widest line.
+int naturalWidth(const QWidget* widget)
+{
+    if(widget->isHidden())
+        return 0;
+
+    if(const SheetTable* table = qobject_cast<const SheetTable*>(widget))
+        return table->naturalWidth();
+
+    const QLabel* label = qobject_cast<const QLabel*>(widget);
+
+    if(label == nullptr || !label->wordWrap())
+        return std::max(widget->sizeHint().width(), widget->minimumWidth());
+
+    QTextDocument document;
+    document.setDefaultFont(label->font());
+    document.setDocumentMargin(0);
+
+    if(label->textFormat() == Qt::RichText)
+        document.setHtml(label->text());
+    else
+        document.setPlainText(label->text());
+
+    const QMargins margins = label->contentsMargins();
+    const int across = static_cast<int>(std::ceil(document.idealWidth())) + margins.left()
+                     + margins.right() + 2 * label->margin();
+
+    return std::min(label->maximumWidth(), across);
+}
+
+int naturalWidth(QLayoutItem* item)
+{
+    if(const QWidget* widget = item->widget())
+        return naturalWidth(widget);
+
+    if(const QLayout* layout = item->layout())
+        return naturalWidth(layout);
+
+    return item->sizeHint().width();
+}
+
+int naturalWidth(const QLayout* layout)
+{
+    const QBoxLayout* box = qobject_cast<const QBoxLayout*>(layout);
+    const bool across = box != nullptr
+                     && (box->direction() == QBoxLayout::LeftToRight
+                         || box->direction() == QBoxLayout::RightToLeft);
+
+    int widest = 0;
+    int total = 0;
+    int shown = 0;
+
+    for(int i = 0; i < layout->count(); i++)
+    {
+        QLayoutItem* item = layout->itemAt(i);
+        const int width = naturalWidth(item);
+
+        widest = std::max(widest, width);
+        total += width;
+
+        if(width > 0 && item->spacerItem() == nullptr)
+            shown++;
+    }
+
+    const QMargins margins = layout->contentsMargins();
+    const int gaps = across ? std::max(0, layout->spacing()) * std::max(0, shown - 1) : 0;
+
+    return (across ? total + gaps : widest) + margins.left() + margins.right();
+}
 
 }
 
@@ -269,23 +460,6 @@ QColor sheet::colourFor(Role role, const Theme::TablePalette& palette)
     }
 
     return palette.cream;
-}
-
-QString sheet::withSuits(const QString& text, const Theme::TablePalette& palette)
-{
-    const QString red = palette.redSuit.name(QColor::HexRgb);
-    QString rich;
-
-    for(const QChar c : text)
-    {
-        // ♥ and ♦ in red; ♠ and ♣ in the text's own cream, as textruns has them.
-        if(c == QChar(0x2665) || c == QChar(0x2666))
-            rich += QStringLiteral("<span style=\"color:%1;\">%2</span>").arg(red, QString(c));
-        else
-            rich += QString(c).toHtmlEscaped();
-    }
-
-    return rich;
 }
 
 QString sheet::number(int value)
@@ -395,7 +569,7 @@ void SheetTable::setColumns(std::vector<Column> given)
         grid->setColumnStretch(c, 0);
 
     for(std::size_t c = 0; c < columns.size(); c++)
-        grid->setColumnStretch(static_cast<int>(c), 1);
+        grid->setColumnStretch(static_cast<int>(c), columns[c].widest > 0 ? 0 : 1);
 
     clearRows();
 }
@@ -414,6 +588,7 @@ void SheetTable::clearRows()
     headings.clear();
     rows.clear();
     tones.clear();
+    slotWidths.assign(columns.size(), 0.0);
 
     for(std::size_t c = 0; c < columns.size(); c++)
         headings.push_back(addLabel(columns[c].heading, 0, static_cast<int>(c), true));
@@ -439,11 +614,30 @@ void SheetTable::addRow(const std::vector<Cell>& cells)
         label->setFont(cellFont(given.strong));
         colour(label, given.tone);
 
-        if(!given.note.isEmpty())
+        CellLabel* parts = static_cast<CellLabel*>(label);
+        parts->setColours(colours);
+
+        if(!given.lead.isEmpty() || !given.tail.isEmpty())
+            parts->setAround(given.lead, given.tail);
+
+        if(!given.marks.empty())
         {
-            CellLabel* noted = static_cast<CellLabel*>(label);
-            noted->setNote(given.note);
-            noted->setNoteColour(colours.muted);
+            parts->setMarks(given.marks);
+            widenSlot(c, parts->across());
+            parts->setSlot(slotWidths[c]);
+        }
+
+        if(const int widest = columns[c].widest; widest > 0)
+        {
+            const QString shown = QFontMetrics(label->font())
+                                      .elidedText(given.text, Qt::ElideRight,
+                                                  widest - 2 * cellPaddingX);
+
+            if(shown != given.text)
+            {
+                label->setText(shown);
+                label->setToolTip(given.text);
+            }
         }
 
         labels.push_back(label);
@@ -454,6 +648,20 @@ void SheetTable::addRow(const std::vector<Cell>& cells)
     tones.push_back(std::move(shades));
 
     update();
+}
+
+void SheetTable::widenSlot(std::size_t column, qreal width)
+{
+    if(width <= slotWidths[column])
+        return;
+
+    slotWidths[column] = width;
+
+    for(const std::vector<QLabel*>& row : rows)
+    {
+        if(CellLabel* parts = column < row.size() ? dynamic_cast<CellLabel*>(row[column]) : nullptr)
+            parts->setSlot(width);
+    }
 }
 
 void SheetTable::addNote(const QString& text)
@@ -496,6 +704,24 @@ std::vector<int> SheetTable::cellWidths() const
     }
 
     return cells;
+}
+
+int SheetTable::naturalWidth() const
+{
+    // Each column as wide as its widest cell or its whole heading, with room to
+    // breathe between them, as the headings are never shortened while it fits.
+    const std::vector<int> cells = cellWidths();
+    const QFontMetrics metrics(headingFont());
+
+    int total = 0;
+
+    for(std::size_t c = 0; c < columns.size(); c++)
+    {
+        const int heading = metrics.horizontalAdvance(columns[c].heading) + 2 * cellPaddingX;
+        total += std::max(cells[c], heading) + columnAir;
+    }
+
+    return total;
 }
 
 std::vector<int> SheetTable::sharedWidths(const std::vector<int>& cells, int width) const
@@ -600,10 +826,31 @@ QLabel* SheetTable::cell(int row, int column) const
     return cells[static_cast<std::size_t>(column)];
 }
 
-QString SheetTable::note(int row, int column) const
+std::vector<SheetTable::Mark> SheetTable::marks(int row, int column) const
 {
     const CellLabel* label = dynamic_cast<const CellLabel*>(cell(row, column));
-    return label ? label->note() : QString();
+    return label ? label->marks() : std::vector<Mark>{};
+}
+
+QString SheetTable::words(int row, int column) const
+{
+    const QLabel* label = cell(row, column);
+
+    if(label == nullptr)
+        return QString();
+
+    const CellLabel* parts = dynamic_cast<const CellLabel*>(label);
+
+    if(parts == nullptr)
+        return label->text();
+
+    QStringList marks;
+
+    for(const Mark& mark : parts->marks())
+        marks << mark.text;
+
+    const QString rest = parts->lead() + label->text() + parts->tail();
+    return marks.isEmpty() ? rest : marks.join(QLatin1Char(' ')) + QLatin1Char(' ') + rest;
 }
 
 QLabel* SheetTable::heading(int column) const
@@ -627,8 +874,8 @@ void SheetTable::setColours(const Theme::TablePalette& palette)
         {
             colour(rows[r][c], tones[r][c]);
 
-            if(CellLabel* noted = dynamic_cast<CellLabel*>(rows[r][c]))
-                noted->setNoteColour(colours.muted);
+            if(CellLabel* parts = dynamic_cast<CellLabel*>(rows[r][c]))
+                parts->setColours(colours);
         }
     }
 
@@ -637,7 +884,7 @@ void SheetTable::setColours(const Theme::TablePalette& palette)
 
 QLabel* SheetTable::addLabel(const QString& text, int row, int column, bool heading)
 {
-    // A heading is a plain label; a cell may carry a note after its text.
+    // A heading is a plain label; a cell may carry words and marks round its text.
     QLabel* label = heading ? new QLabel(text, this) : new CellLabel(text, this);
 
     // Plain, because a cell holds a player's name as they typed it, and Qt's
@@ -671,16 +918,7 @@ QLabel* SheetTable::addLabel(const QString& text, int row, int column, bool head
 
 void SheetTable::colour(QLabel* label, Tone tone) const
 {
-    switch(tone)
-    {
-    case Tone::Plain: setTextColour(label, colours.cream); break;
-
-    case Tone::Good: setTextColour(label, colours.good); break;
-
-    case Tone::Bad: setTextColour(label, colours.bad); break;
-
-    case Tone::Muted: setTextColour(label, colours.muted); break;
-    }
+    setTextColour(label, toneColour(tone, colours));
 }
 
 void SheetTable::paintEvent(QPaintEvent*)
@@ -810,6 +1048,11 @@ void Overlay::dress(QLabel* label, sheet::Role role)
     label->setFont(sheet::fontFor(role));
     label->setWordWrap(true);
 
+    // A sheet's heading and its notes are centred, as its buttons are. The rules'
+    // list and the settings' row names keep to the left, as a list and a form do.
+    if(role == sheet::Role::Title || role == sheet::Role::Meta || role == sheet::Role::Note)
+        label->setAlignment(Qt::AlignCenter);
+
     // Plain text, unless the line has asked for rich text itself and escapes what
     // it puts in. A QLabel's default AutoText reads anything with a tag on its
     // first line as markup, and the sheets' lines carry player names.
@@ -833,6 +1076,8 @@ QHBoxLayout* Overlay::addActions(std::initializer_list<SheetButton*> buttons)
         actions->addWidget(button);
     }
 
+    actions->addStretch(1);
+
     column->addLayout(actions);
 
     return actions;
@@ -841,6 +1086,15 @@ QHBoxLayout* Overlay::addActions(std::initializer_list<SheetButton*> buttons)
 QRect Overlay::sheetRect() const
 {
     return scroll->geometry();
+}
+
+int Overlay::preferredWidth() const
+{
+    // Room for the scroll bar on top of the content, or a sheet exactly as wide as
+    // its content loses a strip on the right when its body scrolls.
+    const int bar = bodyScrolls ? scroll->verticalScrollBar()->sizeHint().width() : 0;
+
+    return std::min(sheet::width, naturalWidth(column) + bar);
 }
 
 int Overlay::sheetWidth() const
@@ -866,24 +1120,33 @@ int Overlay::contentWidth() const
 
 void Overlay::placeSheet()
 {
-    const int across = sheetWidth();
-
     // Every layout in the sheet forgets what it measured, the nested ones included:
     // a box layout keeps the height it last worked out for a width, and a row
     // measured while empty would go on answering with that height.
     invalidateLayouts(column);
 
-    int wanted = plaque->hasHeightForWidth() ? plaque->heightForWidth(across) : -1;
-
-    if(wanted <= 0)
-        wanted = plaque->sizeHint().height();
+    const auto heightAt = [this](int across)
+    {
+        const int wanted = plaque->hasHeightForWidth() ? plaque->heightForWidth(across) : -1;
+        return wanted > 0 ? wanted : plaque->sizeHint().height();
+    };
 
     const int room = std::max(0, height() - 2 * sheet::pageMargin);
-    const int down = std::min(wanted, room);
 
     // Whether the body scrolls is decided here, not left to the scroll area, so the
-    // bar Qt shows and contentWidth() always agree.
-    bodyScrolls = wanted > room;
+    // bar Qt shows and contentWidth() always agree. Measured without the bar: a
+    // sheet widened by the bar gives its content the same room, so it still scrolls.
+    bodyScrolls = false;
+    int across = sheetWidth();
+    const int wanted = heightAt(across);
+
+    if(wanted > room)
+    {
+        bodyScrolls = true;
+        across = sheetWidth();
+    }
+
+    const int down = std::min(wanted, room);
 
     const Qt::ScrollBarPolicy bar = bodyScrolls ? Qt::ScrollBarAlwaysOn : Qt::ScrollBarAlwaysOff;
 

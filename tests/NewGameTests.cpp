@@ -25,10 +25,12 @@
 #include <QPushButton>
 #include <QRadioButton>
 #include <QRegularExpression>
+#include <QScreen>
 #include <QSlider>
 #include <QSpinBox>
 #include <QStyle>
 #include <QStyleOptionSlider>
+#include <QToolButton>
 
 #include <iterator>
 #include <memory>
@@ -106,6 +108,10 @@ newgame::Config playingConfig(int opponents = 3)
         config.bots.push_back(PlayerProfile{ names[i], Gender::Male });
         config.botLevels.push_back(newgame::BotLevel::LowRisk);
     }
+
+    // Not waiting after a round, so the estimates below count each round's dwell; the one case
+    // about waiting turns it on.
+    config.waitAfterEachRound = false;
 
     return config;
 }
@@ -619,7 +625,7 @@ TEST_CASE("buildDeal() deals every name as it reads", "[new-game]")
 
 TEST_CASE("A table too small or too large is refused", "[new-game]")
 {
-    // Unreachable through the spinner, which is clamped - and worth checking
+    // Unreachable through the slider, which is clamped - and worth checking
     // anyway, because buildDeal() and firstError() are callable without one and
     // the engine's own range check is a throw rather than a message.
     newgame::Config tooSmall = playingConfig(0);
@@ -1069,7 +1075,7 @@ TEST_CASE("The dialog opens on a Reckoner at Beta, the Cyborg and LowRisk", "[ne
     // A fourth row is a Reckoner at Gamma, not a second copy of the first seat's Beta.
     NewGameDialog dialog(config);
 
-    QSpinBox* count = dialog.findChild<QSpinBox*>("opponents");
+    QSlider* count = dialog.findChild<QSlider*>("opponents");
     REQUIRE(count != nullptr);
 
     count->setValue(4);
@@ -1085,14 +1091,14 @@ TEST_CASE("The dialog's rows follow the opponent count", "[new-game]")
     NewGameDialog dialog(newgame::defaults());
 
     // Against defaults() rather than a literal, because this case is about the rows following the
-    // spinner, not about how many the dialog opens with: a literal would break whenever the default
+    // slider, not about how many the dialog opens with: a literal would break whenever the default
     // table changes.
     REQUIRE(dialog.config().bots.size() == newgame::defaults().bots.size());
 
     // By name, not by position in findChildren(): every QSpinBox owns an editable QLineEdit of its
     // own, so a positional lookup over the line edits can land on one the dialog did not create,
     // such as the seed box's.
-    QSpinBox* count = dialog.findChild<QSpinBox*>("opponents");
+    QSlider* count = dialog.findChild<QSlider*>("opponents");
     REQUIRE(count != nullptr);
 
     count->setValue(5);
@@ -1123,7 +1129,7 @@ TEST_CASE("Every row of the largest table is pre-filled with a real name", "[new
     NewGameDialog dialog(newgame::defaults());
 
     QRadioButton* watch = dialog.findChild<QRadioButton*>("watching");
-    QSpinBox* count = dialog.findChild<QSpinBox*>("opponents");
+    QSlider* count = dialog.findChild<QSlider*>("opponents");
     QPushButton* deal = dialog.findChild<QPushButton*>("deal");
     REQUIRE(watch != nullptr);
     REQUIRE(count != nullptr);
@@ -1182,7 +1188,7 @@ TEST_CASE("Reopening on a config offers back the game it describes", "[new-game]
 
     // A seat the config never had still gets a name rather than a blank, which would disable Deal
     // for a reason the player did not cause.
-    QSpinBox* count = dialog.findChild<QSpinBox*>("opponents");
+    QSlider* count = dialog.findChild<QSlider*>("opponents");
     REQUIRE(count != nullptr);
 
     count->setValue(3);
@@ -1295,7 +1301,7 @@ TEST_CASE("A row's gender outlives the count changing and new rows are named to 
 
     NewGameDialog dialog(config);
 
-    QSpinBox* count = dialog.findChild<QSpinBox*>("opponents");
+    QSlider* count = dialog.findChild<QSlider*>("opponents");
     REQUIRE(count != nullptr);
 
     // A row added past the config is a man or a woman at random, named to match.
@@ -1414,7 +1420,7 @@ TEST_CASE("Your gender is greyed out with your name while watching", "[new-game]
     REQUIRE_FALSE(openedGender->isEnabled());
 }
 
-TEST_CASE("The spinner opens on the range its own game allows", "[new-game]")
+TEST_CASE("The slider opens on the range its own game allows", "[new-game]")
 {
     // The radio's handler is not connected yet when the constructor sets the first range, so
     // nothing re-applies it. A watched game of six is the largest table: clamped to the played
@@ -1426,13 +1432,13 @@ TEST_CASE("The spinner opens on the range its own game allows", "[new-game]")
 
     NewGameDialog dialog(config);
 
-    QSpinBox* count = dialog.findChild<QSpinBox*>("opponents");
+    QSlider* count = dialog.findChild<QSlider*>("opponents");
     REQUIRE(count != nullptr);
 
     REQUIRE(count->value() == static_cast<int>(newgame::MaximumSeats));
     REQUIRE(dialog.config().bots.size() == newgame::MaximumSeats);
 
-    // And the floor is the watched one, so the spinner cannot reach a table the engine would
+    // And the floor is the watched one, so the slider cannot reach a table the engine would
     // refuse: the control makes the illegal value unreachable instead of a message explaining it.
     REQUIRE(count->minimum() == static_cast<int>(newgame::MinimumSeats));
 }
@@ -1566,7 +1572,7 @@ TEST_CASE("Watching removes the human's seat from the dialog's answer", "[new-ga
     // The count's floor moves with it: two bots watched, one played, since no human seat makes up
     // the pair. It also fails when Qt groups all four radios: checking a structure radio unchecks
     // "I'm playing", the one the range follows, so switching to watching moves nothing.
-    QSpinBox* count = dialog.findChild<QSpinBox*>("opponents");
+    QSlider* count = dialog.findChild<QSlider*>("opponents");
     REQUIRE(count != nullptr);
     REQUIRE(count->minimum() == static_cast<int>(newgame::MinimumSeats));
     REQUIRE(count->maximum() == static_cast<int>(newgame::MaximumSeats));
@@ -1580,10 +1586,14 @@ TEST_CASE("In Romanian the New Game dialog's speed row keeps its slider and fits
 {
     const RomanianTranslation romanian;
 
-    NewGameDialog dialog(playingConfig());
+    // Every section open: the tallest the dialog gets.
+    newgame::Config config = playingConfig();
+    config.moreOptions = true;
+    config.technicalOptions = true;
+    NewGameDialog dialog(config);
 
     QRadioButton* watch = dialog.findChild<QRadioButton*>("watching");
-    QSpinBox* count = dialog.findChild<QSpinBox*>("opponents");
+    QSlider* count = dialog.findChild<QSlider*>("opponents");
     REQUIRE(watch != nullptr);
     REQUIRE(count != nullptr);
 
@@ -1636,4 +1646,267 @@ TEST_CASE("In Romanian the New Game dialog's speed row keeps its slider and fits
     INFO("dialog " << dialog.sizeHint().width() << "x" << dialog.sizeHint().height());
     REQUIRE(dialog.sizeHint().width() <= 1366);
     REQUIRE(dialog.sizeHint().height() <= 768 - 80);
+}
+
+TEST_CASE("The dialog opens on your name, your gender and the line-up, and nothing more",
+          "[new-game]")
+{
+    NewGameDialog dialog(newgame::defaults());
+
+    for(const char* shown : { "humanName", "humanGender", "lineup", "moreOptions", "deal" })
+    {
+        INFO(shown);
+        QWidget* widget = dialog.findChild<QWidget*>(shown);
+        REQUIRE(widget != nullptr);
+        REQUIRE(widget->isVisibleTo(&dialog));
+    }
+
+    for(const char* hidden : { "moreSection", "technicalOptions", "technicalSection", "seed" })
+    {
+        INFO(hidden);
+        QWidget* widget = dialog.findChild<QWidget*>(hidden);
+        REQUIRE(widget != nullptr);
+        REQUIRE_FALSE(widget->isVisibleTo(&dialog));
+    }
+
+    const QLabel* lineup = dialog.findChild<QLabel*>("lineup");
+    REQUIRE(lineup != nullptr);
+    REQUIRE(lineup->text().startsWith(QStringLiteral("You and three bots\n26 rounds")));
+    REQUIRE_FALSE(dialog.config().moreOptions);
+    REQUIRE_FALSE(dialog.config().technicalOptions);
+}
+
+TEST_CASE("More options opens the rest, and closing it keeps what was set there", "[new-game]")
+{
+    NewGameDialog dialog(newgame::defaults());
+
+    QToolButton* more = dialog.findChild<QToolButton*>("moreOptions");
+    QWidget* section = dialog.findChild<QWidget*>("moreSection");
+    QLabel* lineup = dialog.findChild<QLabel*>("lineup");
+    QSlider* count = dialog.findChild<QSlider*>("opponents");
+    REQUIRE(more != nullptr);
+    REQUIRE(section != nullptr);
+    REQUIRE(lineup != nullptr);
+    REQUIRE(count != nullptr);
+
+    more->click();
+    REQUIRE(section->isVisibleTo(&dialog));
+    REQUIRE_FALSE(lineup->isVisibleTo(&dialog));
+    REQUIRE(dialog.config().moreOptions);
+
+    count->setValue(5);
+
+    more->click();
+    REQUIRE_FALSE(section->isVisibleTo(&dialog));
+    REQUIRE(lineup->isVisibleTo(&dialog));
+    REQUIRE_FALSE(dialog.config().moreOptions);
+    REQUIRE(dialog.config().bots.size() == 5);
+    REQUIRE(lineup->text().startsWith(QStringLiteral("You and five bots\n")));
+}
+
+TEST_CASE("Technical options shows only with More options, and a fixed deal opens both",
+          "[new-game]")
+{
+    newgame::Config config = newgame::defaults();
+    config.shuffleSeed.reset();
+
+    SECTION("Closed, it opens on a click and stays closed while More options is")
+    {
+        NewGameDialog dialog(config);
+
+        QToolButton* more = dialog.findChild<QToolButton*>("moreOptions");
+        QToolButton* technical = dialog.findChild<QToolButton*>("technicalOptions");
+        QWidget* section = dialog.findChild<QWidget*>("technicalSection");
+        REQUIRE(more != nullptr);
+        REQUIRE(technical != nullptr);
+        REQUIRE(section != nullptr);
+
+        more->click();
+        REQUIRE(technical->isVisibleTo(&dialog));
+        REQUIRE_FALSE(section->isVisibleTo(&dialog));
+
+        technical->click();
+        REQUIRE(section->isVisibleTo(&dialog));
+        REQUIRE(dialog.config().technicalOptions);
+
+        more->click();
+        REQUIRE_FALSE(technical->isVisibleTo(&dialog));
+        REQUIRE_FALSE(section->isVisibleTo(&dialog));
+
+        // Reopened as it was left.
+        more->click();
+        REQUIRE(section->isVisibleTo(&dialog));
+    }
+
+    SECTION("A fixed deal is never hidden")
+    {
+        config.shuffleSeed = 7u;
+        NewGameDialog dialog(config);
+
+        QWidget* section = dialog.findChild<QWidget*>("technicalSection");
+        QWidget* seed = dialog.findChild<QWidget*>("seed");
+        REQUIRE(section != nullptr);
+        REQUIRE(seed != nullptr);
+        REQUIRE(section->isVisibleTo(&dialog));
+        REQUIRE(seed->isVisibleTo(&dialog));
+    }
+}
+
+TEST_CASE("New Game reopens with the sections as they were left", "[new-game]")
+{
+    NewGameDialog first(newgame::defaults());
+
+    QToolButton* more = first.findChild<QToolButton*>("moreOptions");
+    REQUIRE(more != nullptr);
+    more->click();
+
+    NewGameDialog again(first.config());
+    QWidget* section = again.findChild<QWidget*>("moreSection");
+    QWidget* technical = again.findChild<QWidget*>("technicalSection");
+    REQUIRE(section != nullptr);
+    REQUIRE(technical != nullptr);
+    REQUIRE(section->isVisibleTo(&again));
+    REQUIRE_FALSE(technical->isVisibleTo(&again));
+}
+
+TEST_CASE("The line-up says who plays, in words, and never the game's shape", "[new-game]")
+{
+    newgame::Config config = newgame::defaults();
+    config.bots = named({ "Ana" });
+    config.botLevels = { newgame::BotLevel::LowRisk };
+    REQUIRE(newgame::lineupText(config).startsWith(QStringLiteral("You and one bot\n")));
+
+    const newgame::Config watched = watchingConfig(4);
+    REQUIRE(newgame::lineupText(watched).startsWith(QStringLiteral("You watch four bots play\n")));
+
+    REQUIRE_FALSE(newgame::lineupText(newgame::defaults()).contains(QStringLiteral("1-8-1")));
+    REQUIRE(newgame::lineupText(newgame::defaults())
+                .endsWith(newgame::summaryText(newgame::defaults())));
+}
+
+TEST_CASE("The opponents slider's height is set in one place", "[new-game]")
+{
+    NewGameDialog dialog(newgame::defaults());
+
+    QSlider* count = dialog.findChild<QSlider*>("opponents");
+    REQUIRE(count != nullptr);
+
+    // The layout takes the larger of the two, so a minimum of its own would change the height.
+    REQUIRE(count->minimumSizeHint().height() == count->sizeHint().height());
+}
+
+TEST_CASE("More options closed over an open Technical options reopens closed", "[new-game]")
+{
+    newgame::Config config = newgame::defaults();
+    config.shuffleSeed.reset();
+    NewGameDialog first(config);
+
+    QToolButton* more = first.findChild<QToolButton*>("moreOptions");
+    QToolButton* technical = first.findChild<QToolButton*>("technicalOptions");
+    REQUIRE(more != nullptr);
+    REQUIRE(technical != nullptr);
+
+    more->click();
+    technical->click();
+    more->click();
+
+    NewGameDialog again(first.config());
+    QWidget* section = again.findChild<QWidget*>("moreSection");
+    QToolButton* reopened = again.findChild<QToolButton*>("moreOptions");
+    REQUIRE(section != nullptr);
+    REQUIRE(reopened != nullptr);
+    REQUIRE_FALSE(section->isVisibleTo(&again));
+
+    // Technical options is still open inside it, as it was left.
+    reopened->click();
+    QWidget* seed = again.findChild<QWidget*>("technicalSection");
+    REQUIRE(seed != nullptr);
+    REQUIRE(seed->isVisibleTo(&again));
+}
+
+TEST_CASE("Typing a bot's drawn name as yours draws the bot another", "[new-game]")
+{
+    NewGameDialog dialog(newgame::defaults());
+
+    QLineEdit* yours = dialog.findChild<QLineEdit*>("humanName");
+    QLineEdit* bot = dialog.findChild<QLineEdit*>("botName0");
+    QPushButton* deal = dialog.findChild<QPushButton*>("deal");
+    REQUIRE(yours != nullptr);
+    REQUIRE(bot != nullptr);
+    REQUIRE(deal != nullptr);
+
+    const QString drawn = bot->text();
+    yours->setText(drawn.toLower());
+
+    REQUIRE(bot->text().compare(drawn, Qt::CaseInsensitive) != 0);
+    REQUIRE(deal->isEnabled());
+
+    // A name you typed into the row is yours to keep, and the clash is reported instead.
+    bot->setText(QStringLiteral("Zamfira"));
+    yours->setText(QStringLiteral("Zamfira"));
+    REQUIRE(bot->text() == QStringLiteral("Zamfira"));
+    REQUIRE_FALSE(deal->isEnabled());
+}
+
+TEST_CASE("Opening More options near the bottom of the screen keeps the dialog on it", "[new-game]")
+{
+    newgame::Config config = newgame::defaults();
+    config.shuffleSeed.reset();
+    NewGameDialog dialog(config);
+
+    dialog.show();
+    QCoreApplication::processEvents();
+
+    const QRect room = dialog.screen()->availableGeometry();
+    dialog.move(room.left() + 40, room.bottom() - dialog.frameGeometry().height() - 10);
+    QCoreApplication::processEvents();
+
+    QToolButton* more = dialog.findChild<QToolButton*>("moreOptions");
+    REQUIRE(more != nullptr);
+    more->click();
+    QCoreApplication::processEvents();
+
+    INFO("dialog " << dialog.frameGeometry().y() << " to " << dialog.frameGeometry().bottom()
+                   << ", screen to " << room.bottom());
+    REQUIRE(dialog.height() > 300);
+    REQUIRE(room.contains(dialog.frameGeometry()));
+}
+
+TEST_CASE("Tab goes through the dialog top to bottom", "[new-game]")
+{
+    newgame::Config config = newgame::defaults();
+    config.moreOptions = true;
+    config.technicalOptions = true;
+    NewGameDialog dialog(config);
+
+    QWidget* start = dialog.findChild<QWidget*>("humanName");
+    REQUIRE(start != nullptr);
+
+    // The named controls in the order Tab reaches them, once round.
+    QStringList reached;
+    QWidget* at = start;
+
+    do
+    {
+        if(!at->objectName().isEmpty() && !reached.contains(at->objectName()))
+            reached << at->objectName();
+        at = at->nextInFocusChain();
+    }
+    while(at != start);
+
+    const QStringList expected{ "humanName",    "humanGender", "moreOptions",   "playing",
+                                "watching",     "opponents",   "botName0",      "botGender0",
+                                "botLevel0",    "botName2",    "botLevel2",     "structure181",
+                                "structure818", "speed",       "waitEachRound", "technicalOptions",
+                                "fixedDeal",    "seed",        "deal" };
+
+    qsizetype last = -1;
+
+    for(const QString& name : expected)
+    {
+        INFO(name.toStdString() << " in " << reached.join(QStringLiteral(", ")).toStdString());
+        const qsizetype index = reached.indexOf(name);
+        REQUIRE(index > last);
+        last = index;
+    }
 }

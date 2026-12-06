@@ -14,9 +14,8 @@ PauseOverlay::PauseOverlay(QWidget* parent) : Overlay(parent)
 
     inside->addWidget(title);
 
-    // A way back into the game and a way out of it, at the bottom right where the
-    // mock-up's sheets keep their actions - the way back the green one, on the
-    // right, where the eye ends.
+    // A way back into the game and a way out of it - the way back the green one, on
+    // the right, where the eye ends.
     mainMenu = new SheetButton(tr("Main menu"), SheetButton::Kind::Quiet, panel);
     mainMenu->setObjectName("mainMenu");
     mainMenu->setAutoDefault(false);
