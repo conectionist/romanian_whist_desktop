@@ -215,10 +215,8 @@ the tests around "A snapshot arriving mid-prompt leaves a blind round's backs st
 `ScoreboardItem`, `TrickPanelItem`, `BidStripItem` and `TableButtonItem` build their pictures with
 the same lines: take the panel from `panel::Cache`, give up if it is null, make a transparent pixmap
 of its size at the same ratio, draw the panel into it, move by the panel's offset, and only then
-draw their own content. That is about 15 lines in six places (`SeatItem.cpp:267`,
-`RoundPanelItem.cpp:421`, `ScoreboardItem.cpp:467`, `TrickPanelItem.cpp:513`,
-`BidStripItem.cpp:579`, `TableButtonItem.cpp:183`). A change to how a panel is drawn at a pixel
-ratio has to be made six times, and the copies can drift.
+draw their own content. That is about 15 lines in each class's `picture()`, six copies in all. A
+change to how a panel is drawn at a pixel ratio has to be made six times, and the copies can drift.
 
 **Why.** The seat came first, in phase B2a. The scoreboard, the trick panel and the corner buttons
 were built on its pattern in phase 8, and the bid strip in phase 10, each with its own copy. The
