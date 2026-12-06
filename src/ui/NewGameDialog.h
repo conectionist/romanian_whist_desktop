@@ -140,8 +140,9 @@ struct Config
     int botSpeed = 2;
 
     // Whether the round sheet waits for Continue, or shows for the dwell and goes.
-    // Off by default: a player learning the game turns it on to read every round.
-    bool waitAfterEachRound = false;
+    // On by default, so every round can be read; a player who knows the game can
+    // turn it off.
+    bool waitAfterEachRound = true;
 };
 
 // The defaults the dialog opens with the first time. Play again re-opens it on the

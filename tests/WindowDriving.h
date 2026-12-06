@@ -231,6 +231,10 @@ inline void answerModalWatching(QObject& context, int afterMs)
         if(QRadioButton* watch = dialog->findChild<QRadioButton*>("watching"))
             watch->setChecked(true);
 
+        // Not held at each round sheet, so the game runs on by itself.
+        if(QCheckBox* wait = dialog->findChild<QCheckBox*>("waitEachRound"))
+            wait->setChecked(false);
+
         dialog->done(QDialog::Accepted);
     });
 }
@@ -260,13 +264,17 @@ inline void answerModalShortWatchedGame(QObject& context, int afterMs)
         if(QSlider* speed = dialog->findChild<QSlider*>("speed"))
             speed->setValue(newgame::FastestSpeed);
 
+        // Not held at each round sheet, so the game runs on by itself.
+        if(QCheckBox* wait = dialog->findChild<QCheckBox*>("waitEachRound"))
+            wait->setChecked(false);
+
         dialog->done(QDialog::Accepted);
     });
 }
 
 // A played game, dealt as fast as the client can be asked to deal one. The dialog's defaults are
-// already a seated game, so this leaves the radio alone and moves only the slider, where
-// pacingFor() scales every beat by zero.
+// already a seated game, so this leaves the radio alone and moves the slider, where pacingFor()
+// scales every beat by zero.
 inline void answerModalFastSeatedGame(QObject& context, int afterMs)
 {
     QTimer::singleShot(afterMs, &context, []
@@ -281,12 +289,16 @@ inline void answerModalFastSeatedGame(QObject& context, int afterMs)
         if(QSlider* speed = dialog->findChild<QSlider*>("speed"))
             speed->setValue(newgame::FastestSpeed);
 
+        // Not held at each round sheet, so the game runs on by itself.
+        if(QCheckBox* wait = dialog->findChild<QCheckBox*>("waitEachRound"))
+            wait->setChecked(false);
+
         dialog->done(QDialog::Accepted);
     });
 }
 
 // A game that stops at every round sheet, dealt as fast as it can be. The wait-after-each-round
-// setting is off by default, and this is the only helper in this file that turns it on.
+// setting is on by default; this sets it anyway, so the case does not lean on the default.
 inline void answerModalWaitingWatchedGame(QObject& context, int afterMs)
 {
     QTimer::singleShot(afterMs, &context, []

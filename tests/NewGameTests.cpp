@@ -107,6 +107,10 @@ newgame::Config playingConfig(int opponents = 3)
         config.botLevels.push_back(newgame::BotLevel::LowRisk);
     }
 
+    // Not waiting after a round, so the estimates below count each round's dwell; the one case
+    // about waiting turns it on.
+    config.waitAfterEachRound = false;
+
     return config;
 }
 

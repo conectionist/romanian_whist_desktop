@@ -198,17 +198,17 @@ TEST_CASE("Settings on the menu page sets the next game's pace", "[main-window]"
 
     // Opened on the dialog's defaults, which are the game New Game would deal.
     REQUIRE(speed->value() == newgame::DefaultSpeed);
-    REQUIRE_FALSE(wait->isChecked());
+    REQUIRE(wait->isChecked());
 
     speed->setValue(newgame::FastestSpeed);
-    wait->setChecked(true);
+    wait->setChecked(false);
 
     requireChild<QPushButton>(*settings, "settingsDone")->click();
     REQUIRE_FALSE(settings->isVisible());
 
     // Read from inside the dialog's own event loop, then cancelled.
     int dialogSpeed = -1;
-    bool dialogWait = false;
+    bool dialogWait = true;
 
     QTimer::singleShot(300, &window, [&]
     {
@@ -228,7 +228,7 @@ TEST_CASE("Settings on the menu page sets the next game's pace", "[main-window]"
     requireChild<QAction>(window, "newGameAction")->trigger();
 
     REQUIRE(dialogSpeed == newgame::FastestSpeed);
-    REQUIRE(dialogWait);
+    REQUIRE_FALSE(dialogWait);
 }
 
 // The cards' animations belong to the table, not to a game: the window starts them at the mock-up's
@@ -345,6 +345,10 @@ TEST_CASE("Settings speeds up the game in play", "[main-window]")
 
         if(QSlider* speed = dialog->findChild<QSlider*>("speed"))
             speed->setValue(newgame::SlowestSpeed);
+
+        // Not held at each round sheet, so the game runs on to its end by itself.
+        if(QCheckBox* wait = dialog->findChild<QCheckBox*>("waitEachRound"))
+            wait->setChecked(false);
 
         dialog->done(QDialog::Accepted);
     });
