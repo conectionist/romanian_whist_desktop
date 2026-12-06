@@ -54,7 +54,10 @@ add_executable(desktop_tests
     PictureCacheTests.cpp
     GradientsTests.cpp
     SeatLayoutTests.cpp
+    TableLayoutTests.cpp
+    ForeheadTests.cpp
     TrickItemTests.cpp
+    TrumpTrayTests.cpp
     RackItemTests.cpp
     SeatItemTests.cpp
     TableSceneTests.cpp
@@ -67,6 +70,7 @@ add_executable(desktop_tests
     MainMenuPageTests.cpp
     LanguageTests.cpp
     ScoreboardTests.cpp
+    RoundPanelTests.cpp
     ScreenshotTool.cpp
     AppIconTests.cpp
     IconTool.cpp

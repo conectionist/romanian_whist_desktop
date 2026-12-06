@@ -29,6 +29,13 @@ namespace handitem
 // below `count`. Before the arc and the turn every card's top is tablespace::handTop.
 tablespace::Placement cardPlacement(std::size_t count, std::size_t slot, QSizeF card);
 
+// The most cards a round deals each player.
+inline constexpr std::size_t mostCards = 8;
+
+// What the faces of a fan of `count` cards at tablespace::handCardHeight cover,
+// turned as they are laid. Their shadows reach a little further.
+QRectF fanBounds(std::size_t count);
+
 } // namespace handitem
 
 // Your hand, fanned along the bottom of the table. Between turns it is drawn

@@ -48,7 +48,7 @@ struct ThemeColours
         QColor cream;
         QColor muted;
 
-        // The Taken/Bid pill: on target, still owing, over. Its text always
+        // The T/B pill: on target, still owing, over. Its text always
         // carries the numbers, so the colour is never the only cue.
         QColor good;
         QColor warn;
@@ -103,7 +103,7 @@ struct ThemeColours
         QColor logoOrnament;
 
         // The name panels. The active seat's glow, round its gold-bright ring; the
-        // Taken/Bid pill's border while it is neutral, which a coloured state
+        // T/B pill's border while it is neutral, which a coloured state
         // replaces with its own.
         QColor activeGlow;
         QColor pillBorder;
@@ -163,12 +163,22 @@ struct ThemeColours
         QColor panelInnerLineHover;
         QColor buttonGlow;
 
-        // The faint gold rules inside a panel: under the scoreboard's headings,
-        // above its trump, and over the trick panel's prompt.
+        // The faint gold rules inside a panel: under the scoreboard's headings and
+        // over the trick panel's prompt.
         QColor hudRule;
 
-        // The trump card's shadow on the scoreboard.
-        QColor trumpShadow;
+        // The trump's tray, framed in the rim's wood: its shadow, its floor, the floor's
+        // shadow and gold line, the gilt words cut in the floor with a dark lip above and
+        // a light one below, and the sash across its corner, with its shadow.
+        QColor trayShadow;
+        QColor trayFloor;
+        QColor trayFloorShadow;
+        QColor trayLine;
+        QColor trayLetters;
+        QColor trayLettersLip;
+        QColor trayLettersLight;
+        QColor sash;
+        QColor sashShadow;
 
         // The menu bar: a vertical gradient over a panelBorder hairline, and an
         // item's faint gold background under the cursor. Beneath the bar, on the

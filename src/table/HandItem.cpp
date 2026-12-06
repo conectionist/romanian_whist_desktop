@@ -7,6 +7,7 @@
 
 #include <QGraphicsSceneHoverEvent>
 #include <QGraphicsSceneMouseEvent>
+#include <QTransform>
 #include <QtMath>
 
 #include <algorithm>
@@ -67,6 +68,25 @@ tablespace::Placement handitem::cardPlacement(std::size_t count, std::size_t slo
     const QPointF hinge(left + card.width() / 2.0, top + hingeDepth * card.height());
 
     return { hinge + QPointF(arm * std::sin(radians), -arm * std::cos(radians)), degrees };
+}
+
+QRectF handitem::fanBounds(std::size_t count)
+{
+    const QSizeF card(CardRenderer::sizeForHeight(tablespace::handCardHeight));
+    const QRectF face(QPointF(-card.width() / 2.0, -card.height() / 2.0), card);
+
+    QRectF covered;
+
+    for(std::size_t slot = 0; slot < count; slot++)
+    {
+        const tablespace::Placement placed = cardPlacement(count, slot, card);
+
+        covered |= QTransform::fromTranslate(placed.centre.x(), placed.centre.y())
+                       .rotate(placed.rotation)
+                       .mapRect(face);
+    }
+
+    return covered;
 }
 
 HandItem::HandItem(const CardRenderer* _renderer, cardshadow::Cache* _shadows,

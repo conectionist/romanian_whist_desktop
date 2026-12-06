@@ -45,6 +45,7 @@ void GameController::prepare(std::optional<Seat> humanSeat, Pacing pacing)
     humanPlayerSeat = humanSeat;
 
     gameBridge = std::make_unique<GameBridge>(humanSeat, pacing);
+    gameBridge->setHoldsForeheadRounds(holdsForehead);
 
     // The relay: every signal the game thread raises crosses into this object,
     // which outlives the game and so can purge what it left queued. Never
@@ -61,6 +62,8 @@ void GameController::prepare(std::optional<Seat> humanSeat, Pacing pacing)
     connect(gameBridge.get(), &GameBridge::betRequested, this, &GameController::betRequested);
     connect(gameBridge.get(), &GameBridge::cardRequested, this, &GameController::cardRequested);
     connect(gameBridge.get(), &GameBridge::gameFailed, this, &GameController::gameFailed);
+    connect(gameBridge.get(), &GameBridge::foreheadRoundHeld, this,
+            &GameController::foreheadRoundHeld);
 
     // A spectator game has no human seat, so it gets no provider.
     movePlayer = humanSeat ? std::make_unique<QtMoveProvider>(gameBridge.get()) : nullptr;
@@ -218,6 +221,12 @@ void GameController::setPaused(bool paused)
 {
     if(gameBridge)
         gameBridge->setPaused(paused);
+}
+
+void GameController::releaseForeheadRound()
+{
+    if(gameBridge)
+        gameBridge->releaseForeheadRound();
 }
 
 void GameController::setPacing(Pacing pacing)

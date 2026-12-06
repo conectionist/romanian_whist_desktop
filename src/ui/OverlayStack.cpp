@@ -155,6 +155,7 @@ void OverlayStack::clearForNewGame()
     updatePauseAction();
     holds.set(HoldReason::PauseMenu, false);
     holds.set(HoldReason::NewGameDialog, false);
+    holds.set(HoldReason::ForeheadNotice, false);
 
     // And the menu bar's sheets, which can be up over a game New Game replaces.
     dropMenuSheets();
@@ -162,6 +163,12 @@ void OverlayStack::clearForNewGame()
     // And what the corner buttons show: the last game's rounds and its last trick.
     roundHistory.clear();
     lastTrick.clear();
+}
+
+void OverlayStack::setForeheadNotice(bool up)
+{
+    holds.set(HoldReason::ForeheadNotice, up);
+    applyHold();
 }
 
 bool OverlayStack::hasKeyboard() const
@@ -184,6 +191,7 @@ void OverlayStack::closeForMenu()
     // releases the game thread either way.
     roundSheet->hide();
     holds.set(HoldReason::RoundSheet, false);
+    holds.set(HoldReason::ForeheadNotice, false);
     updatePauseAction();
 
     // And the menu bar's sheets, which can stand over the game-over panel.

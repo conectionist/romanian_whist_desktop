@@ -5,14 +5,13 @@
 
 #include <QPointF>
 #include <QRectF>
-#include <QSize>
 #include <QSizeF>
 
 #include <cstddef>
 
 // The table's own coordinates, and the only place their numbers are written.
-// Everything is laid out in a fixed logical space, as the mock-up is, and TableView
-// scales that space to the window: no layout is recomputed on a resize.
+// The table is laid out in a fixed logical space, as the mock-up is. TableView scales
+// that space to the window, and tablelayout places the panels round it (TableLayout.h).
 namespace tablespace
 {
 
@@ -32,11 +31,6 @@ inline constexpr qreal marginX = 16.0;
 inline constexpr qreal marginTop = 10.0;
 inline constexpr qreal marginBottom = 8.0;
 
-// The smallest scale the table is drawn at. Below it the panels' names fall under
-// nine pixels (the heading face at 25, seatitem::nameSize) and the Taken/Bid pill
-// under seven, which is past reading. TableSpaceTests pins the nine pixels.
-inline constexpr qreal minimumScale = 0.36;
-
 // The table, every circle centred on `centre`. The square a circle of `radius`
 // about the centre sits in: what a texture is laid over, a gradient sized to, the
 // table's picture bounded by.
@@ -50,7 +44,7 @@ constexpr QRectF squareAround(qreal radius)
 inline constexpr qreal woodRadius = 510.0;
 
 // The felt. Every played card stays inside it; where they lie is measured from the
-// logo's rim, playedFromCentre below.
+// trump's tray, trickGap below.
 inline constexpr qreal feltRadius = 440.0;
 
 // The bead between the two: three rings just outside the felt, each given by its
@@ -67,15 +61,9 @@ inline constexpr qreal goldLineRadius = 416.0;
 inline constexpr qreal goldLineWidth = 1.5;
 
 // The logo plaque: the mock-up's 270 x 142 box, drawn at 0.9 of that. The main-menu
-// page and the language dialog use it; the table's logo is round (logoDiameter
-// below).
+// page and the language dialog use it.
 inline constexpr QSizeF logoBox(270.0, 142.0);
 inline constexpr qreal logoScale = 0.9;
-
-// The logo on the table is round: a medallion this many units across, its border
-// included. At 215 the English lettering is close to the plaque's size. Every
-// played card's inner edge touches its rim (playedFromCentre below).
-inline constexpr qreal logoDiameter = 215.0;
 
 // The table's shadow: CSS's blur of 70 round the rim, which is a Gaussian of
 // sigma 35 - and shadows::reach() is where it has faded to nothing, so the
@@ -91,19 +79,27 @@ inline constexpr qreal handCardHeight = 225.0;
 // Where the top of the human's hand is.
 inline constexpr qreal handTop = 850.0;
 
-// The trick round the logo: every played card, yours too, lies with its inner edge
-// this far from the centre, touching the round logo, so the trick sits on one
-// circle (trickitem::cardPlacement()). The mock-up has yours above your hand.
-inline constexpr qreal playedFromCentre = logoDiameter / 2.0;
+// Your lead rhombus beside your played card: its middle this far left of the card's
+// left edge. Below the card there is no room for it before your hand.
+inline constexpr qreal leadMarkBeside = 22.0;
+
+// The trump's tray in the middle of the felt: the trump at a played card's size,
+// this much air round it, and a wooden frame this wide. trumpTraySize() adds them up.
+inline constexpr qreal trumpTrayAir = 3.0;
+inline constexpr qreal trumpTrayFrame = 6.0;
+
+// The trick round the tray: each played card lies along the line to its seat, as
+// close to the centre as it can come and still keep this far from the tray
+// (trickitem::cardPlacement()). Yours then ends above your hand at every table size.
+inline constexpr qreal trickGap = 12.0;
 
 // The name panels. Where each one goes is seatlayout::panelRect(), from a table
 // hand-tuned per player count for the mock-up's panel of this size: every panel is
 // centred where that one was.
 inline constexpr QSizeF panelSpot(280.0, 118.0);
 
-// Every panel's size, yours included: the portrait, and a text column as wide as
-// the widest Taken/Bid pill and no wider. SeatItemTests holds the column to the
-// pill.
+// Every panel's size, yours included: the portrait, and a text column every T/B
+// pill fits in.
 inline constexpr QSizeF panelSize(259.0, 118.0);
 
 // The racks: each opponent's hand, standing in a wooden rack on the rim. A rack's
@@ -118,38 +114,32 @@ inline constexpr qreal rackCardHeight = 90.0;
 inline constexpr QRectF bottomPanel(768.0 - panelSize.width() / 2.0, 1046.0, panelSize.width(),
                                     panelSize.height());
 
-// The corner panels: the trick panel top-left, the scoreboard top-right (swapped
-// from the mock-up), the two buttons bottom-left. Pinned to the window, not to
-// table space: this many pixels in from the corner, at the table's scale.
-inline constexpr qreal hudInset = 8.0;
-
-// The scoreboard and the trick panel are drawn this much larger than the table
-// (page.html's transform: scale(1.2)); the buttons at the table's own scale.
+// The round panel's, the scoreboard's and the trick panel's text is this much larger
+// than the table's (page.html's transform: scale(1.2)) before the layout grows it
+// with the window; the buttons' starts at the table's own.
 inline constexpr qreal hudScale = 1.2;
 
 // Between the two buttons: the mock-up puts Last trick 228 right of Round history,
 // which is 214 wide.
 inline constexpr qreal buttonGap = 14.0;
 
-// The bid strip: a panel on the felt, over the logo, while you bid. page.html's
-// .bidstrip: its top-left at (428, 486) and 680 wide, border and padding included,
-// so it is centred on the table. bidstrip::sizeFor() gives its height.
-inline constexpr QPointF bidStripOrigin(428.0, 486.0);
-inline constexpr qreal bidStripWidth = 680.0;
+// The bid strip: a panel on the felt while you bid, 560 wide with its border and
+// padding, narrow enough that its corners stay on the felt below the trump's tray.
+// bidstrip::sizeFor() gives its height and bidstrip::origin() its place.
+inline constexpr qreal bidStripWidth = 560.0;
 
 // The scale that fits the box, margins and all, into a viewport of this size -
-// table.js fit()'s `scale`. Zero when the viewport has no room left inside its
-// margins, which a caller reads as "leave the transform alone".
+// table.js fit()'s `scale`, which the layout grows the text from and caps the table
+// by. Zero when the viewport has no room left inside its margins.
 qreal fitScale(QSizeF viewport);
-
-// The smallest viewport that fits the box at minimumScale, margins and all, in
-// whole pixels: 596 x 416. TableView's minimum size, which the layouts carry up
-// to the window.
-QSize minimumViewport();
 
 // A played card's height: the larger size up to four seats, the smaller from five,
 // where six cards have to share the felt.
 qreal playedCardHeight(std::size_t seatCount);
+
+// The trump's tray, its frame included: a played card's size, with the tray's air
+// and frame on every side.
+QSizeF trumpTraySize(std::size_t seatCount);
 
 // A card's or a mark's place in table space: its centre, and its turn in degrees as
 // QGraphicsItem::setRotation() takes it. The played cards, the lead rhombus and the
@@ -166,12 +156,16 @@ struct Placement
 namespace z
 {
 
-// The table and its logo, which are one picture: nothing goes between them.
+// The table: the wood, the bead and the felt, in one picture.
 inline constexpr qreal table = 0.0;
 
 // Under the played cards and under every panel: table.js builds the racks first,
 // "so each plaque sits over the base of its own fan".
 inline constexpr qreal racks = 10.0;
+
+// Under the played cards, which fly over it on their way in and out.
+inline constexpr qreal trumpTray = 15.0;
+
 inline constexpr qreal playedCards = 20.0;
 inline constexpr qreal leadMark = 30.0;
 inline constexpr qreal hand = 40.0;
@@ -195,6 +189,9 @@ inline constexpr qreal bubbles = 65.0;
 // The corner panels, over everything on the table: in a window too narrow for
 // them they overlap a seat's panel, and they are the ones being read.
 inline constexpr qreal hud = 70.0;
+
+// The Forehead notice, over the panels but under the bid strip, which waits for it.
+inline constexpr qreal notice = 75.0;
 
 // The bid strip, the top rung. It is the one thing on the table you are being asked
 // to answer, so nothing on the table may cover it, a corner panel in a narrow

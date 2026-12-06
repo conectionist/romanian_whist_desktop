@@ -5,9 +5,9 @@
 
 #include <QPixmap>
 
-// The one cache policy behind the panels', the racks' and the played cards' pictures: one ratio and
-// one style at a time, a picture per key, and only the one least recently asked for dropped when it
-// is full, so what was just asked for is not drawn again.
+// The one cache policy behind the panels', the racks' and the played cards' pictures: one style at a
+// time, a picture per key and ratio, and only the one least recently asked for dropped when it is
+// full, so what was just asked for is not drawn again.
 namespace
 {
 
@@ -108,7 +108,9 @@ TEST_CASE("A null picture is never held", "[picture-cache]")
     REQUIRE(calls == 2);
 }
 
-TEST_CASE("A new ratio or style starts the cache again", "[picture-cache]")
+// The seats, the buttons and the bid strip are each drawn at a scale of their own and share one
+// cache: one ratio at a time, every turn would draw their shadows again.
+TEST_CASE("A picture at another ratio is kept beside the first", "[picture-cache]")
 {
     Cache cache;
 
@@ -116,12 +118,22 @@ TEST_CASE("A new ratio or style starts the cache again", "[picture-cache]")
     ask(cache, 1, 2.0);
     REQUIRE(cache.renders() == 2);
 
-    ask(cache, 1, 2.0, 7);
-    REQUIRE(cache.renders() == 3);
+    ask(cache, 1);
+    ask(cache, 1, 2.0);
+    REQUIRE(cache.renders() == 2);
+}
 
-    // And the pictures of the old ratio are gone with it.
-    ask(cache, 1, 1.0, 7);
-    REQUIRE(cache.renders() == 4);
+TEST_CASE("A new style starts the cache again", "[picture-cache]")
+{
+    Cache cache;
+
+    ask(cache, 1, 2.0);
+    ask(cache, 1, 2.0, 7);
+    REQUIRE(cache.renders() == 2);
+
+    // And the pictures of the old style are gone with it.
+    ask(cache, 1, 2.0);
+    REQUIRE(cache.renders() == 3);
 }
 
 // ---- one item's picture, kept between paints ----
@@ -135,9 +147,10 @@ struct Composer
     PictureMemo memo;
     int calls = 0;
 
-    const devicepixels::Canvas& at(qreal ratio, const QPixmap& picture = QPixmap(4, 4))
+    const devicepixels::Canvas& at(qreal ratio, const QPixmap& picture = QPixmap(4, 4),
+                                   bool frozen = false)
     {
-        return memo.picture(ratio, [&]
+        return memo.picture(ratio, frozen, [&]
         {
             calls++;
             return devicepixels::Canvas{ picture, QPointF() };
@@ -165,6 +178,26 @@ TEST_CASE("A kept picture is not composed again until it changes", "[picture-mem
     item.at(2.0);
     REQUIRE(item.calls == 3);
     REQUIRE(item.memo.compositions() == 3);
+}
+
+// A drag moves every item's ratio at every step, and its own way when its size does not follow
+// the table's: frozen, an item keeps what it has for Qt to scale, until what it shows changes.
+TEST_CASE("A frozen picture is kept at any ratio but not once it changes", "[picture-memo]")
+{
+    Composer item;
+
+    item.at(1.0);
+    item.at(1.3, QPixmap(4, 4), true);
+    item.at(0.7, QPixmap(4, 4), true);
+    REQUIRE(item.calls == 1);
+
+    item.memo.invalidate();
+    item.at(0.7, QPixmap(4, 4), true);
+    REQUIRE(item.calls == 2);
+
+    // Thawed, at a ratio other than the one it was made at.
+    item.at(1.0);
+    REQUIRE(item.calls == 3);
 }
 
 TEST_CASE("A null picture is never kept as current", "[picture-memo]")

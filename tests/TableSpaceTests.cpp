@@ -1,12 +1,8 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
-#include "table/SeatItem.h"
 #include "table/TableSpace.h"
 
-#include <QPointF>
-#include <QRectF>
-#include <QSize>
 #include <QSizeF>
 
 #include <cstddef>
@@ -48,40 +44,10 @@ TEST_CASE("The fit scale is the tighter of the two axes", "[table-space]")
 
 TEST_CASE("A viewport with no room inside its margins has no fit scale", "[table-space]")
 {
-    // Zero rather than a negative or a division by zero. TableView reads it as
-    // "leave the transform alone", which is what a window being created needs.
+    // Zero rather than a negative or a division by zero.
     REQUIRE(tablespace::fitScale(QSizeF()) == 0.0);
     REQUIRE(tablespace::fitScale(QSizeF(32.0, 500.0)) == 0.0);
     REQUIRE(tablespace::fitScale(QSizeF(500.0, 18.0)) == 0.0);
-}
-
-// The fit box is centred on the table. That is what lets TableView centre the
-// box, by its alignment, and have centred the table - so the day someone widens
-// the box on one side only, this fails rather than the table drifting off centre.
-TEST_CASE("The fit box is centred on the table", "[table-space]")
-{
-    REQUIRE(tablespace::fitBox.center() == tablespace::centre);
-    REQUIRE(tablespace::fitBox.contains(QRectF(QPointF(0.0, 0.0), tablespace::stage)));
-}
-
-// TableView's minimum size is a floor: a viewport of minimumViewport() fits the box at
-// minimumScale or more, and a pixel less in either direction would not.
-TEST_CASE("The minimum viewport fits the table at the minimum scale", "[table-space]")
-{
-    const QSize minimum = tablespace::minimumViewport();
-
-    REQUIRE(minimum == QSize(709, 495));
-
-    REQUIRE(tablespace::fitScale(minimum) >= tablespace::minimumScale - 1e-9);
-    REQUIRE(tablespace::fitScale(minimum - QSize(1, 0)) < tablespace::minimumScale);
-    REQUIRE(tablespace::fitScale(minimum - QSize(0, 1)) < tablespace::minimumScale);
-}
-
-// A panel's name stays at nine pixels or more at the smallest scale. A smaller name font, or a
-// lower floor, fails here by name rather than going unnoticed at the smallest window.
-TEST_CASE("The minimum scale keeps a panel's name at nine pixels", "[table-space]")
-{
-    REQUIRE(seatitem::nameSize * tablespace::minimumScale >= 9.0 - 1e-9);
 }
 
 // The larger card up to four seats, the smaller from five, as table.js's trickSize() has it.

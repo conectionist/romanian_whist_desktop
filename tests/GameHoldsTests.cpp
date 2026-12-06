@@ -8,11 +8,9 @@
 namespace
 {
 
-constexpr std::array<HoldReason, 4> allReasons = {
-    HoldReason::PauseMenu,
-    HoldReason::RoundSheet,
-    HoldReason::NewGameDialog,
-    HoldReason::MenuSheet,
+constexpr std::array<HoldReason, 5> allReasons = {
+    HoldReason::PauseMenu, HoldReason::RoundSheet,     HoldReason::NewGameDialog,
+    HoldReason::MenuSheet, HoldReason::ForeheadNotice,
 };
 
 static_assert(allReasons.size() == static_cast<std::size_t>(HoldReason::Count),

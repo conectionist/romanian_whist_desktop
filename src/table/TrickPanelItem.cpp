@@ -414,6 +414,23 @@ QSizeF trickpanel::sizeFor(const Fields& fields)
     return QSizeF(width, layOut(fields, measuring(), nullptr, nullptr));
 }
 
+QSizeF trickpanel::largestSize()
+{
+    static const QSizeF largest = []
+    {
+        const textruns::Line line{ textruns::Run{ QStringLiteral("X") } };
+
+        Fields fields;
+        fields.title = QStringLiteral("X");
+        fields.rows = { line, line };
+        fields.prompt = line;
+
+        return sizeFor(fields);
+    }();
+
+    return largest;
+}
+
 TrickPanelItem::TrickPanelItem(panel::Cache* _panels, QGraphicsItem* parent)
     : QGraphicsObject(parent), panels(_panels ? _panels : &ownPanels)
 {
@@ -460,8 +477,9 @@ void TrickPanelItem::refresh()
         return;
 
     const QSizeF size = trickpanel::sizeFor(now);
+    const bool grown = size != panelSize;
 
-    if(size != panelSize)
+    if(grown)
     {
         prepareGeometryChange();
         panelSize = size;
@@ -470,6 +488,9 @@ void TrickPanelItem::refresh()
     showing = std::move(now);
     memo.invalidate();
     update();
+
+    if(grown)
+        emit resized();
 }
 
 QRectF TrickPanelItem::boundingRect() const
@@ -498,7 +519,8 @@ void TrickPanelItem::paint(QPainter* painter, const QStyleOptionGraphicsItem*, Q
     if(panelSize.isEmpty())
         return;
 
-    const panel::Picture& made = picture(devicepixels::effectiveRatio(*painter));
+    const panel::Picture& made = picture(devicepixels::effectiveRatio(*painter),
+                                         devicepixels::frozen(*painter));
 
     if(made.pixmap.isNull())
         return;
@@ -506,9 +528,9 @@ void TrickPanelItem::paint(QPainter* painter, const QStyleOptionGraphicsItem*, Q
     painter->drawPixmap(devicepixels::snapped(*painter, made.offset), made.pixmap);
 }
 
-const panel::Picture& TrickPanelItem::picture(qreal ratio) const
+const panel::Picture& TrickPanelItem::picture(qreal ratio, bool frozen) const
 {
-    return memo.picture(ratio, [&]() -> panel::Picture
+    return memo.picture(ratio, frozen, [&]() -> panel::Picture
     {
         const panel::Picture frame = panels->picture(panelSize, theme.table, panel::State::Plain,
                                                      ratio);

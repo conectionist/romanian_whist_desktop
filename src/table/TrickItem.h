@@ -27,10 +27,15 @@ class QVariantAnimation;
 namespace trickitem
 {
 
-// Where `seat`'s played card lies: its inner edge touches the round logo
-// (tablespace::playedFromCentre), on the line from the centre at its rack's angle,
-// turned as the rack is. Yours is straight below the centre, not turned.
+// Where `seat`'s played card lies: on the line from the centre at its rack's angle,
+// turned as the rack is, as near as it can lie and keep tablespace::trickGap from
+// the trump's tray. Yours is straight below the centre, not turned.
 tablespace::Placement cardPlacement(unsigned int seatCount, const seatlayout::Place& place);
+
+// How far from the centre a played card's centre lies, at `angle` in radians: the
+// least distance at which the card, its long side along that line, keeps
+// tablespace::trickGap from the tray of a table of `seatCount`.
+qreal distanceFromCentre(unsigned int seatCount, qreal angle);
 
 // The same for a seat by number: none for a seat with no panel, which is a player
 // count outside 2 to 6 or a seat that is not at the table.
@@ -38,8 +43,8 @@ std::optional<tablespace::Placement> cardPlacement(unsigned int seatCount, int h
                                                    unsigned int seat);
 
 // Where the lead rhombus goes for `seat`: an opponent's on the felt's gold circle
-// at its rack's angle, turned so its long axis points at the rack; yours half way
-// between your card and your hand's top. None where cardPlacement() has none.
+// at its rack's angle, turned so its long axis points at the rack; yours beside your
+// card, on its left. None where cardPlacement() has none.
 tablespace::Placement leadMarkPlacement(unsigned int seatCount, const seatlayout::Place& place);
 
 std::optional<tablespace::Placement> leadMarkPlacement(unsigned int seatCount, int humanSeat,
@@ -66,11 +71,16 @@ public:
     explicit TrickItem(const CardRenderer* renderer, cardshadow::Cache* shadows = nullptr,
                        QGraphicsItem* parent = nullptr);
 
-    // Where a card of yours stood in the fan, asked when it is new on the felt and
-    // before the fan is redrawn without it. Empty for a table with no fan or a card
-    // it does not hold: the card then flies from your panel, as a bot's does.
-    using HandPlace =
-        std::function<std::optional<tablespace::Placement>(const romanian_whist::Card&)>;
+    // Where a card of yours stood in the fan, in table space, and its height in the fan,
+    // which is scaled to the window. Empty for a table with no fan or a card it does not
+    // hold: the card then flies from your panel, as a bot's does.
+    struct Departure
+    {
+        tablespace::Placement place;
+        qreal cardHeight = tablespace::handCardHeight;
+    };
+
+    using HandPlace = std::function<std::optional<Departure>(const romanian_whist::Card&)>;
 
     // Every card on the table, each where trickitem::cardPlacement() puts it. `places`
     // is seatlayout::places() for the snapshot's table. A card new since the last

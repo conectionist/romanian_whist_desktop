@@ -17,14 +17,13 @@
 #include <optional>
 #include <vector>
 
-// The current-trick panel, pinned to the window's top-left corner: which trick this
+// The current-trick panel, at the window's left edge: which trick this
 // is, who led it and with what, who is winning it, and under a rule, where the game
 // talks to you ("Your turn. You must follow ♥.").
 namespace trickpanel
 {
 
-// page.html's .trickinfo is 264 wide in its own units, which are drawn at
-// tablespace::hudScale times the table's.
+// page.html's .trickinfo is 264 wide in its own units.
 inline constexpr qreal width = 264.0;
 
 // The line for your own turn to play: why the dimmed cards are out. The prompt
@@ -57,6 +56,10 @@ Fields fieldsFor(const GameSnapshot& snapshot, const PlayPrompt* yourPrompt);
 // height its lines stack to.
 QSizeF sizeFor(const Fields& fields);
 
+// Its size with two rows and a one-line prompt, the most it says in play: what the
+// window's layout keeps room for, so the panel does not move it as the phase changes.
+QSizeF largestSize();
+
 } // namespace trickpanel
 
 class TrickPanelItem : public QGraphicsObject
@@ -82,8 +85,7 @@ public:
     // What the panel says: read-only and for tests.
     [[nodiscard]] const trickpanel::Fields& fields() const { return showing; }
 
-    // The panel's size in its own units, its top-left at the item's origin. The
-    // scene draws it at tablespace::hudScale.
+    // The panel's size in its own units, its top-left at the item's origin.
     [[nodiscard]] QSizeF size() const { return panelSize; }
 
     [[nodiscard]] QRectF boundingRect() const override;
@@ -96,6 +98,11 @@ public:
     // How many times the panel has been composed: read-only and for tests.
     [[nodiscard]] std::size_t compositions() const { return memo.compositions(); }
 
+signals:
+    // Its size changed. A prompt changes it between snapshots, and the scene places
+    // the panel by its middle, so it is placed again.
+    void resized();
+
 protected:
     void mousePressEvent(QGraphicsSceneMouseEvent* event) override;
 
@@ -104,7 +111,7 @@ private:
     // that changed.
     void refresh();
 
-    [[nodiscard]] const panel::Picture& picture(qreal ratio) const;
+    [[nodiscard]] const panel::Picture& picture(qreal ratio, bool frozen = false) const;
 
     mutable panel::Cache ownPanels;
     panel::Cache* panels;

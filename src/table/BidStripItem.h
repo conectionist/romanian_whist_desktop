@@ -17,8 +17,8 @@
 #include <memory>
 #include <optional>
 
-// The bid strip: the question, a button per legal bid, and a line under them. An
-// item on the felt, cached and scaled with the table. Never a modal QDialog: the
+// The bid strip: the question and a button per legal bid. An item on the felt,
+// cached and scaled with the table. Never a modal QDialog: the
 // window could not be closed while the game thread waits in makeBet().
 namespace bidstrip
 {
@@ -44,17 +44,11 @@ struct Fields
     // the trick count. The client asks; it does not reimplement the arithmetic.
     std::optional<unsigned int> forbidden;
 
-    // The line under the bids, never empty: why the struck-out bid is out, or -
-    // the mock-up's other sentence - how many have bid so far and what their bids
-    // add up to.
-    QString note;
-
     bool operator==(const Fields&) const = default;
 };
 
-// The two sources: the prompt says what may be bid, and the snapshot published
-// just before it (GameBridge::onBetRequested()) says how the others have bid.
-Fields fieldsFor(const BetPrompt& prompt, const GameSnapshot& snapshot);
+// From the prompt, which says what may be bid.
+Fields fieldsFor(const BetPrompt& prompt);
 
 // Whether `bet` is one the strip offers: on it, and not the forbidden one.
 bool offers(const Fields& fields, unsigned int bet);
@@ -87,8 +81,12 @@ struct KeyAnswer
 KeyAnswer answerKey(int key, Qt::KeyboardModifiers modifiers, const Fields& fields);
 
 // The strip's size in table units, its top-left at its origin: the mock-up's width,
-// and the height its question, bids and note stack to.
+// and the height its question and bids stack to.
 QSizeF sizeFor(const Fields& fields);
+
+// Where a strip of `size` goes at a table of `seatCount`: centred across the table,
+// and half way down from the trump's tray to your hand.
+QPointF origin(std::size_t seatCount, QSizeF size);
 
 // Where the button for `bet` is, in the strip's own frame. Empty for a bid the
 // strip has no button for.
@@ -141,6 +139,10 @@ public:
     // The strip's own rect, its top-left at the item's origin.
     [[nodiscard]] QSizeF size() const { return stripSize; }
 
+    // Where the layout puts the strip: its centre in table space, and its scale. Without
+    // one, it is centred below the trump's tray at the table's own scale.
+    void setPlacement(QPointF centre, qreal scale);
+
     // The panel plus its drop shadow.
     [[nodiscard]] QRectF boundingRect() const override;
 
@@ -171,6 +173,9 @@ private:
     // that changed.
     void refresh();
 
+    // Moves it to setPlacement()'s place, or bidstrip::origin() for `seatCount`.
+    void place(std::size_t seatCount);
+
     // Lights the bid offered under `point`, in the strip's frame, or none.
     void hoverAt(std::optional<QPointF> point);
 
@@ -182,7 +187,7 @@ private:
     // strip's frame, or nothing.
     [[nodiscard]] std::optional<QPointF> cursorHere() const;
 
-    [[nodiscard]] const panel::Picture& picture(qreal ratio) const;
+    [[nodiscard]] const panel::Picture& picture(qreal ratio, bool frozen = false) const;
 
     mutable panel::Cache ownPanels;
     panel::Cache* panels;
@@ -193,6 +198,14 @@ private:
 
     bidstrip::Fields showing;
     QSizeF stripSize;
+
+    struct Placement
+    {
+        QPointF centre;
+        qreal scale = 1.0;
+    };
+
+    std::optional<Placement> placement;
 
     // The first bid's button in the strip's frame, worked out with `showing`
     // (refresh()). The others follow it at a fixed step.

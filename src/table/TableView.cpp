@@ -1,16 +1,14 @@
 #include "TableView.h"
 
 #include "paint/DevicePixels.h"
+#include "table/TableLayout.h"
 #include "table/TableScene.h"
-#include "table/TableSpace.h"
 
 #include <QPainter>
 #include <QPixmap>
 #include <QRectF>
 #include <QResizeEvent>
 #include <QTransform>
-
-#include <optional>
 
 namespace
 {
@@ -57,57 +55,39 @@ TableView::TableView(TableScene* scene, QWidget* parent) : QGraphicsView(scene, 
     settleTimer.setInterval(settleDelayMs);
 
     connect(&settleTimer, &QTimer::timeout, this, &TableView::finishResize);
+
+    // A new table, a panel grown or a tab clicked: the scene asks to be laid out again.
+    if(scene)
+        connect(scene, &TableScene::refitNeeded, this, &TableView::fitTable);
 }
 
 // The view has no frame and no scrollbars, so its own size is the viewport's.
 QSize TableView::minimumSizeHint() const
 {
-    return tablespace::minimumViewport();
+    return tablelayout::leastViewport;
 }
 
-// table.js fit(): one scale for both axes, the largest that fits the fit box inside
-// the viewport's margins, and the box centred in what they leave. Not fitInView(),
-// which adds a 2-pixel margin of its own.
+// The table and the panels round it laid out for the viewport (TableScene::fitTo()), and
+// table space drawn with the layout's scale, the table's centre where it puts it.
 void TableView::fitTable()
 {
+    TableScene* table = tableScene();
     const QSizeF size = viewport()->size();
-    const qreal scale = tablespace::fitScale(size);
 
-    // A viewport with no room inside its margins - a window being created, or one
-    // squashed to nothing. The last transform stays rather than a zero one that
-    // would make it singular.
-    if(scale <= 0.0)
+    // A viewport with no room - a window being created, or one squashed to nothing. The
+    // last transform stays rather than a zero one that would make it singular.
+    if(!table || size.isEmpty())
         return;
 
-    fittedScale = scale;
-
-    const QSizeF padded(size.width() - 2.0 * tablespace::marginX,
-                        size.height() - tablespace::marginTop - tablespace::marginBottom);
-
-    // Where the box's top-left corner lands, in viewport pixels - fractional, and
-    // kept that way.
-    const QPointF corner(tablespace::marginX
-                             + (padded.width() - tablespace::fitBox.width() * scale) / 2.0,
-                         tablespace::marginTop
-                             + (padded.height() - tablespace::fitBox.height() * scale) / 2.0);
-
-    QTransform transform = QTransform::fromTranslate(corner.x(), corner.y());
-    transform.scale(scale, scale);
-    transform.translate(-tablespace::fitBox.left(), -tablespace::fitBox.top());
+    const tablelayout::Layout layout = table->fitTo(size, settleTimer.isActive());
+    const QTransform transform = layout.transform();
 
     setTransform(transform);
 
     // This view's scene rect, not the scene's, which stays the fit box: the viewport
     // itself, in table space, so the translation above is the whole of where the
     // table is drawn.
-    const QRectF visible = transform.inverted().mapRect(QRectF(QPointF(0.0, 0.0), size));
-
-    setSceneRect(visible);
-
-    // The corner panels are pinned to it: the only items a resize moves, because
-    // they belong to the window's corners and not to the table.
-    if(TableScene* table = tableScene())
-        table->pinHud(visible, scale);
+    setSceneRect(transform.inverted().mapRect(QRectF(QPointF(0.0, 0.0), size)));
 }
 
 // The room, over the whole viewport: a window of another shape than the fit box
@@ -138,7 +118,7 @@ void TableView::drawBackground(QPainter* painter, const QRectF& rect)
     // While a resize settles, straight from the gradient: the size changes on every
     // step, so a cached room would be painted once and thrown away, and stretching
     // the last one costs more than the fill and is not exact.
-    if(frozenScale)
+    if(frozen)
     {
         if(!exposed.isEmpty())
             painter->fillRect(exposed, table->currentTheme().roomBrush(whole));
@@ -168,14 +148,20 @@ void TableView::drawBackground(QPainter* painter, const QRectF& rect)
 
 void TableView::finishResize()
 {
-    settleTimer.stop();
-    paintedInBurst.reset();
+    const bool burst = settleTimer.isActive() || paintedInBurst || frozen;
 
-    if(!frozenScale)
+    settleTimer.stop();
+    paintedInBurst = false;
+
+    // The drag is over: an edge panel it folded opens again if it fits.
+    if(burst)
+        fitTable();
+
+    if(!frozen)
         return;
 
-    frozenScale.reset();
-    devicepixels::setFreeze(*viewport(), std::nullopt);
+    frozen = false;
+    devicepixels::setFrozen(*viewport(), false);
 
     // Everything on the table is repainted at the scale the window stopped at. The
     // one repaint the settling asks for: freezing asked for none, because it only
@@ -192,9 +178,7 @@ void TableView::resizeEvent(QResizeEvent* event)
 {
     QGraphicsView::resizeEvent(event);
 
-    // The scale, and the corner panels with it. The scene is in table space, so
-    // the table and everything on it stay where they are; fitTable() pins the four
-    // corner panels to the window's new corners, the only items a resize moves.
+    // The table's scale, and the panels round it, each at its own size.
     fitTable();
 
     // The pixmaps wait for the window to stop: each is rasterized at the scale, so a drag would
@@ -203,14 +187,13 @@ void TableView::resizeEvent(QResizeEvent* event)
     if(isVisible() && event->oldSize().isValid() && event->oldSize() != event->size())
     {
         // Only a second resize in a burst freezes: one alone (maximizing, a dock
-        // shown) is drawn sharp. And only at a scale the burst has painted at, whose
-        // pixmaps are in their caches.
-        if(!frozenScale && paintedInBurst)
-            frozenScale = paintedInBurst;
-
-        // Set again at every step, because the live scale moves.
-        if(frozenScale)
-            devicepixels::setFreeze(*viewport(), *frozenScale / fittedScale);
+        // shown) is drawn sharp. And only once the burst has drawn a frame, whose
+        // pictures are the ones the items keep.
+        if(!frozen && paintedInBurst)
+        {
+            frozen = true;
+            devicepixels::setFrozen(*viewport(), true);
+        }
 
         settleTimer.start();
     }
@@ -220,9 +203,8 @@ void TableView::paintEvent(QPaintEvent* event)
 {
     QGraphicsView::paintEvent(event);
 
-    // A frame of a burst drawn sharp, so its pixmaps are now cached at this scale:
-    // the one the rest of the burst may freeze at. Never a frozen frame's, whose
-    // pixmaps are still the earlier scale's.
-    if(settleTimer.isActive() && !frozenScale)
-        paintedInBurst = fittedScale;
+    // A frame of a burst drawn sharp, so the items hold pictures of this burst: the
+    // ones the rest of it may keep.
+    if(settleTimer.isActive() && !frozen)
+        paintedInBurst = true;
 }

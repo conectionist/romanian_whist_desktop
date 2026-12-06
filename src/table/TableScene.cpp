@@ -3,9 +3,12 @@
 #include "table/BidBubbleItem.h"
 #include "table/BidStripItem.h"
 #include "table/CardItem.h"
+#include "table/ForeheadNoticeItem.h"
 #include "table/HandItem.h"
 #include "table/LeadMarkItem.h"
+#include "table/PanelTabItem.h"
 #include "table/RackItem.h"
+#include "table/RoundPanelItem.h"
 #include "table/ScoreboardItem.h"
 #include "table/SeatItem.h"
 #include "table/SeatLayout.h"
@@ -14,18 +17,56 @@
 #include "table/TableTopItem.h"
 #include "table/TrickItem.h"
 #include "table/TrickPanelItem.h"
+#include "table/TrumpTrayItem.h"
 #include "table/Turn.h"
 
 #include <QGraphicsSceneHoverEvent>
 #include <QGraphicsSceneMouseEvent>
 
 #include <algorithm>
+#include <initializer_list>
+#include <tuple>
 #include <utility>
+
+namespace
+{
+
+// The Forehead notice's text, in the units of the edge panels' body and the bid strip's
+// question: it is drawn at their sizes.
+constexpr qreal noticeBody = 17.0;
+constexpr qreal noticeTitle = 34.0;
+
+// The bid strip at its most: an 8-card round's nine bids. The layout keeps room for it.
+// Measured again only for another question, which a new language brings.
+QSizeF largestStrip()
+{
+    static QString question;
+    static QSizeF size;
+
+    BetPrompt prompt;
+    prompt.handSize = 8;
+
+    const bidstrip::Fields fields = bidstrip::fieldsFor(prompt);
+
+    if(fields.question != question || size.isEmpty())
+    {
+        question = fields.question;
+        size = bidstrip::sizeFor(fields);
+    }
+
+    return size;
+}
+
+QSizeF atLeast(QSizeF size, QSizeF least)
+{
+    return size.expandedTo(least);
+}
+
+}
 
 TableScene::TableScene(QObject* parent) : QGraphicsScene(parent)
 {
-    // Fixed: TableView fits this box to the window, and nothing in the scene is
-    // told the window's size.
+    // The views each show their own part of it (TableView::fitTable()).
     setSceneRect(tablespace::fitBox);
 
     // Every item's place in the stack comes from tablespace::z, so no two files
@@ -33,6 +74,11 @@ TableScene::TableScene(QObject* parent) : QGraphicsScene(parent)
     top = new TableTopItem;
     top->setTheme(theme);
     addItem(top);
+
+    tray = new TrumpTrayItem(&cards, &shadowPictures);
+    tray->setTheme(theme);
+    tray->hide();
+    addItem(tray);
 
     trick = new TrickItem(&cards, &shadowPictures);
     trick->setZValue(tablespace::z::playedCards);
@@ -45,20 +91,46 @@ TableScene::TableScene(QObject* parent) : QGraphicsScene(parent)
     hand->setZValue(tablespace::z::hand);
     addItem(hand);
 
-    // The scoreboard, drawn larger than the table as the mock-up's is, and hidden
-    // until placeHud() has a corner and a game for it.
-    scoreboard = new ScoreboardItem(&cards, &hudPanels);
+    // The round panel, hidden until the layout has a corner and a game for it.
+    roundPanel = new RoundPanelItem(&hudPanels);
+    roundPanel->setZValue(tablespace::z::hud);
+    roundPanel->hide();
+    addItem(roundPanel);
+
+    // The scoreboard and the trick panel, the same, at the window's edges.
+    scoreboard = new ScoreboardItem(&hudPanels);
     scoreboard->setZValue(tablespace::z::hud);
-    scoreboard->setScale(tablespace::hudScale);
     scoreboard->hide();
     addItem(scoreboard);
 
-    // The trick panel, the same.
     trickPanel = new TrickPanelItem(&hudPanels);
     trickPanel->setZValue(tablespace::z::hud);
-    trickPanel->setScale(tablespace::hudScale);
     trickPanel->hide();
     addItem(trickPanel);
+
+    // A prompt resizes it between snapshots, and it is placed by its middle.
+    connect(trickPanel, &TrickPanelItem::resized, this, [this]
+    {
+        if(layoutStale())
+            emit refitNeeded();
+
+        placeLaidOut();
+    });
+
+    // Their tabs, over them: each overlaps its panel's edge.
+    scoreTab = new PanelTabItem(PanelTabItem::Edge::Right);
+    trickTab = new PanelTabItem(PanelTabItem::Edge::Left);
+
+    for(PanelTabItem* tab : { scoreTab, trickTab })
+    {
+        tab->setZValue(tablespace::z::hud + 1.0);
+        tab->setTheme(theme);
+        tab->hide();
+        addItem(tab);
+    }
+
+    connect(scoreTab, &PanelTabItem::clicked, this, &TableScene::toggleScores);
+    connect(trickTab, &PanelTabItem::clicked, this, &TableScene::toggleTrick);
 
     // The corner buttons. OverlayStack opens their sheets on a click.
     history = new TableButtonItem(icons::Icon::RoundHistory, tr("Round history"), &panels);
@@ -72,10 +144,18 @@ TableScene::TableScene(QObject* parent) : QGraphicsScene(parent)
         addItem(button);
     }
 
-    // The bid strip, at the seats' scale and so on their chrome cache. It places
-    // itself, and shows only while it holds a prompt.
+    // The bid strip, on the seats' chrome cache. It shows only while it holds a prompt.
     bidStrip = new BidStripItem(&panels);
     addItem(bidStrip);
+
+    // The Forehead notice where the strip goes, which it comes before.
+    notice = new ForeheadNoticeItem;
+    notice->setZValue(tablespace::z::notice);
+    notice->setTheme(theme);
+    notice->hide();
+    addItem(notice);
+
+    connect(notice, &ForeheadNoticeItem::accepted, this, &TableScene::foreheadNoticeAccepted);
 }
 
 void TableScene::setSnapshot(std::shared_ptr<const GameSnapshot> next)
@@ -130,8 +210,8 @@ void TableScene::announceBids(const GameSnapshot* last, const GameSnapshot& next
 
         const bool yours = std::cmp_equal(i, next.humanSeat);
 
-        bubbles[i]->say(bidbubble::textFor(yours, next.seats[i].bet), place->panel, animationPace,
-                        theme.table);
+        bubbles[i]->say(bidbubble::textFor(yours, next.seats[i].bet), place->panel,
+                        seats[i]->scale(), animationPace, theme.table);
     }
 }
 
@@ -146,9 +226,13 @@ void TableScene::setTheme(const Theme& newTheme)
     theme = newTheme;
 
     top->setTheme(theme);
+    tray->setTheme(theme);
     hand->setTheme(theme);
     history->setTheme(theme);
     lastTrick->setTheme(theme);
+    scoreTab->setTheme(theme);
+    trickTab->setTheme(theme);
+    notice->setTheme(theme);
 
     // Handed over by relayout() below whenever there is a snapshot - only a theme
     // set before the first one has to reach the strip from here.
@@ -166,7 +250,7 @@ void TableScene::ensureSeats(std::size_t count)
 {
     while(seats.size() < count)
     {
-        SeatItem* seat = new SeatItem(&panels);
+        SeatItem* seat = new SeatItem(&panels, &cards);
         addItem(seat);
         seats.push_back(seat);
 
@@ -174,6 +258,9 @@ void TableScene::ensureSeats(std::size_t count)
         rack->setZValue(tablespace::z::racks);
         addItem(rack);
         racks.push_back(rack);
+
+        // The mouse on a Forehead card in the rack shows it larger on the seat's panel.
+        connect(rack, &RackItem::pointed, seat, &SeatItem::setRackPointed);
 
         BidBubbleItem* bubble = new BidBubbleItem;
         addItem(bubble);
@@ -189,50 +276,216 @@ void TableScene::ensureSeats(std::size_t count)
     }
 }
 
-void TableScene::pinHud(const QRectF& visible, qreal scale)
+tablelayout::Layout TableScene::fitTo(QSizeF size, bool dragging)
 {
-    if(visible.isEmpty() || scale <= 0.0)
-        return;
+    tablelayout::Wanted wanted;
+    wanted.scoresOpen = scoresChoice;
+    wanted.trickShown = trickChoice;
 
-    pin = Pin{ visible, scale };
-    placeHud();
+    // A drag folds what no longer fits and opens nothing; the drag's end opens it again.
+    if(dragging && laidOut)
+    {
+        wanted.mayOpen = laidOut->scoresOpen;
+        wanted.mayShow = laidOut->trickShown;
+    }
+
+    laidSeats = layoutSeats();
+    laidSizes = layoutSizes();
+    laidViewport = size;
+    const tablelayout::Layout layout = tablelayout::layOut(laidSeats, size, laidSizes, wanted);
+    laidOut = layout;
+
+    placeLaidOut();
+
+    return layout;
 }
 
-void TableScene::placeHud()
+tablelayout::Sizes TableScene::layoutSizes() const
 {
-    const bool shown = pin && snapshot;
+    trickMost = atLeast(trickMost, atLeast(trickPanel->size(), trickpanel::largestSize()));
+    roundMost = atLeast(roundMost, roundPanel->size());
 
-    scoreboard->setVisible(shown);
-    trickPanel->setVisible(shown);
+    tablelayout::Sizes sizes;
+    sizes.scores = scoreboard->sizeWhen(false);
+    sizes.scoresFolded = scoreboard->sizeWhen(true);
+    sizes.trick = trickMost;
+    sizes.round = roundMost;
+    sizes.history = history->fullSize();
+    sizes.lastTrick = lastTrick->fullSize();
+    sizes.strip = largestStrip();
 
-    for(TableButtonItem* button : { history, lastTrick })
-        button->setVisible(shown);
+    return sizes;
+}
 
-    if(!shown)
+unsigned int TableScene::layoutSeats() const
+{
+    if(!snapshot || snapshot->seats.empty())
+        return 4;
+
+    return static_cast<unsigned int>(snapshot->seats.size());
+}
+
+bool TableScene::layoutStale() const
+{
+    return laidOut && (laidSeats != layoutSeats() || laidSizes != layoutSizes());
+}
+
+void TableScene::toggleScores()
+{
+    if(!laidOut)
         return;
 
-    // The inset is in the window's pixels, so in table units it is larger the
-    // smaller the table is drawn.
-    const qreal inset = tablespace::hudInset / pin->scale;
+    scoresChoice = !laidOut->scoresOpen;
+    emit refitNeeded();
+}
 
-    // The trick panel top-left and the scoreboard top-right, the mock-up's corners
-    // swapped: the short panel with "Your turn" where reading starts, and the tall
-    // scoreboard on its own. Both clear every seat (HudTests).
-    trickPanel->setPos(pin->visible.left() + inset, pin->visible.top() + inset);
+void TableScene::toggleTrick()
+{
+    if(!laidOut)
+        return;
 
-    // Top-right, growing left and down: placed by its right edge at its drawn width,
-    // which follows the names. This runs again on every snapshot, so the panel stays
-    // pinned as it grows or shrinks.
-    scoreboard->setPos(pin->visible.right() - inset
-                           - scoreboard->size().width() * scoreboard->scale(),
-                       pin->visible.top() + inset);
+    trickChoice = !laidOut->trickShown;
+    emit refitNeeded();
+}
 
-    // Bottom-left, side by side (table.js fit()).
-    const QPointF corner(pin->visible.left() + inset, pin->visible.bottom() - inset);
+void TableScene::showForeheadNotice(bool show)
+{
+    noticeShown = show;
+    placeLaidOut();
+}
 
-    history->setPos(corner.x(), corner.y() - history->size().height());
-    lastTrick->setPos(history->pos().x() + history->size().width() + tablespace::buttonGap,
-                      corner.y() - lastTrick->size().height());
+seatlayout::Places TableScene::laidOutPlaces(const seatlayout::Places& places) const
+{
+    seatlayout::Places laid = places;
+
+    for(std::size_t i = 0; i < laid.size() && i < seats.size(); i++)
+    {
+        std::optional<seatlayout::Place>& place = laid[i];
+
+        if(place && seats[i]->isVisible())
+            place->panel = seats[i]->mapRectToScene(seats[i]->layoutFor().panel);
+    }
+
+    return laid;
+}
+
+void TableScene::placeLaidOut()
+{
+    const bool shown = laidOut && snapshot;
+
+    for(QGraphicsItem* item : std::initializer_list<QGraphicsItem*>{
+            roundPanel, scoreboard, history, lastTrick, scoreTab, trickTab })
+        item->setVisible(shown);
+
+    trickPanel->setVisible(shown && laidOut->trickShown);
+    notice->setVisible(shown && noticeShown);
+
+    if(!snapshot)
+        return;
+
+    const auto seatCount = static_cast<unsigned int>(snapshot->seats.size());
+
+    // With no view yet, each seat at its spot at the table's own scale.
+    if(!laidOut)
+    {
+        for(unsigned int i = 0; i < seatCount && i < seats.size(); i++)
+        {
+            const QRectF spot = seatlayout::panelRect(seatCount, snapshot->humanSeat, i);
+
+            seats[i]->setPanelSize(tablespace::panelSize);
+            scaleTo(*seats[i], 1.0);
+            seats[i]->setPos(spot.center());
+        }
+
+        scaleTo(*hand, 1.0);
+        return;
+    }
+
+    const tablelayout::Layout& layout = *laidOut;
+    const qreal board = layout.board;
+
+    // An item drawn at `scale` pixels per unit of its own, its top-left at `pixel`.
+    const auto put = [&](QGraphicsItem& item, QPointF pixel, qreal scale)
+    {
+        scaleTo(item, scale / board);
+        item.setPos(layout.toTable(pixel));
+    };
+
+    for(unsigned int i = 0; i < seatCount && i < seats.size(); i++)
+    {
+        const unsigned int position = seatlayout::stepsFromBottom(seatCount, snapshot->humanSeat,
+                                                                  i);
+
+        if(position >= layout.seats.size())
+            continue;
+
+        const bool atTop = tablelayout::isTop(seatCount, position);
+        const bool yours = position == 0;
+        const bool slim = (atTop && layout.forms.slimTop) || (yours && layout.forms.slimYou);
+        qreal scale = layout.scales.seat;
+
+        if(atTop)
+            scale = layout.scales.top;
+        else if(yours)
+            scale = layout.scales.you;
+
+        seats[i]->setPanelSize(slim ? tablelayout::slimPanel : tablespace::panelSize);
+        put(*seats[i], layout.seats[position].center(), scale);
+
+        // A bid still showing over the seat goes with it.
+        if(i < bubbles.size())
+            bubbles[i]->follow(seats[i]->mapRectToScene(seats[i]->layoutFor().panel),
+                               seats[i]->scale());
+    }
+
+    // The fan grows from its top, which stays where the table puts it.
+    static const QRectF widest = handitem::fanBounds(handitem::mostCards);
+    const QPointF origin(tablespace::centre.x(), widest.top());
+
+    // Set only when it changes, as scaleTo() does: Qt prepares a geometry change first.
+    if(hand->transformOriginPoint() != origin)
+        hand->setTransformOriginPoint(origin);
+
+    scaleTo(*hand, layout.scales.hand / board);
+
+    history->setCompact(layout.forms.icons);
+    lastTrick->setCompact(layout.forms.icons);
+    put(*history, layout.history.topLeft(), layout.scales.button);
+    put(*lastTrick, layout.lastTrick.topLeft(), layout.scales.button);
+
+    // The round panel by its right edge, at its width now.
+    const qreal roundWidth = roundPanel->size().width() * layout.scales.round;
+    put(*roundPanel, QPointF(layout.round.right() - roundWidth, layout.round.top()),
+        layout.scales.round);
+
+    // The edge panels by their outer edges and their middles, at their sizes now.
+    scoreboard->setFolded(!layout.scoresOpen);
+    const QSizeF scores = scoreboard->size() * layout.scales.trick;
+    put(*scoreboard,
+        QPointF(layout.scores.right() - scores.width(),
+                layout.scores.center().y() - scores.height() / 2.0),
+        layout.scales.trick);
+
+    const QSizeF trickSize = trickPanel->size() * layout.scales.trick;
+    put(*trickPanel,
+        QPointF(layout.trick.left(), layout.trick.center().y() - trickSize.height() / 2.0),
+        layout.scales.trick);
+
+    for(auto [tab, rect, open] : { std::tuple(scoreTab, layout.scoreTab, layout.scoresOpen),
+                                   std::tuple(trickTab, layout.trickTab, layout.trickShown) })
+    {
+        tab->setSize(rect.size());
+        tab->setOpen(open);
+        put(*tab, rect.topLeft(), 1.0);
+    }
+
+    bidStrip->setPlacement(layout.toTable(layout.strip.center()), layout.scales.strip / board);
+
+    // On the felt, as wide as the strip and narrower if its corners would leave it.
+    notice->setMetrics(layout.scales.strip * noticeTitle, layout.scales.trick * noticeBody,
+                       layout.strip.width(), tablespace::feltRadius * board);
+    put(*notice, layout.centre - QPointF(notice->size().width(), notice->size().height()) / 2.0,
+        1.0);
 }
 
 bool TableScene::event(QEvent* event)
@@ -301,9 +554,6 @@ seatlayout::Places TableScene::relayout()
             continue;
         }
 
-        item->setPanelSize(place->panel.size());
-        item->setPos(place->panel.center());
-
         // Yours under the others, and over your hand (tablespace::z). Set here
         // rather than when the panel is made, because which panel is yours is a
         // fact about this game: the items are reused from the last one.
@@ -333,18 +583,46 @@ seatlayout::Places TableScene::relayout()
         rack->show();
     }
 
+    // The trump, sized as this table's played cards are, or the tray's words in a
+    // round of 8, which has none.
+    tray->setRound(seatCount, snapshot->hasTrump ? std::optional(snapshot->trump) : std::nullopt);
+    tray->show();
+
+    // The panels' words before the layout, which keeps room for their sizes.
+    roundPanel->setSnapshot(*snapshot, theme);
+    scoreboard->setSnapshot(*snapshot, theme);
+    trickPanel->setSnapshot(snapshot, theme);
+
+    // A new table, or a panel larger than the layout kept room for: the view lays it
+    // out again, which places everything. The seats are placed either way.
+    if(layoutStale())
+        emit refitNeeded();
+
+    placeLaidOut();
+
+    const seatlayout::Places laid = laidOutPlaces(places);
+
     // The trick and who leads it. A card of yours that is new on the felt flies
     // from where it stood in the fan, so the trick is placed before the fan is
     // drawn again below: until hand->setHand() the fan still holds it.
-    trick->setTrick(*snapshot, places, theme, [this](const romanian_whist::Card& card)
-    { return hand->restingPlacement(card); });
+    trick->setTrick(*snapshot, laid, theme,
+                    [this](const romanian_whist::Card& card) -> std::optional<TrickItem::Departure>
+    {
+        const std::optional<tablespace::Placement> stood = hand->restingPlacement(card);
+
+        if(!stood)
+            return std::nullopt;
+
+        return TrickItem::Departure{ { hand->mapToScene(stood->centre), stood->rotation },
+                                     tablespace::handCardHeight * hand->scale() };
+    });
 
     const std::optional<unsigned int> lead = trickitem::leadSeat(*snapshot);
     std::optional<tablespace::Placement> mark;
 
-    if(lead && *lead < places.size())
+    if(lead && *lead < laid.size())
     {
-        const std::optional<seatlayout::Place>& leadPlace = places[*lead];
+        const std::optional<seatlayout::Place>& leadPlace = laid[*lead];
 
         if(leadPlace)
             mark = trickitem::leadMarkPlacement(static_cast<unsigned int>(snapshot->seats.size()),
@@ -363,13 +641,8 @@ seatlayout::Places TableScene::relayout()
     hand->setVisible(seatlayout::humanSeated(static_cast<unsigned int>(seatCount),
                                              snapshot->humanSeat));
 
-    // The corner panels, shown from the first snapshot on.
-    scoreboard->setSnapshot(*snapshot, theme);
-    trickPanel->setSnapshot(snapshot, theme);
-    placeHud();
-
     // And the strip, which reads how the others have bid from the frame.
     bidStrip->setSnapshot(snapshot, theme);
 
-    return places;
+    return laid;
 }

@@ -104,6 +104,12 @@ qt_add_library(desktop_core STATIC
     src/table/TableTopItem.cpp
     src/table/SeatLayout.h
     src/table/SeatLayout.cpp
+    src/table/TableLayout.h
+    src/table/TableLayout.cpp
+    src/table/PanelTabItem.h
+    src/table/PanelTabItem.cpp
+    src/table/ForeheadNoticeItem.h
+    src/table/ForeheadNoticeItem.cpp
     src/table/CardItem.h
     src/table/CardItem.cpp
     src/table/RackItem.h
@@ -112,6 +118,8 @@ qt_add_library(desktop_core STATIC
     src/table/SeatItem.cpp
     src/table/TrickItem.h
     src/table/TrickItem.cpp
+    src/table/TrumpTrayItem.h
+    src/table/TrumpTrayItem.cpp
     src/table/Turn.h
     src/table/LeadMarkItem.h
     src/table/LeadMarkItem.cpp
@@ -125,6 +133,8 @@ qt_add_library(desktop_core STATIC
     src/table/HudText.cpp
     src/table/RoundText.h
     src/table/RoundText.cpp
+    src/table/RoundPanelItem.h
+    src/table/RoundPanelItem.cpp
     src/table/ScoreboardItem.h
     src/table/ScoreboardItem.cpp
     src/table/TrickPanelItem.h

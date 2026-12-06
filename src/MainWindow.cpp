@@ -56,6 +56,11 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
 
     connect(&controller, &GameController::roundScored, this, &MainWindow::onRoundScored);
 
+    // The game holds at a Forehead round's start until the notice's "OK", and says when, so
+    // that the notice is up exactly while the game waits for it.
+    controller.setHoldsForeheadRounds(true);
+    connect(&controller, &GameController::foreheadRoundHeld, this, &MainWindow::showForeheadNotice);
+
     // The two prompts. They and the round's result carry types main() registered
     // as metatypes: an unregistered one is dropped with a line on stderr and no
     // crash, which reads as the game hanging on your turn.
@@ -107,6 +112,8 @@ void MainWindow::buildTable()
     bidStrip = scene->bidStripItem();
 
     connect(bidStrip, &BidStripItem::bidChosen, this, &MainWindow::onBidChosen);
+    connect(scene, &TableScene::foreheadNoticeAccepted, this,
+            &MainWindow::onForeheadNoticeAccepted);
 
     hand = scene->handItem();
 
@@ -254,6 +261,7 @@ void MainWindow::abandonToMenu()
     // The prompts go here, because onGameStopped() never runs on this path: the
     // purge above drops the queued gameStopped. The strip is a scene item, so
     // hiding the table's page does not hide it.
+    dropForeheadNotice();
     bidStrip->clearPrompt();
     hand->setPlayable(false);
     trickPanel->clearPrompt();
@@ -274,6 +282,7 @@ void MainWindow::startGame(GameDeal deal, std::optional<Seat> humanSeat, Pacing 
     activeBetPrompt = BetPrompt{};
     activePrompt = PlayPrompt{};
 
+    dropForeheadNotice();
     bidStrip->clearPrompt();
     hand->clear();
     hand->setPlayable(false);
@@ -331,6 +340,29 @@ void MainWindow::render(std::shared_ptr<const GameSnapshot> snapshot)
     hand->setPlayable(false);
 
     overlays->trickObserved(*snapshot);
+}
+
+void MainWindow::showForeheadNotice()
+{
+    foreheadNoticeUp = true;
+    scene->showForeheadNotice(true);
+    overlays->setForeheadNotice(true);
+}
+
+void MainWindow::dropForeheadNotice()
+{
+    if(!foreheadNoticeUp)
+        return;
+
+    foreheadNoticeUp = false;
+    scene->showForeheadNotice(false);
+    overlays->setForeheadNotice(false);
+}
+
+void MainWindow::onForeheadNoticeAccepted()
+{
+    dropForeheadNotice();
+    controller.releaseForeheadRound();
 }
 
 // The game thread waits in makeBet() from here until onBidChosen(), for as long
@@ -438,6 +470,18 @@ void MainWindow::keyPressEvent(QKeyEvent* event)
         return;
     }
 
+    // The Forehead notice's "OK", by Enter or Space.
+    if(foreheadNoticeUp)
+    {
+        const int key = event->key();
+
+        if(key == Qt::Key_Return || key == Qt::Key_Enter || key == Qt::Key_Space)
+        {
+            onForeheadNoticeAccepted();
+            return;
+        }
+    }
+
     // The bid's digits, while the strip is asking: zero-based, because a bid of
     // zero is a real bid. The strip's own rule decides (bidstrip::answerKey()),
     // modifiers included. The fan is never playable while the strip is up.
@@ -494,6 +538,7 @@ void MainWindow::onGameStopped()
     // Every ending clears the strip itself, as none can count on another running
     // after it: a strip left over a finished game is a live button whose click
     // would go to a provider with no engine.
+    dropForeheadNotice();
     bidStrip->clearPrompt();
     hand->setPlayable(false);
     trickPanel->clearPrompt();
@@ -530,6 +575,7 @@ void MainWindow::onGameOver(std::vector<Standing> standings, std::vector<Standin
     // panel below would otherwise be raised behind it.
     overlays->hideRoundSheet();
 
+    dropForeheadNotice();
     bidStrip->clearPrompt();
     hand->setPlayable(false);
     trickPanel->clearPrompt();
@@ -551,6 +597,7 @@ void MainWindow::showFailure(QString what)
     // reachable on a game whose thread has already unwound.
     overlays->setTableState(OverlayStack::TableState::Finished);
 
+    dropForeheadNotice();
     bidStrip->clearPrompt();
     hand->setPlayable(false);
     trickPanel->clearPrompt();

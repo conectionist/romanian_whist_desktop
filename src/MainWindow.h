@@ -98,6 +98,9 @@ private slots:
     // prompt cached by onBetRequested().
     void onBidChosen(unsigned int bet);
 
+    // The Forehead notice's "OK": the notice goes and the game, held for it, goes on.
+    void onForeheadNoticeAccepted();
+
     // The setup dialog, and the game it starts. From the menu bar that may
     // replace a running game, which prepare() stops and joins. A running game is
     // held while the dialog is up, and runs on if it is cancelled.
@@ -129,6 +132,11 @@ private:
     // rebuilt.
     void showMainMenu();
     void showTable();
+
+    // The Forehead notice, at the start of each Forehead round you play in, while the game
+    // waits for its "OK"; and taken down, with the window's hold for it.
+    void showForeheadNotice();
+    void dropForeheadNotice();
 
     // Prepares the controller and starts a game. The window is reused whole, so it
     // first clears what belongs to the game that ended: the elapsed origin, the two
@@ -176,6 +184,8 @@ private:
     // player clicks. Never read them from a snapshot, whose hand carries no
     // legality and is empty in a blind round.
     PlayPrompt activePrompt;
+
+    bool foreheadNoticeUp = false;
 
     // The window's two pages. Page 0 is the menu and page 1 the table composite
     // buildTable() assembles.

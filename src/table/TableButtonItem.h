@@ -14,8 +14,8 @@
 
 #include <cstddef>
 
-// The two buttons in the window's bottom-left corner, Round history and Last trick:
-// page.html's .panel.btn at the table's scale, pinned by TableScene::pinHud(). Each
+// The two buttons in the window's top-left corner, Round history and Last trick:
+// page.html's .panel.btn, placed by the window's layout (TableLayout.h). Each
 // is one cached picture. Disabled, a button is muted and takes no click.
 namespace tablebutton
 {
@@ -44,6 +44,9 @@ Colours coloursFor(const Theme::TablePalette& palette, bool enabled, bool lit);
 void paintFace(QPainter& painter, const QRectF& box, icons::Icon icon, const QString& label,
                const Colours& colours);
 
+// The icon alone, larger, centred in `box`: a button with no room for its label.
+void paintIcon(QPainter& painter, const QRectF& box, icons::Icon icon, const Colours& colours);
+
 } // namespace tablebutton
 
 class TableButtonItem : public QGraphicsObject
@@ -60,8 +63,13 @@ public:
     void setTheme(const Theme& newTheme);
 
     // The button's own rect, from its top-left at the item's origin: where it is
-    // pinned from.
-    [[nodiscard]] QSizeF size() const { return buttonSize; }
+    // pinned from: as drawn now, and with its label.
+    [[nodiscard]] QSizeF size() const;
+    [[nodiscard]] QSizeF fullSize() const { return buttonSize; }
+
+    // Only the icon, its label in a tooltip, for a window with no room for the label.
+    void setCompact(bool iconOnly);
+    [[nodiscard]] bool isCompact() const { return compact; }
 
     [[nodiscard]] const QString& label() const { return text; }
 
@@ -96,7 +104,7 @@ protected:
 private:
     void setHovered(bool now);
 
-    [[nodiscard]] const panel::Picture& picture(qreal ratio) const;
+    [[nodiscard]] const panel::Picture& picture(qreal ratio, bool frozen = false) const;
 
     icons::Icon icon;
     QString text;
@@ -107,6 +115,7 @@ private:
 
     Theme theme = Theme::dark();
     bool hovered = false;
+    bool compact = false;
 
     mutable PictureMemo memo;
 };

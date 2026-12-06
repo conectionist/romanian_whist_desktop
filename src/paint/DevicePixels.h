@@ -6,8 +6,6 @@
 #include <QRectF>
 #include <QtGlobal>
 
-#include <optional>
-
 class QPainter;
 class QWidget;
 
@@ -19,13 +17,15 @@ namespace devicepixels
 
 // Physical pixels per unit of what the painter draws in: its device's ratio times
 // the scale of its world transform, whatever the rotation. The device's and not a
-// widget's, so an image's own ratio counts. Times a freeze, if setFreeze() set one.
+// widget's, so an image's own ratio counts.
 qreal effectiveRatio(const QPainter& painter);
 
-// Freezes what effectiveRatio() answers for a widget while a window is being resized
-// (TableView): a painter on `widget` gets its live ratio times `factor`, so the
-// pixmaps already made are asked for again and Qt scales them.
-void setFreeze(QWidget& widget, std::optional<qreal> factor);
+// Marks a widget as being resized (TableView): until it is unmarked, every item painted
+// on it draws the picture it already has, scaled by Qt, unless what it shows has changed.
+void setFrozen(QWidget& widget, bool frozen);
+
+// Whether `painter` paints a widget setFrozen() marked. Never a painter on an image.
+bool frozen(const QPainter& painter);
 
 // `point`, moved by under half a pixel onto a whole device pixel. A picture laid at
 // a fraction of a pixel is resampled or rounded by the blit, and slides off what it

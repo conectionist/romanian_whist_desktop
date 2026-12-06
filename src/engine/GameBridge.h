@@ -91,6 +91,10 @@ signals:
                   std::vector<romanian_whist::Standing> winners);
     void gameStopped();
 
+    // A Forehead round you play in has started, and the game holds until
+    // releaseForeheadRound(). Raised after the round's first frame.
+    void foreheadRoundHeld();
+
     // Raised by QtMoveProvider through the forwarders below: it has no signals.
     void betRequested(BetPrompt prompt);
     void cardRequested(PlayPrompt prompt);
@@ -121,6 +125,14 @@ public:
     // not a slot: the game thread never spins its event loop during run().
     // requestStop() cannot end the hold, so stop() must call cancelPacing().
     void setPaused(bool paused);
+
+    // Whether a Forehead round you play in holds at its start, for a notice the window
+    // shows. Call it before the bridge moves to the game thread: it takes no lock.
+    void setHoldsForeheadRounds(bool holds) { holdsForehead = holds; }
+
+    // Ends that hold. Apart from setPaused(), which the window clears whenever none of
+    // its own holds is set, as it may before it has shown the notice.
+    void releaseForeheadRound();
 
     // New delays for the game in play. Called on the GUI thread. A beat already
     // under way takes the new length too; the wait after each round is read when
@@ -185,6 +197,11 @@ private:
 
     // The hold in pace(). Guarded by pacingMutex: never read it without the lock.
     bool pacingPaused = false;
+
+    bool holdsForehead = false;
+
+    // The hold at a Forehead round's start. Guarded by pacingMutex.
+    bool foreheadHeld = false;
 };
 
 // Qt 6 usually resolves a queued argument without these. Where it does not, the

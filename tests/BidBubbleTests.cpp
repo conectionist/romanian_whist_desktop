@@ -6,8 +6,10 @@
 #include "table/BidBubbleItem.h"
 #include "table/Motion.h"
 #include "table/SeatLayout.h"
+#include "table/TableLayout.h"
 #include "table/TableScene.h"
 #include "table/TableSpace.h"
+#include "table/TableView.h"
 
 #include <QVariantAnimation>
 
@@ -178,6 +180,50 @@ TEST_CASE("A bubble goes when its time is up", "[bubble]")
         bubble->clock()->setCurrentTime(motion::bubbleStillMs);
         REQUIRE_FALSE(bubble->isVisible());
     }
+}
+
+TEST_CASE("A bubble goes with its seat when the window is resized", "[bubble]")
+{
+    TableScene scene;
+    scene.setTheme(Theme::dark());
+    scene.setMotion(motion::Pace::Normal);
+
+    show(scene, bidding(4, {}));
+
+    TableView view(&scene);
+    view.resize(1920, 1034);
+    view.finishResize();
+    view.show();
+
+    show(scene, bidding(4, { 1 }));
+
+    BidBubbleItem* bubble = scene.bidBubble(1);
+    REQUIRE(bubble->isVisible());
+
+    // Held past its rise, so that where it is comes from the resize alone.
+    bubble->clock()->pause();
+    bubble->clock()->setCurrentTime(500);
+    const QPointF before = bubble->pos();
+
+    view.resize(1366, 640);
+    view.finishResize();
+
+    REQUIRE(scene.layout().has_value());
+    const tablelayout::Layout& layout = *scene.layout();
+
+    // Seat 1 is the left side's: centred over its card in the window, across its top edge, and
+    // drawn at its scale.
+    const QRectF seat = layout.seats[seatlayout::stepsFromBottom(4, 0, 1)];
+    const QRectF said = view.viewportTransform().mapRect(bubble->sceneBoundingRect());
+
+    REQUIRE(bubble->pos() != before);
+    REQUIRE(said.center().x() == Approx(seat.center().x()).margin(1.0));
+    REQUIRE(said.top() < seat.top());
+    REQUIRE(said.bottom() > seat.top());
+    REQUIRE(bubble->scale() == Approx(layout.scales.seat / layout.board));
+
+    // At the same moment of its time, not said again.
+    REQUIRE(bubble->clock()->currentTime() == 500);
 }
 
 TEST_CASE("A spectated game's bids are all said as a bot's", "[bubble]")

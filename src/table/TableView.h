@@ -4,13 +4,11 @@
 #include <QGraphicsView>
 #include <QTimer>
 
-#include <optional>
-
 class TableScene;
 
-// The window onto the table. The scene is laid out once in table space
-// (TableSpace.h) and this fits it to the window with a uniform scale, centred.
-// While a resize settles it freezes devicepixels::effectiveRatio()'s answer.
+// The window onto the table. The scene is laid out in table space (TableSpace.h), and
+// this has it fit the table and its panels to the window (TableScene::fitTo()). While a
+// resize settles it freezes the pictures on the table (devicepixels::setFrozen()).
 class TableView : public QGraphicsView
 {
     Q_OBJECT
@@ -18,7 +16,7 @@ class TableView : public QGraphicsView
 public:
     explicit TableView(TableScene* scene, QWidget* parent = nullptr);
 
-    // tablespace::minimumViewport(). A hint and not a minimum size, so the layouts
+    // tablelayout::leastViewport. A hint and not a minimum size, so the layouts
     // carry it up to the window while a bare view, as the tests use, can still be
     // squeezed.
     [[nodiscard]] QSize minimumSizeHint() const override;
@@ -30,7 +28,7 @@ public:
     // Whether a resize is settling: the pixmaps on the table are being drawn
     // scaled from a scale the resize painted them at, and are rasterized afresh
     // once it ends. Not true of a resize's first step, which is drawn sharp.
-    [[nodiscard]] bool isSettling() const { return frozenScale.has_value(); }
+    [[nodiscard]] bool isSettling() const { return frozen; }
 
 protected:
     void resizeEvent(QResizeEvent* event) override;
@@ -42,7 +40,7 @@ protected:
     void drawBackground(QPainter* painter, const QRectF& rect) override;
 
 private:
-    // Scales the fit box to the viewport.
+    // Lays the table out for the viewport.
     void fitTable();
 
     // The scene, as the TableScene it is - or null when it has none. Asked of
@@ -50,13 +48,11 @@ private:
     // when it is destroyed, so this cannot dangle.
     [[nodiscard]] TableScene* tableScene() const;
 
-    // The resize settling. `fittedScale` is the last fit's scale. The timer runs from
-    // a resize until the size is still for 150 ms: a burst. `paintedInBurst` is a scale
-    // painted unfrozen during it; `frozenScale` is the one the pixmaps are frozen at.
-    qreal fittedScale = 0.0;
+    // The resize settling. The timer runs from a resize until the size is still for
+    // 150 ms: a burst. `paintedInBurst` is whether a frame of it was drawn sharp.
     QTimer settleTimer;
-    std::optional<qreal> paintedInBurst;
-    std::optional<qreal> frozenScale;
+    bool paintedInBurst = false;
+    bool frozen = false;
 };
 
 #endif

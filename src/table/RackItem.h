@@ -9,6 +9,7 @@
 #include <romanian_whist/Card.h>
 
 #include <QGraphicsObject>
+#include <QPainterPath>
 #include <QPixmap>
 #include <QPointF>
 #include <QPolygonF>
@@ -141,8 +142,21 @@ public:
     // A full rack plus its shadow, whatever it holds now.
     [[nodiscard]] QRectF boundingRect() const override;
 
+    // The cards it holds now, which is what the mouse finds.
+    [[nodiscard]] QPainterPath shape() const override;
+
     void paint(QPainter* painter, const QStyleOptionGraphicsItem* option, QWidget* widget) override;
 
+signals:
+    // The mouse came onto a rack whose cards are face up, or left it: the seat shows its
+    // Forehead card larger while it is there.
+    void pointed(bool on);
+
+protected:
+    void hoverEnterEvent(QGraphicsSceneHoverEvent* event) override;
+    void hoverLeaveEvent(QGraphicsSceneHoverEvent* event) override;
+
+public:
     // The picture paint() blits at `ratio`, composed if it is not already held.
     // Public because it is the contract a test can check, as TableTopItem's is.
     [[nodiscard]] QPixmap picture(qreal ratio) const;
@@ -165,9 +179,12 @@ private:
     // paint and every hit test, and it is eight projected cards to work out.
     QRectF bounds;
 
+    // Whether the mouse is on it: pointed() said so.
+    bool hovered = false;
+
     // The rack's picture at `ratio`, from the shared cache when what it shows or
     // the ratio has changed, and kept otherwise.
-    [[nodiscard]] const rackitem::Picture& composedAt(qreal ratio) const;
+    [[nodiscard]] const rackitem::Picture& composedAt(qreal ratio, bool frozen = false) const;
 
     mutable PictureMemo memo;
 };

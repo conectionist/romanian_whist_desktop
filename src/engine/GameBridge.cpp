@@ -54,7 +54,36 @@ void GameBridge::onRoundStarted(const GameEngine& engine)
 {
     roundType = engine.getCurrentRoundType();
 
+    // Set before the frame goes, so the window cannot release it first, and waited out here:
+    // the next beat is after the first bid, which a bot ahead of you would already have made.
+    const bool held = holdsForehead && roundType == romanian_whist::RoundType::Forehead
+                   && humanSeat;
+
+    if(held)
+    {
+        std::scoped_lock lock(pacingMutex);
+        foreheadHeld = true;
+    }
+
     publish(engine);
+
+    if(!held)
+        return;
+
+    emit foreheadRoundHeld();
+
+    std::unique_lock lock(pacingMutex);
+    pacingCv.wait(lock, [this] { return pacingCancelled || !foreheadHeld; });
+}
+
+void GameBridge::releaseForeheadRound()
+{
+    {
+        std::scoped_lock lock(pacingMutex);
+        foreheadHeld = false;
+    }
+
+    pacingCv.notify_all();
 }
 
 void GameBridge::onBetRequested(const GameEngine& engine, Seat seat)

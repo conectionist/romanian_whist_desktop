@@ -73,6 +73,9 @@ public:
     // Takes down every sheet and drops every hold and record of the game that ended.
     void clearForNewGame();
 
+    // The Forehead notice is up on the table, or has gone: the game is held while it is up.
+    void setForeheadNotice(bool up);
+
     // Whether the keyboard is on the pause menu, the game-over panel, an open menu bar
     // sheet, or the page showing.
     [[nodiscard]] bool hasKeyboard() const;

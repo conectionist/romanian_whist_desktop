@@ -8,6 +8,8 @@
 #include <romanian_whist/Card.h>
 
 #include <QGraphicsObject>
+#include <QPixmap>
+#include <QSize>
 
 #include <optional>
 
@@ -89,7 +91,7 @@ private:
     // The shadow's picture, asked of the cache only when it is stale or the ratio
     // has moved, through the same PictureMemo the racks and panels keep theirs in,
     // rather than on every paint.
-    [[nodiscard]] const cardshadow::Picture& shadow(QSizeF size, qreal ratio) const;
+    [[nodiscard]] const cardshadow::Picture& shadow(QSizeF size, qreal ratio, bool frozen) const;
 
     // What it casts: on the felt or in your hand, and how. The colours are the
     // shadows', the glows' and the ring's - a few of the table's, not all of
@@ -102,6 +104,18 @@ private:
     cardshadow::Cache* shadows = nullptr;
 
     mutable PictureMemo shadowMemo;
+
+    // The art last drawn and what it showed. While a resize settles the same art is drawn
+    // again and Qt scales it, rather than the renderer making it at every step.
+    struct Drawn
+    {
+        std::optional<romanian_whist::Card> card;
+        QSize pixels;
+        bool dimmed = false;
+        QPixmap pixmap;
+    };
+
+    mutable Drawn drawn;
 };
 
 #endif

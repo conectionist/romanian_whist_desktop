@@ -295,11 +295,6 @@ tabletop::LogoShape tabletop::medallion(qreal diameter)
     return { QSizeF(side, side), radius, innerLine, false };
 }
 
-tabletop::LogoShape tabletop::tableLogo()
-{
-    return medallion(tablespace::logoDiameter);
-}
-
 qreal tabletop::letteringScale(const LogoShape& shape, const QStringList& lines)
 {
     if(shape.clubs)
@@ -528,7 +523,6 @@ QPixmap tabletop::render(const Theme& theme, qreal ratio)
     painter.translate(-box.topLeft());
 
     paintTable(painter, theme, ratio);
-    paintLogo(painter, theme, tablespace::centre, logoLines(), tableLogo());
 
     return picture;
 }
@@ -559,19 +553,19 @@ QRectF TableTopItem::boundingRect() const
     return tabletop::bounds();
 }
 
-QPixmap TableTopItem::picture(qreal ratio) const
+QPixmap TableTopItem::picture(qreal ratio, bool frozen) const
 {
     return memo
-        .picture(ratio, [&] {
+        .picture(ratio, frozen, [&] {
         return devicepixels::Canvas{ tabletop::render(theme, ratio), QPointF() };
     }).pixmap;
 }
 
 void TableTopItem::paint(QPainter* painter, const QStyleOptionGraphicsItem*, QWidget*)
 {
-    // At the pixels it lands on. While a resize is frozen effectiveRatio() answers at
-    // the scale the drag last painted sharp at, so the cached picture is drawn scaled.
-    const QPixmap table = picture(devicepixels::effectiveRatio(*painter));
+    // At the pixels it lands on. While a resize settles, the picture it has, drawn scaled.
+    const QPixmap table = picture(devicepixels::effectiveRatio(*painter),
+                                  devicepixels::frozen(*painter));
 
     if(table.isNull())
         return;

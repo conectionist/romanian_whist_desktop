@@ -7,9 +7,9 @@
 #include "paint/TextRuns.h"
 #include "table/HudText.h"
 #include "table/ItemCursor.h"
-#include "table/PersonText.h"
 #include "table/TableScene.h"
 #include "table/TableSpace.h"
+#include "table/Turn.h"
 
 #include <QCoreApplication>
 #include <QFont>
@@ -23,19 +23,6 @@
 namespace
 {
 
-// "You bid last", which Romanian says as a man or as a woman: "Licitezi ultimul",
-// "Licitezi ultima" (persontext::).
-constexpr persontext::Gendered youBidLast{
-    QT_TRANSLATE_NOOP3("bidstrip",
-                       "You bid last. %1 would make the bids add up to %2, "
-                       "and somebody has to be wrong.",
-                       "about you, a man"),
-    QT_TRANSLATE_NOOP3("bidstrip",
-                       "You bid last. %1 would make the bids add up to %2, "
-                       "and somebody has to be wrong.",
-                       "about you, a woman")
-};
-
 // page.html's .bidstrip, in table units, border-box: a border of 1, padding of 16
 // above, 22 either side and 18 below, and everything centred.
 constexpr qreal borderWidth = 1.0;
@@ -45,18 +32,19 @@ constexpr qreal paddingBottom = 18.0;
 
 constexpr qreal contentWidth = tablespace::bidStripWidth - 2.0 * (borderWidth + paddingX);
 
-// .bidstrip h2: Marcellus 25, 12 above the bids.
-constexpr qreal titleSize = 25.0;
+// The question: Marcellus 34, 12 above the bids. Near the numbers' size, so neither
+// dwarfs the other, and the English still fits on one line.
+constexpr qreal titleSize = 34.0;
 constexpr qreal titleGap = 12.0;
 
-// .bidstrip .opt: 58 x 62, 10 apart, a border of 1 rounded 8, the number in
-// Marcellus 28, and a shadow of 0 4px 10px.
-constexpr qreal optWidth = 58.0;
-constexpr qreal optHeight = 62.0;
-constexpr qreal optGap = 10.0;
-constexpr qreal optRadius = 8.0;
+// Each bid's button: 44 x 48, 8 apart, a border of 1 rounded 7, and a shadow of
+// 0 4px 10px. Its number is Marcellus 38.
+constexpr qreal optWidth = 44.0;
+constexpr qreal optHeight = 48.0;
+constexpr qreal optGap = 8.0;
+constexpr qreal optRadius = 7.0;
 constexpr qreal optBorder = 1.0;
-constexpr qreal numeralSize = 28.0;
+constexpr qreal numeralSize = 38.0;
 constexpr QPointF optShadowOffset(0.0, 4.0);
 constexpr qreal optShadowBlur = 10.0;
 
@@ -64,16 +52,11 @@ constexpr qreal optShadowBlur = 10.0;
 constexpr qreal ringWidth = 2.0;
 constexpr qreal glowBlur = 16.0;
 
-// .bidstrip p: 12 below the bids, 16, muted.
-constexpr qreal noteGap = 12.0;
-constexpr qreal noteSize = 16.0;
-
 struct Styles
 {
     textruns::Style title;
     textruns::Style numeral;
     textruns::Style struck;
-    textruns::Style note;
 };
 
 Styles stylesFor(const Theme::TablePalette& palette)
@@ -88,7 +71,6 @@ Styles stylesFor(const Theme::TablePalette& palette)
     struck.setStrikeOut(true);
 
     styles.struck = hudtext::style(struck, numeralSize, palette.bidDisabledText, palette);
-    styles.note = hudtext::style(fonts::body(), noteSize, palette.muted, palette);
 
     return styles;
 }
@@ -101,8 +83,8 @@ const Styles& measuring()
     return styles;
 }
 
-// The question and the note, broken into lines no wider than the strip's content.
-// A translation may need two lines where English needs one.
+// The question, broken into lines no wider than the strip's content. A translation
+// may need two lines where English needs one.
 std::vector<textruns::Line> linesOf(const QString& text, const textruns::Style& style)
 {
     return textruns::wrap({ textruns::Run{ text } }, style, contentWidth);
@@ -116,10 +98,6 @@ struct Layout
     qreal questionLine = 0.0;
 
     qreal bidsTop = 0.0;
-
-    std::vector<textruns::Line> note;
-    qreal noteTop = 0.0;
-    qreal noteLine = 0.0;
 
     qreal height = 0.0;
 };
@@ -135,12 +113,7 @@ Layout layOut(const bidstrip::Fields& fields, const Styles& styles)
     layout.bidsTop = layout.questionTop
                    + static_cast<qreal>(layout.question.size()) * layout.questionLine + titleGap;
 
-    layout.note = linesOf(fields.note, styles.note);
-    layout.noteTop = layout.bidsTop + optHeight + noteGap;
-    layout.noteLine = textruns::metrics(styles.note).lineSpacing;
-
-    layout.height = layout.noteTop + static_cast<qreal>(layout.note.size()) * layout.noteLine
-                  + paddingBottom + borderWidth;
+    layout.height = layout.bidsTop + optHeight + paddingBottom + borderWidth;
 
     return layout;
 }
@@ -228,7 +201,7 @@ void paintBid(QPainter& painter, const QRectF& rect, unsigned int bet, Look look
 
 }
 
-bidstrip::Fields bidstrip::fieldsFor(const BetPrompt& prompt, const GameSnapshot& snapshot)
+bidstrip::Fields bidstrip::fieldsFor(const BetPrompt& prompt)
 {
     Fields fields;
 
@@ -239,31 +212,6 @@ bidstrip::Fields bidstrip::fieldsFor(const BetPrompt& prompt, const GameSnapshot
     fields.highest = static_cast<unsigned int>(prompt.handSize);
 
     fields.forbidden = prompt.forbiddenBet;
-
-    // Engaged means you bid last: forbiddenBet is only filled for the seat that closes
-    // the bidding. One arg() taking two, not two chained: arg() fills the lowest
-    // placeholder still standing, including one inside a string it just substituted.
-    if(prompt.forbiddenBet)
-    {
-        fields.note =
-            persontext::translate("bidstrip", youBidLast, persontext::yourGender(snapshot))
-                .arg(QString::number(*prompt.forbiddenBet), QString::number(fields.highest));
-
-        return fields;
-    }
-
-    // Otherwise how the bids stand, from the frame the engine published as it asked
-    // you: the bids already in and their sum, against this round's tricks. Singular
-    // or plural on the trick count.
-    const QString placed = QString::number(snapshot.betsPlaced);
-    const QString total = QString::number(snapshot.betSum);
-    const QString tricks = QString::number(fields.highest);
-
-    fields.note =
-        (fields.highest == 1
-             ? QCoreApplication::translate("bidstrip", "%1 bid so far, totalling %2 of %3 trick.")
-             : QCoreApplication::translate("bidstrip", "%1 bid so far, totalling %2 of %3 tricks."))
-            .arg(placed, total, tricks);
 
     return fields;
 }
@@ -303,6 +251,15 @@ bidstrip::KeyAnswer bidstrip::answerKey(int key, Qt::KeyboardModifiers modifiers
 QSizeF bidstrip::sizeFor(const Fields& fields)
 {
     return QSizeF(tablespace::bidStripWidth, layOut(fields, measuring()).height);
+}
+
+QPointF bidstrip::origin(std::size_t seatCount, QSizeF size)
+{
+    const qreal trayBottom = tablespace::centre.y()
+                           + tablespace::trumpTraySize(seatCount).height() / 2.0;
+    const qreal middle = (trayBottom + tablespace::handTop) / 2.0;
+
+    return QPointF(tablespace::centre.x() - size.width() / 2.0, middle - size.height() / 2.0);
 }
 
 namespace
@@ -367,7 +324,6 @@ BidStripItem::BidStripItem(panel::Cache* _panels, QGraphicsItem* parent)
     setAcceptHoverEvents(true);
     setAcceptedMouseButtons(Qt::LeftButton);
 
-    setPos(tablespace::bidStripOrigin);
     setZValue(tablespace::z::bidStrip);
 
     // Shown only while the engine is waiting for your bid.
@@ -457,21 +413,48 @@ bool BidStripItem::activate(unsigned int bet)
     return true;
 }
 
+void BidStripItem::setPlacement(QPointF centre, qreal scale)
+{
+    placement = Placement{ centre, scale };
+
+    const std::size_t seatCount = snapshot && !snapshot->seats.empty() ? snapshot->seats.size()
+                                                                       : std::size_t{ 4 };
+    place(seatCount);
+}
+
+void BidStripItem::place(std::size_t seatCount)
+{
+    if(!placement)
+    {
+        setPos(bidstrip::origin(seatCount, stripSize));
+        return;
+    }
+
+    scaleTo(*this, placement->scale);
+    setPos(placement->centre
+           - QPointF(stripSize.width(), stripSize.height()) * placement->scale / 2.0);
+}
+
 void BidStripItem::refresh()
 {
     if(!prompt)
         return;
 
-    // A prompt can arrive before the first snapshot; until one does, the strip
-    // reads an empty table.
-    static const GameSnapshot none;
+    bidstrip::Fields now = bidstrip::fieldsFor(*prompt);
 
-    bidstrip::Fields now = bidstrip::fieldsFor(*prompt, snapshot ? *snapshot : none);
+    // Placed for this table every time, as the tray it sits below is sized by the
+    // seat count; a move to where it already is does nothing. A prompt can arrive
+    // before the first snapshot, and the strip then takes a table of four.
+    const std::size_t seatCount = snapshot && !snapshot->seats.empty() ? snapshot->seats.size()
+                                                                       : std::size_t{ 4 };
 
     // Redrawn only when what it says changes: this runs on every snapshot, and an
     // update() repaints the strip and the table beneath it.
     if(now == showing && !stripSize.isEmpty())
+    {
+        place(seatCount);
         return;
+    }
 
     // Laid out once, here, for the size and the bids' row both: the hit test and
     // the picture read the row from firstBid.
@@ -483,6 +466,8 @@ void BidStripItem::refresh()
         prepareGeometryChange();
         stripSize = size;
     }
+
+    place(seatCount);
 
     firstBid = firstButton(now, measured.bidsTop);
     showing = std::move(now);
@@ -601,7 +586,8 @@ void BidStripItem::paint(QPainter* painter, const QStyleOptionGraphicsItem*, QWi
     if(stripSize.isEmpty())
         return;
 
-    const panel::Picture& made = picture(devicepixels::effectiveRatio(*painter));
+    const panel::Picture& made = picture(devicepixels::effectiveRatio(*painter),
+                                         devicepixels::frozen(*painter));
 
     if(made.pixmap.isNull())
         return;
@@ -610,9 +596,9 @@ void BidStripItem::paint(QPainter* painter, const QStyleOptionGraphicsItem*, QWi
     painter->drawPixmap(devicepixels::snapped(*painter, made.offset), made.pixmap);
 }
 
-const panel::Picture& BidStripItem::picture(qreal ratio) const
+const panel::Picture& BidStripItem::picture(qreal ratio, bool frozen) const
 {
-    return memo.picture(ratio, [&]() -> panel::Picture
+    return memo.picture(ratio, frozen, [&]() -> panel::Picture
     {
         const panel::Picture frame = panels->picture(stripSize, theme.table, panel::State::Plain,
                                                      ratio);
@@ -655,8 +641,6 @@ const panel::Picture& BidStripItem::picture(qreal ratio) const
 
             paintBid(painter, nthButton(first, bet), bet, look, styles, palette);
         }
-
-        paintCentred(painter, layout.note, styles.note, layout.noteTop, layout.noteLine);
 
         painter.end();
 

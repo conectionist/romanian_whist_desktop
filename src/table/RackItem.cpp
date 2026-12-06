@@ -396,6 +396,18 @@ void RackItem::setRack(const SeatView& seat, const Theme& theme)
         bounds = rackBounds(now.count);
     }
 
+    // A rack of backs has nothing to show larger.
+    setAcceptHoverEvents(!now.faces.empty());
+
+    if(now.faces.empty() && hovered)
+    {
+        hovered = false;
+        emit pointed(false);
+    }
+
+    if(now.count != showing.count)
+        prepareGeometryChange();
+
     showing = now;
     palette = theme.table;
     memo.invalidate();
@@ -407,11 +419,37 @@ QRectF RackItem::boundingRect() const
     return bounds;
 }
 
+QPainterPath RackItem::shape() const
+{
+    QPainterPath cards;
+
+    for(std::size_t i = 0; i < showing.count; i++)
+    {
+        cards.addPolygon(rackitem::cardQuad(showing.count, i));
+        cards.closeSubpath();
+    }
+
+    return cards;
+}
+
+void RackItem::hoverEnterEvent(QGraphicsSceneHoverEvent*)
+{
+    hovered = true;
+    emit pointed(true);
+}
+
+void RackItem::hoverLeaveEvent(QGraphicsSceneHoverEvent*)
+{
+    hovered = false;
+    emit pointed(false);
+}
+
 void RackItem::paint(QPainter* painter, const QStyleOptionGraphicsItem*, QWidget*)
 {
-    // At the pixels it lands on - or, while a resize is frozen, at the scale the drag
-    // last painted sharp at, so the cached rack is drawn scaled rather than composed again.
-    const rackitem::Picture& rack = composedAt(devicepixels::effectiveRatio(*painter));
+    // At the pixels it lands on - or, while a resize settles, the rack it has, drawn
+    // scaled rather than composed again.
+    const rackitem::Picture& rack = composedAt(devicepixels::effectiveRatio(*painter),
+                                               devicepixels::frozen(*painter));
 
     if(rack.pixmap.isNull())
         return;
@@ -428,7 +466,7 @@ QPixmap RackItem::picture(qreal ratio) const
     return composedAt(ratio).pixmap;
 }
 
-const rackitem::Picture& RackItem::composedAt(qreal ratio) const
+const rackitem::Picture& RackItem::composedAt(qreal ratio, bool frozen) const
 {
     static const rackitem::Picture none;
 
@@ -437,5 +475,6 @@ const rackitem::Picture& RackItem::composedAt(qreal ratio) const
 
     // A rack with no cards is a null picture, which the memo keeps asking for - at
     // the cost of the cache's first line, which returns it at once.
-    return memo.picture(ratio, [&] { return racks->picture(showing, palette, ratio, *renderer); });
+    return memo.picture(ratio, frozen,
+                        [&] { return racks->picture(showing, palette, ratio, *renderer); });
 }

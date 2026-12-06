@@ -5,6 +5,7 @@
 #include "paint/Paths.h"
 #include "paint/Shadows.h"
 #include "table/TableSpace.h"
+#include "table/Turn.h"
 
 #include <QCoreApplication>
 #include <QEasingCurve>
@@ -71,12 +72,12 @@ QSizeF bidbubble::sizeFor(const QString& text)
     return QSizeF(metrics.horizontalAdvance(text) + 2.0 * padX, metrics.height() + 2.0 * padY);
 }
 
-QRectF bidbubble::rectOver(const QRectF& panel, const QString& text)
+QRectF bidbubble::rectOver(const QRectF& panel, const QString& text, qreal scale)
 {
-    const QSizeF size = sizeFor(text);
+    const QSizeF size = sizeFor(text) * scale;
 
     return QRectF(QPointF(panel.center().x() - size.width() / 2.0,
-                          panel.top() + panelBorder - above),
+                          panel.top() + (panelBorder - above) * scale),
                   size);
 }
 
@@ -113,7 +114,7 @@ BidBubbleItem::BidBubbleItem(QGraphicsItem* parent) : QGraphicsObject(parent)
     connect(timeline, &QAbstractAnimation::finished, this, [this] { hide(); });
 }
 
-void BidBubbleItem::say(const QString& text, const QRectF& panel, motion::Pace pace,
+void BidBubbleItem::say(const QString& text, const QRectF& panel, qreal scale, motion::Pace pace,
                         const Theme::TablePalette& colours)
 {
     timeline->stop();
@@ -127,7 +128,8 @@ void BidBubbleItem::say(const QString& text, const QRectF& panel, motion::Pace p
         memo.invalidate();
     }
 
-    setPos(bidbubble::rectOver(panel, text).topLeft());
+    setPos(bidbubble::rectOver(panel, text, scale).topLeft());
+    scaleTo(*this, scale);
 
     still = !motion::animates(pace);
     timeline->setDuration(still ? motion::bubbleStillMs : motion::bubbleMs);
@@ -135,6 +137,15 @@ void BidBubbleItem::say(const QString& text, const QRectF& panel, motion::Pace p
     step(0.0);
     show();
     timeline->start();
+}
+
+void BidBubbleItem::follow(const QRectF& panel, qreal scale)
+{
+    if(!isVisible())
+        return;
+
+    setPos(bidbubble::rectOver(panel, words, scale).topLeft());
+    scaleTo(*this, scale);
 }
 
 void BidBubbleItem::dismiss()
@@ -164,7 +175,7 @@ void BidBubbleItem::paint(QPainter* painter, const QStyleOptionGraphicsItem*, QW
     if(ratio <= 0.0 || pill.isEmpty())
         return;
 
-    const devicepixels::Canvas& picture = memo.picture(ratio, [&]
+    const devicepixels::Canvas& picture = memo.picture(ratio, devicepixels::frozen(*painter), [&]
     {
         devicepixels::Canvas made = devicepixels::canvas(pictureRect(pill), ratio);
 

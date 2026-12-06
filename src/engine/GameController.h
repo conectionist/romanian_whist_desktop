@@ -75,6 +75,11 @@ public:
     // is a menu, reachable with none running.
     void setPaused(bool paused);
 
+    // Whether each game prepared from now on holds at the start of a Forehead round you play
+    // in, raising foreheadRoundHeld(), until releaseForeheadRound(), a no-op with no game.
+    void setHoldsForeheadRounds(bool holds) { holdsForehead = holds; }
+    void releaseForeheadRound();
+
     // New delays for the game in play. A no-op with no game: the next one takes its
     // pacing from prepare().
     void setPacing(Pacing pacing);
@@ -110,6 +115,7 @@ signals:
     void gameStopped();
     void betRequested(BetPrompt prompt);
     void cardRequested(PlayPrompt prompt);
+    void foreheadRoundHeld();
 
     // The run slot caught an exception. Neither gameStopped nor gameOver follows, so
     // this is the only way the GUI learns the game ended. Raised on the bridge and
@@ -133,6 +139,8 @@ private:
     // The seat that provider serves: the same optional GameBridge was handed, so the
     // seat the player drives and the seat a snapshot marks as theirs cannot differ.
     std::optional<romanian_whist::Seat> humanPlayerSeat;
+
+    bool holdsForehead = false;
 
     // The engine lives and dies on the game thread, inside runGame(). The pointer
     // is published and withdrawn under this mutex, and stop() calls requestStop()

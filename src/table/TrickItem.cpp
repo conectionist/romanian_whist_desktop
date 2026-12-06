@@ -1,5 +1,6 @@
 #include "TrickItem.h"
 
+#include "paint/CardRenderer.h"
 #include "table/CardItem.h"
 #include "table/RackItem.h"
 #include "table/SeatLayout.h"
@@ -7,8 +8,10 @@
 #include "table/Turn.h"
 
 #include <QVariantAnimation>
+#include <QtMath>
 
 #include <algorithm>
+#include <cmath>
 
 namespace
 {
@@ -32,19 +35,49 @@ qreal lerp(qreal from, qreal to, qreal t)
 }
 }
 
+qreal trickitem::distanceFromCentre(unsigned int seatCount, qreal angle)
+{
+    const QSizeF card(CardRenderer::sizeForHeight(tablespace::playedCardHeight(seatCount)));
+    const QSizeF tray = tablespace::trumpTraySize(seatCount);
+
+    const qreal along = std::abs(std::cos(angle));
+    const qreal down = std::abs(std::sin(angle));
+
+    // Half of each, the tray grown by the gap. The card's long side is its height.
+    const qreal trayX = tray.width() / 2.0 + tablespace::trickGap;
+    const qreal trayY = tray.height() / 2.0 + tablespace::trickGap;
+    const qreal cardLong = card.height() / 2.0;
+    const qreal cardShort = card.width() / 2.0;
+
+    // Two rectangles are clear of each other once one of their four sides' directions
+    // separates them. The card's short side never can, since the card moves along its
+    // long one, so the answer is the nearest of the other three.
+    qreal distance = cardLong + trayX * along + trayY * down;
+
+    // A seat straight across or straight down leaves one of them nothing to divide by.
+    constexpr qreal none = 1e-9;
+
+    if(along > none)
+        distance = std::min(distance, (cardLong * along + cardShort * down + trayX) / along);
+
+    if(down > none)
+        distance = std::min(distance, (cardLong * down + cardShort * along + trayY) / down);
+
+    return distance;
+}
+
 tablespace::Placement trickitem::cardPlacement(unsigned int seatCount,
                                                const seatlayout::Place& place)
 {
-    const qreal height = tablespace::playedCardHeight(seatCount);
-
-    // Touching the logo: the card's inner edge on the medallion's rim, so its
-    // middle is half a card further out. Yours straight down, unturned.
-    const qreal radius = tablespace::playedFromCentre + height / 2.0;
-
+    // Yours straight down, unturned.
     if(!place.angle)
+    {
+        const qreal radius = distanceFromCentre(seatCount, qDegreesToRadians(90.0));
         return tablespace::Placement{ tablespace::centre + QPointF(0.0, radius), 0.0 };
+    }
 
-    return tablespace::Placement{ seatlayout::onCircle(*place.angle, radius),
+    return tablespace::Placement{ seatlayout::onCircle(*place.angle,
+                                                       distanceFromCentre(seatCount, *place.angle)),
                                   rackitem::frameRotation(*place.angle) };
 }
 
@@ -62,14 +95,15 @@ std::optional<tablespace::Placement> trickitem::cardPlacement(unsigned int seatC
 tablespace::Placement trickitem::leadMarkPlacement(unsigned int seatCount,
                                                    const seatlayout::Place& place)
 {
-    // Yours half way between your card's bottom edge and your hand's top.
+    // Yours beside your card, on its left, half way down it.
     if(!place.angle)
     {
-        const qreal cardBottom = tablespace::centre.y() + tablespace::playedFromCentre
-                               + tablespace::playedCardHeight(seatCount);
+        const tablespace::Placement card = cardPlacement(seatCount, place);
+        const qreal halfWidth =
+            CardRenderer::sizeForHeight(tablespace::playedCardHeight(seatCount)).width() / 2.0;
 
         return tablespace::Placement{
-            QPointF(tablespace::centre.x(), (cardBottom + tablespace::handTop) / 2.0), 0.0
+            card.centre - QPointF(halfWidth + tablespace::leadMarkBeside, 0.0), 0.0
         };
     }
 
@@ -202,13 +236,13 @@ void TrickItem::launch(std::size_t index, const seatlayout::Place& seat,
 
     // Yours from the fan where it stood, when the fan can say; every other card from
     // its owner's panel, turned as it will lie, so it only has to travel.
-    const std::optional<tablespace::Placement> departure = seat.human() && fromHand ? fromHand(card)
-                                                                                    : std::nullopt;
+    const std::optional<Departure> departure = seat.human() && fromHand ? fromHand(card)
+                                                                        : std::nullopt;
 
     if(departure)
     {
-        tween.from = *departure;
-        tween.fromScale = tablespace::handCardHeight / cardHeight;
+        tween.from = departure->place;
+        tween.fromScale = departure->cardHeight / cardHeight;
         tween.fromOpacity = 1.0;
         tween.fromHand = true;
     }

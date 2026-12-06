@@ -3,6 +3,7 @@
 #include "paint/DevicePixels.h"
 #include "paint/Fonts.h"
 #include "table/ItemCursor.h"
+#include "table/TableLayout.h"
 
 #include <QCursor>
 #include <QFont>
@@ -18,6 +19,9 @@ constexpr qreal borderWidth = 1.0;
 constexpr qreal paddingX = 22.0;
 constexpr qreal iconSize = 24.0;
 constexpr qreal iconGap = 12.0;
+
+// The icon of a button with no label.
+constexpr qreal iconAloneSize = 32.0;
 
 QFont labelFont()
 {
@@ -71,6 +75,16 @@ void tablebutton::paintFace(QPainter& painter, const QRectF& box, icons::Icon ic
                      label);
 }
 
+void tablebutton::paintIcon(QPainter& painter, const QRectF& box, icons::Icon icon,
+                            const Colours& colours)
+{
+    const QSizeF size(iconAloneSize, iconAloneSize);
+
+    icons::paint(painter, icon,
+                 QRectF(box.center() - QPointF(size.width(), size.height()) / 2.0, size),
+                 colours.icon);
+}
+
 TableButtonItem::TableButtonItem(icons::Icon _icon, const QString& label, panel::Cache* _panels,
                                  QGraphicsItem* parent)
     : QGraphicsObject(parent),
@@ -96,14 +110,31 @@ void TableButtonItem::setTheme(const Theme& newTheme)
     update();
 }
 
+QSizeF TableButtonItem::size() const
+{
+    return compact ? tablelayout::iconButton : buttonSize;
+}
+
+void TableButtonItem::setCompact(bool iconOnly)
+{
+    if(compact == iconOnly)
+        return;
+
+    prepareGeometryChange();
+    compact = iconOnly;
+    setToolTip(compact ? text : QString());
+    memo.invalidate();
+    update();
+}
+
 QRectF TableButtonItem::boundingRect() const
 {
-    return QRectF(QPointF(), buttonSize).marginsAdded(panel::reach());
+    return QRectF(QPointF(), size()).marginsAdded(panel::reach());
 }
 
 QPainterPath TableButtonItem::shape() const
 {
-    return panel::shape(QRectF(QPointF(), buttonSize));
+    return panel::shape(QRectF(QPointF(), size()));
 }
 
 void TableButtonItem::setHovered(bool now)
@@ -166,7 +197,8 @@ QVariant TableButtonItem::itemChange(GraphicsItemChange change, const QVariant& 
 
 void TableButtonItem::paint(QPainter* painter, const QStyleOptionGraphicsItem*, QWidget*)
 {
-    const panel::Picture& made = picture(devicepixels::effectiveRatio(*painter));
+    const panel::Picture& made = picture(devicepixels::effectiveRatio(*painter),
+                                         devicepixels::frozen(*painter));
 
     if(made.pixmap.isNull())
         return;
@@ -175,12 +207,12 @@ void TableButtonItem::paint(QPainter* painter, const QStyleOptionGraphicsItem*, 
     painter->drawPixmap(devicepixels::snapped(*painter, made.offset), made.pixmap);
 }
 
-const panel::Picture& TableButtonItem::picture(qreal ratio) const
+const panel::Picture& TableButtonItem::picture(qreal ratio, bool frozen) const
 {
-    return memo.picture(ratio, [&]() -> panel::Picture
+    return memo.picture(ratio, frozen, [&]() -> panel::Picture
     {
         const panel::State state = hovered ? panel::State::Hovered : panel::State::Plain;
-        const panel::Picture frame = panels->picture(buttonSize, theme.table, state, ratio);
+        const panel::Picture frame = panels->picture(size(), theme.table, state, ratio);
 
         if(frame.pixmap.isNull())
             return {};
@@ -200,8 +232,14 @@ const panel::Picture& TableButtonItem::picture(qreal ratio) const
 
         // .btn: the icon in gold and the label in cream; both gold-bright under the
         // cursor; and, disabled, both muted.
-        tablebutton::paintFace(painter, QRectF(QPointF(0.0, 0.0), buttonSize), icon, text,
-                               tablebutton::coloursFor(theme.table, isEnabled(), hovered));
+        const tablebutton::Colours colours = tablebutton::coloursFor(theme.table, isEnabled(),
+                                                                     hovered);
+        const QRectF box(QPointF(0.0, 0.0), size());
+
+        if(compact)
+            tablebutton::paintIcon(painter, box, icon, colours);
+        else
+            tablebutton::paintFace(painter, box, icon, text, colours);
 
         painter.end();
 
