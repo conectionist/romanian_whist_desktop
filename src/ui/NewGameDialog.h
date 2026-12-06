@@ -32,6 +32,7 @@ class QLabel;
 class QLineEdit;
 class QPushButton;
 class QRadioButton;
+class QResizeEvent;
 class QSlider;
 class QSpinBox;
 class QToolButton;
@@ -255,6 +256,11 @@ public:
     // move-only and spent by the move into start(), so play again builds a new one.
     // The Config is the only thing worth keeping between games.
     [[nodiscard]] newgame::Config config() const;
+
+protected:
+    // Keeps the dialog's centre where it was as a section opens or closes, and the
+    // whole dialog on the screen: Qt grows a window down from its top left corner.
+    void resizeEvent(QResizeEvent* event) override;
 
 private:
     // Adds and removes opponent rows to match the slider, keeping the names and

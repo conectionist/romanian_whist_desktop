@@ -25,6 +25,7 @@
 #include <QPushButton>
 #include <QRadioButton>
 #include <QRegularExpression>
+#include <QScreen>
 #include <QSlider>
 #include <QSpinBox>
 #include <QStyle>
@@ -1845,4 +1846,28 @@ TEST_CASE("Typing a bot's drawn name as yours draws the bot another", "[new-game
     yours->setText(QStringLiteral("Zamfira"));
     REQUIRE(bot->text() == QStringLiteral("Zamfira"));
     REQUIRE_FALSE(deal->isEnabled());
+}
+
+TEST_CASE("Opening More options near the bottom of the screen keeps the dialog on it", "[new-game]")
+{
+    newgame::Config config = newgame::defaults();
+    config.shuffleSeed.reset();
+    NewGameDialog dialog(config);
+
+    dialog.show();
+    QCoreApplication::processEvents();
+
+    const QRect room = dialog.screen()->availableGeometry();
+    dialog.move(room.left() + 40, room.bottom() - dialog.frameGeometry().height() - 10);
+    QCoreApplication::processEvents();
+
+    QToolButton* more = dialog.findChild<QToolButton*>("moreOptions");
+    REQUIRE(more != nullptr);
+    more->click();
+    QCoreApplication::processEvents();
+
+    INFO("dialog " << dialog.frameGeometry().y() << " to " << dialog.frameGeometry().bottom()
+                   << ", screen to " << room.bottom());
+    REQUIRE(dialog.height() > 300);
+    REQUIRE(room.contains(dialog.frameGeometry()));
 }

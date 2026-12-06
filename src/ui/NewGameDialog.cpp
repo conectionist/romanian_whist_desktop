@@ -25,6 +25,8 @@
 #include <QPainter>
 #include <QPushButton>
 #include <QRadioButton>
+#include <QResizeEvent>
+#include <QScreen>
 #include <QSlider>
 #include <QSpinBox>
 #include <QStyle>
@@ -1302,6 +1304,38 @@ void NewGameDialog::redrawUntouched(std::size_t seat)
 
     row.drawn = drawName(genderOf(row.gender), newgame::BotLevels[row.level->currentIndex()], seat);
     row.name->setText(row.drawn);
+}
+
+void NewGameDialog::resizeEvent(QResizeEvent* event)
+{
+    QDialog::resizeEvent(event);
+
+    // Only a dialog on screen moves: the first size is placed by Qt as it shows.
+    if(!isVisible() || !event->oldSize().isValid())
+        return;
+
+    // The frame round the dialog, title bar included, grew with it by the same amount.
+    const QSize grown = event->size() - event->oldSize();
+    QRect frame = frameGeometry();
+    frame.moveCenter(frame.center() - QPoint(grown.width() / 2, grown.height() / 2));
+
+    if(const QScreen* where = screen())
+    {
+        const QRect room = where->availableGeometry();
+
+        // The top and left win on a screen too small for the dialog, so its title bar
+        // stays in reach to move it.
+        if(frame.bottom() > room.bottom())
+            frame.moveBottom(room.bottom());
+        if(frame.right() > room.right())
+            frame.moveRight(room.right());
+        if(frame.top() < room.top())
+            frame.moveTop(room.top());
+        if(frame.left() < room.left())
+            frame.moveLeft(room.left());
+    }
+
+    move(frame.topLeft());
 }
 
 void NewGameDialog::redrawYourName()
