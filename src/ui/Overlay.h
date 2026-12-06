@@ -7,6 +7,7 @@
 
 #include <QColor>
 #include <QFont>
+#include <QPalette>
 #include <QSize>
 #include <QString>
 #include <QWidget>
@@ -63,6 +64,11 @@ enum class Role
 
 QFont fontFor(Role role);
 QColor colourFor(Role role, const Theme::TablePalette& palette);
+
+// `scheme` in the panel's colours, for what Qt's style draws on a sheet or the New Game
+// dialog: sliders, boxes, fields and scroll bars. Through the palette and not a
+// stylesheet, so that the colours still come from Theme.
+QPalette paletteFor(QPalette scheme, const Theme::TablePalette& table);
 
 // A whole number as a sheet's table writes it: a negative one with the minus sign
 // U+2212, as wide as a digit in tabular figures, not QString::number()'s narrower

@@ -462,6 +462,37 @@ QColor sheet::colourFor(Role role, const Theme::TablePalette& palette)
     return palette.cream;
 }
 
+QPalette sheet::paletteFor(QPalette scheme, const Theme::TablePalette& table)
+{
+    // QPalette::Window is the panel's border, not its fill: nothing here fills with it
+    // (the plaque is transparent), and Fusion draws a control's outline in it, darkened.
+    // From the panel's own near-black, the checkbox's box would vanish into the panel.
+    for(const QPalette::ColorGroup group : { QPalette::Active, QPalette::Inactive })
+    {
+        scheme.setColor(group, QPalette::Window, table.panelBorder);
+        scheme.setColor(group, QPalette::WindowText, table.cream);
+        scheme.setColor(group, QPalette::Base, table.panelBottom);
+        scheme.setColor(group, QPalette::AlternateBase, table.panelTop);
+        scheme.setColor(group, QPalette::Text, table.cream);
+        scheme.setColor(group, QPalette::Button, table.panelTop);
+        scheme.setColor(group, QPalette::ButtonText, table.cream);
+        scheme.setColor(group, QPalette::Highlight, table.gold);
+        scheme.setColor(group, QPalette::HighlightedText, table.panelBottom);
+        scheme.setColor(group, QPalette::Light, table.panelBorder);
+        scheme.setColor(group, QPalette::Midlight, table.panelBorder);
+        scheme.setColor(group, QPalette::Mid, table.panelBorder);
+        scheme.setColor(group, QPalette::Dark, table.panelInnerShadow);
+        scheme.setColor(group, QPalette::Shadow, table.panelInnerShadow);
+        scheme.setColor(group, QPalette::PlaceholderText, table.muted);
+    }
+
+    scheme.setColor(QPalette::Disabled, QPalette::WindowText, table.muted);
+    scheme.setColor(QPalette::Disabled, QPalette::Text, table.muted);
+    scheme.setColor(QPalette::Disabled, QPalette::ButtonText, table.muted);
+
+    return scheme;
+}
+
 QString sheet::number(int value)
 {
     // Through a long long, so the most negative int has a magnitude to print.
@@ -992,37 +1023,7 @@ void Overlay::setTheme(const Theme& theme)
 
     const Theme::TablePalette& table = palette.table;
 
-    // A dark palette for what Qt's style draws on the sheet, Settings' slider and
-    // box and a scroll bar: through the palette and not a stylesheet, so that the
-    // colours still come from Theme.
-    QPalette scheme = QWidget::palette();
-
-    // QPalette::Window is the panel's border, not its fill: nothing here fills with it
-    // (the plaque is transparent), and Fusion draws a control's outline in it, darkened.
-    // From the panel's own near-black, the checkbox's box would vanish into the panel.
-    for(const QPalette::ColorGroup group : { QPalette::Active, QPalette::Inactive })
-    {
-        scheme.setColor(group, QPalette::Window, table.panelBorder);
-        scheme.setColor(group, QPalette::WindowText, table.cream);
-        scheme.setColor(group, QPalette::Base, table.panelBottom);
-        scheme.setColor(group, QPalette::AlternateBase, table.panelTop);
-        scheme.setColor(group, QPalette::Text, table.cream);
-        scheme.setColor(group, QPalette::Button, table.panelTop);
-        scheme.setColor(group, QPalette::ButtonText, table.cream);
-        scheme.setColor(group, QPalette::Highlight, table.gold);
-        scheme.setColor(group, QPalette::HighlightedText, table.panelBottom);
-        scheme.setColor(group, QPalette::Light, table.panelBorder);
-        scheme.setColor(group, QPalette::Midlight, table.panelBorder);
-        scheme.setColor(group, QPalette::Mid, table.panelBorder);
-        scheme.setColor(group, QPalette::Dark, table.panelInnerShadow);
-        scheme.setColor(group, QPalette::Shadow, table.panelInnerShadow);
-    }
-
-    scheme.setColor(QPalette::Disabled, QPalette::WindowText, table.muted);
-    scheme.setColor(QPalette::Disabled, QPalette::Text, table.muted);
-    scheme.setColor(QPalette::Disabled, QPalette::ButtonText, table.muted);
-
-    setPalette(scheme);
+    setPalette(sheet::paletteFor(QWidget::palette(), table));
 
     // And everything this draws itself, again in the new colours.
     for(QLabel* label : findChildren<QLabel*>())

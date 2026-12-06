@@ -180,7 +180,7 @@ void MainWindow::showTable()
 
 void MainWindow::showNewGameDialog()
 {
-    NewGameDialog dialog(lastConfig, this);
+    NewGameDialog dialog(lastConfig, this, theme);
 
     overlays->openingDialog();
 

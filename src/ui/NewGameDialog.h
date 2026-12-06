@@ -4,6 +4,8 @@
 #include "core/PlayerProfile.h"
 #include "engine/GameController.h"
 #include "paint/Avatars.h"
+#include "paint/Panel.h"
+#include "paint/Theme.h"
 
 #include <romanian_whist/GameEngine.h>
 #include <romanian_whist/Scoreboard.h>
@@ -250,7 +252,9 @@ class NewGameDialog : public QDialog
 public:
     // Opened on a Config, so Play again pre-fills with the last game's settings.
     // MainWindow holds it; nothing is saved to disk.
-    explicit NewGameDialog(const newgame::Config& initial, QWidget* parent = nullptr);
+    // In the window's theme, dark by default as the language dialog is.
+    explicit NewGameDialog(const newgame::Config& initial, QWidget* parent = nullptr,
+                           Theme theme = Theme::dark());
 
     // What was asked for. The caller runs buildDeal() on it: a GameDeal is
     // move-only and spent by the move into start(), so play again builds a new one.
@@ -261,6 +265,9 @@ protected:
     // Keeps the dialog's centre where it was as a section opens or closes, and the
     // whole dialog on the screen: Qt grows a window down from its top left corner.
     void resizeEvent(QResizeEvent* event) override;
+
+    // The room behind the dialog and a sheet's panel over it.
+    void paintEvent(QPaintEvent* event) override;
 
 private:
     // Adds and removes opponent rows to match the slider, keeping the names and
@@ -347,6 +354,9 @@ private:
     QLabel* error = nullptr;
     QPushButton* deal = nullptr;
     QPushButton* cancel = nullptr;
+
+    Theme theme;
+    panel::Cache chrome;
 
     QLabel* lineup = nullptr;
     QToolButton* moreToggle = nullptr;
