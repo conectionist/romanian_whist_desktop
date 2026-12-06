@@ -525,9 +525,10 @@ void SheetButton::setColours(const Theme::TablePalette& palette)
     update();
 }
 
-void SheetButton::setScale(qreal _scale)
+void SheetButton::setScale(qreal _scale, qreal words)
 {
     scale = _scale;
+    wordScale = _scale * words;
     updateGeometry();
     update();
 }
@@ -535,7 +536,7 @@ void SheetButton::setScale(qreal _scale)
 QFont SheetButton::labelFont() const
 {
     QFont font = buttonFont();
-    font.setPixelSize(static_cast<int>(std::lround(font.pixelSize() * scale)));
+    font.setPixelSize(static_cast<int>(std::lround(font.pixelSize() * wordScale)));
     return font;
 }
 

@@ -255,6 +255,10 @@ constexpr int tallestAtLeast = 688;
 constexpr int titleBarRoom = 48;
 constexpr qreal largestScale = 1.4;
 
+// The sheets' button words, a size smaller here: beside the dialog's smaller text, at
+// the sheets' size they stood out too far.
+constexpr qreal buttonWords = 0.9;
+
 // The room shown round the panel, and the panel's padding inside its frame.
 constexpr int panelInset = 12;
 constexpr int panelPaddingX = 28;
@@ -1162,8 +1166,8 @@ NewGameDialog::NewGameDialog(const newgame::Config& _initial, QWidget* parent, T
     SheetButton* green = new SheetButton(tr("Deal"), SheetButton::Kind::Primary, this);
     quiet->setColours(theme.table);
     green->setColours(theme.table);
-    quiet->setScale(scale);
-    green->setScale(scale);
+    quiet->setScale(scale, buttonWords);
+    green->setScale(scale, buttonWords);
     cancel = quiet;
     cancel->setObjectName("cancel");
     deal = green;
