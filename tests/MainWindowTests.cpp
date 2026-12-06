@@ -452,6 +452,34 @@ TEST_CASE("New Game over a finished game takes the standings down while it is op
     REQUIRE(window.focusWidget() == panel->findChild<QPushButton*>("playAgain"));
 }
 
+TEST_CASE("The window is dimmed while the New Game dialog is up", "[main-window]")
+{
+    MainWindow window;
+    window.resize(1000, 700);
+    window.show();
+    pump(100);
+
+    bool sawDialog = false;
+    bool dimmed = false;
+    QTimer::singleShot(300, &window, [&window, &sawDialog, &dimmed]
+    {
+        if(QDialog* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget()))
+        {
+            sawDialog = true;
+            const QWidget* dim = window.findChild<QWidget*>("newGameDim");
+            dimmed = dim != nullptr && dim->isVisible() && dim->geometry() == window.rect();
+            dialog->reject();
+        }
+    });
+
+    requireChild<QPushButton>(window, "newGame")->click();
+    pump(100);
+
+    REQUIRE(sawDialog);
+    REQUIRE(dimmed);
+    REQUIRE(window.findChild<QWidget*>("newGameDim") == nullptr);
+}
+
 // Below the least viewport the table and its panels no longer fit at a size that can be read. The
 // view's minimum size is that floor, and the layouts carry it up to the window, so the window
 // refuses the size rather than drawing the table smaller.
