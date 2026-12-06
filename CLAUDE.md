@@ -96,7 +96,9 @@ The owner wants to see each phase's visual result without running the app. When 
    `sheet-history.png` and `sheet-last-trick.png` too, as the other sheets are. Since phase 13,
    `language.png`: the language dialog at its own size. And `new-game.png`: the New Game dialog
    at its own size, with four players and every section open, and `new-game-small.png` and
-   `new-game-more.png`: as it first opens, and with only More options open. And
+   `new-game-more.png`: as it first opens, and with only More options open, and
+   `new-game-large-small.png` and `new-game-large.png`: as it opens and with every section open,
+   at the larger scale it takes on a 1920×1080 screen. And
    `menu-file-open.png`, `menu-game-open.png` and `menu-view-open.png`: the 1920×1080 window on
    the main-menu page with each menu bar menu open, drawn in where Qt placed it. And
    `trick-you-led.png`: a four-player trick you led, with your card and your lead rhombus on the

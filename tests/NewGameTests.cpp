@@ -5,6 +5,7 @@
 #include "WindowDriving.h"
 
 #include "paint/Avatars.h"
+#include "paint/Theme.h"
 #include "ui/LanguageDialog.h"
 #include "ui/NewGameDialog.h"
 #include "ui/PlayerNames.h"
@@ -1646,6 +1647,44 @@ TEST_CASE("In Romanian the New Game dialog's speed row keeps its slider and fits
     INFO("dialog " << dialog.sizeHint().width() << "x" << dialog.sizeHint().height());
     REQUIRE(dialog.sizeHint().width() <= 1366);
     REQUIRE(dialog.sizeHint().height() <= 768 - 80);
+}
+
+TEST_CASE("The New Game dialog grows on a taller screen and still fits it", "[new-game]")
+{
+    // A 768 px screen less its panels, and smaller, keep the least size.
+    REQUIRE(newgame::scaleFor(736) == 1.0);
+    REQUIRE(newgame::scaleFor(600) == 1.0);
+
+    // Between, it grows with the screen, up to the largest.
+    REQUIRE(newgame::scaleFor(880) > 1.0);
+    REQUIRE(newgame::scaleFor(880) < newgame::scaleFor(1048));
+    REQUIRE(newgame::scaleFor(2000) == newgame::scaleFor(1048));
+
+    // A 1920 x 1080 screen less a top bar: in Romanian, with every section open and six
+    // players, it still fits with room for the title bar.
+    const RomanianTranslation romanian;
+    const int available = 1048;
+
+    newgame::Config config = playingConfig();
+    config.moreOptions = true;
+    config.technicalOptions = true;
+    NewGameDialog dialog(config, nullptr, Theme::dark(), newgame::scaleFor(available));
+
+    QRadioButton* watch = dialog.findChild<QRadioButton*>("watching");
+    QSlider* count = dialog.findChild<QSlider*>("opponents");
+    REQUIRE(watch != nullptr);
+    REQUIRE(count != nullptr);
+
+    watch->setChecked(true);
+    count->setValue(static_cast<int>(newgame::MaximumSeats));
+
+    dialog.show();
+    QCoreApplication::processEvents();
+
+    REQUIRE(dialog.font().pixelSize() > 15);
+
+    INFO("dialog " << dialog.sizeHint().width() << "x" << dialog.sizeHint().height());
+    REQUIRE(dialog.sizeHint().height() <= available - 48);
 }
 
 TEST_CASE("The dialog opens on your name, your gender and the line-up, and nothing more",

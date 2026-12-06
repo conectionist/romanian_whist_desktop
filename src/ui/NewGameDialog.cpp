@@ -246,6 +246,13 @@ constexpr int sectionIndent = 18;
 // open inside a 768 px screen in the app's fonts.
 constexpr int textPixels = 15;
 
+// The dialog's tallest, every section open, at scale 1: what a 768 px screen leaves
+// after its panels and the title bar. On a taller screen the dialog grows to fill as
+// much, up to the largest scale; more would only spread it out.
+constexpr int tallestAtLeast = 688;
+constexpr int titleBarRoom = 48;
+constexpr qreal largestScale = 1.4;
+
 // The room shown round the panel, and the panel's padding inside its frame.
 constexpr int panelInset = 12;
 constexpr int panelPaddingX = 28;
@@ -280,10 +287,14 @@ QToolButton* foldButton(const QString& text, bool open, const QColor& colour, QW
 
 // A heading inside More options, as a sheet's labels are, in gold over a rule.
 void addHeading(QBoxLayout* stack, const QString& text, const Theme::TablePalette& table,
-                QWidget* parent)
+                qreal scale, QWidget* parent)
 {
+    QFont font = sheet::fontFor(sheet::Role::Label);
+    font.setPixelSize(static_cast<int>(std::lround(font.pixelSize() * scale)));
+    font.setLetterSpacing(QFont::AbsoluteSpacing, font.letterSpacing() * scale);
+
     QLabel* heading = new QLabel(text, parent);
-    heading->setFont(sheet::fontFor(sheet::Role::Label));
+    heading->setFont(font);
     tint(heading, QPalette::WindowText, table.gold);
 
     QFrame* rule = new QFrame(parent);
@@ -898,17 +909,30 @@ QCheckBox* newgame::buildWaitCheckBox(QWidget* parent)
                          parent);
 }
 
-NewGameDialog::NewGameDialog(const newgame::Config& _initial, QWidget* parent, Theme _theme)
+qreal newgame::scaleFor(int availableHeight)
+{
+    const qreal fits = static_cast<qreal>(availableHeight - titleBarRoom)
+                     / static_cast<qreal>(tallestAtLeast);
+    return std::clamp(fits, 1.0, largestScale);
+}
+
+NewGameDialog::NewGameDialog(const newgame::Config& _initial, QWidget* parent, Theme _theme,
+                             std::optional<qreal> _scale)
     : QDialog(parent), current(_initial), initial(_initial), theme(std::move(_theme))
 {
     setWindowTitle(tr("New Game"));
+
+    if(_scale)
+        scale = *_scale;
+    else if(parent != nullptr)
+        scale = newgame::scaleFor(parent->screen()->availableGeometry().height());
 
     // Dressed as a sheet: its panel, its colours and its fonts. First, so that every
     // control made below takes them.
     setPalette(sheet::paletteFor(palette(), theme.table));
 
     QFont text = fonts::body();
-    text.setPixelSize(textPixels);
+    text.setPixelSize(scaled(textPixels));
     setFont(text);
 
     // Modal, and safe to be: over a running game the window holds the game, and
@@ -919,8 +943,19 @@ NewGameDialog::NewGameDialog(const newgame::Config& _initial, QWidget* parent, T
 
     // The dialog takes the size of what is open, and shrinks again when a section closes.
     stack->setSizeConstraint(QLayout::SetFixedSize);
-    stack->setContentsMargins(panelInset + panelPaddingX, panelInset + panelPaddingY,
-                              panelInset + panelPaddingX, panelInset + panelPaddingY);
+    stack->setContentsMargins(scaled(panelInset + panelPaddingX),
+                              scaled(panelInset + panelPaddingY),
+                              scaled(panelInset + panelPaddingX),
+                              scaled(panelInset + panelPaddingY));
+
+    // The style's spacing between controls, grown with the rest. The rows inside take
+    // it from their parent layout; a section's own layout is given it below.
+    int spacing = style()->pixelMetric(QStyle::PM_LayoutVerticalSpacing);
+    if(spacing < 0)
+        spacing = style()->layoutSpacing(QSizePolicy::DefaultType, QSizePolicy::DefaultType,
+                                         Qt::Vertical);
+    spacing = scaled(spacing);
+    stack->setSpacing(spacing);
 
     watching = new QRadioButton(tr("I'm watching"), this);
     watching->setObjectName("watching");
@@ -975,7 +1010,8 @@ NewGameDialog::NewGameDialog(const newgame::Config& _initial, QWidget* parent, T
     moreSection->setObjectName("moreSection");
     QVBoxLayout* const outer = stack;
     stack = new QVBoxLayout(moreSection);
-    stack->setContentsMargins(sectionIndent, 0, 0, 0);
+    stack->setContentsMargins(scaled(sectionIndent), 0, 0, 0);
+    stack->setSpacing(spacing);
     outer->addWidget(moreSection);
 
     QHBoxLayout* who = new QHBoxLayout;
@@ -1007,7 +1043,7 @@ NewGameDialog::NewGameDialog(const newgame::Config& _initial, QWidget* parent, T
 
     // ---- shape ----
 
-    addHeading(stack, tr("Shape of the game"), theme.table, this);
+    addHeading(stack, tr("Shape of the game"), theme.table, scale, this);
 
     structure181 = new QRadioButton(tr("1-8-1 - counts up from one card and back down"), this);
     structure181->setObjectName("structure181");
@@ -1034,7 +1070,7 @@ NewGameDialog::NewGameDialog(const newgame::Config& _initial, QWidget* parent, T
 
     // ---- pace ----
 
-    addHeading(stack, tr("Pace"), theme.table, this);
+    addHeading(stack, tr("Pace"), theme.table, scale, this);
 
     const newgame::SliderRow speedRow = newgame::buildSpeedRow(this);
     speed = speedRow.slider;
@@ -1071,6 +1107,7 @@ NewGameDialog::NewGameDialog(const newgame::Config& _initial, QWidget* parent, T
     technicalSection->setObjectName("technicalSection");
     QHBoxLayout* seedRow = new QHBoxLayout(technicalSection);
     seedRow->setContentsMargins(0, 0, 0, 0);
+    seedRow->setSpacing(spacing);
     seedRow->addWidget(fixedDeal);
     seedRow->addWidget(seed);
 
@@ -1109,7 +1146,7 @@ NewGameDialog::NewGameDialog(const newgame::Config& _initial, QWidget* parent, T
 
     // A clear gap above Deal and Cancel, so they read as the dialog's and not as the
     // last section's.
-    stack->addSpacing(buttonGap);
+    stack->addSpacing(scaled(buttonGap));
     stack->addWidget(error);
 
     // A sheet's buttons, centred, the green one last.
@@ -1117,6 +1154,8 @@ NewGameDialog::NewGameDialog(const newgame::Config& _initial, QWidget* parent, T
     SheetButton* green = new SheetButton(tr("Deal"), SheetButton::Kind::Primary, this);
     quiet->setColours(theme.table);
     green->setColours(theme.table);
+    quiet->setScale(scale);
+    green->setScale(scale);
     cancel = quiet;
     cancel->setObjectName("cancel");
     deal = green;
@@ -1124,7 +1163,7 @@ NewGameDialog::NewGameDialog(const newgame::Config& _initial, QWidget* parent, T
     deal->setDefault(true);
 
     QHBoxLayout* actions = new QHBoxLayout;
-    actions->setSpacing(buttonGap);
+    actions->setSpacing(scaled(buttonGap));
     actions->addStretch(1);
     actions->addWidget(cancel);
     actions->addWidget(deal);
@@ -1379,7 +1418,8 @@ void NewGameDialog::paintEvent(QPaintEvent*)
     // panel on it with its drop shadow.
     painter.drawPixmap(0, 0, theme.room(size(), ratio));
 
-    const QRectF frame = QRectF(rect()).adjusted(panelInset, panelInset, -panelInset, -panelInset);
+    const int inset = scaled(panelInset);
+    const QRectF frame = QRectF(rect()).adjusted(inset, inset, -inset, -inset);
     const panel::Picture made = chrome.picture(frame.size(), theme.table, panel::State::Plain,
                                                ratio);
 
@@ -1418,6 +1458,11 @@ void NewGameDialog::resizeEvent(QResizeEvent* event)
     }
 
     move(frame.topLeft());
+}
+
+int NewGameDialog::scaled(int pixels) const
+{
+    return static_cast<int>(std::lround(pixels * scale));
 }
 
 void NewGameDialog::redrawYourName()

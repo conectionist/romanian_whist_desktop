@@ -1165,11 +1165,17 @@ TEST_CASE("Screenshots of the new game dialog", "[.screenshot]")
         const char* file;
         bool more;
         bool technical;
+        qreal scale = 1.0;
     };
+
+    // As it opens on a 1920 x 1080 screen, less a desktop's top bar.
+    const qreal large = newgame::scaleFor(1080 - 32);
 
     for(const Shot& shot :
         { Shot{ "new-game-small.png", false, false }, Shot{ "new-game-more.png", true, false },
-          Shot{ "new-game.png", true, true } })
+          Shot{ "new-game.png", true, true },
+          Shot{ "new-game-large-small.png", false, false, large },
+          Shot{ "new-game-large.png", true, true, large } })
     {
         newgame::Config config = shotConfig(4);
         config.moreOptions = shot.more;
@@ -1182,7 +1188,7 @@ TEST_CASE("Screenshots of the new game dialog", "[.screenshot]")
         if(!shot.technical)
             config.shuffleSeed.reset();
 
-        NewGameDialog dialog(config);
+        NewGameDialog dialog(config, nullptr, Theme::dark(), shot.scale);
 
         // The dialog draws fresh names as it opens: the config's are typed back in, so
         // the picture is the same on every run.

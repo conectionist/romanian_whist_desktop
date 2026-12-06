@@ -100,6 +100,9 @@ public:
 
     void setColours(const Theme::TablePalette& palette);
 
+    // Its words and padding this much larger, for the New Game dialog on a tall screen.
+    void setScale(qreal scale);
+
     [[nodiscard]] QSize sizeHint() const override;
     [[nodiscard]] QSize minimumSizeHint() const override;
 
@@ -107,8 +110,11 @@ protected:
     void paintEvent(QPaintEvent* event) override;
 
 private:
+    [[nodiscard]] QFont labelFont() const;
+
     Kind buttonKind;
     Theme::TablePalette colours;
+    qreal scale = 1.0;
 };
 
 // .sheet table: headings in small spaced capitals over a faint gold rule, rows of

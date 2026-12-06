@@ -241,6 +241,11 @@ SliderRow buildSpeedRow(QWidget* parent, int labelGap = 0);
 // "Wait for me after each round": whether the round sheet is held.
 QCheckBox* buildWaitCheckBox(QWidget* parent);
 
+// How much larger than its least size the dialog is drawn on a screen with this much
+// height to spare: 1 on a 768 px screen, and larger on a taller one, so that with every
+// section open it still fits.
+qreal scaleFor(int availableHeight);
+
 } // namespace newgame
 
 // The widget. Built in code, not in a .ui: every control needs a connection or a
@@ -250,11 +255,11 @@ class NewGameDialog : public QDialog
     Q_OBJECT
 
 public:
-    // Opened on a Config, so Play again pre-fills with the last game's settings.
-    // MainWindow holds it; nothing is saved to disk.
-    // In the window's theme, dark by default as the language dialog is.
+    // Opened on a Config, so Play again pre-fills with the last game's settings; nothing
+    // is saved to disk. In the window's theme, dark by default as the language dialog is,
+    // and unless given a scale, at scaleFor() of its parent's screen, or 1 with no parent.
     explicit NewGameDialog(const newgame::Config& initial, QWidget* parent = nullptr,
-                           Theme theme = Theme::dark());
+                           Theme theme = Theme::dark(), std::optional<qreal> scale = {});
 
     // What was asked for. The caller runs buildDeal() on it: a GameDeal is
     // move-only and spent by the move into start(), so play again builds a new one.
@@ -355,7 +360,11 @@ private:
     QPushButton* deal = nullptr;
     QPushButton* cancel = nullptr;
 
+    // Every size the dialog sets, at its scale.
+    [[nodiscard]] int scaled(int pixels) const;
+
     Theme theme;
+    qreal scale = 1.0;
     panel::Cache chrome;
 
     QLabel* lineup = nullptr;

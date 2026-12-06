@@ -525,12 +525,27 @@ void SheetButton::setColours(const Theme::TablePalette& palette)
     update();
 }
 
+void SheetButton::setScale(qreal _scale)
+{
+    scale = _scale;
+    updateGeometry();
+    update();
+}
+
+QFont SheetButton::labelFont() const
+{
+    QFont font = buttonFont();
+    font.setPixelSize(static_cast<int>(std::lround(font.pixelSize() * scale)));
+    return font;
+}
+
 QSize SheetButton::sizeHint() const
 {
-    const QFontMetricsF metrics(buttonFont());
+    const QFontMetricsF metrics(labelFont());
 
-    const qreal across = metrics.horizontalAdvance(text()) + 2.0 * (buttonPaddingX + buttonBorder);
-    const qreal down = metrics.lineSpacing() + 2.0 * (buttonPaddingY + buttonBorder);
+    const qreal across = metrics.horizontalAdvance(text())
+                       + 2.0 * (buttonPaddingX * scale + buttonBorder);
+    const qreal down = metrics.lineSpacing() + 2.0 * (buttonPaddingY * scale + buttonBorder);
 
     return QSize(static_cast<int>(std::ceil(across)), static_cast<int>(std::ceil(down)));
 }
@@ -570,7 +585,7 @@ void SheetButton::paintEvent(QPaintEvent*)
     painter.fillPath(paths::roundedBand(box, buttonRadius, padding, buttonRadius - buttonBorder),
                      border);
 
-    const QFont font = buttonFont();
+    const QFont font = labelFont();
     const QFontMetricsF metrics(font);
     const qreal line = metrics.lineSpacing();
 
