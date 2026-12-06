@@ -462,6 +462,40 @@ QColor sheet::colourFor(Role role, const Theme::TablePalette& palette)
     return palette.cream;
 }
 
+QPalette sheet::paletteFor(QPalette scheme, const Theme::TablePalette& table)
+{
+    // QPalette::Window is the panel's border, not its fill: nothing here fills with it
+    // (the plaque is transparent), and Fusion draws a control's outline in it, darkened.
+    // From the panel's own near-black, the checkbox's box would vanish into the panel.
+    for(const QPalette::ColorGroup group :
+        { QPalette::Active, QPalette::Inactive, QPalette::Disabled })
+    {
+        scheme.setColor(group, QPalette::Window, table.panelBorder);
+        scheme.setColor(group, QPalette::WindowText, table.cream);
+        scheme.setColor(group, QPalette::Base, table.panelBottom);
+        scheme.setColor(group, QPalette::AlternateBase, table.panelTop);
+        scheme.setColor(group, QPalette::Text, table.cream);
+        scheme.setColor(group, QPalette::Button, table.panelTop);
+        scheme.setColor(group, QPalette::ButtonText, table.cream);
+        scheme.setColor(group, QPalette::Highlight, table.gold);
+        scheme.setColor(group, QPalette::HighlightedText, table.panelBottom);
+        scheme.setColor(group, QPalette::Light, table.panelBorder);
+        scheme.setColor(group, QPalette::Midlight, table.panelBorder);
+        scheme.setColor(group, QPalette::Mid, table.panelBorder);
+        scheme.setColor(group, QPalette::Dark, table.panelInnerShadow);
+        scheme.setColor(group, QPalette::Shadow, table.panelInnerShadow);
+        scheme.setColor(group, QPalette::PlaceholderText, table.muted);
+    }
+
+    // A disabled control keeps the panel's colours, and only its words are muted: left to
+    // the scheme, it would be filled in the system's colours, light ones in a light scheme.
+    scheme.setColor(QPalette::Disabled, QPalette::WindowText, table.muted);
+    scheme.setColor(QPalette::Disabled, QPalette::Text, table.muted);
+    scheme.setColor(QPalette::Disabled, QPalette::ButtonText, table.muted);
+
+    return scheme;
+}
+
 QString sheet::number(int value)
 {
     // Through a long long, so the most negative int has a magnitude to print.
@@ -494,12 +528,28 @@ void SheetButton::setColours(const Theme::TablePalette& palette)
     update();
 }
 
+void SheetButton::setScale(qreal _scale, qreal words)
+{
+    scale = _scale;
+    wordScale = _scale * words;
+    updateGeometry();
+    update();
+}
+
+QFont SheetButton::labelFont() const
+{
+    QFont font = buttonFont();
+    font.setPixelSize(static_cast<int>(std::lround(font.pixelSize() * wordScale)));
+    return font;
+}
+
 QSize SheetButton::sizeHint() const
 {
-    const QFontMetricsF metrics(buttonFont());
+    const QFontMetricsF metrics(labelFont());
 
-    const qreal across = metrics.horizontalAdvance(text()) + 2.0 * (buttonPaddingX + buttonBorder);
-    const qreal down = metrics.lineSpacing() + 2.0 * (buttonPaddingY + buttonBorder);
+    const qreal across = metrics.horizontalAdvance(text())
+                       + 2.0 * (buttonPaddingX * scale + buttonBorder);
+    const qreal down = metrics.lineSpacing() + 2.0 * (buttonPaddingY * scale + buttonBorder);
 
     return QSize(static_cast<int>(std::ceil(across)), static_cast<int>(std::ceil(down)));
 }
@@ -519,8 +569,13 @@ void SheetButton::paintEvent(QPaintEvent*)
     const bool lit = isLit();
 
     // The background over the padding box, under the border, as CSS paints one: the
-    // buttons' green from top to bottom, or - quiet - nothing at all.
-    if(buttonKind == Kind::Primary)
+    // buttons' green from top to bottom, or - quiet - nothing at all. A disabled green
+    // one is flat and dark, as a bid that may not be made is, so it does not look live.
+    if(buttonKind == Kind::Primary && !isEnabled())
+    {
+        painter.fillPath(paths::rounded(box, buttonRadius), colours.bidDisabledFill);
+    }
+    else if(buttonKind == Kind::Primary)
     {
         QLinearGradient green(padding.topLeft(), padding.bottomLeft());
         green.setColorAt(0.0, colours.buttonTop);
@@ -531,15 +586,24 @@ void SheetButton::paintEvent(QPaintEvent*)
     QColor border = colours.buttonBorder;
     QColor label = colours.cream;
 
-    if(!isEnabled())
+    if(!isEnabled() && buttonKind == Kind::Primary)
+    {
+        border = colours.bidDisabledBorder;
+        label = colours.bidDisabledText;
+    }
+    else if(!isEnabled())
+    {
         border = label = colours.muted;
+    }
     else if(lit)
+    {
         border = label = colours.goldBright;
+    }
 
     painter.fillPath(paths::roundedBand(box, buttonRadius, padding, buttonRadius - buttonBorder),
                      border);
 
-    const QFont font = buttonFont();
+    const QFont font = labelFont();
     const QFontMetricsF metrics(font);
     const qreal line = metrics.lineSpacing();
 
@@ -992,37 +1056,7 @@ void Overlay::setTheme(const Theme& theme)
 
     const Theme::TablePalette& table = palette.table;
 
-    // A dark palette for what Qt's style draws on the sheet, Settings' slider and
-    // box and a scroll bar: through the palette and not a stylesheet, so that the
-    // colours still come from Theme.
-    QPalette scheme = QWidget::palette();
-
-    // QPalette::Window is the panel's border, not its fill: nothing here fills with it
-    // (the plaque is transparent), and Fusion draws a control's outline in it, darkened.
-    // From the panel's own near-black, the checkbox's box would vanish into the panel.
-    for(const QPalette::ColorGroup group : { QPalette::Active, QPalette::Inactive })
-    {
-        scheme.setColor(group, QPalette::Window, table.panelBorder);
-        scheme.setColor(group, QPalette::WindowText, table.cream);
-        scheme.setColor(group, QPalette::Base, table.panelBottom);
-        scheme.setColor(group, QPalette::AlternateBase, table.panelTop);
-        scheme.setColor(group, QPalette::Text, table.cream);
-        scheme.setColor(group, QPalette::Button, table.panelTop);
-        scheme.setColor(group, QPalette::ButtonText, table.cream);
-        scheme.setColor(group, QPalette::Highlight, table.gold);
-        scheme.setColor(group, QPalette::HighlightedText, table.panelBottom);
-        scheme.setColor(group, QPalette::Light, table.panelBorder);
-        scheme.setColor(group, QPalette::Midlight, table.panelBorder);
-        scheme.setColor(group, QPalette::Mid, table.panelBorder);
-        scheme.setColor(group, QPalette::Dark, table.panelInnerShadow);
-        scheme.setColor(group, QPalette::Shadow, table.panelInnerShadow);
-    }
-
-    scheme.setColor(QPalette::Disabled, QPalette::WindowText, table.muted);
-    scheme.setColor(QPalette::Disabled, QPalette::Text, table.muted);
-    scheme.setColor(QPalette::Disabled, QPalette::ButtonText, table.muted);
-
-    setPalette(scheme);
+    setPalette(sheet::paletteFor(QWidget::palette(), table));
 
     // And everything this draws itself, again in the new colours.
     for(QLabel* label : findChildren<QLabel*>())

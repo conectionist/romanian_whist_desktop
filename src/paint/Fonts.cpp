@@ -43,6 +43,13 @@ QFont chain(const QStringList& families, QFont::StyleHint generic)
     QFont font;
     font.setFamilies(families);
     font.setStyleHint(generic);
+
+#if defined(Q_OS_MACOS) && QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
+    // Core Text takes a font's taller hhea line, not the typo one Alegreya Sans asks
+    // for and Linux and Windows use: every control sized from the text grew 3 px.
+    font.setStyleStrategy(QFont::PreferTypoLineMetrics);
+#endif
+
     return font;
 }
 

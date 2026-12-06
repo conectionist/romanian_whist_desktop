@@ -19,6 +19,7 @@
 #include <QCloseEvent>
 #include <QGuiApplication>
 #include <QKeyEvent>
+#include <QPainter>
 #include <QStackedWidget>
 #include <QStyleHints>
 
@@ -40,6 +41,39 @@ Pacing pacingOf(const newgame::Config& config)
     pacing.waitAfterEachRound = config.waitAfterEachRound;
     return pacing;
 }
+
+// The window dimmed behind the New Game dialog, as the table is under a sheet, so that
+// the dark dialog does not stand on the bright plaque or felt. Over the menu bar too.
+class Dim : public QWidget
+{
+public:
+    Dim(QWidget* window, const QColor& _colour) : QWidget(window), colour(_colour)
+    {
+        setObjectName("newGameDim");
+        setGeometry(window->rect());
+        window->installEventFilter(this);
+        raise();
+        show();
+    }
+
+protected:
+    bool eventFilter(QObject* watched, QEvent* event) override
+    {
+        if(event->type() == QEvent::Resize)
+            setGeometry(parentWidget()->rect());
+
+        return QWidget::eventFilter(watched, event);
+    }
+
+    void paintEvent(QPaintEvent*) override
+    {
+        QPainter painter(this);
+        painter.fillRect(rect(), colour);
+    }
+
+private:
+    QColor colour;
+};
 }
 
 MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWindow)
@@ -180,7 +214,13 @@ void MainWindow::showTable()
 
 void MainWindow::showNewGameDialog()
 {
-    NewGameDialog dialog(lastConfig, this);
+    NewGameDialog dialog(lastConfig, this, theme);
+    const Dim dim(this, theme.table.scrim);
+
+    // On the menu page it covers the plaque, where the window's centre would leave
+    // the plaque's bright green round it.
+    if(pages->currentWidget() == menuPage)
+        dialog.openAround(menuPage->mapToGlobal(menuPage->logoRect().center()));
 
     overlays->openingDialog();
 

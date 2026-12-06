@@ -5,6 +5,7 @@
 #include "WindowDriving.h"
 
 #include "paint/Avatars.h"
+#include "paint/Theme.h"
 #include "ui/LanguageDialog.h"
 #include "ui/NewGameDialog.h"
 #include "ui/PlayerNames.h"
@@ -1642,10 +1643,74 @@ TEST_CASE("In Romanian the New Game dialog's speed row keeps its slider and fits
     }
 
     // The size hint leaves out the title bar, and the screen loses its taskbar
-    // or panels: 80 px for the two together.
+    // or panels: 80 px for the two together. The smallest Mac screen sold today is
+    // 800 px tall, and macOS's sliders and spin boxes are a little taller.
+#ifdef Q_OS_MACOS
+    const int screenHeight = 800;
+#else
+    const int screenHeight = 768;
+#endif
     INFO("dialog " << dialog.sizeHint().width() << "x" << dialog.sizeHint().height());
     REQUIRE(dialog.sizeHint().width() <= 1366);
-    REQUIRE(dialog.sizeHint().height() <= 768 - 80);
+    REQUIRE(dialog.sizeHint().height() <= screenHeight - 80);
+}
+
+TEST_CASE("The New Game dialog grows on a taller screen and still fits it", "[new-game]")
+{
+    // A 768 px screen less its panels, and smaller, keep the least size.
+    REQUIRE(newgame::scaleFor(736) == 1.0);
+    REQUIRE(newgame::scaleFor(600) == 1.0);
+
+    // Between, it grows with the screen, up to the largest.
+    REQUIRE(newgame::scaleFor(880) > 1.0);
+    REQUIRE(newgame::scaleFor(880) < newgame::scaleFor(1048));
+    REQUIRE(newgame::scaleFor(2000) == newgame::scaleFor(1048));
+
+    // A 1920 x 1080 screen less a top bar: in Romanian, with every section open and six
+    // players, it still fits with room for the title bar.
+    const RomanianTranslation romanian;
+    const int available = 1048;
+
+    newgame::Config config = playingConfig();
+    config.moreOptions = true;
+    config.technicalOptions = true;
+    NewGameDialog dialog(config, nullptr, Theme::dark(), newgame::scaleFor(available));
+
+    QRadioButton* watch = dialog.findChild<QRadioButton*>("watching");
+    QSlider* count = dialog.findChild<QSlider*>("opponents");
+    REQUIRE(watch != nullptr);
+    REQUIRE(count != nullptr);
+
+    watch->setChecked(true);
+    count->setValue(static_cast<int>(newgame::MaximumSeats));
+
+    dialog.show();
+    QCoreApplication::processEvents();
+
+    REQUIRE(dialog.font().pixelSize() > 15);
+
+    INFO("dialog " << dialog.sizeHint().width() << "x" << dialog.sizeHint().height());
+    REQUIRE(dialog.sizeHint().height() <= available - 48);
+}
+
+TEST_CASE("A name as long as a name may be shows whole in Your name", "[new-game]")
+{
+    NewGameDialog dialog(newgame::defaults());
+    dialog.show();
+    QCoreApplication::processEvents();
+
+    QLineEdit* name = dialog.findChild<QLineEdit*>("humanName");
+    REQUIRE(name != nullptr);
+
+    const QString longest = QStringLiteral("Alexandru-Constantin");
+    REQUIRE(longest.size() == newgame::MaximumNameLength);
+
+    // Typed in, the cursor at its end: had the field scrolled to keep the cursor in
+    // view, its left edge would no longer be at the first letter.
+    name->setText(longest);
+    name->setCursorPosition(static_cast<int>(longest.size()));
+    REQUIRE(name->cursorPositionAt(QPoint(name->contentsRect().left() + 4, name->height() / 2))
+            == 0);
 }
 
 TEST_CASE("The dialog opens on your name, your gender and the line-up, and nothing more",
@@ -1898,7 +1963,7 @@ TEST_CASE("Tab goes through the dialog top to bottom", "[new-game]")
                                 "watching",     "opponents",   "botName0",      "botGender0",
                                 "botLevel0",    "botName2",    "botLevel2",     "structure181",
                                 "structure818", "speed",       "waitEachRound", "technicalOptions",
-                                "fixedDeal",    "seed",        "deal" };
+                                "fixedDeal",    "seed",        "cancel",        "deal" };
 
     qsizetype last = -1;
 

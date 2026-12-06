@@ -178,7 +178,7 @@
 <context>
     <name>NewGameDialog</name>
     <message>
-        <location filename="../src/ui/NewGameDialog.cpp" line="+58"/>
+        <location filename="../src/ui/NewGameDialog.cpp" line="+62"/>
         <source>Male</source>
         <translation>Bărbat</translation>
     </message>
@@ -188,12 +188,12 @@
         <translation>Femeie</translation>
     </message>
     <message>
-        <location line="+811"/>
+        <location line="+842"/>
         <source>New Game</source>
         <translation>Joc nou</translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+21"/>
         <source>I&apos;m watching</source>
         <translation>Doar privesc</translation>
     </message>
@@ -208,7 +208,7 @@
         <translation>Numele tău</translation>
     </message>
     <message>
-        <location line="+25"/>
+        <location line="+28"/>
         <source>More options</source>
         <translation>Mai multe opțiuni</translation>
     </message>
@@ -218,12 +218,12 @@
         <translation>Adversari</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+8"/>
         <source>Shape of the game</source>
         <translation>Forma jocului</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+2"/>
         <source>1-8-1 - counts up from one card and back down</source>
         <translation>1-8-1 - urcă de la o carte și coboară înapoi</translation>
     </message>
@@ -243,17 +243,17 @@
         <translation>Fiecare rundă de o carte se joacă ca Fruntea</translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+11"/>
         <source>Pace</source>
         <translation>Ritm</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+14"/>
         <source>Fixed deal, seed</source>
         <translation>Împărțire fixă, sămânța</translation>
     </message>
     <message>
-        <location line="+18"/>
+        <location line="+16"/>
         <source>Technical options</source>
         <translation>Opțiuni tehnice</translation>
     </message>
@@ -263,12 +263,17 @@
         <translation>Aceeași sămânță împarte aceleași cărți de fiecare dată: ca să testezi ceva sau ca să joci din nou același joc.</translation>
     </message>
     <message>
-        <location line="+23"/>
+        <location line="+30"/>
+        <source>Cancel</source>
+        <translation>Anulează</translation>
+    </message>
+    <message>
+        <location line="+1"/>
         <source>Deal</source>
         <translation>Împarte</translation>
     </message>
     <message>
-        <location line="+131"/>
+        <location line="+146"/>
         <source>%1.</source>
         <translation>%1.</translation>
     </message>
@@ -283,7 +288,7 @@
         <translation>joacă</translation>
     </message>
     <message>
-        <location line="+67"/>
+        <location line="+147"/>
         <source>(%1-%2 at the table)</source>
         <translation>(%1-%2 la masă)</translation>
     </message>
@@ -615,7 +620,7 @@ Whist</source>
         <translation>Ultima mână</translation>
     </message>
     <message>
-        <location line="+24"/>
+        <location line="+22"/>
         <source>Close</source>
         <translation>Închide</translation>
     </message>
@@ -623,7 +628,7 @@ Whist</source>
 <context>
     <name>newgame</name>
     <message>
-        <location filename="../src/ui/NewGameDialog.cpp" line="-1111"/>
+        <location filename="../src/ui/NewGameDialog.cpp" line="-1250"/>
         <source>Weighs %1 imagined deals before each card, never plays at random, and counts %2% of every point an opponent scores against its own, %3% of the leader&apos;s.</source>
         <translation>Cântărește %1 de împărțiri imaginate înaintea fiecărei cărți, nu joacă niciodată la întâmplare și socotește %2% din fiecare punct al unui adversar împotriva propriului scor, %3% din ale liderului.</translation>
     </message>
@@ -658,7 +663,7 @@ Whist</source>
         <translation>șase</translation>
     </message>
     <message>
-        <location line="+54"/>
+        <location line="+86"/>
         <source>Player</source>
         <translation>Jucător</translation>
     </message>
@@ -668,7 +673,7 @@ Whist</source>
         <translation>Privești cum joacă %1 roboți</translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+3"/>
         <source>You and one bot</source>
         <translation>Tu și un robot</translation>
     </message>
@@ -802,7 +807,7 @@ Whist</source>
         <translation>Cântărește %1 de împărțiri imaginate înaintea fiecărei cărți și socotește %2% din fiecare punct al unui adversar împotriva propriului scor, dar joacă o carte permisă la întâmplare în %3% din cazuri și își mută licitația cu cel mult unu în %4% din cazuri.</translation>
     </message>
     <message>
-        <location line="+160"/>
+        <location line="+158"/>
         <source>Bot speed</source>
         <translation>Viteza roboților</translation>
     </message>
