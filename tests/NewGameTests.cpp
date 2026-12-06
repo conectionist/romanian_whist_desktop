@@ -1793,3 +1793,32 @@ TEST_CASE("The opponents slider's height is set in one place", "[new-game]")
     // The layout takes the larger of the two, so a minimum of its own would change the height.
     REQUIRE(count->minimumSizeHint().height() == count->sizeHint().height());
 }
+
+TEST_CASE("More options closed over an open Technical options reopens closed", "[new-game]")
+{
+    newgame::Config config = newgame::defaults();
+    config.shuffleSeed.reset();
+    NewGameDialog first(config);
+
+    QToolButton* more = first.findChild<QToolButton*>("moreOptions");
+    QToolButton* technical = first.findChild<QToolButton*>("technicalOptions");
+    REQUIRE(more != nullptr);
+    REQUIRE(technical != nullptr);
+
+    more->click();
+    technical->click();
+    more->click();
+
+    NewGameDialog again(first.config());
+    QWidget* section = again.findChild<QWidget*>("moreSection");
+    QToolButton* reopened = again.findChild<QToolButton*>("moreOptions");
+    REQUIRE(section != nullptr);
+    REQUIRE(reopened != nullptr);
+    REQUIRE_FALSE(section->isVisibleTo(&again));
+
+    // Technical options is still open inside it, as it was left.
+    reopened->click();
+    QWidget* seed = again.findChild<QWidget*>("technicalSection");
+    REQUIRE(seed != nullptr);
+    REQUIRE(seed->isVisibleTo(&again));
+}

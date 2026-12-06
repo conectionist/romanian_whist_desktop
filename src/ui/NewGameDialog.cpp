@@ -919,8 +919,11 @@ NewGameDialog::NewGameDialog(const newgame::Config& _initial, QWidget* parent)
 
     // ---- more options ----
 
-    const bool technicalOpen = current.technicalOptions || current.shuffleSeed.has_value();
-    const bool moreOpen = current.moreOptions || technicalOpen;
+    // As they were left, each on its own: Technical options can be left open inside a
+    // closed More options. A fixed deal opens both, so a seed in use is in sight.
+    const bool fixedDealOn = current.shuffleSeed.has_value();
+    const bool technicalOpen = current.technicalOptions || fixedDealOn;
+    const bool moreOpen = current.moreOptions || fixedDealOn;
 
     moreToggle = foldButton(tr("More options"), moreOpen, this);
     moreToggle->setObjectName("moreOptions");
