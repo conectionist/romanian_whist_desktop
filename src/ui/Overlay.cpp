@@ -1051,7 +1051,7 @@ void Overlay::dress(QLabel* label, sheet::Role role)
     // A sheet's heading and its notes are centred, as its buttons are. The rules'
     // list and the settings' row names keep to the left, as a list and a form do.
     if(role == sheet::Role::Title || role == sheet::Role::Meta || role == sheet::Role::Note)
-        label->setAlignment(Qt::AlignHCenter);
+        label->setAlignment(Qt::AlignCenter);
 
     // Plain text, unless the line has asked for rich text itself and escapes what
     // it puts in. A QLabel's default AutoText reads anything with a tag on its

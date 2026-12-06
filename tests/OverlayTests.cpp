@@ -334,6 +334,9 @@ TEST_CASE("Every sheet centres its title and its buttons", "[overlay]")
             if(role.isValid() && role.toInt() == static_cast<int>(sheet::Role::Title))
             {
                 REQUIRE((label->alignment() & Qt::AlignHCenter) != 0);
+
+                // Down the row too, as a label is unless told otherwise.
+                REQUIRE((label->alignment() & Qt::AlignVCenter) != 0);
                 titles++;
             }
         }

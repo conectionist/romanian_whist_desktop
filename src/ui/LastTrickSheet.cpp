@@ -80,7 +80,6 @@ LastTrickSheet::LastTrickSheet(QWidget* parent) : Overlay(parent)
     title->setObjectName("lastTrickTitle");
     dress(title, sheet::Role::Title);
     title->setWordWrap(false);
-    title->setAlignment(Qt::AlignHCenter);
 
     inside->addWidget(title);
 
@@ -88,7 +87,6 @@ LastTrickSheet::LastTrickSheet(QWidget* parent) : Overlay(parent)
     meta->setObjectName("lastTrickMeta");
     dress(meta, sheet::Role::Meta);
     meta->setWordWrap(false);
-    meta->setAlignment(Qt::AlignHCenter);
 
     inside->addSpacing(2);
     inside->addWidget(meta);
