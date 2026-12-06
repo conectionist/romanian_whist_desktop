@@ -267,8 +267,10 @@ TEST_CASE("A sheet with a long line is 720 wide, and the line wraps", "[overlay]
     sheet.show();
     QCoreApplication::processEvents();
 
+    // Wrapped is more than one line: how many depends on the platform's font, which is narrower on
+    // Windows than on Linux.
     REQUIRE(sheet.sheetRect().width() == sheet::width);
-    REQUIRE(line->height() > 2 * line->fontMetrics().height());
+    REQUIRE(line->height() > line->fontMetrics().height());
 }
 
 // In a window too small for it, a sheet narrows to the page less its margins, and what does not fit
