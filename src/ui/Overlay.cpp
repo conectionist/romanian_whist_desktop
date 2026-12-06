@@ -1090,7 +1090,11 @@ QRect Overlay::sheetRect() const
 
 int Overlay::preferredWidth() const
 {
-    return std::min(sheet::width, naturalWidth(column));
+    // Room for the scroll bar on top of the content, or a sheet exactly as wide as
+    // its content loses a strip on the right when its body scrolls.
+    const int bar = bodyScrolls ? scroll->verticalScrollBar()->sizeHint().width() : 0;
+
+    return std::min(sheet::width, naturalWidth(column) + bar);
 }
 
 int Overlay::sheetWidth() const
@@ -1116,24 +1120,33 @@ int Overlay::contentWidth() const
 
 void Overlay::placeSheet()
 {
-    const int across = sheetWidth();
-
     // Every layout in the sheet forgets what it measured, the nested ones included:
     // a box layout keeps the height it last worked out for a width, and a row
     // measured while empty would go on answering with that height.
     invalidateLayouts(column);
 
-    int wanted = plaque->hasHeightForWidth() ? plaque->heightForWidth(across) : -1;
-
-    if(wanted <= 0)
-        wanted = plaque->sizeHint().height();
+    const auto heightAt = [this](int across)
+    {
+        const int wanted = plaque->hasHeightForWidth() ? plaque->heightForWidth(across) : -1;
+        return wanted > 0 ? wanted : plaque->sizeHint().height();
+    };
 
     const int room = std::max(0, height() - 2 * sheet::pageMargin);
-    const int down = std::min(wanted, room);
 
     // Whether the body scrolls is decided here, not left to the scroll area, so the
-    // bar Qt shows and contentWidth() always agree.
-    bodyScrolls = wanted > room;
+    // bar Qt shows and contentWidth() always agree. Measured without the bar: a
+    // sheet widened by the bar gives its content the same room, so it still scrolls.
+    bodyScrolls = false;
+    int across = sheetWidth();
+    const int wanted = heightAt(across);
+
+    if(wanted > room)
+    {
+        bodyScrolls = true;
+        across = sheetWidth();
+    }
+
+    const int down = std::min(wanted, room);
 
     const Qt::ScrollBarPolicy bar = bodyScrolls ? Qt::ScrollBarAlwaysOn : Qt::ScrollBarAlwaysOff;
 

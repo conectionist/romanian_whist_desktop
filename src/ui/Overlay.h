@@ -292,8 +292,8 @@ protected:
     void placeSheet();
 
     // How wide the sheet is, its border included, on a page with room for it: as
-    // wide as its widest line, table or row of buttons, and no wider than 720.
-    // placeSheet() still keeps it on the page.
+    // wide as its widest line, table or row of buttons, and the scroll bar when the
+    // body scrolls, and no wider than 720. placeSheet() still keeps it on the page.
     [[nodiscard]] int preferredWidth() const;
 
     // What the sheet's content has across, inside its border and padding: 658 at

@@ -317,6 +317,24 @@ TEST_CASE("Every sheet stays on the page at the smallest window and Rules scroll
     }
 }
 
+TEST_CASE("A sheet whose body scrolls is widened by the bar, not clipped by it", "[overlay]")
+{
+    // Wide enough for every sheet, and too short for any: each one scrolls.
+    EverySheet every(QSize(1920, 100));
+
+    for(Overlay* sheet : every.sheets)
+    {
+        INFO(sheet->metaObject()->className());
+
+        QScrollArea* area = driving::requireChild<QScrollArea>(*sheet);
+        REQUIRE(area->verticalScrollBar()->maximum() > 0);
+
+        // A body wider than the room beside the bar is cut off on the right: there is no
+        // horizontal scroll bar to reach the rest.
+        REQUIRE(area->widget()->width() <= area->viewport()->width());
+    }
+}
+
 TEST_CASE("Every sheet centres its title and its buttons", "[overlay]")
 {
     EverySheet every(QSize(1920, 1034));
