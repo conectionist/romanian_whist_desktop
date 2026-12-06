@@ -12,6 +12,46 @@ into the GitHub release. A section runs to the next line that starts with two ha
 so its own headings take three.
 -->
 
+## 2.5.0
+
+**The table stays easy to read in any window, from a large screen to a small laptop, and Forehead
+rounds explain themselves.**
+
+### Added
+
+- **A notice opens each Forehead round you play in**: you see everyone's card but your own.
+  Nobody bids, the computer players included, until you press OK, Enter or Space.
+- **In a Forehead round, point at a player, or at their card on the table, to see their card
+  larger**, over their portrait.
+- **Tabs at the window's edges** open and close the score table and the trick panel. Folded, the
+  score table still shows each player's name, bid and tricks taken. Each panel opens by itself
+  where there is room for it. A click on a tab is kept until you quit.
+
+### Changed
+
+- **Text stays a readable size in any window.** In a smaller window the table shrinks first. Then
+  the top player's card and your own get slimmer, and the Round history and Last trick buttons
+  show only their icons. The window can be made as small as a maximized window on a 1366 × 768
+  screen, and no smaller.
+- **The trump lies face up in a wooden tray in the middle of the table**, with a sash across it
+  that says "Trump". In a round of 8, which has no trump, the tray says so. The score table no
+  longer shows the trump, and the logo is no longer drawn on the table.
+- **Played cards lie on the line to the player who played them**, close around the tray.
+- **The score table is at the right edge of the window and the trick panel at the left.** With four
+  or five players they sit below the players at the sides.
+- **The round's details** (the round, the cards dealt, the round type and how the bids stand) have
+  their own panel in the top-right corner. The Round history and Last trick buttons are in the
+  top-left corner.
+- **The bid strip is smaller** and sits between the trump and your hand, without the line under
+  it about the bids so far. Its question and its numbers are closer in size.
+- **The tricks taken and the bid on each player's card read "T/B: 1/2"** instead of
+  "Taken/Bid: 1/2" ("F/L: 1/2" in Romanian), short enough for the slimmer cards.
+
+### Fixed
+
+- **In a very large, nearly square window, the score table no longer touches the top-right
+  player's card.**
+
 ## 2.4.0
 
 **The game shows its icon on Windows and macOS before it starts, and every download is about 4 MB
