@@ -75,16 +75,16 @@ void HistorySheet::showHistory(const std::vector<RoundResult>& rounds,
             heads.push_back(QString::fromStdString(seat.name));
     }
 
-    // The mock-up's columns: the round, the cards dealt in it, and a player each,
-    // whose names give way to fit six of them. Rebuilt every time, since a game with
-    // fewer seats can follow one with more.
+    // The round, the cards dealt in it, and a player each, whose names give way to
+    // fit six of them; every column centred, so a name sits over its figures.
+    // Rebuilt every time, since a game with fewer seats can follow one with more.
     std::vector<SheetTable::Column> columns = {
-        { QCoreApplication::translate("historysheet", "Round"), Qt::AlignLeft },
-        { QCoreApplication::translate("historysheet", "Cards"), Qt::AlignRight }
+        { QCoreApplication::translate("historysheet", "Round"), Qt::AlignHCenter },
+        { QCoreApplication::translate("historysheet", "Cards"), Qt::AlignHCenter }
     };
 
     for(const QString& name : heads)
-        columns.push_back({ name, Qt::AlignRight, true });
+        columns.push_back({ name, Qt::AlignHCenter, true });
 
     rows->setColumns(std::move(columns));
 
