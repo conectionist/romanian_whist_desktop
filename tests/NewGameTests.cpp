@@ -29,6 +29,7 @@
 #include <QSpinBox>
 #include <QStyle>
 #include <QStyleOptionSlider>
+#include <QToolButton>
 
 #include <iterator>
 #include <memory>
@@ -1584,7 +1585,11 @@ TEST_CASE("In Romanian the New Game dialog's speed row keeps its slider and fits
 {
     const RomanianTranslation romanian;
 
-    NewGameDialog dialog(playingConfig());
+    // Every section open: the tallest the dialog gets.
+    newgame::Config config = playingConfig();
+    config.moreOptions = true;
+    config.technicalOptions = true;
+    NewGameDialog dialog(config);
 
     QRadioButton* watch = dialog.findChild<QRadioButton*>("watching");
     QSlider* count = dialog.findChild<QSlider*>("opponents");
@@ -1640,4 +1645,140 @@ TEST_CASE("In Romanian the New Game dialog's speed row keeps its slider and fits
     INFO("dialog " << dialog.sizeHint().width() << "x" << dialog.sizeHint().height());
     REQUIRE(dialog.sizeHint().width() <= 1366);
     REQUIRE(dialog.sizeHint().height() <= 768 - 80);
+}
+
+TEST_CASE("The dialog opens on your name, your gender and the line-up, and nothing more",
+          "[new-game]")
+{
+    NewGameDialog dialog(newgame::defaults());
+
+    for(const char* shown : { "humanName", "humanGender", "lineup", "moreOptions", "deal" })
+    {
+        INFO(shown);
+        QWidget* widget = dialog.findChild<QWidget*>(shown);
+        REQUIRE(widget != nullptr);
+        REQUIRE(widget->isVisibleTo(&dialog));
+    }
+
+    for(const char* hidden : { "moreSection", "technicalOptions", "technicalSection", "seed" })
+    {
+        INFO(hidden);
+        QWidget* widget = dialog.findChild<QWidget*>(hidden);
+        REQUIRE(widget != nullptr);
+        REQUIRE_FALSE(widget->isVisibleTo(&dialog));
+    }
+
+    const QLabel* lineup = dialog.findChild<QLabel*>("lineup");
+    REQUIRE(lineup != nullptr);
+    REQUIRE(lineup->text().startsWith(QStringLiteral("You and three bots\n26 rounds")));
+    REQUIRE_FALSE(dialog.config().moreOptions);
+    REQUIRE_FALSE(dialog.config().technicalOptions);
+}
+
+TEST_CASE("More options opens the rest, and closing it keeps what was set there", "[new-game]")
+{
+    NewGameDialog dialog(newgame::defaults());
+
+    QToolButton* more = dialog.findChild<QToolButton*>("moreOptions");
+    QWidget* section = dialog.findChild<QWidget*>("moreSection");
+    QLabel* lineup = dialog.findChild<QLabel*>("lineup");
+    QSlider* count = dialog.findChild<QSlider*>("opponents");
+    REQUIRE(more != nullptr);
+    REQUIRE(section != nullptr);
+    REQUIRE(lineup != nullptr);
+    REQUIRE(count != nullptr);
+
+    more->click();
+    REQUIRE(section->isVisibleTo(&dialog));
+    REQUIRE_FALSE(lineup->isVisibleTo(&dialog));
+    REQUIRE(dialog.config().moreOptions);
+
+    count->setValue(5);
+
+    more->click();
+    REQUIRE_FALSE(section->isVisibleTo(&dialog));
+    REQUIRE(lineup->isVisibleTo(&dialog));
+    REQUIRE_FALSE(dialog.config().moreOptions);
+    REQUIRE(dialog.config().bots.size() == 5);
+    REQUIRE(lineup->text().startsWith(QStringLiteral("You and five bots\n")));
+}
+
+TEST_CASE("Technical options shows only with More options, and a fixed deal opens both",
+          "[new-game]")
+{
+    newgame::Config config = newgame::defaults();
+    config.shuffleSeed.reset();
+
+    SECTION("Closed, it opens on a click and stays closed while More options is")
+    {
+        NewGameDialog dialog(config);
+
+        QToolButton* more = dialog.findChild<QToolButton*>("moreOptions");
+        QToolButton* technical = dialog.findChild<QToolButton*>("technicalOptions");
+        QWidget* section = dialog.findChild<QWidget*>("technicalSection");
+        REQUIRE(more != nullptr);
+        REQUIRE(technical != nullptr);
+        REQUIRE(section != nullptr);
+
+        more->click();
+        REQUIRE(technical->isVisibleTo(&dialog));
+        REQUIRE_FALSE(section->isVisibleTo(&dialog));
+
+        technical->click();
+        REQUIRE(section->isVisibleTo(&dialog));
+        REQUIRE(dialog.config().technicalOptions);
+
+        more->click();
+        REQUIRE_FALSE(technical->isVisibleTo(&dialog));
+        REQUIRE_FALSE(section->isVisibleTo(&dialog));
+
+        // Reopened as it was left.
+        more->click();
+        REQUIRE(section->isVisibleTo(&dialog));
+    }
+
+    SECTION("A fixed deal is never hidden")
+    {
+        config.shuffleSeed = 7u;
+        NewGameDialog dialog(config);
+
+        QWidget* section = dialog.findChild<QWidget*>("technicalSection");
+        QWidget* seed = dialog.findChild<QWidget*>("seed");
+        REQUIRE(section != nullptr);
+        REQUIRE(seed != nullptr);
+        REQUIRE(section->isVisibleTo(&dialog));
+        REQUIRE(seed->isVisibleTo(&dialog));
+    }
+}
+
+TEST_CASE("New Game reopens with the sections as they were left", "[new-game]")
+{
+    NewGameDialog first(newgame::defaults());
+
+    QToolButton* more = first.findChild<QToolButton*>("moreOptions");
+    REQUIRE(more != nullptr);
+    more->click();
+
+    NewGameDialog again(first.config());
+    QWidget* section = again.findChild<QWidget*>("moreSection");
+    QWidget* technical = again.findChild<QWidget*>("technicalSection");
+    REQUIRE(section != nullptr);
+    REQUIRE(technical != nullptr);
+    REQUIRE(section->isVisibleTo(&again));
+    REQUIRE_FALSE(technical->isVisibleTo(&again));
+}
+
+TEST_CASE("The line-up says who plays, in words, and never the game's shape", "[new-game]")
+{
+    newgame::Config config = newgame::defaults();
+    config.bots = named({ "Ana" });
+    config.botLevels = { newgame::BotLevel::LowRisk };
+    REQUIRE(newgame::lineupText(config).startsWith(QStringLiteral("You and one bot\n")));
+
+    const newgame::Config watched = watchingConfig(4);
+    REQUIRE(newgame::lineupText(watched).startsWith(QStringLiteral("You watch four bots play\n")));
+
+    REQUIRE_FALSE(newgame::lineupText(newgame::defaults()).contains(QStringLiteral("1-8-1")));
+    REQUIRE(newgame::lineupText(newgame::defaults())
+                .endsWith(newgame::summaryText(newgame::defaults())));
 }

@@ -29,6 +29,7 @@
 #include <QSpinBox>
 #include <QStyle>
 #include <QStyleOptionSlider>
+#include <QToolButton>
 
 #include <algorithm>
 #include <array>
@@ -215,6 +216,66 @@ QString searchingTooltip(const reckoner::ReckonerKnobs& knobs)
         .arg(QString::number(knobs.K_play), percent(knobs.lambdaDefault),
              percent(knobs.lambdaLeader));
 }
+
+// A count of bots in words, as lineupText() says it: two to six.
+QString botCountWord(std::size_t count)
+{
+    switch(count)
+    {
+    case 2:  return QCoreApplication::translate("newgame", "two", "bots");
+    case 3:  return QCoreApplication::translate("newgame", "three", "bots");
+    case 4:  return QCoreApplication::translate("newgame", "four", "bots");
+    case 5:  return QCoreApplication::translate("newgame", "five", "bots");
+    case 6:  return QCoreApplication::translate("newgame", "six", "bots");
+    default: return QString::number(count);
+    }
+}
+
+// Above Deal and Cancel.
+constexpr int buttonGap = 12;
+
+// How far More options' controls stand in from its heading: past the arrow, under
+// the heading's words.
+constexpr int sectionIndent = 18;
+
+// A folded section's heading: an arrow and bold words, pressed to open or close it.
+// Not checkable, since a checked tool button is drawn pressed in: the arrow says
+// whether the section is open.
+QToolButton* foldButton(const QString& text, bool open, QWidget* parent)
+{
+    QToolButton* button = new QToolButton(parent);
+    button->setText(text);
+    button->setArrowType(open ? Qt::DownArrow : Qt::RightArrow);
+    button->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    button->setAutoRaise(true);
+
+    QFont font = button->font();
+    font.setBold(true);
+    button->setFont(font);
+
+    return button;
+}
+
+bool isOpen(const QToolButton* fold)
+{
+    return fold->arrowType() == Qt::DownArrow;
+}
+
+// Opens a closed section and closes an open one, and says which it now is.
+bool flip(QToolButton* fold)
+{
+    const bool open = !isOpen(fold);
+    fold->setArrowType(open ? Qt::DownArrow : Qt::RightArrow);
+    return open;
+}
+
+// Grey, as a placeholder is: words about the setup, not a control.
+void mute(QLabel* label)
+{
+    QPalette palette = label->palette();
+    palette.setColor(QPalette::WindowText, palette.color(QPalette::PlaceholderText));
+    label->setPalette(palette);
+}
 }
 
 newgame::Config newgame::defaults()
@@ -322,6 +383,23 @@ int newgame::estimatedMinutes(const Config& config)
     const auto total = perTrick * averageTricksPerRound * roundCount(config);
 
     return static_cast<int>(std::chrono::duration_cast<std::chrono::minutes>(total).count());
+}
+
+QString newgame::lineupText(const Config& config)
+{
+    const std::size_t bots = config.bots.size();
+    QString who;
+
+    // No "1-8-1" here: a new player does not know the term, and does not need it to start.
+    if(config.spectator)
+        who = QCoreApplication::translate("newgame", "You watch %1 bots play")
+                  .arg(botCountWord(bots));
+    else if(bots == 1)
+        who = QCoreApplication::translate("newgame", "You and one bot");
+    else
+        who = QCoreApplication::translate("newgame", "You and %1 bots").arg(botCountWord(bots));
+
+    return who + QLatin1Char('\n') + summaryText(config);
 }
 
 QString newgame::summaryText(const Config& config)
@@ -801,6 +879,9 @@ NewGameDialog::NewGameDialog(const newgame::Config& _initial, QWidget* parent)
 
     QVBoxLayout* stack = new QVBoxLayout(this);
 
+    // The dialog takes the size of what is open, and shrinks again when a section closes.
+    stack->setSizeConstraint(QLayout::SetFixedSize);
+
     watching = new QRadioButton(tr("I'm watching"), this);
     watching->setObjectName("watching");
 
@@ -811,13 +892,6 @@ NewGameDialog::NewGameDialog(const newgame::Config& _initial, QWidget* parent)
     whoGroup->addButton(playing);
     whoGroup->addButton(watching);
 
-    QHBoxLayout* who = new QHBoxLayout;
-    who->addWidget(playing);
-    who->addWidget(watching);
-    who->addStretch(1);
-    stack->addLayout(who);
-
-    QFormLayout* top = new QFormLayout;
     humanName = new QLineEdit(this);
     humanName->setMaxLength(newgame::MaximumNameLength);
 
@@ -830,10 +904,44 @@ NewGameDialog::NewGameDialog(const newgame::Config& _initial, QWidget* parent)
     humanGender = genderBox(this, current.human.gender);
     humanGender->setObjectName("humanGender");
 
+    // Your name and gender stay in sight with every section closed: the gender is
+    // your face at the table, and in Romanian the words the table says about you.
+    QFormLayout* yours = new QFormLayout;
     QHBoxLayout* humanRow = new QHBoxLayout;
     humanRow->addWidget(humanName);
     humanRow->addWidget(humanGender);
-    top->addRow(humanNameLabel, humanRow);
+    yours->addRow(humanNameLabel, humanRow);
+    stack->addLayout(yours);
+
+    lineup = new QLabel(this);
+    lineup->setObjectName("lineup");
+    lineup->setAlignment(Qt::AlignCenter);
+    mute(lineup);
+    stack->addWidget(lineup);
+
+    // ---- more options ----
+
+    const bool technicalOpen = current.technicalOptions || current.shuffleSeed.has_value();
+    const bool moreOpen = current.moreOptions || technicalOpen;
+
+    moreToggle = foldButton(tr("More options"), moreOpen, this);
+    moreToggle->setObjectName("moreOptions");
+    stack->addWidget(moreToggle, 0, Qt::AlignLeft);
+
+    moreSection = new QWidget(this);
+    moreSection->setObjectName("moreSection");
+    QVBoxLayout* const outer = stack;
+    stack = new QVBoxLayout(moreSection);
+    stack->setContentsMargins(sectionIndent, 0, 0, 0);
+    outer->addWidget(moreSection);
+
+    QHBoxLayout* who = new QHBoxLayout;
+    who->addWidget(playing);
+    who->addWidget(watching);
+    who->addStretch(1);
+    stack->addLayout(who);
+
+    QFormLayout* top = new QFormLayout;
 
     NumberedSlider* const numbered = new NumberedSlider(this);
     opponents = numbered;
@@ -914,11 +1022,42 @@ NewGameDialog::NewGameDialog(const newgame::Config& _initial, QWidget* parent)
     seed->setRange(0, 999999);
     seed->setValue(42);
 
-    QHBoxLayout* seedRow = new QHBoxLayout;
+    // ---- technical options ----
+
+    // Inside More options: a seed is for testing and replaying, not for someone who
+    // came to change a bot's level. It opens beside its heading, so the dialog with
+    // every section open still fits a 720 px screen.
+    technicalToggle = foldButton(tr("Technical options"), technicalOpen, this);
+    technicalToggle->setObjectName("technicalOptions");
+
+    technicalSection = new QWidget(this);
+    technicalSection->setObjectName("technicalSection");
+    QHBoxLayout* seedRow = new QHBoxLayout(technicalSection);
+    seedRow->setContentsMargins(0, 0, 0, 0);
     seedRow->addWidget(fixedDeal);
     seedRow->addWidget(seed);
-    seedRow->addStretch(1);
-    stack->addLayout(seedRow);
+
+    // While More options is open the seed's room is kept, shown or not, so opening
+    // Technical options does not make the dialog jump wider.
+    const auto holdTechnicalRoom = [this](bool hold)
+    {
+        QSizePolicy policy = technicalSection->sizePolicy();
+        policy.setRetainSizeWhenHidden(hold);
+        technicalSection->setSizePolicy(policy);
+    };
+
+    const QString seedNote = tr("The same seed deals the same cards every time: to test "
+                                "something, or to play a game again.");
+    fixedDeal->setToolTip(seedNote);
+    seed->setToolTip(seedNote);
+
+    QHBoxLayout* technical = new QHBoxLayout;
+    technical->addWidget(technicalToggle);
+    technical->addWidget(technicalSection);
+    technical->addStretch(1);
+    stack->addLayout(technical);
+
+    stack = outer;
 
     // ---- the verdict ----
 
@@ -929,6 +1068,10 @@ NewGameDialog::NewGameDialog(const newgame::Config& _initial, QWidget* parent)
     // Plain text, because the message quotes a name as read, and a name can hold markup
     // characters: Qt's default reads anything that looks like markup as rich text.
     error->setTextFormat(Qt::PlainText);
+
+    // A clear gap above Deal and Cancel, so they read as the dialog's and not as the
+    // last section's.
+    stack->addSpacing(buttonGap);
     stack->addWidget(error);
 
     QDialogButtonBox* buttons = new QDialogButtonBox(this);
@@ -995,6 +1138,31 @@ NewGameDialog::NewGameDialog(const newgame::Config& _initial, QWidget* parent)
         refresh();
     });
     connect(seed, &QSpinBox::valueChanged, this, onChange);
+
+    // Closing a section keeps what was set in it: Deal deals what the controls hold,
+    // shown or not.
+    connect(moreToggle, &QToolButton::clicked, this, [this, holdTechnicalRoom]
+    {
+        const bool open = flip(moreToggle);
+        moreSection->setVisible(open);
+        technicalToggle->setVisible(open);
+        technicalSection->setVisible(open && isOpen(technicalToggle));
+        holdTechnicalRoom(open);
+        lineup->setVisible(!open);
+        refresh();
+    });
+    connect(technicalToggle, &QToolButton::clicked, this, [this]
+    {
+        const bool open = flip(technicalToggle);
+        technicalSection->setVisible(open);
+        refresh();
+    });
+
+    moreSection->setVisible(moreOpen);
+    lineup->setVisible(!moreOpen);
+    technicalToggle->setVisible(moreOpen);
+    technicalSection->setVisible(technicalOpen);
+    holdTechnicalRoom(moreOpen);
 
     seed->setEnabled(fixedDeal->isChecked());
     humanNameLabel->setEnabled(!current.spectator);
@@ -1164,11 +1332,18 @@ void NewGameDialog::refresh()
                                .arg(QString::number(newgame::MinimumSeats),
                                     QString::number(newgame::MaximumSeats)));
 
+    current.moreOptions = isOpen(moreToggle);
+    current.technicalOptions = isOpen(technicalToggle);
+
     summary->setText(newgame::summaryText(current));
+    lineup->setText(newgame::lineupText(current));
 
     // Marked and disabled, not reported after the fact: the message names the
     // offending value, and Deal cannot be pressed while one stands.
     const std::optional<QString> wrong = newgame::firstError(current);
     error->setText(wrong.value_or(QString()));
+
+    // Hidden while empty, or it keeps a gap above Deal for no message.
+    error->setVisible(wrong.has_value());
     deal->setEnabled(!wrong.has_value());
 }

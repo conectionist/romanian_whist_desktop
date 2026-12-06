@@ -24,7 +24,8 @@ It runs on Linux, Windows and macOS, in English or Romanian.
   full round-by-round history and the last trick on demand.
 - **Pace it your way.** Set how quickly the computer players move, how fast cards animate, and
   whether the game waits for you after each round.
-- **Fixed deals.** Give a seed to deal the same game again.
+- **Fixed deals.** Give a seed, under the New Game dialog's technical options, to deal the same
+  game again.
 - **English and Romanian.**
 
 ## Screenshots
@@ -120,7 +121,8 @@ The full rules are under **Rules** in the app, and in the engine's
 | Reckoner (Alpha) | Imagines no deals and plays by rule, but sometimes plays a random card. |
 | Reckoner (Beta, Gamma, Delta) | Imagines possible deals before each card and plays what does best across them, counting part of every point an opponent scores against its own. Beta sometimes plays at random; Gamma and Delta never do. |
 
-In the New Game dialog, hover over a choice in an opponent's list for the details.
+In the New Game dialog, open **More options** and hover over a choice in an opponent's list for
+the details.
 
 ## Download
 

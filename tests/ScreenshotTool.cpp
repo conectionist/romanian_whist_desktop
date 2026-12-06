@@ -158,7 +158,7 @@ newgame::Config shotConfig(int players)
 }
 
 // The fields of `got` that are not what `want` asked for, by name. A field added to newgame::Config
-// has to be added here, or the dialog is free to deal it at whatever value it likes.
+// that changes the game has to be added here, or the dialog is free to deal it at any value.
 QStringList differences(const newgame::Config& want, const newgame::Config& got)
 {
     QStringList wrong;
@@ -1150,36 +1150,60 @@ TEST_CASE("A screenshot of the language dialog", "[.screenshot]")
     CHECK(picture.deviceIndependentSize().toSize() == dialog.size());
 }
 
-// new-game.png: the setup dialog at its own size, on shotConfig(4). The mock-up has
-// no namesake. The dialog draws the opponents' names at random as it opens, so the
-// config's are typed back in to keep the picture the same on every run.
-TEST_CASE("A screenshot of the new game dialog", "[.screenshot]")
+// new-game-small.png, new-game-more.png and new-game.png: the setup dialog at its own size on
+// shotConfig(4), as it first opens, with More options open, and with Technical options open too.
+// No namesake in the mock-up.
+TEST_CASE("Screenshots of the new game dialog", "[.screenshot]")
 {
     const ShotsTranslation translation;
 
     const QString dir = shotsDirectory();
     REQUIRE(QDir().mkpath(dir));
 
-    const newgame::Config config = shotConfig(4);
-    NewGameDialog dialog(config);
-
-    for(std::size_t seat = 0; seat < config.bots.size(); seat++)
+    struct Shot
     {
-        QLineEdit* name = dialog.findChild<QLineEdit*>(QStringLiteral("botName%1").arg(seat));
-        REQUIRE(name != nullptr);
-        name->setText(QString::fromStdString(config.bots.at(seat).name));
+        const char* file;
+        bool more;
+        bool technical;
+    };
+
+    for(const Shot& shot :
+        { Shot{ "new-game-small.png", false, false }, Shot{ "new-game-more.png", true, false },
+          Shot{ "new-game.png", true, true } })
+    {
+        newgame::Config config = shotConfig(4);
+        config.moreOptions = shot.more;
+        config.technicalOptions = shot.technical;
+
+        // As a new player finds it, where the games shot elsewhere wait for nobody.
+        config.waitAfterEachRound = newgame::Config{}.waitAfterEachRound;
+
+        // A fixed deal opens Technical options by itself.
+        if(!shot.technical)
+            config.shuffleSeed.reset();
+
+        NewGameDialog dialog(config);
+
+        // The dialog draws fresh names as it opens: the config's are typed back in, so
+        // the picture is the same on every run.
+        for(std::size_t seat = 0; seat < config.bots.size(); seat++)
+        {
+            QLineEdit* name = dialog.findChild<QLineEdit*>(QStringLiteral("botName%1").arg(seat));
+            REQUIRE(name != nullptr);
+            name->setText(QString::fromStdString(config.bots.at(seat).name));
+        }
+
+        dialog.show();
+        pump(200);
+
+        const QPixmap picture = dialog.grab();
+        const QString path = QDir(dir).filePath(QString::fromLatin1(shot.file));
+        REQUIRE(picture.save(path));
+
+        std::cout << path.toStdString() << ": the new game dialog\n";
+
+        CHECK(picture.deviceIndependentSize().toSize() == dialog.size());
     }
-
-    dialog.show();
-    pump(200);
-
-    const QPixmap picture = dialog.grab();
-    const QString path = QDir(dir).filePath(QStringLiteral("new-game.png"));
-    REQUIRE(picture.save(path));
-
-    std::cout << path.toStdString() << ": the new game dialog\n";
-
-    CHECK(picture.deviceIndependentSize().toSize() == dialog.size());
 }
 
 // ---- the window's sizes ----

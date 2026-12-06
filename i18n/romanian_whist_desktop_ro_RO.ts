@@ -178,7 +178,7 @@
 <context>
     <name>NewGameDialog</name>
     <message>
-        <location filename="../src/ui/NewGameDialog.cpp" line="+57"/>
+        <location filename="../src/ui/NewGameDialog.cpp" line="+58"/>
         <source>Male</source>
         <translation>Bărbat</translation>
     </message>
@@ -188,12 +188,12 @@
         <translation>Femeie</translation>
     </message>
     <message>
-        <location line="+738"/>
+        <location line="+811"/>
         <source>New Game</source>
         <translation>Joc nou</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+11"/>
         <source>I&apos;m watching</source>
         <translation>Doar privesc</translation>
     </message>
@@ -203,12 +203,17 @@
         <translation>Joc și eu</translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="+14"/>
         <source>Your name</source>
         <translation>Numele tău</translation>
     </message>
     <message>
-        <location line="+23"/>
+        <location line="+25"/>
+        <source>More options</source>
+        <translation>Mai multe opțiuni</translation>
+    </message>
+    <message>
+        <location line="+32"/>
         <source>Opponents</source>
         <translation>Adversari</translation>
     </message>
@@ -248,12 +253,22 @@
         <translation>Împărțire fixă, sămânța</translation>
     </message>
     <message>
-        <location line="+30"/>
+        <location line="+18"/>
+        <source>Technical options</source>
+        <translation>Opțiuni tehnice</translation>
+    </message>
+    <message>
+        <location line="+19"/>
+        <source>The same seed deals the same cards every time: to test something, or to play a game again.</source>
+        <translation>Aceeași sămânță împarte aceleași cărți de fiecare dată: ca să testezi ceva sau ca să joci din nou același joc.</translation>
+    </message>
+    <message>
+        <location line="+23"/>
         <source>Deal</source>
         <translation>Împarte</translation>
     </message>
     <message>
-        <location line="+105"/>
+        <location line="+131"/>
         <source>%1.</source>
         <translation>%1.</translation>
     </message>
@@ -608,17 +623,62 @@ Whist</source>
 <context>
     <name>newgame</name>
     <message>
-        <location filename="../src/ui/NewGameDialog.cpp" line="-952"/>
+        <location filename="../src/ui/NewGameDialog.cpp" line="-1111"/>
         <source>Weighs %1 imagined deals before each card, never plays at random, and counts %2% of every point an opponent scores against its own, %3% of the leader&apos;s.</source>
         <translation>Cântărește %1 de împărțiri imaginate înaintea fiecărei cărți, nu joacă niciodată la întâmplare și socotește %2% din fiecare punct al unui adversar împotriva propriului scor, %3% din ale liderului.</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+13"/>
+        <source>two</source>
+        <comment>bots</comment>
+        <translation>doi</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>three</source>
+        <comment>bots</comment>
+        <translation>trei</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>four</source>
+        <comment>bots</comment>
+        <translation>patru</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>five</source>
+        <comment>bots</comment>
+        <translation>cinci</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>six</source>
+        <comment>bots</comment>
+        <translation>șase</translation>
+    </message>
+    <message>
+        <location line="+54"/>
         <source>Player</source>
         <translation>Jucător</translation>
     </message>
+    <message>
+        <location line="+109"/>
+        <source>You watch %1 bots play</source>
+        <translation>Privești cum joacă %1 roboți</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>You and one bot</source>
+        <translation>Tu și un robot</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>You and %1 bots</source>
+        <translation>Tu și %1 roboți</translation>
+    </message>
     <message numerus="yes">
-        <location line="+113"/>
+        <location line="+16"/>
         <location line="+4"/>
         <source>%n rounds</source>
         <translation>
