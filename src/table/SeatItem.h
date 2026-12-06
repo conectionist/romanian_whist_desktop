@@ -62,7 +62,7 @@ QRectF foreheadRect(const Layout& layout);
 QSizeF portraitPicture();
 
 // The pill: three states once the bidding is over and a neutral one before.
-// `Neutral` covers "No bid yet", "Bidding…" and a bid made while others are still
+// `Neutral` covers "?/?", "Bidding…" and a bid made while others are still
 // bidding: nobody has taken a trick yet, so there is no target to be on.
 enum class Pill
 {

@@ -299,14 +299,12 @@
         <translation>Licitează…</translation>
     </message>
     <message>
-        <location line="+1"/>
         <source>No bid yet</source>
-        <translation>Fără licitație</translation>
+        <translation type="vanished">Fără licitație</translation>
     </message>
     <message>
-        <location line="+5"/>
         <source>T/B: %1/%2</source>
-        <translation>F/L: %1/%2</translation>
+        <translation type="vanished">F/L: %1/%2</translation>
     </message>
 </context>
 <context>
