@@ -1385,7 +1385,7 @@ void NewGameDialog::orderTabs()
 
     order.insert(order.end(),
                  { structure181, structure818, foreheadAndHidden, allOnesForehead, speed,
-                   waitEachRound, technicalToggle, fixedDeal, seed, deal, cancel });
+                   waitEachRound, technicalToggle, fixedDeal, seed, cancel, deal });
 
     for(std::size_t i = 1; i < order.size(); i++)
         QWidget::setTabOrder(order[i - 1], order[i]);

@@ -1957,7 +1957,7 @@ TEST_CASE("Tab goes through the dialog top to bottom", "[new-game]")
                                 "watching",     "opponents",   "botName0",      "botGender0",
                                 "botLevel0",    "botName2",    "botLevel2",     "structure181",
                                 "structure818", "speed",       "waitEachRound", "technicalOptions",
-                                "fixedDeal",    "seed",        "deal" };
+                                "fixedDeal",    "seed",        "cancel",        "deal" };
 
     qsizetype last = -1;
 
