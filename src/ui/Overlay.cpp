@@ -17,6 +17,7 @@
 #include <QPalette>
 #include <QScrollArea>
 #include <QScrollBar>
+#include <QTextDocument>
 #include <QVariant>
 
 #include <algorithm>
@@ -53,6 +54,10 @@ constexpr int cellPaddingY = 7;
 constexpr int headingPaddingY = 6;
 constexpr int cellPaddingX = 8;
 constexpr int ruleDepth = 1;
+
+// What a table sized to its content adds to each column, so its columns do not
+// crowd together on a narrow sheet.
+constexpr int columnAir = 16;
 
 // Where a label keeps its role, so a new theme can colour it again.
 constexpr const char* roleProperty = "sheet.role";
@@ -187,6 +192,84 @@ private:
     QString noteText;
     QColor noteColour;
 };
+
+}
+
+namespace
+{
+
+int naturalWidth(const QLayout* layout);
+
+// How wide a widget would be with all the room it wants: a wrapping label on one
+// line, up to its own maximum, so a sheet can be as narrow as its widest line.
+int naturalWidth(const QWidget* widget)
+{
+    if(widget->isHidden())
+        return 0;
+
+    if(const SheetTable* table = qobject_cast<const SheetTable*>(widget))
+        return table->naturalWidth();
+
+    const QLabel* label = qobject_cast<const QLabel*>(widget);
+
+    if(label == nullptr || !label->wordWrap())
+        return std::max(widget->sizeHint().width(), widget->minimumWidth());
+
+    QTextDocument document;
+    document.setDefaultFont(label->font());
+    document.setDocumentMargin(0);
+
+    if(label->textFormat() == Qt::RichText)
+        document.setHtml(label->text());
+    else
+        document.setPlainText(label->text());
+
+    const QMargins margins = label->contentsMargins();
+    const int across = static_cast<int>(std::ceil(document.idealWidth())) + margins.left()
+                     + margins.right() + 2 * label->margin();
+
+    return std::min(label->maximumWidth(), across);
+}
+
+int naturalWidth(QLayoutItem* item)
+{
+    if(const QWidget* widget = item->widget())
+        return naturalWidth(widget);
+
+    if(const QLayout* layout = item->layout())
+        return naturalWidth(layout);
+
+    return item->sizeHint().width();
+}
+
+int naturalWidth(const QLayout* layout)
+{
+    const QBoxLayout* box = qobject_cast<const QBoxLayout*>(layout);
+    const bool across = box != nullptr
+                     && (box->direction() == QBoxLayout::LeftToRight
+                         || box->direction() == QBoxLayout::RightToLeft);
+
+    int widest = 0;
+    int total = 0;
+    int shown = 0;
+
+    for(int i = 0; i < layout->count(); i++)
+    {
+        QLayoutItem* item = layout->itemAt(i);
+        const int width = naturalWidth(item);
+
+        widest = std::max(widest, width);
+        total += width;
+
+        if(width > 0 && item->spacerItem() == nullptr)
+            shown++;
+    }
+
+    const QMargins margins = layout->contentsMargins();
+    const int gaps = across ? std::max(0, layout->spacing()) * std::max(0, shown - 1) : 0;
+
+    return (across ? total + gaps : widest) + margins.left() + margins.right();
+}
 
 }
 
@@ -496,6 +579,24 @@ std::vector<int> SheetTable::cellWidths() const
     }
 
     return cells;
+}
+
+int SheetTable::naturalWidth() const
+{
+    // Each column as wide as its widest cell or its whole heading, with room to
+    // breathe between them, as the headings are never shortened while it fits.
+    const std::vector<int> cells = cellWidths();
+    const QFontMetrics metrics(headingFont());
+
+    int total = 0;
+
+    for(std::size_t c = 0; c < columns.size(); c++)
+    {
+        const int heading = metrics.horizontalAdvance(columns[c].heading) + 2 * cellPaddingX;
+        total += std::max(cells[c], heading) + columnAir;
+    }
+
+    return total;
 }
 
 std::vector<int> SheetTable::sharedWidths(const std::vector<int>& cells, int width) const
@@ -810,6 +911,11 @@ void Overlay::dress(QLabel* label, sheet::Role role)
     label->setFont(sheet::fontFor(role));
     label->setWordWrap(true);
 
+    // A sheet's heading and its notes are centred, as its buttons are. The rules'
+    // list and the settings' row names keep to the left, as a list and a form do.
+    if(role == sheet::Role::Title || role == sheet::Role::Meta || role == sheet::Role::Note)
+        label->setAlignment(Qt::AlignHCenter);
+
     // Plain text, unless the line has asked for rich text itself and escapes what
     // it puts in. A QLabel's default AutoText reads anything with a tag on its
     // first line as markup, and the sheets' lines carry player names.
@@ -833,6 +939,8 @@ QHBoxLayout* Overlay::addActions(std::initializer_list<SheetButton*> buttons)
         actions->addWidget(button);
     }
 
+    actions->addStretch(1);
+
     column->addLayout(actions);
 
     return actions;
@@ -841,6 +949,11 @@ QHBoxLayout* Overlay::addActions(std::initializer_list<SheetButton*> buttons)
 QRect Overlay::sheetRect() const
 {
     return scroll->geometry();
+}
+
+int Overlay::preferredWidth() const
+{
+    return std::min(sheet::width, naturalWidth(column));
 }
 
 int Overlay::sheetWidth() const

@@ -25,6 +25,7 @@
 #include <QPushButton>
 #include <QScrollArea>
 #include <QScrollBar>
+#include <QVariant>
 
 #include <algorithm>
 #include <cstdlib>
@@ -232,7 +233,7 @@ TEST_CASE("A sheet is drawn in the table's panel and its words in cream", "[over
     REQUIRE(inside != image.pixelColor(2, 2));
 }
 
-TEST_CASE("A sheet is the mock-up's 720 wide and centred on the page", "[overlay]")
+TEST_CASE("A sheet is as wide as what it holds, and centred on the page", "[overlay]")
 {
     QWidget page;
     page.resize(1920, 1034);
@@ -244,9 +245,30 @@ TEST_CASE("A sheet is the mock-up's 720 wide and centred on the page", "[overlay
 
     const QRect frame = sheet.sheetRect();
 
-    REQUIRE(frame.width() == sheet::width);
+    REQUIRE(frame.width()
+            == sheet.button->sizeHint().width() + 2 * (sheet::border + sheet::paddingX));
     REQUIRE(std::abs(frame.center().x() - page.rect().center().x()) <= 1);
     REQUIRE(std::abs(frame.center().y() - page.rect().center().y()) <= 1);
+}
+
+TEST_CASE("A sheet with a long line is 720 wide, and the line wraps", "[overlay]")
+{
+    QWidget page;
+    page.resize(1920, 1034);
+
+    TestSheet sheet(&page);
+    QLabel* line =
+        new QLabel(QString(QStringLiteral("A line far longer than a sheet. ")).repeated(8),
+                   sheet.plaque());
+    line->setWordWrap(true);
+    sheet.plaque()->layout()->addWidget(line);
+
+    page.show();
+    sheet.show();
+    QCoreApplication::processEvents();
+
+    REQUIRE(sheet.sheetRect().width() == sheet::width);
+    REQUIRE(line->height() > 2 * line->fontMetrics().height());
 }
 
 // In a window too small for it, a sheet narrows to the page less its margins, and what does not fit
@@ -278,18 +300,58 @@ TEST_CASE("Every sheet stays on the page at the smallest window and Rules scroll
     // And at the screenshot's size, none does.
     EverySheet roomy(QSize(1920, 1034));
 
-    // Each is 720 wide, except the last trick, which is as wide as its cards and so narrower.
+    // Each as wide as what it holds and no wider than 720: the pause menu, a title and two
+    // buttons, far narrower.
     for(Overlay* sheet : roomy.sheets)
     {
         INFO(sheet->metaObject()->className());
 
         QScrollArea* area = driving::requireChild<QScrollArea>(*sheet);
         REQUIRE(area->verticalScrollBar()->maximum() == 0);
+        REQUIRE(sheet->sheetRect().width() <= sheet::width);
 
-        if(qobject_cast<LastTrickSheet*>(sheet))
-            REQUIRE(sheet->sheetRect().width() < sheet::width);
-        else
-            REQUIRE(sheet->sheetRect().width() == sheet::width);
+        if(qobject_cast<PauseOverlay*>(sheet))
+            REQUIRE(sheet->sheetRect().width() < sheet::width / 2);
+    }
+}
+
+TEST_CASE("Every sheet centres its title and its buttons", "[overlay]")
+{
+    EverySheet every(QSize(1920, 1034));
+
+    for(Overlay* sheet : every.sheets)
+    {
+        INFO(sheet->metaObject()->className());
+
+        int titles = 0;
+
+        for(const QLabel* label : sheet->findChildren<QLabel*>())
+        {
+            const QVariant role = label->property("sheet.role");
+
+            if(role.isValid() && role.toInt() == static_cast<int>(sheet::Role::Title))
+            {
+                REQUIRE((label->alignment() & Qt::AlignHCenter) != 0);
+                titles++;
+            }
+        }
+
+        REQUIRE(titles == 1);
+
+        QRect buttons;
+        const QWidget* holder = nullptr;
+
+        for(const SheetButton* button : sheet->findChildren<SheetButton*>())
+        {
+            if(button->isVisible())
+            {
+                buttons |= button->geometry();
+                holder = button->parentWidget();
+            }
+        }
+
+        REQUIRE(holder != nullptr);
+        REQUIRE(std::abs(buttons.center().x() - holder->rect().center().x()) <= 1);
     }
 }
 

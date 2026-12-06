@@ -24,12 +24,12 @@ class QVBoxLayout;
 QT_END_NAMESPACE
 
 // The sheets' look: page.html's .scrim and .sheet, a dim over the page and on it a
-// panel 720 wide. In device-independent pixels, not table units: a sheet is read,
+// panel at most 720 wide. In device-independent pixels, not table units: a sheet is read,
 // so it keeps its size, and in a small window its body scrolls.
 namespace sheet
 {
 
-// .sheet: 720 wide, its border included; never closer than 16 to the page's edges.
+// .sheet: at most 720 wide, its border included; never closer than 16 to the page's edges.
 inline constexpr int width = 720;
 inline constexpr int pageMargin = 16;
 
@@ -176,6 +176,9 @@ public:
     // width if wider. The whole text stays as a tooltip. Run after the rows are in.
     void fitHeadingsTo(int width);
 
+    // How wide the table would be with all the room it wants: every heading whole.
+    [[nodiscard]] int naturalWidth() const;
+
     // The rows added since the last clear, not counting the headings; and one
     // row's cell, 0 being the first row under them. Read by the sheets' tests.
     [[nodiscard]] int rowCount() const { return static_cast<int>(rows.size()); }
@@ -254,7 +257,7 @@ protected:
     // names must read as typed.
     void dress(QLabel* label, sheet::Role role);
 
-    // The sheet's buttons, at the bottom right, 12 apart and 20 below what is
+    // The sheet's buttons, centred at the bottom, 12 apart and 20 below what is
     // above them, in the order given: the primary one last. Returns their row, for
     // a sheet whose primary button changes (GameOverPanel's failure face).
     QHBoxLayout* addActions(std::initializer_list<SheetButton*> buttons);
@@ -264,9 +267,10 @@ protected:
     // margins, and no taller than the page - past that, its body scrolls.
     void placeSheet();
 
-    // How wide the sheet is, its border included, on a page with room for it: 720,
-    // unless a sheet says otherwise. placeSheet() still keeps it on the page.
-    [[nodiscard]] virtual int preferredWidth() const { return sheet::width; }
+    // How wide the sheet is, its border included, on a page with room for it: as
+    // wide as its widest line, table or row of buttons, and no wider than 720.
+    // placeSheet() still keeps it on the page.
+    [[nodiscard]] int preferredWidth() const;
 
     // What the sheet's content has across, inside its border and padding: 658 at
     // full width, less on a narrow page, and less the scroll bar when the body
