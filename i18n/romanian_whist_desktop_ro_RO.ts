@@ -178,7 +178,7 @@
 <context>
     <name>NewGameDialog</name>
     <message>
-        <location filename="../src/ui/NewGameDialog.cpp" line="+54"/>
+        <location filename="../src/ui/NewGameDialog.cpp" line="+58"/>
         <source>Male</source>
         <translation>Bărbat</translation>
     </message>
@@ -188,12 +188,12 @@
         <translation>Femeie</translation>
     </message>
     <message>
-        <location line="+641"/>
+        <location line="+811"/>
         <source>New Game</source>
         <translation>Joc nou</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+11"/>
         <source>I&apos;m watching</source>
         <translation>Doar privesc</translation>
     </message>
@@ -203,12 +203,17 @@
         <translation>Joc și eu</translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="+14"/>
         <source>Your name</source>
         <translation>Numele tău</translation>
     </message>
     <message>
-        <location line="+18"/>
+        <location line="+25"/>
+        <source>More options</source>
+        <translation>Mai multe opțiuni</translation>
+    </message>
+    <message>
+        <location line="+32"/>
         <source>Opponents</source>
         <translation>Adversari</translation>
     </message>
@@ -248,12 +253,22 @@
         <translation>Împărțire fixă, sămânța</translation>
     </message>
     <message>
-        <location line="+30"/>
+        <location line="+18"/>
+        <source>Technical options</source>
+        <translation>Opțiuni tehnice</translation>
+    </message>
+    <message>
+        <location line="+19"/>
+        <source>The same seed deals the same cards every time: to test something, or to play a game again.</source>
+        <translation>Aceeași sămânță împarte aceleași cărți de fiecare dată: ca să testezi ceva sau ca să joci din nou același joc.</translation>
+    </message>
+    <message>
+        <location line="+23"/>
         <source>Deal</source>
         <translation>Împarte</translation>
     </message>
     <message>
-        <location line="+105"/>
+        <location line="+131"/>
         <source>%1.</source>
         <translation>%1.</translation>
     </message>
@@ -281,7 +296,7 @@
         <translation>Pauză</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+8"/>
         <source>Main menu</source>
         <translation>Meniu principal</translation>
     </message>
@@ -299,14 +314,12 @@
         <translation>Licitează…</translation>
     </message>
     <message>
-        <location line="+1"/>
         <source>No bid yet</source>
-        <translation>Fără licitație</translation>
+        <translation type="vanished">Fără licitație</translation>
     </message>
     <message>
-        <location line="+4"/>
         <source>T/B: %1/%2</source>
-        <translation>F/L: %1/%2</translation>
+        <translation type="vanished">F/L: %1/%2</translation>
     </message>
 </context>
 <context>
@@ -493,14 +506,18 @@ Whist</source>
 <context>
     <name>historysheet</name>
     <message>
-        <location filename="../src/ui/HistorySheet.cpp" line="+39"/>
+        <location filename="../src/ui/HistorySheet.cpp" line="+33"/>
         <source>Round history</source>
         <translation>Istoricul rundelor</translation>
     </message>
     <message>
-        <location line="+6"/>
         <source>Score per round, then taken/bid</source>
-        <translation>Punctajul pe rundă, apoi făcute/licitate</translation>
+        <translation type="vanished">Punctajul pe rundă, apoi făcute/licitate</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Bid, taken, and the score after each round</source>
+        <translation>Licitat, făcute și scorul după fiecare rundă</translation>
     </message>
     <message>
         <location line="+15"/>
@@ -515,17 +532,16 @@ Whist</source>
     <message>
         <location line="+1"/>
         <source>Cards</source>
-        <translation>Cărți</translation>
+        <translation>Joc de</translation>
     </message>
     <message>
-        <location line="+42"/>
+        <location line="+33"/>
         <source>No rounds finished yet.</source>
         <translation>Nicio rundă încheiată încă.</translation>
     </message>
     <message>
-        <location line="+3"/>
         <source>Total</source>
-        <translation>Total</translation>
+        <translation type="vanished">Total</translation>
     </message>
 </context>
 <context>
@@ -607,17 +623,62 @@ Whist</source>
 <context>
     <name>newgame</name>
     <message>
-        <location filename="../src/ui/NewGameDialog.cpp" line="-850"/>
+        <location filename="../src/ui/NewGameDialog.cpp" line="-1111"/>
         <source>Weighs %1 imagined deals before each card, never plays at random, and counts %2% of every point an opponent scores against its own, %3% of the leader&apos;s.</source>
         <translation>Cântărește %1 de împărțiri imaginate înaintea fiecărei cărți, nu joacă niciodată la întâmplare și socotește %2% din fiecare punct al unui adversar împotriva propriului scor, %3% din ale liderului.</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+13"/>
+        <source>two</source>
+        <comment>bots</comment>
+        <translation>doi</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>three</source>
+        <comment>bots</comment>
+        <translation>trei</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>four</source>
+        <comment>bots</comment>
+        <translation>patru</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>five</source>
+        <comment>bots</comment>
+        <translation>cinci</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>six</source>
+        <comment>bots</comment>
+        <translation>șase</translation>
+    </message>
+    <message>
+        <location line="+54"/>
         <source>Player</source>
         <translation>Jucător</translation>
     </message>
+    <message>
+        <location line="+109"/>
+        <source>You watch %1 bots play</source>
+        <translation>Privești cum joacă %1 roboți</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>You and one bot</source>
+        <translation>Tu și un robot</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>You and %1 bots</source>
+        <translation>Tu și %1 roboți</translation>
+    </message>
     <message numerus="yes">
-        <location line="+113"/>
+        <location line="+16"/>
         <location line="+4"/>
         <source>%n rounds</source>
         <translation>
@@ -741,7 +802,7 @@ Whist</source>
         <translation>Cântărește %1 de împărțiri imaginate înaintea fiecărei cărți și socotește %2% din fiecare punct al unui adversar împotriva propriului scor, dar joacă o carte permisă la întâmplare în %3% din cazuri și își mută licitația cu cel mult unu în %4% din cazuri.</translation>
     </message>
     <message>
-        <location line="+63"/>
+        <location line="+160"/>
         <source>Bot speed</source>
         <translation>Viteza roboților</translation>
     </message>
@@ -821,32 +882,28 @@ Whist</source>
 <context>
     <name>roundsheet</name>
     <message>
-        <location filename="../src/ui/RoundSheet.cpp" line="+25"/>
+        <location filename="../src/ui/RoundSheet.cpp" line="+27"/>
         <source>Round %1 · %2 · %3</source>
         <translation>Runda %1 · %2 · %3</translation>
     </message>
     <message>
-        <location line="+10"/>
         <source>Trump %1</source>
-        <translation>Atu %1</translation>
+        <translation type="vanished">Atu %1</translation>
     </message>
     <message>
-        <location line="+2"/>
         <source>No trump</source>
-        <translation>Fără atu</translation>
+        <translation type="vanished">Fără atu</translation>
     </message>
     <message>
-        <location line="+2"/>
         <source>%1 · exact bid scores 5 + bid, a miss loses the difference</source>
-        <translation>%1 · licitația exactă aduce 5 + licitația, greșeala pierde diferența</translation>
+        <translation type="vanished">%1 · licitația exactă aduce 5 + licitația, greșeala pierde diferența</translation>
     </message>
     <message>
-        <location line="+9"/>
         <source>%1 → %2</source>
-        <translation>%1 → %2</translation>
+        <translation type="vanished">%1 → %2</translation>
     </message>
     <message>
-        <location line="+37"/>
+        <location line="+44"/>
         <source>%1 has missed four in a row - a fifth costs %2.</source>
         <translation>%1 a greșit de patru ori la rând - a cincea oară costă %2.</translation>
     </message>
@@ -856,12 +913,12 @@ Whist</source>
         <translation>%1 a nimerit de patru ori la rând - a cincea oară aduce %2.</translation>
     </message>
     <message>
-        <location line="+36"/>
+        <location line="+27"/>
         <source>Player</source>
         <translation>Jucător</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+2"/>
         <source>Bid</source>
         <translation>Licitat</translation>
     </message>
@@ -872,13 +929,16 @@ Whist</source>
     </message>
     <message>
         <location line="+1"/>
-        <source>Round</source>
-        <translation>Runda</translation>
+        <source>Result</source>
+        <translation>Rezultat</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <source>Round</source>
+        <translation type="vanished">Runda</translation>
+    </message>
+    <message>
         <source>Total</source>
-        <translation>Total</translation>
+        <translation type="vanished">Total</translation>
     </message>
     <message>
         <location line="+14"/>
@@ -1008,7 +1068,7 @@ Whist</source>
 <context>
     <name>scoreboard</name>
     <message>
-        <location filename="../src/table/ScoreboardItem.cpp" line="+285"/>
+        <location filename="../src/table/ScoreboardItem.cpp" line="+294"/>
         <location line="+72"/>
         <source>W%1</source>
         <translation>C%1</translation>

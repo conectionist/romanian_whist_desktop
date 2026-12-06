@@ -23,14 +23,17 @@ namespace roundsheet
 // the same dots.
 QString titleFor(const RoundResult& result);
 
-// The line under the title, the mock-up's: the trump the round was played to -
-// "Trump K♥", or "No trump" in an eight-card round - and how a round is scored,
-// for a player reading the column of scores below it.
-QString metaFor(const RoundResult& result);
+// A seat's result, "34 +7 → 41": the total before this round, its score, and the
+// total after. Inside onRoundScored() the total does not include this round yet,
+// so the sheet shows both. A negative number takes the minus sign U+2212.
+struct Result
+{
+    QString before;
+    QString score;
+    QString after;
+};
 
-// "34 -> 41": inside onRoundScored() the total does not include this round yet, so
-// the sheet shows the total before and after.
-QString arrowFor(const RoundSeatResult& seat);
+Result resultFor(const RoundSeatResult& seat);
 
 // The round score with its sign, which carries the meaning; the widget colours it
 // as well. "+7", "−1" with the minus sign U+2212, as wide as the plus in tabular
@@ -71,7 +74,6 @@ signals:
 
 private:
     QLabel* title = nullptr;
-    QLabel* meta = nullptr;
 
     // A row per seat, in table order, refilled per round.
     SheetTable* rows = nullptr;

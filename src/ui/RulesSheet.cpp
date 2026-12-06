@@ -174,7 +174,6 @@ RulesSheet::RulesSheet(QWidget* parent) : Overlay(parent)
     closeButton->setObjectName(QStringLiteral("rulesClose"));
     closeButton->setDefault(true);
 
-    // Bottom-right, where the mock-up's sheets keep their actions.
     addActions({ closeButton });
 
     connect(closeButton, &QPushButton::clicked, this, &RulesSheet::closeRequested);

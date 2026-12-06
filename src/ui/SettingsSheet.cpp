@@ -106,7 +106,7 @@ SettingsSheet::SettingsSheet(QWidget* parent) : Overlay(parent)
     waitEachRound = newgame::buildWaitCheckBox(panel);
     waitEachRound->setObjectName(QStringLiteral("settingsWait"));
     waitEachRound->setFont(sheet::fontFor(sheet::Role::Body));
-    inside->addWidget(waitEachRound);
+    inside->addWidget(waitEachRound, 0, Qt::AlignHCenter);
 
     done = new SheetButton(tr("Done"), SheetButton::Kind::Primary, panel);
     done->setObjectName(QStringLiteral("settingsDone"));

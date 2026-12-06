@@ -1,32 +1,26 @@
 #include "HistorySheet.h"
 
 #include "table/HudText.h"
-#include "ui/RoundSheet.h"
 
 #include <QBoxLayout>
 #include <QCoreApplication>
 #include <QLabel>
 
-QString historysheet::noteFor(const RoundSeatResult& seat)
+std::vector<SheetTable::Mark> historysheet::marksFor(const RoundSeatResult& seat)
 {
-    const QString bid = seat.hasBet ? QString::number(seat.bet) : hudtext::dash();
+    if(!seat.hasBet)
+        return { { hudtext::dash() }, { QString::number(seat.tricksWon) } };
 
-    return QStringLiteral("%1/%2").arg(QString::number(seat.tricksWon), bid);
+    const bool exact = seat.bet == seat.tricksWon;
+    const SheetTable::Tone tone = exact ? SheetTable::Tone::Good : SheetTable::Tone::Plain;
+
+    return { { QString::number(seat.bet), tone, !exact },
+             { QString::number(seat.tricksWon), tone } };
 }
 
-std::vector<int> historysheet::totalsFor(const std::vector<RoundResult>& rounds, std::size_t seats)
+QString historysheet::scoreAfter(const RoundSeatResult& seat)
 {
-    std::vector<int> totals(seats, 0);
-
-    if(rounds.empty())
-        return totals;
-
-    const RoundResult& last = rounds.back();
-
-    for(std::size_t i = 0; i < seats && i < last.seats.size(); i++)
-        totals[i] = last.seats[i].totalScore + last.seats[i].roundScore;
-
-    return totals;
+    return sheet::number(seat.totalScore + seat.roundScore);
 }
 
 // ---- the widget ----
@@ -43,7 +37,7 @@ HistorySheet::HistorySheet(QWidget* parent) : Overlay(parent)
     inside->addWidget(title);
 
     meta = new QLabel(QCoreApplication::translate("historysheet",
-                                                  "Score per round, then taken/bid"),
+                                                  "Bid, taken, and the score after each round"),
                       panel);
     meta->setObjectName("historyMeta");
     dress(meta, sheet::Role::Meta);
@@ -81,16 +75,16 @@ void HistorySheet::showHistory(const std::vector<RoundResult>& rounds,
             heads.push_back(QString::fromStdString(seat.name));
     }
 
-    // The mock-up's columns: the round, the cards dealt in it, and a player each,
-    // whose names give way to fit six of them. Rebuilt every time, since a game with
-    // fewer seats can follow one with more.
+    // The round, the cards dealt in it, and a player each, whose names give way to
+    // fit six of them; every column centred, so a name sits over its figures.
+    // Rebuilt every time, since a game with fewer seats can follow one with more.
     std::vector<SheetTable::Column> columns = {
-        { QCoreApplication::translate("historysheet", "Round"), Qt::AlignLeft },
-        { QCoreApplication::translate("historysheet", "Cards"), Qt::AlignRight }
+        { QCoreApplication::translate("historysheet", "Round"), Qt::AlignHCenter },
+        { QCoreApplication::translate("historysheet", "Cards"), Qt::AlignHCenter }
     };
 
     for(const QString& name : heads)
-        columns.push_back({ name, Qt::AlignRight, true });
+        columns.push_back({ name, Qt::AlignHCenter, true });
 
     rows->setColumns(std::move(columns));
 
@@ -109,36 +103,17 @@ void HistorySheet::showHistory(const std::vector<RoundResult>& rounds,
 
             const RoundSeatResult& seat = round.seats[i];
 
-            // The sign carries it and the colour makes it quick, as on the round
-            // sheet, whose spelling of a round score this is.
-            SheetTable::Tone tone = SheetTable::Tone::Plain;
-
-            if(seat.roundScore > 0)
-                tone = SheetTable::Tone::Good;
-            else if(seat.roundScore < 0)
-                tone = SheetTable::Tone::Bad;
-
-            cells.push_back({ roundsheet::roundScoreFor(seat), tone, false,
-                              historysheet::noteFor(seat) });
+            SheetTable::Cell cell{ historysheet::scoreAfter(seat) };
+            cell.marks = historysheet::marksFor(seat);
+            cells.push_back(cell);
         }
 
         rows->addRow(cells);
     }
 
-    // The mock-up's empty table: its headings, a line across them, and totals of
-    // nothing.
+    // The mock-up's empty table: its headings and a line across them.
     if(rounds.empty())
         rows->addNote(QCoreApplication::translate("historysheet", "No rounds finished yet."));
-
-    std::vector<SheetTable::Cell> totalRow = {
-        { QCoreApplication::translate("historysheet", "Total"), SheetTable::Tone::Plain, true },
-        { QString() }
-    };
-
-    for(const int total : historysheet::totalsFor(rounds, heads.size()))
-        totalRow.push_back({ sheet::number(total), SheetTable::Tone::Plain, true });
-
-    rows->addRow(totalRow);
 
     fitColumns();
     placeSheet();

@@ -34,6 +34,7 @@ class QPushButton;
 class QRadioButton;
 class QSlider;
 class QSpinBox;
+class QToolButton;
 class QWidget;
 QT_END_NAMESPACE
 
@@ -101,7 +102,7 @@ bool isReckoner(BotLevel level);
 bool isObserver(BotLevel level);
 
 // The engine builds its deck from the player count and rejects anything outside
-// this range (GameEngine::start). These bound the spinner, so it cannot reach an
+// this range (GameEngine::start). These bound the slider, so it cannot reach an
 // illegal value.
 inline constexpr unsigned int MinimumSeats = 2;
 inline constexpr unsigned int MaximumSeats = 6;
@@ -140,8 +141,15 @@ struct Config
     int botSpeed = 2;
 
     // Whether the round sheet waits for Continue, or shows for the dwell and goes.
-    // Off by default: a player learning the game turns it on to read every round.
-    bool waitAfterEachRound = false;
+    // On by default, so every round can be read; a player who knows the game can
+    // turn it off.
+    bool waitAfterEachRound = true;
+
+    // Which of the dialog's folded sections were open when it was accepted, so New
+    // Game and Play again open it as it was left. Closed at first: a new player sees
+    // only their name and Deal.
+    bool moreOptions = false;
+    bool technicalOptions = false;
 };
 
 // The defaults the dialog opens with the first time. Play again re-opens it on the
@@ -167,6 +175,10 @@ int estimatedMinutes(const Config& config);
 // The live line: "26 rounds - about 20 minutes". The count is exact, and the time
 // is estimatedMinutes()'s rule of thumb.
 QString summaryText(const Config& config);
+
+// The line the dialog shows while More options is closed, in place of the setup
+// under it: "You and three bots", then summaryText() on a line of its own.
+QString lineupText(const Config& config);
 
 // What is wrong with this config, or nothing. The dialog disables Deal on it, so
 // GameEngine::start() never throws. Stricter than the engine on purpose: it checks names as they
@@ -245,11 +257,11 @@ public:
     [[nodiscard]] newgame::Config config() const;
 
 private:
-    // Adds and removes opponent rows to match the spinner, keeping the names and
+    // Adds and removes opponent rows to match the slider, keeping the names and
     // levels already typed into the rows that survive.
     void rebuildOpponentRows();
 
-    // The bounds the spinner takes, in one place because they are set twice: once
+    // The bounds the slider takes, in one place because they are set twice: once
     // when the dialog is built and again whenever the radio moves.
     void applyOpponentRange(bool humanPlays);
 
@@ -300,7 +312,7 @@ private:
     QLabel* humanNameLabel = nullptr;
     QLineEdit* humanName = nullptr;
     QComboBox* humanGender = nullptr;
-    QSpinBox* opponents = nullptr;
+    QSlider* opponents = nullptr;
     QLabel* opponentsHint = nullptr;
     QFormLayout* opponentRows = nullptr;
     std::vector<Row> rows;
@@ -318,6 +330,12 @@ private:
 
     QLabel* error = nullptr;
     QPushButton* deal = nullptr;
+
+    QLabel* lineup = nullptr;
+    QToolButton* moreToggle = nullptr;
+    QWidget* moreSection = nullptr;
+    QToolButton* technicalToggle = nullptr;
+    QWidget* technicalSection = nullptr;
 };
 
 #endif

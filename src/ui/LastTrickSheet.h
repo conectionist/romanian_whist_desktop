@@ -47,9 +47,8 @@ QRectF cardRect(std::size_t i, QSizeF card);
 
 } // namespace lasttrick
 
-// The widget, an Overlay like every sheet. Centred and no wider than it needs,
-// unlike the mock-up's 720: the title, the line under it, the cards and Close down
-// the middle of a sheet as wide as the widest of them.
+// The widget, an Overlay like every sheet: the title, the line under it, the cards
+// and Close down the middle of a sheet as wide as the widest of them.
 class LastTrickSheet : public Overlay
 {
     Q_OBJECT
@@ -78,9 +77,6 @@ signals:
     void closeRequested();
 
 protected:
-    // As wide as the widest of the row of cards, the title, the line under it and
-    // Close, inside the sheet's padding, and never past 720.
-    [[nodiscard]] int preferredWidth() const override;
 
     // The row of cards is painted on the sheet's body, under the place a widget
     // keeps for it: the winner's glow reaches past that place, into the sheet's
