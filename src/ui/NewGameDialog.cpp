@@ -1024,7 +1024,7 @@ NewGameDialog::NewGameDialog(const newgame::Config& _initial, QWidget* parent)
 
     // Inside More options: a seed is for testing and replaying, not for someone who
     // came to change a bot's level. It opens beside its heading, so the dialog with
-    // every section open still fits a 720 px screen.
+    // every section open still fits a 768 px screen.
     technicalToggle = foldButton(tr("Technical options"), technicalOpen, this);
     technicalToggle->setObjectName("technicalOptions");
 
