@@ -1481,6 +1481,11 @@ void NewGameDialog::showEvent(QShowEvent* event)
                            outer.right() - inner.right(), outer.bottom() - inner.bottom());
     }
 
+    // A frameless window, full screen or under a tiling manager, has no title bar to
+    // measure, but the dialog still gets one.
+    if(margins.top() == 0)
+        margins.setTop(titleBarRoom);
+
     QRect frame(QPoint(), size().grownBy(margins));
     frame.moveCenter(*around);
 
