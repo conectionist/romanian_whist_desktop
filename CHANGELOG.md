@@ -12,6 +12,51 @@ into the GitHub release. A section runs to the next line that starts with two ha
 so its own headings take three.
 -->
 
+## 2.6.0
+
+**A New Game dialog that lets you start at once and looks like the rest of the game, sheets that
+fit what they hold, and round results and history that are easier to read.**
+
+### Added
+
+- **New Game opens small:** your name, your gender, a line that says who plays and how long the
+  game takes, and Deal. Everything else is under **More options**, and the fixed deal under
+  **Technical options** inside it. What you set in a closed section is kept, and the sections open
+  as you left them until you quit.
+- **Your name has room for a long name:** 20 letters, the longest allowed, show without
+  scrolling.
+
+### Changed
+
+- **The New Game dialog looks like the rest of the game:** a gold-framed dark panel, gold
+  headings, and a green Deal. The window behind it is dimmed while it is open. On a larger screen
+  it is larger, up to 1.4 times on a 1920 × 1080 screen, and from the main menu it opens over the
+  game's logo.
+- **The number of opponents is chosen with a slider**, with each number written under its tick.
+- **"Wait for me after each round" is ticked from the start**, so each round's results stay up
+  until you press Continue.
+- **The sheets** (Pause, Round results, Final results, Rules, Settings and Round history) **are
+  centred and only as wide as what they hold.**
+- **The round results show one Result column**, such as "34 +6 → 40": the score before the round,
+  the round's points in green or red, and the score after. A name too long for its column is cut
+  off with "…" and shown whole when you point at it. The line about the trump and the scoring
+  under the title is gone.
+- **The round history reads "2 1  40" for each player:** the bid, the tricks taken, then the score
+  after that round. An exact bid is green, and a missed bid has a red line across it. The Total
+  row is gone: the last row holds the totals.
+- **The score table's B, T, PTS and RUN columns are centred.**
+- **The player cards read "1/2"** instead of "T/B: 1/2", and "?/?" before a player has bid
+  instead of "No bid yet".
+
+### Fixed
+
+- **A sheet that scrolls in a short window, such as Last trick, is no longer cut off on the
+  right.**
+- **On the Settings sheet, "Slow", "Instant" and "Off" are level with their row names again.**
+- **Typing a computer player's name as your own gives that player a new name** instead of
+  stopping the deal.
+- **In Romanian, Cancel in the New Game dialog reads "Anulează".**
+
 ## 2.5.0
 
 **The table stays easy to read in any window, from a large screen to a small laptop, and Forehead
