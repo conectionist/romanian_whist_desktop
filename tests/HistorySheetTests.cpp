@@ -70,46 +70,54 @@ SheetTable* tableOf(const HistorySheet& sheet)
 }
 }
 
-TEST_CASE("A history cell's note is taken then the bid", "[history]")
+TEST_CASE("A history cell's marks are the bid then the taken", "[history]")
 {
-    // The seat pill's order, taken/bid, not the mock-up's bid/taken: a slash reads as progress, one
-    // of two.
-    REQUIRE(historysheet::noteFor(seatResult("Ana", 2, 1, -1, 0)) == QStringLiteral("1/2"));
-    REQUIRE(historysheet::noteFor(seatResult("Ana", 0, 3, -3, 0)) == QStringLiteral("3/0"));
+    // Exact: both green, nothing crossed out.
+    const std::vector<SheetTable::Mark> hit = historysheet::marksFor(seatResult("Ana", 1, 1, 6, 0));
+    REQUIRE(hit.size() == 2);
+    REQUIRE(hit[0].text == QStringLiteral("1"));
+    REQUIRE(hit[1].text == QStringLiteral("1"));
+    REQUIRE(hit[0].tone == SheetTable::Tone::Good);
+    REQUIRE(hit[1].tone == SheetTable::Tone::Good);
+    REQUIRE_FALSE(hit[0].struck);
 
-    // A seat that never bid has a dash where the bid goes, not a zero, which is a
-    // bid.
+    // A miss: both plain, and only the bid crossed out.
+    const std::vector<SheetTable::Mark> miss = historysheet::marksFor(seatResult("Ana", 2, 1, -1,
+                                                                                 0));
+    REQUIRE(miss[0].text == QStringLiteral("2"));
+    REQUIRE(miss[1].text == QStringLiteral("1"));
+    REQUIRE(miss[0].tone == SheetTable::Tone::Plain);
+    REQUIRE(miss[1].tone == SheetTable::Tone::Plain);
+    REQUIRE(miss[0].struck);
+    REQUIRE_FALSE(miss[1].struck);
+
+    // A seat that never bid has a dash where the bid goes, not a zero, which is a bid.
     RoundSeatResult none = seatResult("Ana", 0, 0, 0, 0);
     none.hasBet = false;
 
-    REQUIRE(historysheet::noteFor(none) == QStringLiteral("0/–"));
+    REQUIRE(historysheet::marksFor(none)[0].text == QStringLiteral("–"));
+    REQUIRE_FALSE(historysheet::marksFor(none)[0].struck);
 }
 
-TEST_CASE("The history's totals are the engine's after the last round", "[history]")
+TEST_CASE("A history cell's score is the engine's total after the round", "[history]")
 {
-    // The committed total plus the last round's worth - which carries Cristina's
-    // streak bonus, so a sum of the rows (-1 + 5 + 16 = 20) would agree here only
-    // by accident. Make the two disagree and the engine's must win.
-    std::vector<RoundResult> rounds = threeRounds();
-    rounds.back().seats[2].totalScore = 14;
-
-    REQUIRE(historysheet::totalsFor(rounds, 3) == std::vector<int>{ 16, 11, 30 });
-
-    // Before any round, nothing - for every seat.
-    REQUIRE(historysheet::totalsFor({}, 4) == std::vector<int>{ 0, 0, 0, 0 });
+    // The committed total plus the round's worth, which carries a streak's ten: a sum of the rows
+    // could only agree by accident.
+    REQUIRE(historysheet::scoreAfter(seatResult("Ana", 1, 1, 16, 4)) == QStringLiteral("20"));
+    REQUIRE(historysheet::scoreAfter(seatResult("Ana", 2, 0, -2, 1)) == QStringLiteral("\u22121"));
 }
 
-TEST_CASE("The history has a signed and toned row per round then the totals", "[history]")
+TEST_CASE("The history has a row per round, and no Total row", "[history]")
 {
     HistorySheet sheet;
     sheet.showHistory(threeRounds(), threeNames);
 
     SheetTable* rows = tableOf(sheet);
 
-    // Three rounds and the Total row.
-    REQUIRE(rows->rowCount() == 4);
+    // Three rounds, and nothing after them: the last row's scores are the totals.
+    REQUIRE(rows->rowCount() == 3);
 
-    // The mock-up's columns: Round, Cards, a player each, in seat order.
+    // The columns: Round, Cards, a player each, in seat order.
     QLabel* roundHeading = driving::requireHeading(*rows, 0);
     QLabel* cardsHeading = driving::requireHeading(*rows, 1);
     QLabel* anaHeading = driving::requireHeading(*rows, 2);
@@ -120,46 +128,27 @@ TEST_CASE("The history has a signed and toned row per round then the totals", "[
     REQUIRE(anaHeading->text() == QStringLiteral("Ana"));
     REQUIRE(cristinaHeading->text() == QStringLiteral("Cristina"));
 
-    // Round 2, of one card, and Bogdan's miss in it: minus one, in red, having
-    // taken one trick on a bid of none.
+    // Round 2, of one card, and Bogdan's miss in it: a bid of none, one taken, 5 after it.
     QLabel* roundNumber = driving::requireCell(*rows, 1, 0);
     QLabel* cardCount = driving::requireCell(*rows, 1, 1);
 
     REQUIRE(roundNumber->text() == QStringLiteral("2"));
     REQUIRE(cardCount->text() == QStringLiteral("1"));
 
-    QLabel* miss = driving::requireCell(*rows, 1, 3);
-    REQUIRE(miss->text() == QStringLiteral("−1"));
-    REQUIRE(rows->note(1, 3) == QStringLiteral("1/0"));
-    REQUIRE(miss->palette().color(QPalette::WindowText) == Theme::dark().table.bad);
+    REQUIRE(rows->words(1, 3) == QStringLiteral("0 1 5"));
+    REQUIRE(rows->marks(1, 3)[0].struck);
 
-    // A hit: plus, green.
-    QLabel* hit = driving::requireCell(*rows, 1, 2);
-    REQUIRE(hit->text() == QStringLiteral("+6"));
-    REQUIRE(rows->note(1, 2) == QStringLiteral("1/1"));
-    REQUIRE(hit->palette().color(QPalette::WindowText) == Theme::dark().table.good);
+    // The score is plain whatever the round: the marks say how it went.
+    QLabel* score = driving::requireCell(*rows, 1, 3);
+    REQUIRE(score->palette().color(QPalette::WindowText) == Theme::dark().table.cream);
 
-    // The streak's ten is in the round's worth, as the engine adds it.
-    QLabel* streak = driving::requireCell(*rows, 2, 4);
-    REQUIRE(streak->text() == QStringLiteral("+16"));
-
-    // The Total row, bold, with nothing under Cards.
-    QLabel* total = driving::requireCell(*rows, 3, 0);
-    QLabel* totalCards = driving::requireCell(*rows, 3, 1);
-    QLabel* anaTotal = driving::requireCell(*rows, 3, 2);
-    QLabel* cristinaTotal = driving::requireCell(*rows, 3, 4);
-
-    REQUIRE(total->text() == QStringLiteral("Total"));
-    REQUIRE(total->font().bold());
-    REQUIRE(totalCards->text().isEmpty());
-    REQUIRE(anaTotal->text() == QStringLiteral("16"));
-    REQUIRE(cristinaTotal->text() == QStringLiteral("20"));
-    REQUIRE(cristinaTotal->font().bold());
+    // Cristina's last round, with the streak's ten in it: 4 and 16 is 20.
+    REQUIRE(rows->words(2, 4) == QStringLiteral("1 1 20"));
 
     // The line under the title says how to read a cell.
     QLabel* meta = sheet.findChild<QLabel*>("historyMeta");
     REQUIRE(meta != nullptr);
-    REQUIRE(meta->text().contains(QStringLiteral("taken/bid")));
+    REQUIRE(meta->text().contains(QStringLiteral("score after each round")));
 }
 
 TEST_CASE("A history with no round finished says so and heads its columns", "[history]")
@@ -169,18 +158,13 @@ TEST_CASE("A history with no round finished says so and heads its columns", "[hi
 
     SheetTable* rows = tableOf(sheet);
 
-    // Who is playing, a line saying there is nothing yet, and totals of nothing.
+    // Who is playing, and a line saying there is nothing yet.
     QLabel* bogdanHeading = driving::requireHeading(*rows, 3);
     REQUIRE(bogdanHeading->text() == QStringLiteral("Bogdan"));
-    REQUIRE(rows->rowCount() == 2);
+    REQUIRE(rows->rowCount() == 1);
 
     QLabel* notice = driving::requireCell(*rows, 0, 0);
-    QLabel* total = driving::requireCell(*rows, 1, 0);
-    QLabel* anaTotal = driving::requireCell(*rows, 1, 2);
-
     REQUIRE(notice->text() == QStringLiteral("No rounds finished yet."));
-    REQUIRE(total->text() == QStringLiteral("Total"));
-    REQUIRE(anaTotal->text() == QStringLiteral("0"));
 }
 
 TEST_CASE("The history is rebuilt whole for a smaller game after a larger", "[history]")
@@ -207,7 +191,7 @@ TEST_CASE("The history is rebuilt whole for a smaller game after a larger", "[hi
     QLabel* cristinaHeading = driving::requireHeading(*rows, 4);
     REQUIRE(cristinaHeading->text() == QStringLiteral("Cristina"));
     REQUIRE(rows->heading(5) == nullptr);
-    REQUIRE(rows->rowCount() == 4);
+    REQUIRE(rows->rowCount() == 3);
     REQUIRE(rows->cell(0, 5) == nullptr);
 
     int florins = 0;

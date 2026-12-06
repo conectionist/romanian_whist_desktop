@@ -17,6 +17,7 @@
 #include <QPalette>
 #include <QScrollArea>
 #include <QScrollBar>
+#include <QStringList>
 #include <QTextDocument>
 #include <QVariant>
 
@@ -103,24 +104,30 @@ QFont noteFont()
     return font;
 }
 
-// A table's cell: its text, any words before and after it, and a note in smaller
-// muted type on the same baseline, as in the history's "+6 1/1". One QLabel
-// painting every part, so text() is the text alone. Not rich text.
+QColor toneColour(SheetTable::Tone tone, const Theme::TablePalette& palette)
+{
+    switch(tone)
+    {
+    case SheetTable::Tone::Good:  return palette.good;
+    case SheetTable::Tone::Bad:   return palette.bad;
+    case SheetTable::Tone::Muted: return palette.muted;
+    case SheetTable::Tone::Plain: break;
+    }
+
+    return palette.cream;
+}
+
+// A table's cell: its text, any words before and after it, and marks before all of
+// it, as in the history's "2 1  40". One QLabel painting every part, so text() is
+// the text alone. Not rich text.
 class CellLabel : public QLabel
 {
 public:
     CellLabel(const QString& text, QWidget* parent) : QLabel(text, parent) {}
 
-    [[nodiscard]] const QString& note() const { return noteText; }
     [[nodiscard]] const QString& lead() const { return leadText; }
     [[nodiscard]] const QString& tail() const { return tailText; }
-
-    void setNote(const QString& text)
-    {
-        noteText = text;
-        updateGeometry();
-        update();
-    }
+    [[nodiscard]] const std::vector<SheetTable::Mark>& marks() const { return markList; }
 
     void setAround(const QString& before, const QString& after)
     {
@@ -130,16 +137,32 @@ public:
         update();
     }
 
-    void setNoteColour(const QColor& colour)
+    void setMarks(const std::vector<SheetTable::Mark>& given)
     {
-        noteColour = colour;
+        markList = given;
+        updateGeometry();
         update();
     }
 
-    void setPlainColour(const QColor& colour)
+    void setColours(const Theme::TablePalette& palette)
     {
-        plainColour = colour;
+        colours = palette;
         update();
+    }
+
+    // The room the text has after the marks: its column's widest, so every row's
+    // marks line up.
+    void setSlot(qreal width)
+    {
+        slot = width;
+        updateGeometry();
+        update();
+    }
+
+    // What the text and the words round it take across, side by side.
+    [[nodiscard]] qreal across() const
+    {
+        return QFontMetricsF(font()).horizontalAdvance(leadText + text() + tailText);
     }
 
     [[nodiscard]] QSize sizeHint() const override { return widened(QLabel::sizeHint()); }
@@ -158,64 +181,107 @@ protected:
         }
 
         QPainter painter(this);
+        painter.setFont(font());
 
         const QRectF box = contentsRect();
-        const QFont small = noteFont();
         const QFontMetricsF main(font());
 
+        // Centred down the cell as the label centres its text.
+        const qreal baseline = fonts::baselineIn(main, box.top(), box.height());
+
+        // The whole group placed as the label places its text.
         qreal x = box.left();
 
         if(alignment() & Qt::AlignRight)
-            x = box.right() - across();
+            x = box.right() - groupWidth();
         else if(alignment() & Qt::AlignHCenter)
-            x = box.left() + (box.width() - across()) / 2.0;
+            x = box.left() + (box.width() - groupWidth()) / 2.0;
 
-        // Centred down the cell as the label centres its text, and the note on the
-        // same baseline.
-        const qreal baseline = fonts::baselineIn(main, box.top(), box.height());
-
-        const auto draw = [&](const QString& part, const QFont& font, const QColor& colour)
+        if(!markList.empty())
         {
-            painter.setFont(font);
+            paintMarks(painter, x, baseline);
+
+            // The text right-aligned in its slot, so every row's marks line up.
+            x += marksWidth() + marksGap() + slotWidth() - across();
+        }
+
+        const auto draw = [&](const QString& part, const QColor& colour)
+        {
             painter.setPen(colour);
             painter.drawText(QPointF(x, baseline), part);
-            x += QFontMetricsF(font).horizontalAdvance(part);
+            x += main.horizontalAdvance(part);
         };
 
-        draw(leadText, font(), plainColour);
-        draw(text(), font(), palette().color(QPalette::WindowText));
-        draw(tailText, font(), plainColour);
-
-        if(!noteText.isEmpty())
-        {
-            x += gap();
-            draw(noteText, small, noteColour);
-        }
+        draw(leadText, colours.cream);
+        draw(text(), palette().color(QPalette::WindowText));
+        draw(tailText, colours.cream);
     }
 
 private:
     [[nodiscard]] bool plain() const
     {
-        return noteText.isEmpty() && leadText.isEmpty() && tailText.isEmpty();
+        return leadText.isEmpty() && tailText.isEmpty() && markList.empty();
     }
 
-    // The space between the text and its note, which the mock-up writes as one: a
-    // space of the text's font.
-    [[nodiscard]] qreal gap() const
+    [[nodiscard]] qreal figure() const
     {
-        return QFontMetricsF(font()).horizontalAdvance(QLatin1Char(' '));
+        return QFontMetricsF(font()).horizontalAdvance(QLatin1Char('0'));
     }
 
-    // What every part takes across, side by side.
-    [[nodiscard]] qreal across() const
+    // Between two marks: more than the font's narrow space, so "1 1" never reads
+    // as eleven.
+    [[nodiscard]] qreal markSpace() const { return 0.6 * figure(); }
+
+    // Between the marks and the text, a figure's width.
+    [[nodiscard]] qreal marksGap() const { return figure(); }
+
+    [[nodiscard]] qreal slotWidth() const { return std::max(slot, across()); }
+
+    // The marks one space apart; a struck one has a line across it in the loss's
+    // red, from its foot on the left to its top on the right, so the white figure
+    // under it still reads.
+    void paintMarks(QPainter& painter, qreal x, qreal baseline) const
     {
         const QFontMetricsF main(font());
-        qreal width = main.horizontalAdvance(leadText + text() + tailText);
 
-        if(!noteText.isEmpty())
-            width += gap() + QFontMetricsF(noteFont()).horizontalAdvance(noteText);
+        for(const SheetTable::Mark& mark : markList)
+        {
+            const qreal width = main.horizontalAdvance(mark.text);
+
+            painter.setPen(toneColour(mark.tone, colours));
+            painter.drawText(QPointF(x, baseline), mark.text);
+
+            if(mark.struck)
+            {
+                const qreal pad = 0.15 * figure();
+                painter.setRenderHint(QPainter::Antialiasing, true);
+                painter.setPen(QPen(colours.bad, std::max(1.5, main.lineWidth() * 1.5)));
+                painter.drawLine(QPointF(x - pad, baseline + pad),
+                                 QPointF(x + width + pad, baseline - main.capHeight() - pad));
+            }
+
+            x += width + markSpace();
+        }
+    }
+
+    [[nodiscard]] qreal marksWidth() const
+    {
+        if(markList.empty())
+            return 0.0;
+
+        const QFontMetricsF main(font());
+        qreal width = -markSpace();
+
+        for(const SheetTable::Mark& mark : markList)
+            width += main.horizontalAdvance(mark.text) + markSpace();
 
         return width;
+    }
+
+    // Everything the cell paints, side by side.
+    [[nodiscard]] qreal groupWidth() const
+    {
+        return markList.empty() ? across() : marksWidth() + marksGap() + slotWidth();
     }
 
     [[nodiscard]] QSize widened(QSize size) const
@@ -223,16 +289,16 @@ private:
         if(plain())
             return size;
 
-        const qreal extra = across() - QFontMetricsF(font()).horizontalAdvance(text());
+        const qreal extra = groupWidth() - QFontMetricsF(font()).horizontalAdvance(text());
         size.rwidth() += static_cast<int>(std::ceil(extra));
         return size;
     }
 
-    QString noteText;
     QString leadText;
     QString tailText;
-    QColor noteColour;
-    QColor plainColour;
+    std::vector<SheetTable::Mark> markList;
+    qreal slot = 0.0;
+    Theme::TablePalette colours = Theme::dark().table;
 };
 
 }
@@ -522,6 +588,7 @@ void SheetTable::clearRows()
     headings.clear();
     rows.clear();
     tones.clear();
+    slotWidths.assign(columns.size(), 0.0);
 
     for(std::size_t c = 0; c < columns.size(); c++)
         headings.push_back(addLabel(columns[c].heading, 0, static_cast<int>(c), true));
@@ -548,17 +615,16 @@ void SheetTable::addRow(const std::vector<Cell>& cells)
         colour(label, given.tone);
 
         CellLabel* parts = static_cast<CellLabel*>(label);
-
-        if(!given.note.isEmpty())
-        {
-            parts->setNote(given.note);
-            parts->setNoteColour(colours.muted);
-        }
+        parts->setColours(colours);
 
         if(!given.lead.isEmpty() || !given.tail.isEmpty())
-        {
             parts->setAround(given.lead, given.tail);
-            parts->setPlainColour(colours.cream);
+
+        if(!given.marks.empty())
+        {
+            parts->setMarks(given.marks);
+            widenSlot(c, parts->across());
+            parts->setSlot(slotWidths[c]);
         }
 
         if(const int widest = columns[c].widest; widest > 0)
@@ -582,6 +648,20 @@ void SheetTable::addRow(const std::vector<Cell>& cells)
     tones.push_back(std::move(shades));
 
     update();
+}
+
+void SheetTable::widenSlot(std::size_t column, qreal width)
+{
+    if(width <= slotWidths[column])
+        return;
+
+    slotWidths[column] = width;
+
+    for(const std::vector<QLabel*>& row : rows)
+    {
+        if(CellLabel* parts = column < row.size() ? dynamic_cast<CellLabel*>(row[column]) : nullptr)
+            parts->setSlot(width);
+    }
 }
 
 void SheetTable::addNote(const QString& text)
@@ -746,10 +826,10 @@ QLabel* SheetTable::cell(int row, int column) const
     return cells[static_cast<std::size_t>(column)];
 }
 
-QString SheetTable::note(int row, int column) const
+std::vector<SheetTable::Mark> SheetTable::marks(int row, int column) const
 {
     const CellLabel* label = dynamic_cast<const CellLabel*>(cell(row, column));
-    return label ? label->note() : QString();
+    return label ? label->marks() : std::vector<Mark>{};
 }
 
 QString SheetTable::words(int row, int column) const
@@ -760,7 +840,17 @@ QString SheetTable::words(int row, int column) const
         return QString();
 
     const CellLabel* parts = dynamic_cast<const CellLabel*>(label);
-    return parts ? parts->lead() + label->text() + parts->tail() : label->text();
+
+    if(parts == nullptr)
+        return label->text();
+
+    QStringList marks;
+
+    for(const Mark& mark : parts->marks())
+        marks << mark.text;
+
+    const QString rest = parts->lead() + label->text() + parts->tail();
+    return marks.isEmpty() ? rest : marks.join(QLatin1Char(' ')) + QLatin1Char(' ') + rest;
 }
 
 QLabel* SheetTable::heading(int column) const
@@ -785,10 +875,7 @@ void SheetTable::setColours(const Theme::TablePalette& palette)
             colour(rows[r][c], tones[r][c]);
 
             if(CellLabel* parts = dynamic_cast<CellLabel*>(rows[r][c]))
-            {
-                parts->setNoteColour(colours.muted);
-                parts->setPlainColour(colours.cream);
-            }
+                parts->setColours(colours);
         }
     }
 
@@ -797,7 +884,7 @@ void SheetTable::setColours(const Theme::TablePalette& palette)
 
 QLabel* SheetTable::addLabel(const QString& text, int row, int column, bool heading)
 {
-    // A heading is a plain label; a cell may carry a note after its text.
+    // A heading is a plain label; a cell may carry words and marks round its text.
     QLabel* label = heading ? new QLabel(text, this) : new CellLabel(text, this);
 
     // Plain, because a cell holds a player's name as they typed it, and Qt's
@@ -831,16 +918,7 @@ QLabel* SheetTable::addLabel(const QString& text, int row, int column, bool head
 
 void SheetTable::colour(QLabel* label, Tone tone) const
 {
-    switch(tone)
-    {
-    case Tone::Plain: setTextColour(label, colours.cream); break;
-
-    case Tone::Good: setTextColour(label, colours.good); break;
-
-    case Tone::Bad: setTextColour(label, colours.bad); break;
-
-    case Tone::Muted: setTextColour(label, colours.muted); break;
-    }
+    setTextColour(label, toneColour(tone, colours));
 }
 
 void SheetTable::paintEvent(QPaintEvent*)

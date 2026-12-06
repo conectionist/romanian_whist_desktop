@@ -658,39 +658,43 @@ TEST_CASE("A sheet table shows a name as typed, markup and all", "[overlay]")
     REQUIRE(name->text() == QStringLiteral("<b>Dan</b>"));
 }
 
-TEST_CASE("A cell's note follows its text in muted type and both stay plain", "[overlay]")
+TEST_CASE("A cell's marks keep to its left edge and its text to the right", "[overlay]")
 {
-    // The history writes "+6 1/1": the round's score in its tone, and after it, on the same line
-    // and smaller, taken over bid in .note's muted, whatever the score's colour.
+    // The history writes "2 1  40": the bid and taken against the cell's left edge, each in its
+    // own tone, and the score at the right, so every row's figures line up.
     SheetTable table;
     table.setColumns({ { QStringLiteral("Round"), Qt::AlignLeft }, { QStringLiteral("Ana") } });
-    table.addRow({ { QStringLiteral("1") },
-                   { QStringLiteral("+6"), SheetTable::Tone::Good, false,
-                     QStringLiteral("1/1") } });
-    table.addRow({ { QStringLiteral("2") }, { QStringLiteral("+6"), SheetTable::Tone::Good } });
 
-    QLabel* noted = driving::requireCell(table, 0, 1);
+    SheetTable::Cell marked{ QStringLiteral("40") };
+    marked.marks = { { QStringLiteral("2"), SheetTable::Tone::Good },
+                     { QStringLiteral("2"), SheetTable::Tone::Good } };
 
-    // The text is the score alone, and the note is apart from it.
-    REQUIRE(noted->text() == QStringLiteral("+6"));
-    REQUIRE(table.note(0, 1) == QStringLiteral("1/1"));
-    REQUIRE(table.note(1, 1).isEmpty());
-    REQUIRE(noted->textFormat() == Qt::PlainText);
+    table.addRow({ { QStringLiteral("1") }, marked });
+    table.addRow({ { QStringLiteral("2") }, { QStringLiteral("40") } });
 
-    // The note takes room of its own.
-    QLabel* unnoted = driving::requireCell(table, 1, 1);
-    REQUIRE(noted->sizeHint().width() > unnoted->sizeHint().width());
+    QLabel* withMarks = driving::requireCell(table, 0, 1);
+
+    // The text is the score alone, and the marks are apart from it.
+    REQUIRE(withMarks->text() == QStringLiteral("40"));
+    REQUIRE(table.marks(0, 1).size() == 2);
+    REQUIRE(table.marks(1, 1).empty());
+    REQUIRE(table.words(0, 1) == QStringLiteral("2 2 40"));
+    REQUIRE(withMarks->textFormat() == Qt::PlainText);
+
+    // The marks take room of their own.
+    QLabel* plain = driving::requireCell(table, 1, 1);
+    REQUIRE(withMarks->sizeHint().width() > plain->sizeHint().width());
 
     table.resize(300, table.sizeHint().height());
     table.show();
     QCoreApplication::processEvents();
 
-    // Painted: the score's green, then the note's muted to the right of it.
-    const QImage image = ownPixels(*noted);
+    // Painted: the marks' green at the left, then the score's cream right of it.
+    const QImage image = ownPixels(*withMarks);
     const Theme::TablePalette palette = Theme::dark().table;
 
     int lastGood = -1;
-    int firstMuted = image.width();
+    int firstCream = image.width();
 
     for(int y = 0; y < image.height(); y++)
     {
@@ -707,14 +711,17 @@ TEST_CASE("A cell's note follows its text in muted type and both stay plain", "[
 
             if(near(pixel, palette.good, 6))
                 lastGood = std::max(lastGood, x);
-            else if(near(pixel, palette.muted, 6))
-                firstMuted = std::min(firstMuted, x);
+            else if(near(pixel, palette.cream, 6))
+                firstCream = std::min(firstCream, x);
         }
     }
 
     REQUIRE(lastGood >= 0);
-    REQUIRE(firstMuted < image.width());
-    REQUIRE(lastGood < firstMuted);
+    REQUIRE(firstCream < image.width());
+    REQUIRE(lastGood < firstCream);
+
+    // And the score keeps to the cell's right edge, as a score without marks does.
+    REQUIRE(image.width() - firstCream < image.width() / 2);
 }
 
 TEST_CASE("A note row runs across the whole table", "[overlay]")

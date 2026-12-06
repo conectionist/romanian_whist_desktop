@@ -68,7 +68,7 @@ private:
     QWidget* to;
 };
 
-// The rows under the history's headings, its Total row included.
+// The rows under the history's headings: a round each.
 int historyRows(const HistorySheet* sheet)
 {
     SheetTable* rows = sheet->findChild<SheetTable*>("historyRows");
@@ -401,7 +401,7 @@ TEST_CASE("Round history counts the rounds and a new game empties it", "[main-wi
     fromRound->click();
 
     REQUIRE(history->isVisible());
-    REQUIRE(historyRows(history) == 2);
+    REQUIRE(historyRows(history) == 1);
 
     // Closed, the round sheet is still up and still holding, and Enter is
     // Continue's again - though Qt hands the keyboard to the round sheet's first
@@ -425,7 +425,7 @@ TEST_CASE("Round history counts the rounds and a new game empties it", "[main-wi
     REQUIRE(pumpUntil(20000, [&] { return round->isVisible() && log->blockCount() > atSheet; }));
 
     fromRound->click();
-    REQUIRE(historyRows(history) == 3);
+    REQUIRE(historyRows(history) == 2);
     close->click();
 
     // A new game starts with no history: the table's own button finds nothing but the line that
@@ -475,7 +475,7 @@ TEST_CASE("The standings open the whole history and its last round", "[main-wind
     requireChild<QPushButton>(*panel, "gameOverHistory")->click();
 
     REQUIRE(history->isVisible());
-    REQUIRE(historyRows(history) == static_cast<int>(rounds) + 1);
+    REQUIRE(historyRows(history) == static_cast<int>(rounds));
 
     SheetTable* rows = requireChild<SheetTable>(*history, "historyRows");
     QLabel* lastRound = rows->cell(static_cast<int>(rounds) - 1, 0);

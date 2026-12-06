@@ -493,14 +493,18 @@ Whist</source>
 <context>
     <name>historysheet</name>
     <message>
-        <location filename="../src/ui/HistorySheet.cpp" line="+39"/>
+        <location filename="../src/ui/HistorySheet.cpp" line="+33"/>
         <source>Round history</source>
         <translation>Istoricul rundelor</translation>
     </message>
     <message>
-        <location line="+6"/>
         <source>Score per round, then taken/bid</source>
-        <translation>Punctajul pe rundă, apoi făcute/licitate</translation>
+        <translation type="vanished">Punctajul pe rundă, apoi făcute/licitate</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Bid, taken, and the score after each round</source>
+        <translation>Licitat, făcute și scorul după fiecare rundă</translation>
     </message>
     <message>
         <location line="+15"/>
@@ -515,17 +519,16 @@ Whist</source>
     <message>
         <location line="+1"/>
         <source>Cards</source>
-        <translation>Cărți</translation>
+        <translation>Joc de</translation>
     </message>
     <message>
-        <location line="+42"/>
+        <location line="+33"/>
         <source>No rounds finished yet.</source>
         <translation>Nicio rundă încheiată încă.</translation>
     </message>
     <message>
-        <location line="+3"/>
         <source>Total</source>
-        <translation>Total</translation>
+        <translation type="vanished">Total</translation>
     </message>
 </context>
 <context>
@@ -852,12 +855,12 @@ Whist</source>
         <translation>%1 a nimerit de patru ori la rând - a cincea oară aduce %2.</translation>
     </message>
     <message>
-        <location line="+28"/>
+        <location line="+27"/>
         <source>Player</source>
         <translation>Jucător</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+2"/>
         <source>Bid</source>
         <translation>Licitat</translation>
     </message>

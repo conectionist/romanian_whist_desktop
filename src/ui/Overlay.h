@@ -139,6 +139,15 @@ public:
         Muted
     };
 
+    // A figure at a cell's left edge, in its tone; a struck one has a red line
+    // through it, as the history crosses out a missed bid.
+    struct Mark
+    {
+        QString text;
+        Tone tone = Tone::Plain;
+        bool struck = false;
+    };
+
     // Given its first few parts, { text, tone, strong }, a cell takes the defaults
     // for the rest. Every part after the text has an initializer, which keeps
     // -Wmissing-field-initializers quiet.
@@ -150,15 +159,14 @@ public:
         // Bold: your own row, or a winner's.
         bool strong = false;
 
-        // A second, smaller part after the text, in .note's muted 15 on the text's
-        // baseline: the history's "+6 1/1", where the tone colours the score and
-        // the note stays muted whatever it is. Plain text, as the cell's own.
-        QString note{};
-
         // Words before and after the text, in its font but always in the plain
         // colour: the round sheet's "34 +6 → 40", where only the score is toned.
         QString lead{};
         QString tail{};
+
+        // Figures against the cell's left edge, the text keeping to its own
+        // alignment: the history's bid and taken, with the score at the right.
+        std::vector<Mark> marks{};
     };
 
     explicit SheetTable(QWidget* parent = nullptr);
@@ -189,8 +197,8 @@ public:
     [[nodiscard]] int rowCount() const { return static_cast<int>(rows.size()); }
     [[nodiscard]] QLabel* cell(int row, int column) const;
 
-    // A cell's note, empty for none; and a column's heading. Read by tests.
-    [[nodiscard]] QString note(int row, int column) const;
+    // A cell's marks, none for a cell without; and a column's heading. Read by tests.
+    [[nodiscard]] std::vector<Mark> marks(int row, int column) const;
 
     // A cell's words as they read, its lead and tail included. Read by tests.
     [[nodiscard]] QString words(int row, int column) const;
@@ -203,6 +211,10 @@ protected:
 
 private:
     QLabel* addLabel(const QString& text, int row, int column, bool heading);
+
+    // Makes every marked cell in `column` room for a text `width` wide, if that is
+    // wider than it has.
+    void widenSlot(std::size_t column, qreal width);
     void colour(QLabel* label, Tone tone) const;
 
     // Each column's widest cell, a note row left out.
@@ -221,6 +233,10 @@ private:
     std::vector<QLabel*> headings;
     std::vector<std::vector<QLabel*>> rows;
     std::vector<std::vector<Tone>> tones;
+
+    // Each column's widest text after marks, which every marked cell in it makes
+    // room for.
+    std::vector<qreal> slotWidths;
     Theme::TablePalette colours;
 };
 

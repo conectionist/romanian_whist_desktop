@@ -13,21 +13,19 @@ QT_BEGIN_NAMESPACE
 class QLabel;
 QT_END_NAMESPACE
 
-// The round history: every round of the game so far, one row each, and what it was
-// worth to every seat. The mock-up's showHistory(): Round, Cards, then a column per
-// player. From the RoundResults the window keeps.
+// The round history: every round of the game so far, one row each. Round, Cards,
+// then a column per player of their bid, what they took and their score after the
+// round. From the RoundResults the window keeps.
 namespace historysheet
 {
 
-// The small muted part of a cell, after the round's score: tricks taken, then the
-// bid, "1/2". Taken first, as the seat's pill reads "T/B"; the mock-up writes
-// bid/taken. A dash for a seat that never bid.
-QString noteFor(const RoundSeatResult& seat);
+// A seat's bid and taken, as the left of its cell: both green for an exact bid; for
+// a miss, both plain and the bid crossed out. A dash for a seat that never bid.
+std::vector<SheetTable::Mark> marksFor(const RoundSeatResult& seat);
 
-// Every seat's total after the last round scored, in seat order: that round's committed
-// total plus what it was worth, the engine's two numbers, not a sum of the rows here,
-// which a lost row would change. Zeros, `seats` of them, before any round is scored.
-std::vector<int> totalsFor(const std::vector<RoundResult>& rounds, std::size_t seats);
+// The seat's score after the round: the engine's committed total plus what the round
+// was worth, not a sum of the rows here.
+QString scoreAfter(const RoundSeatResult& seat);
 
 } // namespace historysheet
 
@@ -47,7 +45,7 @@ public:
     void showHistory(const std::vector<RoundResult>& rounds, const std::vector<QString>& names);
 
     // Close, so Enter closes - and the foot of the sheet in view, when it is taller
-    // than the page: the latest round, the totals and Close.
+    // than the page: the latest round and Close.
     void focusDefault() override;
 
 signals:
