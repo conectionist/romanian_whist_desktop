@@ -57,6 +57,10 @@ public:
     void say(const QString& text, const QRectF& panel, qreal scale, motion::Pace pace,
              const Theme::TablePalette& colours);
 
+    // Over the panel where it is now, at its scale now, and still at the same moment of its
+    // time: the window was resized while it showed. Nothing while it is hidden.
+    void follow(const QRectF& panel, qreal scale);
+
     // Gone now: a new game, or a table with fewer seats.
     void dismiss();
 

@@ -139,6 +139,15 @@ void BidBubbleItem::say(const QString& text, const QRectF& panel, qreal scale, m
     timeline->start();
 }
 
+void BidBubbleItem::follow(const QRectF& panel, qreal scale)
+{
+    if(!isVisible())
+        return;
+
+    setPos(bidbubble::rectOver(panel, words, scale).topLeft());
+    scaleTo(*this, scale);
+}
+
 void BidBubbleItem::dismiss()
 {
     timeline->stop();

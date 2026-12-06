@@ -431,6 +431,11 @@ void TableScene::placeLaidOut()
 
         seats[i]->setPanelSize(slim ? tablelayout::slimPanel : tablespace::panelSize);
         put(*seats[i], layout.seats[position].center(), scale);
+
+        // A bid still showing over the seat goes with it.
+        if(i < bubbles.size())
+            bubbles[i]->follow(seats[i]->mapRectToScene(seats[i]->layoutFor().panel),
+                               seats[i]->scale());
     }
 
     // The fan grows from its top, which stays where the table puts it.
