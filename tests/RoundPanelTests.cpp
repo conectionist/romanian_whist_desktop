@@ -67,7 +67,7 @@ GameSnapshot roundOf(unsigned int number, unsigned int count, unsigned int cards
 class Wording : public QTranslator
 {
 public:
-    explicit Wording(QHash<QString, QString> sentences) : sentences(std::move(sentences))
+    explicit Wording(QHash<QString, QString> _sentences) : sentences(std::move(_sentences))
     {
         QCoreApplication::installTranslator(this);
     }

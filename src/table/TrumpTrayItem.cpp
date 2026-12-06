@@ -242,7 +242,7 @@ private:
         };
 
         const qreal half = sashHalfWidth * k;
-        const QPainterPath sash = band(-half, half);
+        const QPainterPath sashPath = band(-half, half);
 
         QPainter draw(&made.pixmap);
         draw.setRenderHint(QPainter::Antialiasing);
@@ -251,10 +251,11 @@ private:
         // Its shadow falls on the card and the floor, never past the tray.
         draw.save();
         draw.setClipPath(trayShape);
-        shadows::drawShapeShadow(draw, sash, sashShadowOffset, sashShadowBlur, palette.sashShadow);
+        shadows::drawShapeShadow(draw, sashPath, sashShadowOffset, sashShadowBlur,
+                                 palette.sashShadow);
         draw.restore();
 
-        draw.fillPath(sash, palette.sash);
+        draw.fillPath(sashPath, palette.sash);
 
         const qreal edge = sashEdgeWidth * k;
         const qreal inset = sashEdgeInset * k;

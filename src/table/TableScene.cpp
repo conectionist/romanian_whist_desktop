@@ -419,12 +419,12 @@ void TableScene::placeLaidOut()
         if(position >= layout.seats.size())
             continue;
 
-        const bool top = tablelayout::isTop(seatCount, position);
+        const bool atTop = tablelayout::isTop(seatCount, position);
         const bool yours = position == 0;
-        const bool slim = (top && layout.forms.slimTop) || (yours && layout.forms.slimYou);
+        const bool slim = (atTop && layout.forms.slimTop) || (yours && layout.forms.slimYou);
         qreal scale = layout.scales.seat;
 
-        if(top)
+        if(atTop)
             scale = layout.scales.top;
         else if(yours)
             scale = layout.scales.you;
@@ -461,8 +461,9 @@ void TableScene::placeLaidOut()
                 layout.scores.center().y() - scores.height() / 2.0),
         layout.scales.trick);
 
-    const QSizeF trick = trickPanel->size() * layout.scales.trick;
-    put(*trickPanel, QPointF(layout.trick.left(), layout.trick.center().y() - trick.height() / 2.0),
+    const QSizeF trickSize = trickPanel->size() * layout.scales.trick;
+    put(*trickPanel,
+        QPointF(layout.trick.left(), layout.trick.center().y() - trickSize.height() / 2.0),
         layout.scales.trick);
 
     for(auto [tab, rect, open] : { std::tuple(scoreTab, layout.scoreTab, layout.scoresOpen),
