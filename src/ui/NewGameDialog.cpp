@@ -1078,7 +1078,7 @@ NewGameDialog::NewGameDialog(const newgame::Config& _initial, QWidget* parent)
     stack->addWidget(error);
 
     QDialogButtonBox* buttons = new QDialogButtonBox(this);
-    buttons->addButton(QDialogButtonBox::Cancel);
+    cancel = buttons->addButton(QDialogButtonBox::Cancel);
     deal = buttons->addButton(tr("Deal"), QDialogButtonBox::AcceptRole);
     deal->setObjectName("deal");
     deal->setDefault(true);
@@ -1274,6 +1274,23 @@ void NewGameDialog::rebuildOpponentRows()
         opponentRows->addRow(row.number, line);
         rows.push_back(row);
     }
+
+    orderTabs();
+}
+
+void NewGameDialog::orderTabs()
+{
+    std::vector<QWidget*> order{ humanName, humanGender, moreToggle, playing, watching, opponents };
+
+    for(const Row& row : rows)
+        order.insert(order.end(), { row.name, row.gender, row.level });
+
+    order.insert(order.end(),
+                 { structure181, structure818, foreheadAndHidden, allOnesForehead, speed,
+                   waitEachRound, technicalToggle, fixedDeal, seed, deal, cancel });
+
+    for(std::size_t i = 1; i < order.size(); i++)
+        QWidget::setTabOrder(order[i - 1], order[i]);
 }
 
 QString NewGameDialog::drawName(Gender gender, newgame::BotLevel level, std::size_t seat)

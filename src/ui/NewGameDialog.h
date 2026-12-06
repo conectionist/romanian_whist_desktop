@@ -267,6 +267,11 @@ private:
     // levels already typed into the rows that survive.
     void rebuildOpponentRows();
 
+    // Tab in the order the dialog reads, top to bottom. Qt's own order is the order
+    // the controls were made in: the rows are made last, and your name after the
+    // playing and watching choice it now sits above.
+    void orderTabs();
+
     // The bounds the slider takes, in one place because they are set twice: once
     // when the dialog is built and again whenever the radio moves.
     void applyOpponentRange(bool humanPlays);
@@ -341,6 +346,7 @@ private:
 
     QLabel* error = nullptr;
     QPushButton* deal = nullptr;
+    QPushButton* cancel = nullptr;
 
     QLabel* lineup = nullptr;
     QToolButton* moreToggle = nullptr;

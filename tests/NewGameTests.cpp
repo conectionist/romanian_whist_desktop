@@ -1871,3 +1871,42 @@ TEST_CASE("Opening More options near the bottom of the screen keeps the dialog o
     REQUIRE(dialog.height() > 300);
     REQUIRE(room.contains(dialog.frameGeometry()));
 }
+
+TEST_CASE("Tab goes through the dialog top to bottom", "[new-game]")
+{
+    newgame::Config config = newgame::defaults();
+    config.moreOptions = true;
+    config.technicalOptions = true;
+    NewGameDialog dialog(config);
+
+    QWidget* start = dialog.findChild<QWidget*>("humanName");
+    REQUIRE(start != nullptr);
+
+    // The named controls in the order Tab reaches them, once round.
+    QStringList reached;
+    QWidget* at = start;
+
+    do
+    {
+        if(!at->objectName().isEmpty() && !reached.contains(at->objectName()))
+            reached << at->objectName();
+        at = at->nextInFocusChain();
+    }
+    while(at != start);
+
+    const QStringList expected{ "humanName",    "humanGender", "moreOptions",   "playing",
+                                "watching",     "opponents",   "botName0",      "botGender0",
+                                "botLevel0",    "botName2",    "botLevel2",     "structure181",
+                                "structure818", "speed",       "waitEachRound", "technicalOptions",
+                                "fixedDeal",    "seed",        "deal" };
+
+    qsizetype last = -1;
+
+    for(const QString& name : expected)
+    {
+        INFO(name.toStdString() << " in " << reached.join(QStringLiteral(", ")).toStdString());
+        const qsizetype index = reached.indexOf(name);
+        REQUIRE(index > last);
+        last = index;
+    }
+}
