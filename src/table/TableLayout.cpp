@@ -28,10 +28,12 @@ constexpr qreal step = 0.002;
 // The text sizes, from their own size toward the least as the window runs out of room.
 constexpr std::array<qreal, 6> squeezes{ 1.0, 0.8, 0.6, 0.4, 0.2, 0.0 };
 
-// The panels' own sizes of the text the layout sizes them by: the top card's pill and the
-// others' names, the trick panel's body, the round panel's, a button's label and the bid
-// strip's question.
+// The top card is sized as panel text, as if its pill's were this and not seatitem::pillSize:
+// the card comes out larger, so that its name is not much smaller than the other players'.
 constexpr qreal topText = 19.0;
+
+// The panels' own sizes of the text the layout sizes them by: the other players' names, the
+// trick panel's body, the round panel's, a button's label and the bid strip's question.
 constexpr qreal nameText = 25.0;
 constexpr qreal trickText = 17.0;
 constexpr qreal roundText = 14.5;
