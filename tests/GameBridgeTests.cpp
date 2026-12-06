@@ -1,4 +1,5 @@
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
 #include "CardStringMaker.h"
 #include "GameFixtures.h"
@@ -707,6 +708,110 @@ TEST_CASE("The round type is cached for the provider, which cannot read it itsel
 
     REQUIRE(bridge.currentRoundType() == RoundType::Forehead);
     REQUIRE(engine.getCurrentRoundTrickCount() == 1);
+}
+
+TEST_CASE("A Forehead round you play in holds at its start, before anyone bids", "[bridge]")
+{
+    // Held in onRoundStarted() itself: the next beat is after the first bid, so a hold that waited
+    // for it would let a bot ahead of you bid under the notice.
+    GameEngine engine;
+
+    GameSetup setup = buildSetup();
+    setup.all1GamesAreForehead = true;
+    engine.start(std::move(setup));
+
+    GameBridge bridge(Seat{ 0u }, instant());
+    bridge.setHoldsForeheadRounds(true);
+
+    std::atomic<int> frames{ 0 };
+    std::atomic<int> notices{ 0 };
+    QObject::connect(&bridge, &GameBridge::stateChanged,
+                     [&frames](const std::shared_ptr<const GameSnapshot>&) { frames++; });
+    QObject::connect(&bridge, &GameBridge::foreheadRoundHeld, [&notices] { notices++; });
+
+    // The notice's "OK" ends the hold, and so does a stop, which can come while it is up.
+    const bool byOk = GENERATE(true, false);
+
+    std::atomic<bool> returned{ false };
+
+    std::thread worker([&]
+    {
+        bridge.onRoundStarted(engine);
+        returned = true;
+    });
+
+    // Observed rather than asserted: a `REQUIRE` here would unwind past an unjoined std::thread.
+    std::this_thread::sleep_for(fixtures::kStaysBlocked);
+    const bool held = !returned;
+    const int framesHeld = frames;
+    const int noticesHeld = notices;
+
+    if(byOk)
+        bridge.releaseForeheadRound();
+    else
+        bridge.cancelPacing();
+
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+    while(!returned && std::chrono::steady_clock::now() < deadline)
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+
+    const bool ended = returned;
+
+    // The rescue is the other way out, so that a failure prints instead of hanging the suite.
+    if(!ended && byOk)
+        bridge.cancelPacing();
+    else if(!ended)
+        bridge.releaseForeheadRound();
+
+    worker.join();
+
+    // The round's frame and then word of the hold, so the window has the table to show it over.
+    REQUIRE(held);
+    REQUIRE(framesHeld == 1);
+    REQUIRE(noticesHeld == 1);
+    REQUIRE(ended);
+}
+
+TEST_CASE("No other round holds at its start", "[bridge]")
+{
+    // A Normal round, a spectator's Forehead round, and a game whose window shows no notice: the
+    // controller's own tests play the last kind, and nothing there would release a hold.
+    const int which = GENERATE(0, 1, 2);
+
+    GameEngine engine;
+
+    GameSetup setup = buildSetup();
+    setup.all1GamesAreForehead = which != 0;
+    engine.start(std::move(setup));
+
+    GameBridge bridge(which == 1 ? std::optional<Seat>() : std::optional<Seat>(Seat{ 0u }),
+                      instant());
+    bridge.setHoldsForeheadRounds(which != 2);
+
+    std::atomic<int> notices{ 0 };
+    QObject::connect(&bridge, &GameBridge::foreheadRoundHeld, [&notices] { notices++; });
+
+    std::atomic<bool> returned{ false };
+
+    std::thread worker([&]
+    {
+        bridge.onRoundStarted(engine);
+        returned = true;
+    });
+
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+    while(!returned && std::chrono::steady_clock::now() < deadline)
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+
+    const bool byItself = returned;
+
+    if(!byItself)
+        bridge.cancelPacing();
+
+    worker.join();
+
+    REQUIRE(byItself);
+    REQUIRE(notices == 0);
 }
 
 TEST_CASE("Every snapshot names the seat on turn, or nobody", "[bridge]")

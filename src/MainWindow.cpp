@@ -56,6 +56,11 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
 
     connect(&controller, &GameController::roundScored, this, &MainWindow::onRoundScored);
 
+    // The game holds at a Forehead round's start until the notice's "OK", and says when, so
+    // that the notice is up exactly while the game waits for it.
+    controller.setHoldsForeheadRounds(true);
+    connect(&controller, &GameController::foreheadRoundHeld, this, &MainWindow::showForeheadNotice);
+
     // The two prompts. They and the round's result carry types main() registered
     // as metatypes: an unregistered one is dropped with a line on stderr and no
     // crash, which reads as the game hanging on your turn.
@@ -278,7 +283,6 @@ void MainWindow::startGame(GameDeal deal, std::optional<Seat> humanSeat, Pacing 
     activePrompt = PlayPrompt{};
 
     dropForeheadNotice();
-    foreheadNoticeRound = 0;
     bidStrip->clearPrompt();
     hand->clear();
     hand->setPlayable(false);
@@ -336,15 +340,6 @@ void MainWindow::render(std::shared_ptr<const GameSnapshot> snapshot)
     hand->setPlayable(false);
 
     overlays->trickObserved(*snapshot);
-
-    // A Forehead round's first frame, at a table you sit at: what it is, before you bid.
-    const bool forehead = snapshot->roundType == romanian_whist::RoundType::Forehead;
-
-    if(forehead && snapshot->humanSeat >= 0 && snapshot->roundNumber != foreheadNoticeRound)
-    {
-        foreheadNoticeRound = snapshot->roundNumber;
-        showForeheadNotice();
-    }
 }
 
 void MainWindow::showForeheadNotice()
@@ -356,8 +351,6 @@ void MainWindow::showForeheadNotice()
 
 void MainWindow::dropForeheadNotice()
 {
-    waitingBetPrompt.reset();
-
     if(!foreheadNoticeUp)
         return;
 
@@ -368,12 +361,8 @@ void MainWindow::dropForeheadNotice()
 
 void MainWindow::onForeheadNoticeAccepted()
 {
-    const std::optional<BetPrompt> waiting = waitingBetPrompt;
-
     dropForeheadNotice();
-
-    if(waiting)
-        bidStrip->setPrompt(*waiting);
+    controller.releaseForeheadRound();
 }
 
 // The game thread waits in makeBet() from here until onBidChosen(), for as long
@@ -384,14 +373,6 @@ void MainWindow::onBetRequested(BetPrompt prompt)
     log->prompt(prompt);
 
     activeBetPrompt = prompt;
-
-    // After the Forehead notice, which the game may not have waited for yet: the
-    // prompt can be on its way before the notice's hold lands.
-    if(foreheadNoticeUp)
-    {
-        waitingBetPrompt = prompt;
-        return;
-    }
 
     // Shown by the strip itself, which holds the prompt until onBidChosen() or the
     // game's end takes it back. No focus to give it: its digit keys are read on

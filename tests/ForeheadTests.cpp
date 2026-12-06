@@ -3,6 +3,7 @@
 #include "MainWindow.h"
 #include "TableFixtures.h"
 #include "WindowDriving.h"
+#include "core/GameSnapshot.h"
 
 #include "paint/Theme.h"
 #include "table/BidStripItem.h"
@@ -36,6 +37,7 @@
 #include <QSlider>
 #include <QTimer>
 
+#include <algorithm>
 #include <cmath>
 #include <memory>
 #include <optional>
@@ -284,7 +286,7 @@ TEST_CASE("The Forehead notice waits on the felt for its OK", "[forehead]")
 
 // Round 1 of a game whose one-card rounds are all Forehead rounds: you bid first, and the strip
 // waits until the notice is answered, by its "OK" or by Enter.
-TEST_CASE("A Forehead round opens with its notice, and your bid waits for its OK",
+TEST_CASE("A Forehead round opens with its notice, and nobody bids until its OK",
           "[main-window][forehead]")
 {
     using driving::pump;
@@ -326,20 +328,21 @@ TEST_CASE("A Forehead round opens with its notice, and your bid waits for its OK
     BidStripItem* strip = scene->bidStripItem();
 
     REQUIRE(pumpUntil(10000, [notice] { return notice->isVisible(); }));
-    REQUIRE(scene->lastSnapshot()->roundType == romanian_whist::RoundType::Forehead);
 
-    // Your turn to bid, and the strip still waiting.
-    REQUIRE(pumpUntil(5000, [scene]
-    {
-        const auto snapshot = scene->lastSnapshot();
-        return snapshot->humanSeat >= 0 && snapshot->activeSeat == snapshot->humanSeat;
-    }));
-    pump(300);
+    // At the fastest speed, where nothing else would wait: nobody is asked and nobody has bid,
+    // whoever bids first.
+    pump(500);
+
+    const std::shared_ptr<const GameSnapshot> held = scene->lastSnapshot();
+    REQUIRE(held->roundType == romanian_whist::RoundType::Forehead);
+    REQUIRE(held->activeSeat < 0);
+    REQUIRE(std::none_of(held->seats.begin(), held->seats.end(),
+                         [](const SeatView& seat) { return seat.hasBet; }));
 
     REQUIRE(notice->isVisible());
     REQUIRE_FALSE(strip->isVisible());
 
-    // Enter answers it: the notice goes and your bid is asked for.
+    // Enter answers it: the notice goes, the bids before yours are made, and yours is asked for.
     QKeyEvent enter(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier);
     QWidget* keyboard = window.focusWidget() ? window.focusWidget() : &window;
     QCoreApplication::sendEvent(keyboard, &enter);

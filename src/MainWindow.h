@@ -98,8 +98,7 @@ private slots:
     // prompt cached by onBetRequested().
     void onBidChosen(unsigned int bet);
 
-    // The Forehead notice's "OK": the game goes on, and your bid strip comes up if you
-    // were asked to bid while it was up.
+    // The Forehead notice's "OK": the notice goes and the game, held for it, goes on.
     void onForeheadNoticeAccepted();
 
     // The setup dialog, and the game it starts. From the menu bar that may
@@ -134,8 +133,8 @@ private:
     void showMainMenu();
     void showTable();
 
-    // The Forehead notice, at the start of each Forehead round you play in, holding the
-    // game until its "OK"; and taken down, its hold and any bid it kept waiting with it.
+    // The Forehead notice, at the start of each Forehead round you play in, while the game
+    // waits for its "OK"; and taken down, with the window's hold for it.
     void showForeheadNotice();
     void dropForeheadNotice();
 
@@ -186,11 +185,7 @@ private:
     // legality and is empty in a blind round.
     PlayPrompt activePrompt;
 
-    // Whether the Forehead notice is up, the round it was last shown for, and a bid
-    // asked for while it is up, which the strip shows after its "OK".
     bool foreheadNoticeUp = false;
-    unsigned int foreheadNoticeRound = 0;
-    std::optional<BetPrompt> waitingBetPrompt;
 
     // The window's two pages. Page 0 is the menu and page 1 the table composite
     // buildTable() assembles.
