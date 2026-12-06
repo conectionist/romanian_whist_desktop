@@ -68,7 +68,7 @@ public:
     void focusNewGame();
 
     // Where the logo plaque is drawn - the plaque itself, without its shadow: read
-    // by the tests.
+    // by the tests, and by the window, to open the New Game dialog over it.
     [[nodiscard]] QRect logoRect() const;
 
 signals:

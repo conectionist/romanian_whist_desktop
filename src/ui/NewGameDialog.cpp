@@ -22,6 +22,7 @@
 #include <QComboBox>
 #include <QFormLayout>
 #include <QFrame>
+#include <QGuiApplication>
 #include <QLabel>
 #include <QLineEdit>
 #include <QPainter>
@@ -29,6 +30,7 @@
 #include <QRadioButton>
 #include <QResizeEvent>
 #include <QScreen>
+#include <QShowEvent>
 #include <QSlider>
 #include <QSpinBox>
 #include <QStyle>
@@ -970,6 +972,12 @@ NewGameDialog::NewGameDialog(const newgame::Config& _initial, QWidget* parent, T
     humanName = new QLineEdit(this);
     humanName->setMaxLength(newgame::MaximumNameLength);
 
+    // A long name, as long as a name may be, shows whole without scrolling, with room
+    // for the field's frame and the cursor.
+    humanName->setMinimumWidth(
+        humanName->fontMetrics().horizontalAdvance(QStringLiteral("Alexandru-Constantin"))
+        + humanName->fontMetrics().height());
+
     // Named, as every control a test reaches for is: findChildren<QLineEdit*> also
     // returns the line edit inside every QSpinBox, so a test indexing that list
     // would type a bot name into the seed box.
@@ -1441,23 +1449,65 @@ void NewGameDialog::resizeEvent(QResizeEvent* event)
     QRect frame = frameGeometry();
     frame.moveCenter(frame.center() - QPoint(grown.width() / 2, grown.height() / 2));
 
-    if(const QScreen* where = screen())
-    {
-        const QRect room = where->availableGeometry();
+    move(onScreen(frame).topLeft());
+}
 
-        // The top and left win on a screen too small for the dialog, so its title bar
-        // stays in reach to move it.
-        if(frame.bottom() > room.bottom())
-            frame.moveBottom(room.bottom());
-        if(frame.right() > room.right())
-            frame.moveRight(room.right());
-        if(frame.top() < room.top())
-            frame.moveTop(room.top());
-        if(frame.left() < room.left())
-            frame.moveLeft(room.left());
+void NewGameDialog::openAround(QPoint centre)
+{
+    around = centre;
+}
+
+void NewGameDialog::showEvent(QShowEvent* event)
+{
+    QDialog::showEvent(event);
+
+    // Placed here, at the size it shows at, which the style settles only as it shows,
+    // and before it is on the screen.
+    if(!around || event->spontaneous())
+        return;
+
+    // Its frame is not known before it is up: its window's, from the same window
+    // manager, title bar and borders.
+    QMargins margins;
+    if(const QWidget* window = parentWidget() != nullptr ? parentWidget()->window() : nullptr)
+    {
+        const QRect inner = window->geometry();
+        const QRect outer = window->frameGeometry();
+        margins = QMargins(inner.left() - outer.left(), inner.top() - outer.top(),
+                           outer.right() - inner.right(), outer.bottom() - inner.bottom());
     }
 
-    move(frame.topLeft());
+    QRect frame(QPoint(), size().grownBy(margins));
+    frame.moveCenter(*around);
+
+    // The inside's place, not the frame's: before it is up, an X11 window manager puts
+    // the inside where the frame was asked for, a title bar too high.
+    setGeometry(onScreen(frame).marginsRemoved(margins));
+    around.reset();
+}
+
+QRect NewGameDialog::onScreen(QRect frame) const
+{
+    const QScreen* where = QGuiApplication::screenAt(frame.center());
+    if(where == nullptr)
+        where = screen();
+    if(where == nullptr)
+        return frame;
+
+    const QRect room = where->availableGeometry();
+
+    // The top and left win on a screen too small for the dialog, so its title bar
+    // stays in reach to move it.
+    if(frame.bottom() > room.bottom())
+        frame.moveBottom(room.bottom());
+    if(frame.right() > room.right())
+        frame.moveRight(room.right());
+    if(frame.top() < room.top())
+        frame.moveTop(room.top());
+    if(frame.left() < room.left())
+        frame.moveLeft(room.left());
+
+    return frame;
 }
 
 int NewGameDialog::scaled(int pixels) const

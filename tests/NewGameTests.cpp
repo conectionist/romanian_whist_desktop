@@ -1687,6 +1687,26 @@ TEST_CASE("The New Game dialog grows on a taller screen and still fits it", "[ne
     REQUIRE(dialog.sizeHint().height() <= available - 48);
 }
 
+TEST_CASE("A name as long as a name may be shows whole in Your name", "[new-game]")
+{
+    NewGameDialog dialog(newgame::defaults());
+    dialog.show();
+    QCoreApplication::processEvents();
+
+    QLineEdit* name = dialog.findChild<QLineEdit*>("humanName");
+    REQUIRE(name != nullptr);
+
+    const QString longest = QStringLiteral("Alexandru-Constantin");
+    REQUIRE(longest.size() == newgame::MaximumNameLength);
+
+    // Typed in, the cursor at its end: had the field scrolled to keep the cursor in
+    // view, its left edge would no longer be at the first letter.
+    name->setText(longest);
+    name->setCursorPosition(static_cast<int>(longest.size()));
+    REQUIRE(name->cursorPositionAt(QPoint(name->contentsRect().left() + 4, name->height() / 2))
+            == 0);
+}
+
 TEST_CASE("The dialog opens on your name, your gender and the line-up, and nothing more",
           "[new-game]")
 {

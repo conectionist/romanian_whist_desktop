@@ -13,6 +13,8 @@
 
 #include <QCoreApplication>
 #include <QDialog>
+#include <QPoint>
+#include <QRect>
 #include <QString>
 #include <QStringList>
 
@@ -266,6 +268,10 @@ public:
     // The Config is the only thing worth keeping between games.
     [[nodiscard]] newgame::Config config() const;
 
+    // Opens with its centre, title bar included, at `centre` on the screen, as far as
+    // the screen allows.
+    void openAround(QPoint centre);
+
 protected:
     // Keeps the dialog's centre where it was as a section opens or closes, and the
     // whole dialog on the screen: Qt grows a window down from its top left corner.
@@ -273,6 +279,9 @@ protected:
 
     // The room behind the dialog and a sheet's panel over it.
     void paintEvent(QPaintEvent* event) override;
+
+    // Where openAround() asked for.
+    void showEvent(QShowEvent* event) override;
 
 private:
     // Adds and removes opponent rows to match the slider, keeping the names and
@@ -360,11 +369,15 @@ private:
     QPushButton* deal = nullptr;
     QPushButton* cancel = nullptr;
 
+    // `frame` moved onto the screen, as much of it as fits.
+    [[nodiscard]] QRect onScreen(QRect frame) const;
+
     // Every size the dialog sets, at its scale.
     [[nodiscard]] int scaled(int pixels) const;
 
     Theme theme;
     qreal scale = 1.0;
+    std::optional<QPoint> around;
     panel::Cache chrome;
 
     QLabel* lineup = nullptr;

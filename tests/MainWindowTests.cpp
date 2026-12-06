@@ -8,6 +8,7 @@
 #include "table/TableScene.h"
 #include "table/TableView.h"
 #include "ui/GameOverPanel.h"
+#include "ui/MainMenuPage.h"
 #include "ui/MenuBar.h"
 #include "ui/PauseOverlay.h"
 
@@ -19,9 +20,13 @@
 #include <QMenuBar>
 #include <QPlainTextEdit>
 #include <QPushButton>
+#include <QScreen>
 #include <QStackedWidget>
 #include <QStatusBar>
 #include <QTimer>
+
+#include <algorithm>
+#include <cstdlib>
 
 // The flow through the real window: menu, deal, pause, resume, abandon, a second game. The
 // controller, bridge and setup tests cover their parts piecewise, and none would notice a window
@@ -478,6 +483,54 @@ TEST_CASE("The window is dimmed while the New Game dialog is up", "[main-window]
     REQUIRE(sawDialog);
     REQUIRE(dimmed);
     REQUIRE(window.findChild<QWidget*>("newGameDim") == nullptr);
+}
+
+TEST_CASE("From the menu page the New Game dialog opens over the plaque", "[main-window]")
+{
+    MainWindow window;
+    window.resize(1000, 700);
+    window.show();
+    pump(100);
+
+    const MainMenuPage* page = window.findChild<MainMenuPage*>();
+    REQUIRE(page != nullptr);
+    const QPoint plaque = page->mapToGlobal(page->logoRect().center());
+
+    bool sawDialog = false;
+    QRect frame;
+    QRect room;
+    QTimer::singleShot(300, &window, [&sawDialog, &frame, &room]
+    {
+        if(QDialog* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget()))
+        {
+            sawDialog = true;
+            frame = dialog->frameGeometry();
+            room = dialog->screen()->availableGeometry();
+            dialog->reject();
+        }
+    });
+
+    requireChild<QPushButton>(window, "newGame")->click();
+    pump(100);
+
+    REQUIRE(sawDialog);
+
+    // Centred on the plaque, then moved as far as it must to stay on the screen: the
+    // least window is wider than the test's screen.
+    QRect expected(QPoint(), frame.size());
+    expected.moveCenter(plaque);
+    expected.moveRight(std::min(expected.right(), room.right()));
+    expected.moveBottom(std::min(expected.bottom(), room.bottom()));
+    expected.moveLeft(std::max(expected.left(), room.left()));
+    expected.moveTop(std::max(expected.top(), room.top()));
+
+    INFO("frame " << frame.x() << "," << frame.y() << " " << frame.width() << "x" << frame.height()
+                  << " room " << room.x() << "," << room.y() << " " << room.width() << "x"
+                  << room.height());
+    INFO("dialog at " << frame.center().x() << "," << frame.center().y() << ", plaque at "
+                      << plaque.x() << "," << plaque.y());
+    REQUIRE(std::abs(frame.center().x() - expected.center().x()) <= 1);
+    REQUIRE(std::abs(frame.center().y() - expected.center().y()) <= 1);
 }
 
 // Below the least viewport the table and its panels no longer fit at a size that can be read. The

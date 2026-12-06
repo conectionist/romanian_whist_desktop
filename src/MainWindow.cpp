@@ -217,6 +217,11 @@ void MainWindow::showNewGameDialog()
     NewGameDialog dialog(lastConfig, this, theme);
     const Dim dim(this, theme.table.scrim);
 
+    // On the menu page it covers the plaque, where the window's centre would leave
+    // the plaque's bright green round it.
+    if(pages->currentWidget() == menuPage)
+        dialog.openAround(menuPage->mapToGlobal(menuPage->logoRect().center()));
+
     overlays->openingDialog();
 
     const bool accepted = dialog.exec() == QDialog::Accepted;
