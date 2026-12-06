@@ -101,7 +101,7 @@ bool isReckoner(BotLevel level);
 bool isObserver(BotLevel level);
 
 // The engine builds its deck from the player count and rejects anything outside
-// this range (GameEngine::start). These bound the spinner, so it cannot reach an
+// this range (GameEngine::start). These bound the slider, so it cannot reach an
 // illegal value.
 inline constexpr unsigned int MinimumSeats = 2;
 inline constexpr unsigned int MaximumSeats = 6;
@@ -245,11 +245,11 @@ public:
     [[nodiscard]] newgame::Config config() const;
 
 private:
-    // Adds and removes opponent rows to match the spinner, keeping the names and
+    // Adds and removes opponent rows to match the slider, keeping the names and
     // levels already typed into the rows that survive.
     void rebuildOpponentRows();
 
-    // The bounds the spinner takes, in one place because they are set twice: once
+    // The bounds the slider takes, in one place because they are set twice: once
     // when the dialog is built and again whenever the radio moves.
     void applyOpponentRange(bool humanPlays);
 
@@ -300,7 +300,7 @@ private:
     QLabel* humanNameLabel = nullptr;
     QLineEdit* humanName = nullptr;
     QComboBox* humanGender = nullptr;
-    QSpinBox* opponents = nullptr;
+    QSlider* opponents = nullptr;
     QLabel* opponentsHint = nullptr;
     QFormLayout* opponentRows = nullptr;
     std::vector<Row> rows;

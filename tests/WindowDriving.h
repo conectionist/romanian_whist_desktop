@@ -252,9 +252,9 @@ inline void answerModalShortWatchedGame(QObject& context, int afterMs)
         if(QRadioButton* watch = dialog->findChild<QRadioButton*>("watching"))
             watch->setChecked(true);
 
-        // After the radio, which is what moves the spinner's range: a watched game seats two bots
+        // After the radio, which is what moves the slider's range: a watched game seats two bots
         // at minimum, and setting the value first would set it against the playing bounds.
-        if(QSpinBox* opponents = dialog->findChild<QSpinBox*>("opponents"))
+        if(QSlider* opponents = dialog->findChild<QSlider*>("opponents"))
             opponents->setValue(2);
 
         if(QSlider* speed = dialog->findChild<QSlider*>("speed"))
@@ -301,7 +301,7 @@ inline void answerModalWaitingWatchedGame(QObject& context, int afterMs)
         if(QRadioButton* watch = dialog->findChild<QRadioButton*>("watching"))
             watch->setChecked(true);
 
-        if(QSpinBox* opponents = dialog->findChild<QSpinBox*>("opponents"))
+        if(QSlider* opponents = dialog->findChild<QSlider*>("opponents"))
             opponents->setValue(2);
 
         if(QSlider* speed = dialog->findChild<QSlider*>("speed"))

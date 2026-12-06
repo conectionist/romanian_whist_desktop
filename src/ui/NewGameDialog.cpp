@@ -22,10 +22,13 @@
 #include <QFrame>
 #include <QLabel>
 #include <QLineEdit>
+#include <QPainter>
 #include <QPushButton>
 #include <QRadioButton>
 #include <QSlider>
 #include <QSpinBox>
+#include <QStyle>
+#include <QStyleOptionSlider>
 
 #include <algorithm>
 #include <array>
@@ -349,7 +352,7 @@ std::optional<QString> newgame::firstError(const Config& config)
 {
     const QStringList names = allNames(config);
 
-    // The spinner clamps the count, so reaching this means it was bypassed, which
+    // The slider clamps the count, so reaching this means it was bypassed, which
     // the tests do: buildDeal() is callable without a dialog.
     if(seatCount(config) < MinimumSeats || seatCount(config) > MaximumSeats)
         return QCoreApplication::translate("newgame", "A game needs between %1 and %2 players.")
@@ -652,6 +655,103 @@ QString newgame::tooltipFor(BotLevel level)
 
 // ---- the widget ----
 
+namespace
+{
+
+// A slider with each step's number written under its tick, for a count with few
+// values: the number is read at a glance, where a spin box hides the others.
+class NumberedSlider : public QSlider
+{
+public:
+    explicit NumberedSlider(QWidget* parent) : QSlider(Qt::Horizontal, parent)
+    {
+        setPageStep(1);
+        setTickInterval(1);
+        setTickPosition(QSlider::TicksBelow);
+    }
+
+    [[nodiscard]] QSize sizeHint() const override
+    {
+        return QSlider::sizeHint() + QSize(0, numberBand());
+    }
+
+    [[nodiscard]] QSize minimumSizeHint() const override
+    {
+        return QSlider::minimumSizeHint() + QSize(0, numberBand());
+    }
+
+    // A label beside the slider, held level with its bar. The label sits at the
+    // top of the row, and only a laid out, styled slider knows where its bar is.
+    void levelWith(QLabel* label) { level = label; }
+
+protected:
+    // The slider is laid out above the numbers. Qt reads this rectangle for the
+    // mouse as well as for painting, so a click on the groove still lands on it.
+    void initStyleOption(QStyleOptionSlider* option) const override
+    {
+        QSlider::initStyleOption(option);
+        option->rect.setHeight(option->rect.height() - numberBand());
+    }
+
+    void resizeEvent(QResizeEvent* event) override
+    {
+        QSlider::resizeEvent(event);
+
+        if(level == nullptr)
+            return;
+
+        QStyleOptionSlider option;
+        initStyleOption(&option);
+        const int bar = style()
+                            ->subControlRect(QStyle::CC_Slider, &option, QStyle::SC_SliderHandle,
+                                             this)
+                            .center()
+                            .y();
+        const int top = std::max(0, bar - level->fontMetrics().height() / 2);
+
+        // Only on a change: new margins lay the row out again.
+        if(level->contentsMargins().top() != top)
+            level->setContentsMargins(0, top, 0, 0);
+    }
+
+    void paintEvent(QPaintEvent* event) override
+    {
+        QSlider::paintEvent(event);
+
+        QStyleOptionSlider option;
+        initStyleOption(&option);
+        const QRect groove = style()->subControlRect(QStyle::CC_Slider, &option,
+                                                     QStyle::SC_SliderGroove, this);
+        const QRect handle = style()->subControlRect(QStyle::CC_Slider, &option,
+                                                     QStyle::SC_SliderHandle, this);
+        const int span = groove.width() - handle.width();
+
+        QPainter painter(this);
+        painter.setPen(palette().color(isEnabled() ? QPalette::Active : QPalette::Disabled,
+                                       QPalette::WindowText));
+
+        for(int step = minimum(); step <= maximum(); step++)
+        {
+            QFont font = this->font();
+            font.setBold(step == value());
+            painter.setFont(font);
+
+            const int centre = groove.x() + handle.width() / 2
+                             + QStyle::sliderPositionFromValue(minimum(), maximum(), step, span);
+            const QRect cell(centre - numberBand(), option.rect.bottom() + 1, 2 * numberBand(),
+                             numberBand());
+            painter.drawText(cell, Qt::AlignCenter, QString::number(step));
+        }
+    }
+
+private:
+    [[nodiscard]] int numberBand() const { return fontMetrics().height(); }
+
+    QLabel* level = nullptr;
+};
+
+}
+
 newgame::SliderRow newgame::buildSliderRow(QWidget* parent, const QString& name, const QString& low,
                                            const QString& high, int lowest, int highest,
                                            int labelGap)
@@ -735,13 +835,18 @@ NewGameDialog::NewGameDialog(const newgame::Config& _initial, QWidget* parent)
     humanRow->addWidget(humanGender);
     top->addRow(humanNameLabel, humanRow);
 
-    opponents = new QSpinBox(this);
+    NumberedSlider* const numbered = new NumberedSlider(this);
+    opponents = numbered;
     opponents->setObjectName("opponents");
+
+    // Wide enough that the numbers under the ticks stand well apart.
+    opponents->setFixedWidth(opponents->fontMetrics().horizontalAdvance(QLatin1Char('0')) * 28);
     opponentsHint = new QLabel(this);
+    numbered->levelWith(opponentsHint);
 
     QHBoxLayout* countRow = new QHBoxLayout;
     countRow->addWidget(opponents);
-    countRow->addWidget(opponentsHint);
+    countRow->addWidget(opponentsHint, 0, Qt::AlignTop);
     countRow->addStretch(1);
     top->addRow(new QLabel(tr("Opponents"), this), countRow);
     stack->addLayout(top);
@@ -874,7 +979,7 @@ NewGameDialog::NewGameDialog(const newgame::Config& _initial, QWidget* parent)
 
     connect(humanName, &QLineEdit::textChanged, this, onChange);
     connect(humanGender, &QComboBox::currentIndexChanged, this, onChange);
-    connect(opponents, &QSpinBox::valueChanged, this, [this]
+    connect(opponents, &QSlider::valueChanged, this, [this]
     {
         rebuildOpponentRows();
         refresh();
@@ -909,7 +1014,7 @@ void NewGameDialog::applyOpponentRange(bool humanPlays)
 {
     // A watched game has no human seat, so it needs two bots at minimum and may
     // have six; a played one already has the human, so one bot is enough and five
-    // is the ceiling. The spinner cannot reach an illegal value.
+    // is the ceiling. The slider cannot reach an illegal value.
     opponents->setRange(humanPlays ? 1 : static_cast<int>(newgame::MinimumSeats),
                         static_cast<int>(newgame::MaximumSeats) - (humanPlays ? 1 : 0));
 }

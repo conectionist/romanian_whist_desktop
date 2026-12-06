@@ -293,7 +293,7 @@ TEST_CASE("Settings' card animations change the table of a game in play", "[main
         if(QRadioButton* watch = dialog->findChild<QRadioButton*>("watching"))
             watch->setChecked(true);
 
-        if(QSpinBox* opponents = dialog->findChild<QSpinBox*>("opponents"))
+        if(QSlider* opponents = dialog->findChild<QSlider*>("opponents"))
             opponents->setValue(2);
 
         dialog->done(QDialog::Accepted);
@@ -340,7 +340,7 @@ TEST_CASE("Settings speeds up the game in play", "[main-window]")
         if(QRadioButton* watch = dialog->findChild<QRadioButton*>("watching"))
             watch->setChecked(true);
 
-        if(QSpinBox* opponents = dialog->findChild<QSpinBox*>("opponents"))
+        if(QSlider* opponents = dialog->findChild<QSlider*>("opponents"))
             opponents->setValue(2);
 
         if(QSlider* speed = dialog->findChild<QSlider*>("speed"))

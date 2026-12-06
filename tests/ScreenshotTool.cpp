@@ -198,7 +198,7 @@ void fillShotDialog(NewGameDialog& dialog, DialogAnswer& answer, const newgame::
         gender->setCurrentIndex(static_cast<int>(want.human.gender));
 
     // Before the rows: they follow the opponent count.
-    if(QSpinBox* opponents = need<QSpinBox>(dialog, QStringLiteral("opponents"), answer))
+    if(QSlider* opponents = need<QSlider>(dialog, QStringLiteral("opponents"), answer))
         opponents->setValue(static_cast<int>(want.bots.size()));
 
     // The name last: a new gender or level draws a new name for a row that still shows the one
