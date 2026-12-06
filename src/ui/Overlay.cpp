@@ -103,15 +103,17 @@ QFont noteFont()
     return font;
 }
 
-// A table's cell: its text and, when it has one, a note after it in smaller muted
-// type on the text's own baseline, as in the history's "+6 1/1". One QLabel
-// painting both parts, so text() is the text alone. Not rich text.
+// A table's cell: its text, any words before and after it, and a note in smaller
+// muted type on the same baseline, as in the history's "+6 1/1". One QLabel
+// painting every part, so text() is the text alone. Not rich text.
 class CellLabel : public QLabel
 {
 public:
     CellLabel(const QString& text, QWidget* parent) : QLabel(text, parent) {}
 
     [[nodiscard]] const QString& note() const { return noteText; }
+    [[nodiscard]] const QString& lead() const { return leadText; }
+    [[nodiscard]] const QString& tail() const { return tailText; }
 
     void setNote(const QString& text)
     {
@@ -120,9 +122,23 @@ public:
         update();
     }
 
+    void setAround(const QString& before, const QString& after)
+    {
+        leadText = before;
+        tailText = after;
+        updateGeometry();
+        update();
+    }
+
     void setNoteColour(const QColor& colour)
     {
         noteColour = colour;
+        update();
+    }
+
+    void setPlainColour(const QColor& colour)
+    {
+        plainColour = colour;
         update();
     }
 
@@ -135,7 +151,7 @@ public:
 protected:
     void paintEvent(QPaintEvent* event) override
     {
-        if(noteText.isEmpty())
+        if(plain())
         {
             QLabel::paintEvent(event);
             return;
@@ -146,51 +162,77 @@ protected:
         const QRectF box = contentsRect();
         const QFont small = noteFont();
         const QFontMetricsF main(font());
-        const QFontMetricsF side(small);
-
-        const qreal across = main.horizontalAdvance(text()) + gap()
-                           + side.horizontalAdvance(noteText);
 
         qreal x = box.left();
 
         if(alignment() & Qt::AlignRight)
-            x = box.right() - across;
+            x = box.right() - across();
         else if(alignment() & Qt::AlignHCenter)
-            x = box.left() + (box.width() - across) / 2.0;
+            x = box.left() + (box.width() - across()) / 2.0;
 
         // Centred down the cell as the label centres its text, and the note on the
         // same baseline.
         const qreal baseline = fonts::baselineIn(main, box.top(), box.height());
 
-        painter.setFont(font());
-        painter.setPen(palette().color(QPalette::WindowText));
-        painter.drawText(QPointF(x, baseline), text());
+        const auto draw = [&](const QString& part, const QFont& font, const QColor& colour)
+        {
+            painter.setFont(font);
+            painter.setPen(colour);
+            painter.drawText(QPointF(x, baseline), part);
+            x += QFontMetricsF(font).horizontalAdvance(part);
+        };
 
-        painter.setFont(small);
-        painter.setPen(noteColour);
-        painter.drawText(QPointF(x + main.horizontalAdvance(text()) + gap(), baseline), noteText);
+        draw(leadText, font(), plainColour);
+        draw(text(), font(), palette().color(QPalette::WindowText));
+        draw(tailText, font(), plainColour);
+
+        if(!noteText.isEmpty())
+        {
+            x += gap();
+            draw(noteText, small, noteColour);
+        }
     }
 
 private:
-    // The space between the two, which the mock-up writes as one: a space of the
-    // text's font.
+    [[nodiscard]] bool plain() const
+    {
+        return noteText.isEmpty() && leadText.isEmpty() && tailText.isEmpty();
+    }
+
+    // The space between the text and its note, which the mock-up writes as one: a
+    // space of the text's font.
     [[nodiscard]] qreal gap() const
     {
         return QFontMetricsF(font()).horizontalAdvance(QLatin1Char(' '));
     }
 
+    // What every part takes across, side by side.
+    [[nodiscard]] qreal across() const
+    {
+        const QFontMetricsF main(font());
+        qreal width = main.horizontalAdvance(leadText + text() + tailText);
+
+        if(!noteText.isEmpty())
+            width += gap() + QFontMetricsF(noteFont()).horizontalAdvance(noteText);
+
+        return width;
+    }
+
     [[nodiscard]] QSize widened(QSize size) const
     {
-        if(noteText.isEmpty())
+        if(plain())
             return size;
 
-        const qreal extra = gap() + QFontMetricsF(noteFont()).horizontalAdvance(noteText);
+        const qreal extra = across() - QFontMetricsF(font()).horizontalAdvance(text());
         size.rwidth() += static_cast<int>(std::ceil(extra));
         return size;
     }
 
     QString noteText;
+    QString leadText;
+    QString tailText;
     QColor noteColour;
+    QColor plainColour;
 };
 
 }
@@ -354,23 +396,6 @@ QColor sheet::colourFor(Role role, const Theme::TablePalette& palette)
     return palette.cream;
 }
 
-QString sheet::withSuits(const QString& text, const Theme::TablePalette& palette)
-{
-    const QString red = palette.redSuit.name(QColor::HexRgb);
-    QString rich;
-
-    for(const QChar c : text)
-    {
-        // ♥ and ♦ in red; ♠ and ♣ in the text's own cream, as textruns has them.
-        if(c == QChar(0x2665) || c == QChar(0x2666))
-            rich += QStringLiteral("<span style=\"color:%1;\">%2</span>").arg(red, QString(c));
-        else
-            rich += QString(c).toHtmlEscaped();
-    }
-
-    return rich;
-}
-
 QString sheet::number(int value)
 {
     // Through a long long, so the most negative int has a magnitude to print.
@@ -478,7 +503,7 @@ void SheetTable::setColumns(std::vector<Column> given)
         grid->setColumnStretch(c, 0);
 
     for(std::size_t c = 0; c < columns.size(); c++)
-        grid->setColumnStretch(static_cast<int>(c), 1);
+        grid->setColumnStretch(static_cast<int>(c), columns[c].widest > 0 ? 0 : 1);
 
     clearRows();
 }
@@ -522,11 +547,31 @@ void SheetTable::addRow(const std::vector<Cell>& cells)
         label->setFont(cellFont(given.strong));
         colour(label, given.tone);
 
+        CellLabel* parts = static_cast<CellLabel*>(label);
+
         if(!given.note.isEmpty())
         {
-            CellLabel* noted = static_cast<CellLabel*>(label);
-            noted->setNote(given.note);
-            noted->setNoteColour(colours.muted);
+            parts->setNote(given.note);
+            parts->setNoteColour(colours.muted);
+        }
+
+        if(!given.lead.isEmpty() || !given.tail.isEmpty())
+        {
+            parts->setAround(given.lead, given.tail);
+            parts->setPlainColour(colours.cream);
+        }
+
+        if(const int widest = columns[c].widest; widest > 0)
+        {
+            const QString shown = QFontMetrics(label->font())
+                                      .elidedText(given.text, Qt::ElideRight,
+                                                  widest - 2 * cellPaddingX);
+
+            if(shown != given.text)
+            {
+                label->setText(shown);
+                label->setToolTip(given.text);
+            }
         }
 
         labels.push_back(label);
@@ -707,6 +752,17 @@ QString SheetTable::note(int row, int column) const
     return label ? label->note() : QString();
 }
 
+QString SheetTable::words(int row, int column) const
+{
+    const QLabel* label = cell(row, column);
+
+    if(label == nullptr)
+        return QString();
+
+    const CellLabel* parts = dynamic_cast<const CellLabel*>(label);
+    return parts ? parts->lead() + label->text() + parts->tail() : label->text();
+}
+
 QLabel* SheetTable::heading(int column) const
 {
     if(column < 0 || std::cmp_greater_equal(column, headings.size()))
@@ -728,8 +784,11 @@ void SheetTable::setColours(const Theme::TablePalette& palette)
         {
             colour(rows[r][c], tones[r][c]);
 
-            if(CellLabel* noted = dynamic_cast<CellLabel*>(rows[r][c]))
-                noted->setNoteColour(colours.muted);
+            if(CellLabel* parts = dynamic_cast<CellLabel*>(rows[r][c]))
+            {
+                parts->setNoteColour(colours.muted);
+                parts->setPlainColour(colours.cream);
+            }
         }
     }
 

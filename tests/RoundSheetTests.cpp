@@ -76,18 +76,18 @@ TEST_CASE("The sheet's title names the round it reports", "[round-sheet]")
         infostrip::roundTypeText(romanian_whist::RoundType::Forehead)));
 }
 
-TEST_CASE("The arrow shows the total before and after this round", "[round-sheet]")
+TEST_CASE("The result shows the total before and after this round", "[round-sheet]")
 {
-    // "34 -> 41" rather than one number: inside onRoundScored() the total does not include this
+    // "34 +7 → 41" rather than one number: inside onRoundScored() the total does not include this
     // round yet, so either number alone reads differently on the two sides of the commit.
-    REQUIRE(roundsheet::arrowFor(seatResult("Ana", 7, 34)).contains(QStringLiteral("34")));
-    REQUIRE(roundsheet::arrowFor(seatResult("Ana", 7, 34)).contains(QStringLiteral("41")));
+    const roundsheet::Result up = roundsheet::resultFor(seatResult("Ana", 7, 34));
+    REQUIRE(up.before == QStringLiteral("34"));
+    REQUIRE(up.score == QStringLiteral("+7"));
+    REQUIRE(up.after == QStringLiteral("41"));
 
     // A losing round goes down, which a sum that ignored the score's sign would get wrong: 34 and a
     // round of -1 read 33, not 35.
-    const QString down = roundsheet::arrowFor(seatResult("Ana", -1, 34));
-    REQUIRE(down.contains(QStringLiteral("33")));
-    REQUIRE_FALSE(down.contains(QStringLiteral("35")));
+    REQUIRE(roundsheet::resultFor(seatResult("Ana", -1, 34)).after == QStringLiteral("33"));
 }
 
 TEST_CASE("The round score carries its own sign", "[round-sheet]")
@@ -104,36 +104,15 @@ TEST_CASE("The round score carries its own sign", "[round-sheet]")
     REQUIRE(roundsheet::roundScoreFor(seatResult("Ana", 0, 0)) == QStringLiteral("0"));
 }
 
-TEST_CASE("A negative total takes the round column's minus sign", "[round-sheet]")
+TEST_CASE("A negative total takes the round score's minus sign", "[round-sheet]")
 {
-    // The Round and Total columns write the same minus sign, U+2212: a hyphen in one would put two
-    // minus signs of different glyph and width beside each other on one sheet.
-    REQUIRE(roundsheet::arrowFor(seatResult("Ana", 5, -3)) == QStringLiteral("\u22123 \u2192 2"));
-    REQUIRE(roundsheet::arrowFor(seatResult("Ana", -4, 1)) == QStringLiteral("1 \u2192 \u22123"));
+    // The totals and the round's score write the same minus sign, U+2212: a hyphen in one would
+    // put two minus signs of different glyph and width beside each other in one cell.
+    REQUIRE(roundsheet::resultFor(seatResult("Ana", 5, -3)).before == QStringLiteral("\u22123"));
+    REQUIRE(roundsheet::resultFor(seatResult("Ana", -4, 1)).after == QStringLiteral("\u22123"));
 }
 
-TEST_CASE("The line under the title names the trump or says there is none", "[round-sheet]")
-{
-    // The mock-up's .meta line: the trump the round was played to, and how it was
-    // scored, for a player reading the column of scores under it.
-    RoundResult result = roundResult({ seatResult("Ana", 7, 34) });
-    result.hasTrump = true;
-    result.trump = romanian_whist::Card(romanian_whist::Rank::King, romanian_whist::Suit::Hearts);
-
-    const QString meta = roundsheet::metaFor(result);
-
-    REQUIRE(meta.startsWith(QStringLiteral("Trump K\u2665")));
-    REQUIRE(meta.contains(QStringLiteral("exact bid scores 5 + bid")));
-
-    // An eight-card round has no trump, and `trump` is then Card's default, a real two of clubs,
-    // which the sheet must not name.
-    result.hasTrump = false;
-
-    REQUIRE(roundsheet::metaFor(result).startsWith(QStringLiteral("No trump")));
-    REQUIRE_FALSE(roundsheet::metaFor(result).contains(QStringLiteral("2")));
-}
-
-TEST_CASE("The sheet's table has the mock-up's five headings", "[round-sheet]")
+TEST_CASE("The sheet's table has four headings, and only the score is toned", "[round-sheet]")
 {
     RoundSheet sheet;
     sheet.showResult(roundResult({ seatResult("Ana", 7, 34) }));
@@ -142,14 +121,19 @@ TEST_CASE("The sheet's table has the mock-up's five headings", "[round-sheet]")
 
     for(const QLabel* label : sheet.findChildren<QLabel*>())
     {
-        for(const char* word : { "Player", "Bid", "Taken", "Round", "Total" })
+        for(const char* word : { "Player", "Bid", "Taken", "Result", "Round", "Total" })
         {
             if(label->text() == QString::fromUtf8(word))
                 headings << label->text();
         }
     }
 
-    REQUIRE(headings.size() == 5);
+    REQUIRE(headings == QStringList{ "Player", "Bid", "Taken", "Result" });
+
+    // The result reads whole, the totals either side of the round's score.
+    const SheetTable* rows = sheet.findChild<SheetTable*>(QStringLiteral("roundRows"));
+    REQUIRE(rows != nullptr);
+    REQUIRE(rows->words(0, 3) == QStringLiteral("34 +7 \u2192 41"));
 
     // The sign in red and green as well as in the text: the row's round score.
     const QLabel* score = nullptr;
@@ -237,6 +221,25 @@ TEST_CASE("The streak warning is silent when the next round deals one card", "[r
 
     result.nextRoundCountsForStreaks = false;
     REQUIRE(roundsheet::streakWarnings(result).isEmpty());
+}
+
+TEST_CASE("A long name is shortened in the names' column and kept whole as its tooltip",
+          "[round-sheet]")
+{
+    RoundSheet sheet;
+    sheet.showResult(roundResult({ seatResult("Bartholomew Fairbanks", 7, 34),
+                                   seatResult("Ana", -1, 20) }));
+
+    const SheetTable* rows = sheet.findChild<SheetTable*>(QStringLiteral("roundRows"));
+    REQUIRE(rows != nullptr);
+
+    const QLabel* longName = rows->cell(0, 0);
+    REQUIRE(longName->text().endsWith(QChar(0x2026)));
+    REQUIRE(longName->toolTip() == QStringLiteral("Bartholomew Fairbanks"));
+
+    const QLabel* shortName = rows->cell(1, 0);
+    REQUIRE(shortName->text() == QStringLiteral("Ana"));
+    REQUIRE(shortName->toolTip().isEmpty());
 }
 
 TEST_CASE("The sheet draws a row for every seat, and rebuilds between rounds", "[round-sheet]")

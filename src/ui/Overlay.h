@@ -64,11 +64,6 @@ enum class Role
 QFont fontFor(Role role);
 QColor colourFor(Role role, const Theme::TablePalette& palette);
 
-// The text as rich text, every ♥ and ♦ in the red suit's colour: what a label that
-// can show a suit glyph is given, as textruns colours one on the table. Escaped on
-// the way, so nothing else in it is read as markup.
-QString withSuits(const QString& text, const Theme::TablePalette& palette);
-
 // A whole number as a sheet's table writes it: a negative one with the minus sign
 // U+2212, as wide as a digit in tabular figures, not QString::number()'s narrower
 // hyphen. No plus: a sign that carries meaning is the caller's to add.
@@ -126,6 +121,11 @@ public:
         // A heading that may be shortened, with an ellipsis, to fit the table into
         // a width: a player's name over a column of numbers (fitHeadingsTo()).
         bool elide = false;
+
+        // At most this wide: a longer cell is shortened with an ellipsis and keeps
+        // its whole text as a tooltip, and the column takes none of the table's
+        // spare room. At 0, no limit, and it shares that room with the others.
+        int widest = 0;
     };
 
     // A cell's colour: the text's own, or a score's, green for a gain and red for a
@@ -154,6 +154,11 @@ public:
         // baseline: the history's "+6 1/1", where the tone colours the score and
         // the note stays muted whatever it is. Plain text, as the cell's own.
         QString note{};
+
+        // Words before and after the text, in its font but always in the plain
+        // colour: the round sheet's "34 +6 → 40", where only the score is toned.
+        QString lead{};
+        QString tail{};
     };
 
     explicit SheetTable(QWidget* parent = nullptr);
@@ -186,6 +191,9 @@ public:
 
     // A cell's note, empty for none; and a column's heading. Read by tests.
     [[nodiscard]] QString note(int row, int column) const;
+
+    // A cell's words as they read, its lead and tail included. Read by tests.
+    [[nodiscard]] QString words(int row, int column) const;
     [[nodiscard]] QLabel* heading(int column) const;
 
     void setColours(const Theme::TablePalette& palette);

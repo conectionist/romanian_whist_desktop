@@ -1,6 +1,5 @@
 #include "RoundSheet.h"
 
-#include "table/CardText.h"
 #include "table/HudText.h"
 #include "table/RoundText.h"
 
@@ -10,6 +9,9 @@
 
 namespace
 {
+// The most the names' column takes, its padding included.
+constexpr int nameRoom = 150;
+
 // The streak the engine pays out on, and the round before it is the one worth
 // warning about. docs/RULES.md: +10 on the fifth consecutive exact bid, -10 on
 // the fifth consecutive miss.
@@ -27,26 +29,10 @@ QString roundsheet::titleFor(const RoundResult& result)
              infostrip::roundTypeText(result.roundType));
 }
 
-QString roundsheet::metaFor(const RoundResult& result)
+roundsheet::Result roundsheet::resultFor(const RoundSeatResult& seat)
 {
-    // hasTrump is false in an eight-card round, where `trump` is Card's default -
-    // a real two of clubs. Read unguarded, the sheet would name a trump the round
-    // never had.
-    const QString trump = result.hasTrump ? QCoreApplication::translate("roundsheet", "Trump %1")
-                                                .arg(cardtext::label(result.trump))
-                                          : QCoreApplication::translate("roundsheet", "No trump");
-
-    return QCoreApplication::translate("roundsheet",
-                                       "%1 · exact bid scores 5 + bid, a miss loses the difference")
-        .arg(trump);
-}
-
-QString roundsheet::arrowFor(const RoundSeatResult& seat)
-{
-    // Added here, not upstream: the engine reports the two numbers apart inside
-    // onRoundScored(), and the arrow shows a before and an after.
-    return QCoreApplication::translate("roundsheet", "%1 \xE2\x86\x92 %2")
-        .arg(sheet::number(seat.totalScore), sheet::number(seat.totalScore + seat.roundScore));
+    return { sheet::number(seat.totalScore), roundScoreFor(seat),
+             sheet::number(seat.totalScore + seat.roundScore) };
 }
 
 QString roundsheet::roundScoreFor(const RoundSeatResult& seat)
@@ -107,27 +93,18 @@ RoundSheet::RoundSheet(QWidget* parent) : Overlay(parent)
     dress(title, sheet::Role::Title);
 
     inside->addWidget(title);
-
-    // The trump's glyph in its suit's colour, so rich text.
-    meta = new QLabel(panel);
-    meta->setObjectName("roundMeta");
-    meta->setTextFormat(Qt::RichText);
-    dress(meta, sheet::Role::Meta);
-
-    inside->addSpacing(2);
-    inside->addWidget(meta);
     inside->addSpacing(16);
 
-    // The mock-up's five columns: Player, Bid, Taken, Round, Total, under the
-    // sheet's own context. A literal at every call site: a wrapper of our own would
-    // hide these from lupdate.
+    // Player, Bid, Taken and Result, under the sheet's own context. A literal at
+    // every call site: a wrapper of our own would hide these from lupdate. The
+    // names' column is as wide as the longest name, up to about fifteen letters.
     rows = new SheetTable(panel);
     rows->setObjectName("roundRows");
-    rows->setColumns({ { QCoreApplication::translate("roundsheet", "Player"), Qt::AlignLeft },
-                       { QCoreApplication::translate("roundsheet", "Bid"), Qt::AlignRight },
-                       { QCoreApplication::translate("roundsheet", "Taken"), Qt::AlignRight },
-                       { QCoreApplication::translate("roundsheet", "Round"), Qt::AlignRight },
-                       { QCoreApplication::translate("roundsheet", "Total"), Qt::AlignRight } });
+    rows->setColumns({ { QCoreApplication::translate("roundsheet", "Player"), Qt::AlignLeft, false,
+                         nameRoom },
+                       { QCoreApplication::translate("roundsheet", "Bid"), Qt::AlignHCenter },
+                       { QCoreApplication::translate("roundsheet", "Taken"), Qt::AlignHCenter },
+                       { QCoreApplication::translate("roundsheet", "Result"), Qt::AlignHCenter } });
 
     inside->addWidget(rows);
 
@@ -160,7 +137,6 @@ RoundSheet::RoundSheet(QWidget* parent) : Overlay(parent)
 void RoundSheet::showResult(const RoundResult& result)
 {
     title->setText(roundsheet::titleFor(result));
-    meta->setText(sheet::withSuits(roundsheet::metaFor(result), theme().table));
 
     // Refilled, not appended: the table outlives every round of every game, and a
     // game with fewer seats can follow one with more.
@@ -179,11 +155,17 @@ void RoundSheet::showResult(const RoundResult& result)
 
         // Your own name bold: a table of four names is read by finding your own
         // first. A dash, not a zero, for a seat that never bid.
+        // Only the round's score is toned: the totals either side of it are plain.
+        const roundsheet::Result parts = roundsheet::resultFor(seat);
+
+        SheetTable::Cell outcome{ parts.score, tone };
+        outcome.lead = parts.before + QLatin1Char(' ');
+        outcome.tail = QStringLiteral(" \u2192 ") + parts.after;
+
         rows->addRow({ { QString::fromStdString(seat.name), SheetTable::Tone::Plain, seat.isHuman },
                        { seat.hasBet ? QString::number(seat.bet) : hudtext::dash() },
                        { QString::number(seat.tricksWon) },
-                       { roundsheet::roundScoreFor(seat), tone },
-                       { roundsheet::arrowFor(seat) } });
+                       outcome });
     }
 
     // One label, not one per line. The label already wraps and the sheet is sized

@@ -627,7 +627,7 @@ TEST_CASE("A sheet's words are plain text unless the line asks for rich", "[over
 {
     // A QLabel's default AutoText reads anything with a tag on its first line as markup, and the
     // announcement, the streak warning and a crash's message all carry what a player typed or an
-    // exception said. Only the two lines that build their own markup, escaped, are rich.
+    // exception said. Only the rules, which build their own markup, escaped, are rich.
     EverySheet every(QSize(1920, 1034));
 
     for(Overlay* sheet : every.sheets)
@@ -637,8 +637,7 @@ TEST_CASE("A sheet's words are plain text unless the line asks for rich", "[over
             INFO(sheet->metaObject()->className() << ", " << label->objectName().toStdString()
                                                   << ": " << label->text().left(40).toStdString());
 
-            const bool rich = label->objectName() == QStringLiteral("roundMeta")
-                           || label->objectName() == QStringLiteral("rulesText");
+            const bool rich = label->objectName() == QStringLiteral("rulesText");
 
             REQUIRE(label->textFormat() == (rich ? Qt::RichText : Qt::PlainText));
         }

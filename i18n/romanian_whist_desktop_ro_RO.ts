@@ -178,7 +178,7 @@
 <context>
     <name>NewGameDialog</name>
     <message>
-        <location filename="../src/ui/NewGameDialog.cpp" line="+54"/>
+        <location filename="../src/ui/NewGameDialog.cpp" line="+57"/>
         <source>Male</source>
         <translation>Bărbat</translation>
     </message>
@@ -188,7 +188,7 @@
         <translation>Femeie</translation>
     </message>
     <message>
-        <location line="+641"/>
+        <location line="+738"/>
         <source>New Game</source>
         <translation>Joc nou</translation>
     </message>
@@ -208,7 +208,7 @@
         <translation>Numele tău</translation>
     </message>
     <message>
-        <location line="+18"/>
+        <location line="+23"/>
         <source>Opponents</source>
         <translation>Adversari</translation>
     </message>
@@ -281,7 +281,7 @@
         <translation>Pauză</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+8"/>
         <source>Main menu</source>
         <translation>Meniu principal</translation>
     </message>
@@ -304,7 +304,7 @@
         <translation>Fără licitație</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+5"/>
         <source>T/B: %1/%2</source>
         <translation>F/L: %1/%2</translation>
     </message>
@@ -607,7 +607,7 @@ Whist</source>
 <context>
     <name>newgame</name>
     <message>
-        <location filename="../src/ui/NewGameDialog.cpp" line="-850"/>
+        <location filename="../src/ui/NewGameDialog.cpp" line="-952"/>
         <source>Weighs %1 imagined deals before each card, never plays at random, and counts %2% of every point an opponent scores against its own, %3% of the leader&apos;s.</source>
         <translation>Cântărește %1 de împărțiri imaginate înaintea fiecărei cărți, nu joacă niciodată la întâmplare și socotește %2% din fiecare punct al unui adversar împotriva propriului scor, %3% din ale liderului.</translation>
     </message>
@@ -741,7 +741,7 @@ Whist</source>
         <translation>Cântărește %1 de împărțiri imaginate înaintea fiecărei cărți și socotește %2% din fiecare punct al unui adversar împotriva propriului scor, dar joacă o carte permisă la întâmplare în %3% din cazuri și își mută licitația cu cel mult unu în %4% din cazuri.</translation>
     </message>
     <message>
-        <location line="+63"/>
+        <location line="+160"/>
         <source>Bot speed</source>
         <translation>Viteza roboților</translation>
     </message>
@@ -821,32 +821,28 @@ Whist</source>
 <context>
     <name>roundsheet</name>
     <message>
-        <location filename="../src/ui/RoundSheet.cpp" line="+25"/>
+        <location filename="../src/ui/RoundSheet.cpp" line="+27"/>
         <source>Round %1 · %2 · %3</source>
         <translation>Runda %1 · %2 · %3</translation>
     </message>
     <message>
-        <location line="+10"/>
         <source>Trump %1</source>
-        <translation>Atu %1</translation>
+        <translation type="vanished">Atu %1</translation>
     </message>
     <message>
-        <location line="+2"/>
         <source>No trump</source>
-        <translation>Fără atu</translation>
+        <translation type="vanished">Fără atu</translation>
     </message>
     <message>
-        <location line="+2"/>
         <source>%1 · exact bid scores 5 + bid, a miss loses the difference</source>
-        <translation>%1 · licitația exactă aduce 5 + licitația, greșeala pierde diferența</translation>
+        <translation type="vanished">%1 · licitația exactă aduce 5 + licitația, greșeala pierde diferența</translation>
     </message>
     <message>
-        <location line="+9"/>
         <source>%1 → %2</source>
-        <translation>%1 → %2</translation>
+        <translation type="vanished">%1 → %2</translation>
     </message>
     <message>
-        <location line="+37"/>
+        <location line="+44"/>
         <source>%1 has missed four in a row - a fifth costs %2.</source>
         <translation>%1 a greșit de patru ori la rând - a cincea oară costă %2.</translation>
     </message>
@@ -856,7 +852,7 @@ Whist</source>
         <translation>%1 a nimerit de patru ori la rând - a cincea oară aduce %2.</translation>
     </message>
     <message>
-        <location line="+36"/>
+        <location line="+28"/>
         <source>Player</source>
         <translation>Jucător</translation>
     </message>
@@ -872,13 +868,16 @@ Whist</source>
     </message>
     <message>
         <location line="+1"/>
-        <source>Round</source>
-        <translation>Runda</translation>
+        <source>Result</source>
+        <translation>Rezultat</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <source>Round</source>
+        <translation type="vanished">Runda</translation>
+    </message>
+    <message>
         <source>Total</source>
-        <translation>Total</translation>
+        <translation type="vanished">Total</translation>
     </message>
     <message>
         <location line="+14"/>
@@ -1008,7 +1007,7 @@ Whist</source>
 <context>
     <name>scoreboard</name>
     <message>
-        <location filename="../src/table/ScoreboardItem.cpp" line="+285"/>
+        <location filename="../src/table/ScoreboardItem.cpp" line="+294"/>
         <location line="+72"/>
         <source>W%1</source>
         <translation>C%1</translation>
