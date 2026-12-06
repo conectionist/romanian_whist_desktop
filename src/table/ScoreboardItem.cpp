@@ -104,8 +104,9 @@ struct Canvas
     const Theme::TablePalette* palette = nullptr;
 };
 
-// Where the table's columns are: the names from `left`, and each number column
-// right-aligned at its own edge.
+// Where the table's columns are: the names from `left`, the bid and the taken
+// right-aligned at their own edges, and the points and the run centred, each on
+// the middle of what its column holds.
 struct Edges
 {
     qreal left;
@@ -122,7 +123,11 @@ Edges edgesFor(qreal left, const scoreboard::Columns& columns)
     const qreal takenRight = bidRight + columns.taken;
     const qreal pointsRight = takenRight + columns.points;
 
-    return { left, bidRight, takenRight, pointsRight, pointsRight + columns.run };
+    const qreal runRight = pointsRight + columns.run;
+
+    // Each width holds the gap before the column, which is not the column's own.
+    return { left, bidRight, takenRight, pointsRight - (columns.points - columnGap) / 2.0,
+             runRight - (columns.run - columnGap) / 2.0 };
 }
 
 void rightAligned(QPainter& painter, const QString& text, const textruns::Style& style, qreal right,
@@ -133,6 +138,17 @@ void rightAligned(QPainter& painter, const QString& text, const textruns::Style&
 
     const textruns::Line line{ textruns::Run{ text } };
     textruns::paint(painter, QPointF(right - textruns::width(line, style), baseline), line, style);
+}
+
+void centred(QPainter& painter, const QString& text, const textruns::Style& style, qreal centre,
+             qreal baseline)
+{
+    if(text.isEmpty())
+        return;
+
+    const textruns::Line line{ textruns::Run{ text } };
+    textruns::paint(painter, QPointF(centre - textruns::width(line, style) / 2.0, baseline), line,
+                    style);
 }
 
 // One row of the table on `baseline`. `nameWidth` is the names' column.
@@ -168,14 +184,14 @@ void paintRow(QPainter& painter, const Theme::TablePalette& palette, const textr
     if(folded)
         return;
 
-    rightAligned(painter, row.points, cell, edges.points, baseline);
+    centred(painter, row.points, cell, edges.points, baseline);
 
     // The run in its own colour, on the turn's row as on any other: the
     // colour means something here, which the turn's gold would hide.
     textruns::Style run = base;
     run.plainColour = row.streak == scoreboard::Streak::Losing ? palette.bad : palette.good;
 
-    rightAligned(painter, row.run, run, edges.run, baseline);
+    centred(painter, row.run, run, edges.run, baseline);
 }
 
 // Lays the panel out from its top-left, painting as it goes if there is a painter,
@@ -191,8 +207,8 @@ qreal layOut(const scoreboard::Shown& shown, const scoreboard::Columns& columns,
 
     qreal y = borderWidth + paddingY;
 
-    // Every column but the names right-aligned, each at its own right edge, worked
-    // out once for the headings and the rows alike.
+    // Where each column's text goes, worked out once for the headings and the rows
+    // alike.
     const Edges edges = edgesFor(left, columns);
 
     const qreal headLine = textruns::metrics(styles.head).lineSpacing;
@@ -210,9 +226,8 @@ qreal layOut(const scoreboard::Shown& shown, const scoreboard::Columns& columns,
 
         if(!folded)
         {
-            rightAligned(*painter, scoreboard::headingPoints(), styles.head, edges.points,
-                         baseline);
-            rightAligned(*painter, scoreboard::headingRun(), styles.head, edges.run, baseline);
+            centred(*painter, scoreboard::headingPoints(), styles.head, edges.points, baseline);
+            centred(*painter, scoreboard::headingRun(), styles.head, edges.run, baseline);
         }
 
         painter->fillRect(QRectF(left, y + headHeight - ruleWidth, width, ruleWidth),
@@ -366,8 +381,8 @@ scoreboard::Columns scoreboard::columnsFor(const std::vector<Row>& rows, bool fo
         widest.run = std::max(widest.run, cell(row.run));
     }
 
-    // The gap on each number column's left: they are right-aligned, so that is the
-    // room between it and the column before.
+    // The gap on each number column's left: the room between it and the column
+    // before.
     for(qreal* number : { &widest.bid, &widest.taken, &widest.points, &widest.run })
         *number += columnGap;
 
