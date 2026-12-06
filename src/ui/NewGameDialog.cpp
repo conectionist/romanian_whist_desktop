@@ -255,8 +255,8 @@ constexpr int tallestAtLeast = 688;
 constexpr int titleBarRoom = 48;
 constexpr qreal largestScale = 1.4;
 
-// The sheets' button words, a size smaller here: beside the dialog's smaller text, at
-// the sheets' size they stood out too far.
+// The sheets' button words, a size smaller here, so that they do not stand out too far
+// beside the dialog's smaller text.
 constexpr qreal buttonWords = 0.9;
 
 // The room shown round the panel, and the panel's padding inside its frame.
