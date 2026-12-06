@@ -569,8 +569,13 @@ void SheetButton::paintEvent(QPaintEvent*)
     const bool lit = isLit();
 
     // The background over the padding box, under the border, as CSS paints one: the
-    // buttons' green from top to bottom, or - quiet - nothing at all.
-    if(buttonKind == Kind::Primary)
+    // buttons' green from top to bottom, or - quiet - nothing at all. A disabled green
+    // one is flat and dark, as a bid that may not be made is, so it does not look live.
+    if(buttonKind == Kind::Primary && !isEnabled())
+    {
+        painter.fillPath(paths::rounded(box, buttonRadius), colours.bidDisabledFill);
+    }
+    else if(buttonKind == Kind::Primary)
     {
         QLinearGradient green(padding.topLeft(), padding.bottomLeft());
         green.setColorAt(0.0, colours.buttonTop);
@@ -581,10 +586,19 @@ void SheetButton::paintEvent(QPaintEvent*)
     QColor border = colours.buttonBorder;
     QColor label = colours.cream;
 
-    if(!isEnabled())
+    if(!isEnabled() && buttonKind == Kind::Primary)
+    {
+        border = colours.bidDisabledBorder;
+        label = colours.bidDisabledText;
+    }
+    else if(!isEnabled())
+    {
         border = label = colours.muted;
+    }
     else if(lit)
+    {
         border = label = colours.goldBright;
+    }
 
     painter.fillPath(paths::roundedBand(box, buttonRadius, padding, buttonRadius - buttonBorder),
                      border);
