@@ -6,7 +6,7 @@ take exactly that many. Play against computer opponents, or sit back and watch t
 
 It runs on Linux, Windows and macOS, in English or Romanian.
 
-![Bidding and playing the first tricks of a game](docs/readme/gameplay.gif)
+![Bidding, then playing the first three tricks of a round](docs/readme/gameplay.gif)
 
 ## Features
 
@@ -30,6 +30,23 @@ It runs on Linux, Windows and macOS, in English or Romanian.
 
 ## Screenshots
 
+### Starting a game
+
+The game opens on a menu. **New Game** asks only for your name, and **Deal** starts the game.
+**More options** opens the opponents, the shape of the game and the pace, and **Technical
+options** holds the fixed deal.
+
+<p align="center">
+  <img src="docs/readme/main-menu.png" alt="The main menu, with New Game and Quit" width="640">
+</p>
+
+<p align="center">
+  <img src="docs/readme/new-game.png" alt="The New Game dialog as it first opens: your name, and Deal">
+  <img src="docs/readme/new-game-options.png" alt="The New Game dialog with every section open: the opponents, the shape of the game, the pace and the fixed deal">
+</p>
+
+### At the table
+
 <table>
   <tr>
     <td width="50%"><img src="docs/readme/bidding.png" alt="Bidding at the start of an 8-card round"></td>
@@ -40,20 +57,26 @@ It runs on Linux, Windows and macOS, in English or Romanian.
     <td>Your turn: you must follow diamonds, so the other cards are greyed out.</td>
   </tr>
   <tr>
-    <td><img src="docs/readme/table-6-players.png" alt="Six computer players in the middle of a trick"></td>
+    <td><img src="docs/readme/table-6-players.png" alt="Six players at the table, with five cards down and your turn to play"></td>
+    <td><img src="docs/readme/round-history.png" alt="The bid, tricks taken and score of every round of a game so far"></td>
+  </tr>
+  <tr>
+    <td>Six players at the table: five cards are down, and it is your turn.</td>
+    <td>Round history: each player's bid, tricks taken and score after every round.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/readme/forehead-notice.png" alt="The notice that opens a forehead round"></td>
     <td><img src="docs/readme/forehead-round.png" alt="A forehead round: everyone's card is visible but your own"></td>
   </tr>
   <tr>
-    <td>Six players at the table.</td>
-    <td>A forehead round: you see everyone's card but your own.</td>
+    <td>A forehead round opens with a notice.</td>
+    <td>Then you bid seeing everyone's card but your own.</td>
   </tr>
   <tr>
-    <td><img src="docs/readme/final-results.png" alt="The final results of a game"></td>
-    <td><img src="docs/readme/round-history.png" alt="The score of every round of a game"></td>
+    <td colspan="2" align="center"><img src="docs/readme/final-results.png" alt="The final results of a game" width="50%"></td>
   </tr>
   <tr>
-    <td>Final results.</td>
-    <td>Round history: each round's score, then tricks taken / bid.</td>
+    <td colspan="2" align="center">Final results: the winner has the star.</td>
   </tr>
 </table>
 
@@ -247,6 +270,22 @@ at pipx's with `CLANG_TIDY=~/.local/bin/clang-tidy`.
 Fix a hit rather than silence it. For a false positive, put `// NOLINTNEXTLINE(check-name)` above
 the line, with the reason. `.clang-tidy` lists the checks that are off and why.
 
+### Regenerating the README's pictures
+
+The pictures in `docs/readme/` come from real games played off screen by a tool in the test
+binary, so no window opens and the mouse is left alone. After a change to how the game looks,
+build the tests and run the script from the repository root. It needs `ffmpeg` for the three GIFs:
+
+```bash
+nice -n 19 cmake --build build --target desktop_tests -j 2
+python3 tools/readme_pictures.py                 # every picture
+python3 tools/readme_pictures.py --only stills   # the stills alone
+```
+
+The stills are the same on every run, so one that changes shows a change in the game. The GIFs
+are not: they are recorded at the pace of play. The three weigh about 7 MB together, and every
+remake adds that much to the repository again, so remake them only when they need it.
+
 ### Project layout
 
 ```
@@ -257,7 +296,8 @@ src/paint/    drawing: card faces, textures, fonts, shadows and the theme
 src/ui/       main menu, New Game dialog, settings, rules, history and the other sheets
 resources/    card art, table textures, fonts, portraits and player names
 i18n/         the Romanian translation
-tests/        Catch2 tests, and a tool that takes screenshots of the table
+tests/        Catch2 tests, and the tools that take the screenshots and the README's pictures
+tools/        scripts: formatting, static analysis, comment checks and the pictures above
 docs/         known issues, local checks, decisions, the redesign mock-up and archived plans
 ```
 
