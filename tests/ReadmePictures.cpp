@@ -28,6 +28,7 @@
 #include <romanian_whist/strategies/LowRiskStrategy.h>
 
 #include <QAction>
+#include <QApplication>
 #include <QCoreApplication>
 #include <QDir>
 #include <QElapsedTimer>
@@ -369,6 +370,17 @@ public:
         return {};
     }
 
+    // How many of your cards a click would play now.
+    std::size_t playable() const
+    {
+        std::size_t count = 0;
+
+        for(std::size_t slot = 0; slot < hand->slotCount(); slot++)
+            count += hand->isPlayable(slot) ? 1 : 0;
+
+        return count;
+    }
+
     // The moment as words, with what each kind of stop adds, for the survey and for a failure.
     std::string where(Stop stop) const
     {
@@ -390,12 +402,7 @@ public:
 
         if(stop == Stop::Card)
         {
-            std::size_t playable = 0;
-
-            for(std::size_t slot = 0; slot < hand->slotCount(); slot++)
-                playable += hand->isPlayable(slot) ? 1 : 0;
-
-            text += "; " + std::to_string(playable) + " of " + std::to_string(hand->slotCount())
+            text += "; " + std::to_string(playable()) + " of " + std::to_string(hand->slotCount())
                   + " playable";
         }
 
@@ -625,6 +632,14 @@ struct Moment
     std::size_t inHand;  // the human's
 };
 
+// What the caption in README.md says of a turn to play: the suit to follow, and how many of
+// your cards may. A deal that moves could keep its moment and lose these, so they are checked.
+struct Follow
+{
+    romanian_whist::Suit suit;
+    std::size_t playable;
+};
+
 // A sheet opened over the table for the picture, and closed again after it.
 enum class Sheet
 {
@@ -644,6 +659,7 @@ struct Shot
 
     Moment moment;
     Sheet sheet = Sheet::None;
+    std::optional<Follow> follow = std::nullopt;
 };
 
 void openSheet(Play& play, Sheet sheet)
@@ -696,6 +712,13 @@ void take(Play& play, const Shot& shot, const QString& dir)
 
     if(shot.stop == Stop::Bid || shot.stop == Stop::Card)
         CHECK(s->activeSeat == s->humanSeat);
+
+    if(shot.follow)
+    {
+        CHECK(s->hasLeadSuit);
+        CHECK(s->leadSuit == shot.follow->suit);
+        CHECK(play.playable() == shot.follow->playable);
+    }
 
     // Logical pixels: grab() returns device pixels.
     const QSize logical = picture.deviceIndependentSize().toSize();
@@ -751,14 +774,24 @@ void playStills(const Setup& setup, const std::vector<Shot>& shots, const QStrin
 const std::vector<Shot> biddingShots = {
     { "bidding.png", Stop::Bid, 0, { 1, 0, 0, 8 } },
     // Three cards down and you last to play, with three of your six cards that may follow.
-    { "your-turn.png", Stop::Card, 3, { 1, 3, 3, 6 } },
+    { "your-turn.png",
+      Stop::Card,
+      3,
+      { 1, 3, 3, 6 },
+      Sheet::None,
+      Follow{ romanian_whist::Suit::Diamonds, 3 } },
 };
 
 const std::vector<Shot> sixSeatShots = {
     { "forehead-notice.png", Stop::Notice, 0, { 1, 0, 0, 0 } },
     { "forehead-round.png", Stop::Bid, 0, { 1, 0, 0, 0 } },
     // Five cards down and you last to play, with two of your six cards that may follow.
-    { "table-6-players.png", Stop::Card, 108, { 20, 1, 5, 6 } },
+    { "table-6-players.png",
+      Stop::Card,
+      108,
+      { 20, 1, 5, 6 },
+      Sheet::None,
+      Follow{ romanian_whist::Suit::Spades, 2 } },
 };
 
 // Round 17's bid, with the sixteen rounds before it in the history.
@@ -778,6 +811,24 @@ const std::vector<Shot> romanianShots = {
 };
 
 // ---- the main menu and the setup dialog ----
+
+// Holds the text caret lit while it lives, and gives the blinking back to the cases run after.
+class SteadyCaret
+{
+public:
+    SteadyCaret() : flashTime(QApplication::cursorFlashTime())
+    {
+        QApplication::setCursorFlashTime(0);
+    }
+
+    ~SteadyCaret() { QApplication::setCursorFlashTime(flashTime); }
+
+    SteadyCaret(const SteadyCaret&) = delete;
+    SteadyCaret& operator=(const SteadyCaret&) = delete;
+
+private:
+    int flashTime;
+};
 
 void takeMenuAndDialog(const QString& dir)
 {
@@ -804,6 +855,9 @@ void takeMenuAndDialog(const QString& dir)
 
     // As it opens on a 1920 x 1080 screen, less a desktop's top bar, and with every section open.
     const qreal scale = newgame::scaleFor(1080 - 32);
+
+    // The name field has the focus, and a caret that blinks is in the picture or not by the clock.
+    const SteadyCaret caret;
 
     for(const Dialog& shot :
         { Dialog{ "new-game.png", false }, Dialog{ "new-game-options.png", true } })
@@ -961,7 +1015,7 @@ private:
         const QString name = QStringLiteral("frame-%1.png")
                                  .arg(static_cast<int>(frames.size() + 1), 5, 10, QLatin1Char('0'));
 
-        // A low quality is a fast compression, which a grab at twelve a second has to be.
+        // A high quality is a light, fast compression, which a grab at twelve a second has to be.
         if(!image.save(QDir(dir).filePath(name), "PNG", 85))
             unsaved++;
 
