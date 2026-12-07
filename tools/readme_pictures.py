@@ -24,8 +24,8 @@ docs/readme/ and docs/readme/ro/, so a failed run leaves the repository as it wa
 replaces the pictures it makes, and the three GIFs weigh several MB together, which git carries
 again with every remake: that is why --only stills exists.
 
-Exits 0 if the pictures are made, 1 if a game, the encoder or a check failed, and 2 if the test
-binary or ffmpeg is missing.
+Exits 0 if the pictures are made, 1 if a game, the encoder or a check failed or the staging
+folder could not be emptied, and 2 if the test binary or ffmpeg is missing.
 
 Needs nothing beyond the standard library, and ffmpeg for the recordings.
 """
@@ -113,6 +113,17 @@ def gif_size(path):
     return struct.unpack("<HH", header[6:10])
 
 
+def empty(staging):
+    """Leaves the staging folder there and empty, so no picture of an earlier run can pass for
+    one of this run."""
+    try:
+        if staging.exists():
+            shutil.rmtree(staging)
+        staging.mkdir(parents=True)
+    except OSError as error:
+        raise Failure(f"{staging} could not be emptied: {error}") from error
+
+
 def make_stills(binary, staging, environment):
     run([binary, "[.readme-stills]"], environment, "the stills")
 
@@ -192,14 +203,14 @@ def main(argv):
         return 2
 
     staging = build / "readme-pictures"
-    shutil.rmtree(staging, ignore_errors=True)
-    staging.mkdir(parents=True)
 
     # Off screen whatever the shell says, and told where to write.
     environment = dict(os.environ, QT_QPA_PLATFORM="offscreen", WHIST_README_DIR=str(staging))
 
     names = []
     try:
+        empty(staging)
+
         # One process at a time, so the machine is used by one game and one encoder, never by
         # several at once.
         if stills:
