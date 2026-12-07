@@ -72,6 +72,7 @@ add_executable(desktop_tests
     ScoreboardTests.cpp
     RoundPanelTests.cpp
     ScreenshotTool.cpp
+    ReadmePictures.cpp
     AppIconTests.cpp
     IconTool.cpp
     ResizeTiming.cpp
