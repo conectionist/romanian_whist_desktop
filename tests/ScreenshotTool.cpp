@@ -28,8 +28,6 @@
 #include "ui/RulesSheet.h"
 #include "ui/SettingsSheet.h"
 
-#include <QCheckBox>
-#include <QComboBox>
 #include <QCoreApplication>
 #include <QDir>
 #include <QGraphicsItem>
@@ -40,11 +38,9 @@
 #include <QPixmap>
 #include <QPointF>
 #include <QPushButton>
-#include <QRadioButton>
 #include <QRectF>
 #include <QSize>
 #include <QSlider>
-#include <QSpinBox>
 #include <QString>
 #include <QStringList>
 #include <QTimer>
