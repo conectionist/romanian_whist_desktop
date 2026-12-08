@@ -6,6 +6,9 @@ take exactly that many. Play against computer opponents, or sit back and watch t
 
 It runs on Linux, Windows and macOS, in English or Romanian.
 
+The game's website is [ewhist.ro](https://ewhist.ro). It is also played in a browser, at
+[online.ewhist.ro](https://online.ewhist.ro).
+
 ![Bidding, then playing the first three tricks of a round](docs/readme/gameplay.gif)
 
 ## Features
@@ -307,6 +310,11 @@ docs/         known issues, local checks, decisions, the redesign mock-up and ar
   this client is built on. It holds the rules, the scoring and the computer players.
 - [romanian_whist_terminal](https://github.com/conectionist/romanian_whist_terminal): the same game
   in a terminal.
+- [romanian_whist_web](https://github.com/conectionist/romanian_whist_web): the same game in a
+  browser, played at [online.ewhist.ro](https://online.ewhist.ro) on the
+  [server](https://github.com/conectionist/romanian_whist_server).
+- [romanian_whist_site](https://github.com/conectionist/romanian_whist_site): the game's website,
+  [ewhist.ro](https://ewhist.ro).
 
 ## Credits
 
