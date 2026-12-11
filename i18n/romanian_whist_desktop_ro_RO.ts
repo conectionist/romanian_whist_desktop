@@ -959,7 +959,7 @@ Whist</source>
 <context>
     <name>rulessheet</name>
     <message>
-        <location filename="../src/ui/RulesSheet.cpp" line="+37"/>
+        <location filename="../src/ui/RulesSheet.cpp" line="+38"/>
         <source>Jack</source>
         <translation>Valet</translation>
     </message>
@@ -1067,7 +1067,7 @@ Whist</source>
     <message>
         <location line="+1"/>
         <source>Which cards of each suit are used depends on the number of players:</source>
-        <translation>În funcție de numărul de jucători, se folosesc următoarele cărți din fiecare suită:</translation>
+        <translation>În funcție de numărul de jucători, se folosesc următoarele cărți din fiecare suită (sau culoare):</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -1233,7 +1233,7 @@ Whist</source>
     <message>
         <location line="+1"/>
         <source>This estimate is called a bid. It is written on the score sheet, which keeps track of the bids and the scores.</source>
-        <translation>Această estimare se numește pariu și se notează pe foaia de scor, unde se ține evidența pariurilor și a punctajelor.</translation>
+        <translation>Această estimare se numește pariu (sau licitație) și se notează pe foaia de scor, unde se ține evidența pariurilor și a punctajelor.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -1243,7 +1243,7 @@ Whist</source>
     <message>
         <location line="+1"/>
         <source>The last player to bid may not make the bids add up to the number of tricks in the round, so at least one player will miss their bid.</source>
-        <translation>Ultimul jucător care pariază nu poate face un pariu prin care totalul pariurilor să fie egal cu numărul de mâini din rundă. Astfel, cel puțin un jucător nu își va nimeri pariul.</translation>
+        <translation>Ultimul jucător care pariază (sau licitează) nu poate face un pariu prin care totalul pariurilor să fie egal cu numărul de mâini din rundă. Astfel, cel puțin un jucător nu își va nimeri pariul.</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -1481,7 +1481,7 @@ Whist</source>
         <translation>La finalul tuturor rundelor, câștigă jucătorul care a acumulat cel mai mare număr de puncte.</translation>
     </message>
     <message>
-        <location line="+30"/>
+        <location line="+34"/>
         <source>Players</source>
         <translation>Jucători</translation>
     </message>
@@ -1510,7 +1510,7 @@ Whist</source>
         <translation type="vanished">Pui din culoarea de jos dacă poți, altfel pui atu dacă poți. Nu ești obligat să pui un atu mai mare.</translation>
     </message>
     <message>
-        <location line="-303"/>
+        <location line="-307"/>
         <source>An exact bid scores 5 + bid. A miss loses the difference. Five exact bids in a row earn +10, five misses cost 10, then the count starts over; 1-card rounds neither add to a run nor break one.</source>
         <translation>O licitație exactă aduce 5 + licitația. O greșeală pierde diferența. Cinci licitații exacte la rând aduc +10, cinci greșeli costă 10, apoi se numără de la capăt; rundele de o carte nici nu se adaugă la o serie, nici nu o întrerup.</translation>
     </message>
@@ -1519,7 +1519,7 @@ Whist</source>
         <translation type="vanished">Regulile pe scurt</translation>
     </message>
     <message>
-        <location line="+371"/>
+        <location line="+375"/>
         <source>Close</source>
         <translation>Închide</translation>
     </message>
