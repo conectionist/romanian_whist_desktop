@@ -25,6 +25,7 @@
 #include <QPushButton>
 #include <QScrollArea>
 #include <QScrollBar>
+#include <QStackedWidget>
 #include <QVariant>
 
 #include <algorithm>
@@ -276,7 +277,7 @@ TEST_CASE("A sheet with a long line is 720 wide, and the line wraps", "[overlay]
 // In a window too small for it, a sheet narrows to the page less its margins, and what does not fit
 // scrolls, as the mock-up's .sheet does past its max-height. The smallest page is the table's
 // minimum viewport, 709 x 495.
-TEST_CASE("Every sheet stays on the page at the smallest window and Rules scrolls there",
+TEST_CASE("Every sheet stays on the page at the smallest window and a tall one scrolls there",
           "[overlay]")
 {
     EverySheet every(QSize(709, 495));
@@ -293,11 +294,24 @@ TEST_CASE("Every sheet stays on the page at the smallest window and Rules scroll
         REQUIRE(page.contains(sheet->sheetRect()));
     }
 
-    // The longest of them, the rules of a game that deals both special rounds,
-    // scrolls rather than leaving the page.
-    QScrollArea* scroll = every.sheets[3]->findChild<QScrollArea*>();
+    // The tallest of them, a six-seat round's results, scrolls rather than leaving the page.
+    QScrollArea* scroll = every.sheets[1]->findChild<QScrollArea*>();
     REQUIRE(scroll != nullptr);
     REQUIRE(scroll->verticalScrollBar()->maximum() > 0);
+
+    // The rules of a game that deals both special rounds are longer still, but scroll inside
+    // their views, under a switch and a Close that stay put.
+    Overlay* rules = every.sheets[3];
+    QScrollArea* body = rules->findChild<QScrollArea*>(QString(), Qt::FindDirectChildrenOnly);
+    REQUIRE(body != nullptr);
+    REQUIRE(body->verticalScrollBar()->maximum() == 0);
+
+    QStackedWidget* views = rules->findChild<QStackedWidget*>(QStringLiteral("rulesPages"));
+    REQUIRE(views != nullptr);
+
+    QScrollArea* glance = qobject_cast<QScrollArea*>(views->currentWidget());
+    REQUIRE(glance != nullptr);
+    REQUIRE(glance->verticalScrollBar()->maximum() > 0);
 
     // And at the screenshot's size, none does.
     EverySheet roomy(QSize(1920, 1034));
@@ -501,21 +515,21 @@ TEST_CASE("A sheet button lights under the cursor and when Tab brings the keyboa
 
 TEST_CASE("Tab lights a sheet's only button though the keyboard is already on it", "[overlay]")
 {
-    // Rules has one button, Close, which the sheet puts the keyboard on as it opens -
-    // unlit, as a page's own focus is. Tab finds nowhere else to go; it must still
-    // show where the keyboard is.
+    // The history has one button, Close, which the sheet puts the keyboard on as it
+    // opens - unlit, as a page's own focus is. Tab finds nowhere else to go; it must
+    // still show where the keyboard is.
     QWidget page;
     page.resize(1280, 754);
 
-    RulesSheet sheet(&page);
-    sheet.showRules(newgame::defaults());
+    HistorySheet sheet(&page);
+    sheet.showHistory({}, {});
     page.show();
     sheet.show();
     QCoreApplication::processEvents();
 
     sheet.focusDefault();
 
-    SheetButton* close = sheet.findChild<SheetButton*>(QStringLiteral("rulesClose"));
+    SheetButton* close = sheet.findChild<SheetButton*>(QStringLiteral("closeHistory"));
     REQUIRE(close != nullptr);
     REQUIRE(page.focusWidget() == close);
     REQUIRE_FALSE(close->isLit());
@@ -608,18 +622,18 @@ TEST_CASE("The keyboard scrolls a sheet whose body does not fit", "[overlay]")
 {
     // The scroll area is never a Tab stop, so the keyboard is on a button, which takes neither Page
     // Up nor Home and passes them to the scroll area it sits in. A footer outside the scroll area
-    // would leave the top of the rules out of reach once a Tab to Close had scrolled to the bottom.
+    // would leave the top out of reach once a Tab to Continue had scrolled to the bottom.
     EverySheet every(QSize(709, 495));
-    Overlay* rules = every.sheets[3];
+    Overlay* round = every.sheets[1];
 
-    QScrollArea* scroll = rules->findChild<QScrollArea*>();
+    QScrollArea* scroll = round->findChild<QScrollArea*>();
     REQUIRE(scroll != nullptr);
 
     QScrollBar* bar = scroll->verticalScrollBar();
     REQUIRE(bar->maximum() > 0);
 
     // As a Tab to it leaves things (Overlay::focusNextInside()).
-    QPushButton* close = rules->findChild<QPushButton*>("rulesClose");
+    QPushButton* close = round->findChild<QPushButton*>("continueRound");
     REQUIRE(close != nullptr);
 
     close->setFocus(Qt::TabFocusReason);

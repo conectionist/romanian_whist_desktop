@@ -3,6 +3,7 @@
 #include "paint/DevicePixels.h"
 #include "paint/Fonts.h"
 #include "paint/Paths.h"
+#include "ui/SheetSwitch.h"
 
 #include <QBoxLayout>
 #include <QCoreApplication>
@@ -1073,6 +1074,10 @@ void Overlay::setTheme(const Theme& theme)
     for(SheetTable* sheetTable : findChildren<SheetTable*>())
         sheetTable->setColours(palette.table);
 
+    for(SheetSwitch* choice : findChildren<SheetSwitch*>())
+        choice->setColours(palette.table);
+
+    themeChanged();
     update();
 }
 

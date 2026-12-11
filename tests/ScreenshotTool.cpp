@@ -600,9 +600,8 @@ TEST_CASE("Screenshots of the hand at the mock-up's own scale", "[.screenshot]")
 
 // ---- the sheets ----
 
-// sheet-pause.png, sheet-round.png, sheet-game-over.png, sheet-rules.png, sheet-settings.png,
-// sheet-history.png and sheet-last-trick.png: each of the seven sheets over a table, at 1920 x
-// 1034, the window less its menu bar. The mock-up has none, so these are looked at as they are.
+// sheet-*.png: each sheet over a table, the rules in both views, at 1920 x 1034, the window less
+// its menu bar. The mock-up has none, so these are looked at as they are.
 namespace
 {
 
@@ -854,6 +853,10 @@ TEST_CASE("Screenshots of the sheets", "[.screenshot]")
     RulesSheet* rules = new RulesSheet(&page);
     rules->showRules(shotConfig(6));
 
+    RulesSheet* fullRules = new RulesSheet(&page);
+    fullRules->showRules(shotConfig(6));
+    fullRules->setView(RulesSheet::View::Full);
+
     SettingsSheet* settings = new SettingsSheet(&page);
     settings->setValues(newgame::DefaultSpeed, true, motion::defaultPace);
 
@@ -872,10 +875,10 @@ TEST_CASE("Screenshots of the sheets", "[.screenshot]")
     last->showTrick(sheetTrick(), 10);
 
     const std::vector<std::pair<const char*, Overlay*>> shots = {
-        { "sheet-pause.png", pause },       { "sheet-round.png", round },
-        { "sheet-game-over.png", over },    { "sheet-rules.png", rules },
-        { "sheet-settings.png", settings }, { "sheet-history.png", history },
-        { "sheet-last-trick.png", last }
+        { "sheet-pause.png", pause },          { "sheet-round.png", round },
+        { "sheet-game-over.png", over },       { "sheet-rules.png", rules },
+        { "sheet-rules-full.png", fullRules }, { "sheet-settings.png", settings },
+        { "sheet-history.png", history },      { "sheet-last-trick.png", last }
     };
 
     for(const auto& [file, sheet] : shots)

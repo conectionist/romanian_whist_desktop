@@ -178,7 +178,7 @@
 <context>
     <name>NewGameDialog</name>
     <message>
-        <location filename="../src/ui/NewGameDialog.cpp" line="+62"/>
+        <location filename="../src/ui/NewGameDialog.cpp" line="+64"/>
         <source>Male</source>
         <translation>Bărbat</translation>
     </message>
@@ -188,12 +188,12 @@
         <translation>Femeie</translation>
     </message>
     <message>
-        <location line="+842"/>
+        <location line="+864"/>
         <source>New Game</source>
         <translation>Joc nou</translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="+37"/>
         <source>I&apos;m watching</source>
         <translation>Doar privesc</translation>
     </message>
@@ -203,7 +203,7 @@
         <translation>Joc și eu</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+20"/>
         <source>Your name</source>
         <translation>Numele tău</translation>
     </message>
@@ -213,7 +213,7 @@
         <translation>Mai multe opțiuni</translation>
     </message>
     <message>
-        <location line="+32"/>
+        <location line="+33"/>
         <source>Opponents</source>
         <translation>Adversari</translation>
     </message>
@@ -258,7 +258,7 @@
         <translation>Opțiuni tehnice</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+20"/>
         <source>The same seed deals the same cards every time: to test something, or to play a game again.</source>
         <translation>Aceeași sămânță împarte aceleași cărți de fiecare dată: ca să testezi ceva sau ca să joci din nou același joc.</translation>
     </message>
@@ -273,7 +273,7 @@
         <translation>Împarte</translation>
     </message>
     <message>
-        <location line="+146"/>
+        <location line="+148"/>
         <source>%1.</source>
         <translation>%1.</translation>
     </message>
@@ -288,7 +288,7 @@
         <translation>joacă</translation>
     </message>
     <message>
-        <location line="+147"/>
+        <location line="+199"/>
         <source>(%1-%2 at the table)</source>
         <translation>(%1-%2 la masă)</translation>
     </message>
@@ -628,7 +628,7 @@ Whist</source>
 <context>
     <name>newgame</name>
     <message>
-        <location filename="../src/ui/NewGameDialog.cpp" line="-1250"/>
+        <location filename="../src/ui/NewGameDialog.cpp" line="-1350"/>
         <source>Weighs %1 imagined deals before each card, never plays at random, and counts %2% of every point an opponent scores against its own, %3% of the leader&apos;s.</source>
         <translation>Cântărește %1 de împărțiri imaginate înaintea fiecărei cărți, nu joacă niciodată la întâmplare și socotește %2% din fiecare punct al unui adversar împotriva propriului scor, %3% din ale liderului.</translation>
     </message>
@@ -663,7 +663,7 @@ Whist</source>
         <translation>șase</translation>
     </message>
     <message>
-        <location line="+86"/>
+        <location line="+100"/>
         <source>Player</source>
         <translation>Jucător</translation>
     </message>
@@ -959,7 +959,7 @@ Whist</source>
 <context>
     <name>rulessheet</name>
     <message>
-        <location filename="../src/ui/RulesSheet.cpp" line="+30"/>
+        <location filename="../src/ui/RulesSheet.cpp" line="+37"/>
         <source>Jack</source>
         <translation>Valet</translation>
     </message>
@@ -1030,17 +1030,25 @@ Whist</source>
         <translation>Fiecare rundă de o carte se joacă ca Fruntea.</translation>
     </message>
     <message>
-        <location line="+6"/>
         <source>In a Forehead round you see everyone&apos;s card but your own while you bid.</source>
-        <translation>Când se joacă Fruntea, vezi cartea fiecăruia, în afară de a ta, cât timp licitezi.</translation>
+        <translation type="vanished">Când se joacă Fruntea, vezi cartea fiecăruia, în afară de a ta, cât timp licitezi.</translation>
     </message>
     <message>
-        <location line="+7"/>
         <source>In a Hidden round nobody sees their card until the bidding is done.</source>
-        <translation>Când se joacă Neveul, nimeni nu își vede cartea până la sfârșitul licitației.</translation>
+        <translation type="vanished">Când se joacă Neveul, nimeni nu își vede cartea până la sfârșitul licitației.</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>In a Forehead round you see everyone&apos;s card but your own.</source>
+        <translation>Când se joacă Fruntea, vezi cartea fiecăruia, în afară de a ta.</translation>
     </message>
     <message>
         <location line="+7"/>
+        <source>In a Hidden round nobody sees any card.</source>
+        <translation>Când se joacă Neveul, nimeni nu vede nicio carte.</translation>
+    </message>
+    <message>
+        <location line="+6"/>
         <source>Below 8 cards, the next card is turned as trump. The 8-card rounds have no trump.</source>
         <translation>Sub 8 cărți, următoarea carte se întoarce ca atu. Rundele de 8 cărți nu au atu.</translation>
     </message>
@@ -1051,21 +1059,475 @@ Whist</source>
     </message>
     <message>
         <location line="+4"/>
-        <source>Follow suit if you can, otherwise trump if you can. You never have to overtrump.</source>
-        <translation>Pui din culoarea de jos dacă poți, altfel pui atu dacă poți. Nu ești obligat să pui un atu mai mare.</translation>
+        <source>Follow suit if you can, otherwise trump if you can.</source>
+        <translation>Pui din culoarea de jos dacă poți, altfel pui atu dacă poți.</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+60"/>
+        <source>1. Overview</source>
+        <translation>1. Generalități</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Whist is a card game for 2 to 6 players, played with an ordinary pack of cards.</source>
+        <translation>Whist-ul este un joc de cărți pentru 2–6 jucători, care se joacă folosind un pachet de cărți obișnuite.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Which cards of each suit are used depends on the number of players:</source>
+        <translation>În funcție de numărul de jucători, se folosesc următoarele cărți din fiecare suită (sau culoare):</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>So the pack holds eight cards for each player.</source>
+        <translation>Astfel, pachetul are câte opt cărți pentru fiecare jucător.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>2. How the game goes</source>
+        <translation>2. Desfășurarea jocului</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The game is played over several rounds. How many depends on the number of players.</source>
+        <translation>Jocul este alcătuit din mai multe runde, al căror număr depinde de numărul de jucători.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The rounds come in this order:</source>
+        <translation>Succesiunea rundelor este următoarea:</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <location line="+2"/>
+        <source>as many rounds as there are players.</source>
+        <translation>se joacă un număr de runde egal cu numărul de jucători.</translation>
+    </message>
+    <message>
+        <location line="-2"/>
+        <source>The 1-card rounds:</source>
+        <translation>Jocurile de 1:</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>one round each of 2, 3, 4, 5, 6 and 7 cards.</source>
+        <translation>câte o rundă de 2, 3, 4, 5, 6 și 7 cărți.</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The rising rounds:</source>
+        <translation>Jocurile crescătoare:</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The 8-card rounds:</source>
+        <translation>Jocurile de 8:</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>one round each of 7, 6, 5, 4, 3 and 2 cards.</source>
+        <translation>câte o rundă de 7, 6, 5, 4, 3 și 2 cărți.</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The falling rounds:</source>
+        <translation>Jocurile descrescătoare:</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>again as many rounds as there are players.</source>
+        <translation>se joacă din nou un număr de runde egal cu numărul de jucători.</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The last 1-card rounds:</source>
+        <translation>Jocurile finale de 1:</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>two more rounds, in which each player gets one card.</source>
+        <translation>două runde suplimentare, în care fiecare jucător primește câte o carte.</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Forehead and Hidden (optional):</source>
+        <translation>Fruntea și Neveul (opționale):</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>For example, with 4 players the rounds go:</source>
+        <translation>De exemplu, în cazul unui joc cu 4 jucători, succesiunea este:</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>1, 1, 1, 1 → 2, 3, 4, 5, 6, 7 → 8, 8, 8, 8 → 7, 6, 5, 4, 3, 2 → 1, 1, 1, 1 → Forehead → Hidden</source>
+        <translation>1, 1, 1, 1 → 2, 3, 4, 5, 6, 7 → 8, 8, 8, 8 → 7, 6, 5, 4, 3, 2 → 1, 1, 1, 1 → Fruntea → Neveul</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>2.1. Seeing the cards</source>
+        <translation>2.1. Vizibilitatea cărților</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Normally each player sees only their own cards. Nobody can see anyone else&apos;s.</source>
+        <translation>În mod normal, fiecare jucător își poate vedea doar propriile cărți. Niciun jucător nu poate vedea cărțile celorlalți.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>There are two exceptions:</source>
+        <translation>Există însă două excepții:</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>each player holds their card to their forehead, so that all the other players can see it, but not its owner. In other words, each player sees everyone else&apos;s card but not their own.</source>
+        <translation>fiecare jucător își așază cartea pe frunte, astfel încât toți ceilalți jucători să o poată vedea, cu excepția celui care o deține. Cu alte cuvinte, fiecare jucător vede cărțile celorlalți, dar nu și propria carte.</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Forehead:</source>
+        <translation>Fruntea:</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>nobody looks at any card. Everyone plays without knowing which card they hold.</source>
+        <translation>niciun jucător nu se uită la nicio carte. Fiecare joacă fără să știe ce carte are în mână.</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Hidden:</source>
+        <translation>Neveul:</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>3. Playing a round</source>
+        <translation>3. Desfășurarea unei runde</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>3.1. Dealing and trump</source>
+        <translation>3.1. Împărțirea cărților și stabilirea atuului</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>At the start of each round, every player is dealt cards at random. Each gets as many cards as the round&apos;s number: in the round of 3, for example, each player gets 3 cards.</source>
+        <translation>La începutul fiecărei runde, fiecărui jucător i se împart aleatoriu cărți din pachet. Numărul de cărți primite de fiecare jucător este egal cu numărul rundei respective (de exemplu, în jocul de 3, fiecare jucător primește câte 3 cărți).</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>After the deal, the top card of the pack is turned face up. Its suit is trump for that round.</source>
+        <translation>După împărțire, se întoarce prima carte de deasupra pachetului. Suita acesteia devine atu pentru runda respectivă.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>the 8-card rounds have no trump, because the whole pack is dealt.</source>
+        <translation>în jocurile de 8 nu există atu, deoarece se împart toate cărțile din pachet.</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Exception:</source>
+        <translation>Excepție:</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>3.2. Bidding</source>
+        <translation>3.2. Pariul</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Before play begins, each player estimates how many tricks they will win with the cards they were dealt.</source>
+        <translation>Înainte de începerea jocului, fiecare jucător estimează câte mâini crede că va câștiga, în funcție de cărțile primite.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>This estimate is called a bid. It is written on the score sheet, which keeps track of the bids and the scores.</source>
+        <translation>Această estimare se numește pariu (sau licitație) și se notează pe foaia de scor, unde se ține evidența pariurilor și a punctajelor.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The players announce their bids one at a time, in the order set for the round.</source>
+        <translation>Fiecare jucător își anunță pariul pe rând, în ordinea stabilită pentru runda respectivă.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The last player to bid may not make the bids add up to the number of tricks in the round, so at least one player will miss their bid.</source>
+        <translation>Ultimul jucător care pariază (sau licitează) nu poate face un pariu prin care totalul pariurilor să fie egal cu numărul de mâini din rundă. Astfel, cel puțin un jucător nu își va nimeri pariul.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>3.3. What does it mean to win a trick?</source>
+        <translation>3.3. Ce înseamnă să câștigi o mână?</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Each round is split into tricks, as many as the cards each player was dealt:</source>
+        <translation>Fiecare rundă este împărțită în mai multe mâini, în funcție de numărul de cărți primite:</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The round of 1 has a single trick.</source>
+        <translation>Jocul de 1 are o singură mână.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The round of 2 has two tricks.</source>
+        <translation>Jocul de 2 are două mâini.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The round of 3 has three tricks.</source>
+        <translation>Jocul de 3 are trei mâini.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>…</source>
+        <translation>…</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The round of 8 has eight tricks.</source>
+        <translation>Jocul de 8 are opt mâini.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>In each trick, one player starts by playing a card of their choice.</source>
+        <translation>La fiecare mână, un jucător începe prin a pune jos o carte, la alegere.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The others then play one card each, in turn, by these rules:</source>
+        <translation>Ceilalți jucători pun, pe rând, câte o carte, respectând următoarele reguli:</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>if you hold at least one card of the suit of the first card played, you must play a card of that suit.</source>
+        <translation>dacă ai în mână cel puțin o carte din suita primei cărți jucate, trebuie să pui o carte din aceeași suită.</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Follow suit:</source>
+        <translation>Obligația de a urma suita:</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>if you hold no card of the suit of the first card played but you hold a trump, you must play a trump.</source>
+        <translation>dacă nu ai nicio carte din suita primei cărți jucate, dar ai atu, trebuie să pui o carte de atu.</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Play trump:</source>
+        <translation>Obligația de a pune atu:</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>if you hold neither a card of that suit nor a trump, you may play any card you like.</source>
+        <translation>dacă nu ai nici carte din suita primei cărți jucate, nici atu, poți pune orice carte dorești.</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Free choice:</source>
+        <translation>Libertatea de alegere:</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>3.4. Who wins the trick?</source>
+        <translation>3.4. Cine câștigă mâna?</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>When every player has played a card, the trick is won:</source>
+        <translation>După ce fiecare jucător a pus câte o carte, se stabilește câștigătorul mâinii:</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>if at least one player played a trump, by whoever played the highest trump;</source>
+        <translation>Dacă cel puțin un jucător a pus atu, câștigă jucătorul care a pus cel mai mare atu.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>if nobody played a trump, by whoever played the highest card of the suit of the first card played.</source>
+        <translation>Dacă niciun jucător nu a pus atu, câștigă jucătorul care a pus cea mai mare carte din suita primei cărți jucate.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>if the first card played is the 10 of diamonds, the trick goes to whoever played the highest diamond, as long as nobody played a trump.</source>
+        <translation>dacă prima carte jucată este 10 de romb, câștigă jucătorul care a pus cel mai mare romb, cu condiția să nu fi fost jucat niciun atu.</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Example:</source>
+        <translation>Exemplu:</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>3.5. The order of the cards</source>
+        <translation>3.5. Ordinea cărților</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The cards rank in the usual order, from highest to lowest:</source>
+        <translation>Ordinea valorică a cărților este cea standard, de la cea mai mare la cea mai mică:</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>A &gt; K &gt; Q &gt; J &gt; 10 &gt; 9 &gt; 8 &gt; 7 &gt; 6 &gt; 5 &gt; 4 &gt; 3</source>
+        <translation>A &gt; K &gt; Q &gt; J &gt; 10 &gt; 9 &gt; 8 &gt; 7 &gt; 6 &gt; 5 &gt; 4 &gt; 3</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>3.6. Playing on</source>
+        <translation>3.6. Continuarea rundei</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The player who wins the trick takes all the cards played and puts them in a pile in front of them.</source>
+        <translation>Jucătorul care câștigă mâna ia toate cărțile jucate și le pune într-un teanc în fața sa.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>They then start the next trick, with a card of their choice.</source>
+        <translation>Acesta va începe următoarea mână, punând jos o carte la alegere.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The round goes on like this until no player has a card left.</source>
+        <translation>Runda continuă în același mod până când toți jucătorii rămân fără cărți în mână.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>4. Scoring</source>
+        <translation>4. Calcularea punctajului</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>At the end of each round, each player says how many tricks they won, and that number is compared with their bid.</source>
+        <translation>La finalul fiecărei runde, fiecare jucător anunță câte mâini a câștigat. Numărul acestora se compară cu pariul făcut la începutul rundei.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The points are worked out like this:</source>
+        <translation>Punctajul se calculează astfel:</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>the player scores 5 points, plus the number of tricks they bid.</source>
+        <translation>jucătorul primește 5 puncte, la care se adaugă numărul de mâini estimat.</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Exact bid:</source>
+        <translation>Pariu corect:</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>the player loses the difference between the tricks they bid and the tricks they won.</source>
+        <translation>jucătorului i se scade diferența dintre numărul de mâini estimate și cel efectiv câștigat.</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Missed bid:</source>
+        <translation>Pariu greșit:</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Examples:</source>
+        <translation>Exemple:</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>You bid 2 and won 2 tricks: you score 5 + 2 = 7 points.</source>
+        <translation>Ai pariat 2 și ai câștigat 2 mâini: primești 5 + 2 = 7 puncte.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>You bid 3 and won 1 trick: you lose 2 points.</source>
+        <translation>Ai pariat 3 și ai câștigat 1 mână: pierzi 2 puncte.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>You bid 1 and won 4 tricks: you lose 3 points.</source>
+        <translation>Ai pariat 1 și ai câștigat 4 mâini: pierzi 3 puncte.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>five exact bids in a row earn a bonus of 10 points, and five missed bids in a row cost 10 points. After a bonus or a penalty, the count starts again. The 1-card rounds neither add to a run nor break one.</source>
+        <translation>cinci pariuri corecte la rând aduc un bonus de 10 puncte, iar cinci pariuri greșite la rând costă 10 puncte. După un bonus sau o penalizare, numărătoarea începe de la capăt. Jocurile de 1 nici nu se adaugă la o serie, nici nu o întrerup.</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Runs:</source>
+        <translation>Serii:</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The points are added to the player&apos;s total, or taken from it.</source>
+        <translation>Punctajul obținut se adaugă la scorul total al jucătorului (sau se scade din acesta, după caz).</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>5. Who starts</source>
+        <translation>5. Ordinea jucătorilor</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>One player starts the first round: they bid first and play the first card.</source>
+        <translation>Un jucător începe prima rundă: pariază primul și pune jos prima carte.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Each round after that is started by the next player round the table, so the start passes from player to player for the whole game.</source>
+        <translation>Fiecare rundă următoare este începută de următorul jucător de la masă, astfel încât dreptul de a începe trece, prin rotație, de la un jucător la altul pe tot parcursul jocului.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>6. The winner</source>
+        <translation>6. Câștigătorul</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>When all the rounds have been played, the player with the most points wins.</source>
+        <translation>La finalul tuturor rundelor, câștigă jucătorul care a acumulat cel mai mare număr de puncte.</translation>
+    </message>
+    <message>
+        <location line="+34"/>
+        <source>Players</source>
+        <translation>Jucători</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Cards used from each suit</source>
+        <translation>Cărți folosite din fiecare suită</translation>
+    </message>
+    <message>
+        <location line="+123"/>
+        <source>Rules</source>
+        <translation>Reguli</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>At a glance</source>
+        <translation>Pe scurt</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Full rules</source>
+        <translation>Regulile complete</translation>
+    </message>
+    <message>
+        <source>Follow suit if you can, otherwise trump if you can. You never have to overtrump.</source>
+        <translation type="vanished">Pui din culoarea de jos dacă poți, altfel pui atu dacă poți. Nu ești obligat să pui un atu mai mare.</translation>
+    </message>
+    <message>
+        <location line="-306"/>
         <source>An exact bid scores 5 + bid. A miss loses the difference. Five exact bids in a row earn +10, five misses cost 10, then the count starts over; 1-card rounds neither add to a run nor break one.</source>
         <translation>O licitație exactă aduce 5 + licitația. O greșeală pierde diferența. Cinci licitații exacte la rând aduc +10, cinci greșeli costă 10, apoi se numără de la capăt; rundele de o carte nici nu se adaugă la o serie, nici nu o întrerup.</translation>
     </message>
     <message>
-        <location line="+14"/>
         <source>Rules at a glance</source>
-        <translation>Regulile pe scurt</translation>
+        <translation type="vanished">Regulile pe scurt</translation>
     </message>
     <message>
-        <location line="+31"/>
+        <location line="+376"/>
         <source>Close</source>
         <translation>Închide</translation>
     </message>

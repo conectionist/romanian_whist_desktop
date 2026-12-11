@@ -93,7 +93,7 @@ The owner wants to see each phase's visual result without running the app. When 
    hand, at the same 1920×1034 (added in phase 7). And since phase 10, `sheet-pause.png`,
    `sheet-round.png`, `sheet-game-over.png`, `sheet-rules.png` and `sheet-settings.png` (each sheet
    over a table, 1920×1034) and `menu.png` (the main-menu page, 1920×1080). Since phase 11,
-   `sheet-history.png` and `sheet-last-trick.png` too, as the other sheets are. Since phase 13,
+   `sheet-history.png` and `sheet-last-trick.png` too, as the other sheets are. And `sheet-rules-full.png`: the rules sheet on its full rules. Since phase 13,
    `language.png`: the language dialog at its own size. And `new-game.png`: the New Game dialog
    at its own size, with four players and every section open, and `new-game-small.png` and
    `new-game-more.png`: as it first opens, and with only More options open, and
