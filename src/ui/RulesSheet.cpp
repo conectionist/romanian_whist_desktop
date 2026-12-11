@@ -16,7 +16,6 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
-#include <optional>
 
 using namespace romanian_whist;
 
@@ -110,14 +109,13 @@ QStringList rulessheet::linesFor(const newgame::Config& config)
     {
         lines << QCoreApplication::translate("rulessheet",
                                              "In a Forehead round you see everyone's card but your "
-                                             "own while you bid.");
+                                             "own.");
     }
 
     if(appended)
     {
         lines << QCoreApplication::translate("rulessheet",
-                                             "In a Hidden round nobody sees their card until the "
-                                             "bidding is done.");
+                                             "In a Hidden round nobody sees any card.");
     }
 
     // Rules 4 to 8, in the mock-up's words. The last adds rule 8's exception,
@@ -340,22 +338,24 @@ QString rulessheet::fullRulesHtml(const Theme::TablePalette& palette)
                        "</style></head><body>")
             .arg(heading, css(palette.goldBright), css(palette.gold), css(palette.muted));
 
-    std::optional<Block> list;
+    // The tag that closes the list now open, empty when none is.
+    QString closing;
 
     for(const Part& part : fullRules)
     {
-        const bool listed = part.block == Block::Bullet || part.block == Block::Numbered;
+        QString opening;
 
-        if(list && (!listed || part.block != *list))
-        {
-            html += *list == Block::Bullet ? QStringLiteral("</ul>") : QStringLiteral("</ol>");
-            list.reset();
-        }
+        if(part.block == Block::Bullet)
+            opening = QStringLiteral("<ul>");
+        else if(part.block == Block::Numbered)
+            opening = QStringLiteral("<ol>");
 
-        if(listed && !list)
+        const QString closes = opening.isEmpty() ? QString() : QString(opening).insert(1, u'/');
+
+        if(closes != closing)
         {
-            html += part.block == Block::Bullet ? QStringLiteral("<ul>") : QStringLiteral("<ol>");
-            list = part.block;
+            html += closing + opening;
+            closing = closes;
         }
 
         QString words = part.text ? translated(part.text) : QString();
@@ -375,10 +375,7 @@ QString rulessheet::fullRulesHtml(const Theme::TablePalette& palette)
         }
     }
 
-    if(list)
-        html += *list == Block::Bullet ? QStringLiteral("</ul>") : QStringLiteral("</ol>");
-
-    return html + QStringLiteral("</body></html>");
+    return html + closing + QStringLiteral("</body></html>");
 }
 
 namespace
@@ -451,12 +448,14 @@ RulesSheet::RulesSheet(QWidget* parent) : Overlay(parent)
     pages->setObjectName(QStringLiteral("rulesPages"));
 
     // The list scrolls only on a page too short for it and the switch both, so the
-    // sheet itself never scrolls. Transparent and frameless, as the sheet's body is.
+    // sheet itself never scrolls. Transparent and frameless, as the sheet's body is,
+    // and a Tab stop, as the full rules are, so the keyboard can scroll it too.
     QScrollArea* glanceScroll = new QScrollArea(pages);
+    glanceScroll->setObjectName(QStringLiteral("rulesGlanceScroll"));
     glanceScroll->setFrameShape(QFrame::NoFrame);
     glanceScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     glanceScroll->setWidgetResizable(true);
-    glanceScroll->setFocusPolicy(Qt::NoFocus);
+    glanceScroll->setFocusPolicy(Qt::StrongFocus);
     glanceScroll->setAutoFillBackground(false);
     glanceScroll->viewport()->setAutoFillBackground(false);
 
@@ -567,11 +566,6 @@ void RulesSheet::contentWidthChanged()
 
 void RulesSheet::themeChanged()
 {
-    // Built before the constructor has made it, when Overlay's own constructor sets
-    // the first theme.
-    if(fullRules == nullptr)
-        return;
-
     fullRules->setHtml(rulessheet::fullRulesHtml(theme().table));
 }
 
@@ -583,9 +577,9 @@ void RulesSheet::fitViews()
 
     // What the sheet holds besides the views: their fixed height comes back out.
     const int padding = 2 * (sheet::border + sheet::paddingX);
-    QWidget* plaque = panel();
-    const int whole = plaque->hasHeightForWidth() ? plaque->heightForWidth(across + padding)
-                                                  : plaque->sizeHint().height();
+    const QWidget* sheetPanel = panel();
+    const int whole = sheetPanel->hasHeightForWidth() ? sheetPanel->heightForWidth(across + padding)
+                                                      : sheetPanel->sizeHint().height();
     const int around = whole - pages->minimumHeight();
 
     const int room = std::max(0, height() - 2 * sheet::pageMargin) - around;

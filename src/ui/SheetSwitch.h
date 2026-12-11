@@ -30,8 +30,8 @@ private:
 };
 
 // A row of choices in one gold-edged pill, exactly one of them chosen: the rules
-// sheet's "At a glance" and "Full rules". Each choice is a Tab stop and a button,
-// and Left and Right move between them.
+// sheet's "At a glance" and "Full rules". Each choice is a button. Tab stops once in
+// the row, as in a group of radio buttons, and Left and Right move along it.
 class SheetSwitch : public QWidget
 {
     Q_OBJECT

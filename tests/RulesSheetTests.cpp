@@ -138,9 +138,8 @@ TEST_CASE("The rules name the special rounds only when the game deals them", "[r
 
     lines = rulessheet::linesFor(config);
     REQUIRE(lines.contains(
-        QStringLiteral("In a Forehead round you see everyone's card but your own while you bid.")));
-    REQUIRE(lines.contains(
-        QStringLiteral("In a Hidden round nobody sees their card until the bidding is done.")));
+        QStringLiteral("In a Forehead round you see everyone's card but your own.")));
+    REQUIRE(lines.contains(QStringLiteral("In a Hidden round nobody sees any card.")));
     REQUIRE_FALSE(lines.contains(QStringLiteral("Every 1-card round is a Forehead round.")));
 
     // Every one-card round Forehead, and no Hidden round at all.
@@ -150,7 +149,7 @@ TEST_CASE("The rules name the special rounds only when the game deals them", "[r
     lines = rulessheet::linesFor(config);
     REQUIRE(lines.contains(QStringLiteral("Every 1-card round is a Forehead round.")));
     REQUIRE(lines.contains(
-        QStringLiteral("In a Forehead round you see everyone's card but your own while you bid.")));
+        QStringLiteral("In a Forehead round you see everyone's card but your own.")));
     REQUIRE_FALSE(anyLineHas(lines, QStringLiteral("Hidden")));
 
     // With both options the appended Hidden round is a 1-card round that is not Forehead, because
@@ -163,8 +162,7 @@ TEST_CASE("The rules name the special rounds only when the game deals them", "[r
     REQUIRE(lines.contains(QStringLiteral(
         "Every 1-card round is a Forehead round, except the Hidden round at the end.")));
     REQUIRE_FALSE(lines.contains(QStringLiteral("Every 1-card round is a Forehead round.")));
-    REQUIRE(lines.contains(
-        QStringLiteral("In a Hidden round nobody sees their card until the bidding is done.")));
+    REQUIRE(lines.contains(QStringLiteral("In a Hidden round nobody sees any card.")));
 }
 
 TEST_CASE("The rules end on trump bidding play and scoring", "[rules]")
@@ -249,6 +247,8 @@ TEST_CASE("The full rules hold every section and the game's own rules", "[rules]
 
     // Variants are the New Game dialog's, not the rules'.
     REQUIRE_FALSE(text.contains(QStringLiteral("8-1-8")));
+
+    // That nobody has to overtrump goes without saying.
     REQUIRE_FALSE(text.contains(QStringLiteral("overtrump")));
 }
 
@@ -338,4 +338,46 @@ TEST_CASE("The rules sheet's views shrink to fit a short page", "[rules]")
     QScrollArea* body = sheet.findChild<QScrollArea*>(QString(), Qt::FindDirectChildrenOnly);
     REQUIRE(body != nullptr);
     REQUIRE(body->verticalScrollBarPolicy() == Qt::ScrollBarAlwaysOff);
+}
+
+TEST_CASE("The keyboard scrolls the rules at a glance when they do not fit", "[rules]")
+{
+    QWidget page;
+    page.resize(709, 495);
+
+    newgame::Config config = tableOf(6);
+    config.all1GamesAreForehead = true;
+    config.endWithForeheadAndHidden = true;
+
+    RulesSheet sheet(&page);
+    sheet.showRules(config);
+    page.show();
+    QCoreApplication::processEvents();
+
+    QScrollArea* glance = sheet.findChild<QScrollArea*>(QStringLiteral("rulesGlanceScroll"));
+    REQUIRE(glance != nullptr);
+
+    QScrollBar* bar = glance->verticalScrollBar();
+    REQUIRE(bar->maximum() > 0);
+
+    // A Tab stop on the way round the sheet, as the full rules are.
+    bool reached = false;
+
+    for(int i = 0; i < 6 && !reached; i++)
+    {
+        REQUIRE(sheet.focusNextInside(true));
+        reached = page.focusWidget() == glance;
+    }
+
+    REQUIRE(reached);
+
+    // Qt's scroll area takes the page keys and the arrows, which reach every line.
+    QTest::keyClick(glance, Qt::Key_PageDown);
+    REQUIRE(bar->value() > bar->minimum());
+
+    QTest::keyClick(glance, Qt::Key_PageUp);
+    REQUIRE(bar->value() == bar->minimum());
+
+    QTest::keyClick(glance, Qt::Key_Down);
+    REQUIRE(bar->value() > bar->minimum());
 }

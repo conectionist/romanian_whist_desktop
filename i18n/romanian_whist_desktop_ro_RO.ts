@@ -959,7 +959,7 @@ Whist</source>
 <context>
     <name>rulessheet</name>
     <message>
-        <location filename="../src/ui/RulesSheet.cpp" line="+38"/>
+        <location filename="../src/ui/RulesSheet.cpp" line="+37"/>
         <source>Jack</source>
         <translation>Valet</translation>
     </message>
@@ -1030,17 +1030,25 @@ Whist</source>
         <translation>Fiecare rundă de o carte se joacă ca Fruntea.</translation>
     </message>
     <message>
-        <location line="+6"/>
         <source>In a Forehead round you see everyone&apos;s card but your own while you bid.</source>
-        <translation>Când se joacă Fruntea, vezi cartea fiecăruia, în afară de a ta, cât timp licitezi.</translation>
+        <translation type="vanished">Când se joacă Fruntea, vezi cartea fiecăruia, în afară de a ta, cât timp licitezi.</translation>
     </message>
     <message>
-        <location line="+7"/>
         <source>In a Hidden round nobody sees their card until the bidding is done.</source>
-        <translation>Când se joacă Neveul, nimeni nu își vede cartea până la sfârșitul licitației.</translation>
+        <translation type="vanished">Când se joacă Neveul, nimeni nu își vede cartea până la sfârșitul licitației.</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>In a Forehead round you see everyone&apos;s card but your own.</source>
+        <translation>Când se joacă Fruntea, vezi cartea fiecăruia, în afară de a ta.</translation>
     </message>
     <message>
         <location line="+7"/>
+        <source>In a Hidden round nobody sees any card.</source>
+        <translation>Când se joacă Neveul, nimeni nu vede nicio carte.</translation>
+    </message>
+    <message>
+        <location line="+6"/>
         <source>Below 8 cards, the next card is turned as trump. The 8-card rounds have no trump.</source>
         <translation>Sub 8 cărți, următoarea carte se întoarce ca atu. Rundele de 8 cărți nu au atu.</translation>
     </message>
@@ -1491,7 +1499,7 @@ Whist</source>
         <translation>Cărți folosite din fiecare suită</translation>
     </message>
     <message>
-        <location line="+124"/>
+        <location line="+123"/>
         <source>Rules</source>
         <translation>Reguli</translation>
     </message>
@@ -1510,7 +1518,7 @@ Whist</source>
         <translation type="vanished">Pui din culoarea de jos dacă poți, altfel pui atu dacă poți. Nu ești obligat să pui un atu mai mare.</translation>
     </message>
     <message>
-        <location line="-307"/>
+        <location line="-306"/>
         <source>An exact bid scores 5 + bid. A miss loses the difference. Five exact bids in a row earn +10, five misses cost 10, then the count starts over; 1-card rounds neither add to a run nor break one.</source>
         <translation>O licitație exactă aduce 5 + licitația. O greșeală pierde diferența. Cinci licitații exacte la rând aduc +10, cinci greșeli costă 10, apoi se numără de la capăt; rundele de o carte nici nu se adaugă la o serie, nici nu o întrerup.</translation>
     </message>
@@ -1519,7 +1527,7 @@ Whist</source>
         <translation type="vanished">Regulile pe scurt</translation>
     </message>
     <message>
-        <location line="+375"/>
+        <location line="+376"/>
         <source>Close</source>
         <translation>Închide</translation>
     </message>
