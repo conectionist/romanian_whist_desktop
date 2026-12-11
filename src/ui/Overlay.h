@@ -320,6 +320,10 @@ protected:
     // content to the width - the history's headings - fits it again here.
     virtual void contentWidthChanged() {}
 
+    // Called by setTheme() once the sheet's own words and buttons are recoloured,
+    // for what a sheet colours itself.
+    virtual void themeChanged() {}
+
     // Scrolls the sheet's body until `widget`, inside it, is in view: nothing,
     // when the whole sheet fits the page.
     void reveal(QWidget* widget);

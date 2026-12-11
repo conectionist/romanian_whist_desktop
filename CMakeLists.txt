@@ -185,6 +185,8 @@ qt_add_library(desktop_core STATIC
     src/ui/LastTrickSheet.cpp
     src/ui/RulesSheet.h
     src/ui/RulesSheet.cpp
+    src/ui/SheetSwitch.h
+    src/ui/SheetSwitch.cpp
     src/ui/SettingsSheet.h
     src/ui/SettingsSheet.cpp
     src/ui/OverlayStack.h

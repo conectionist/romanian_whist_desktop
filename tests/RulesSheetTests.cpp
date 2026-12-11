@@ -6,9 +6,18 @@
 #include <romanian_whist/Card.h>
 #include <romanian_whist/Scoreboard.h>
 
+#include "paint/Theme.h"
+#include "ui/SheetSwitch.h"
+
+#include <QKeyEvent>
 #include <QLabel>
 #include <QPushButton>
+#include <QScrollArea>
+#include <QScrollBar>
+#include <QStackedWidget>
 #include <QStringList>
+#include <QTest>
+#include <QTextBrowser>
 #include <QTextDocumentFragment>
 
 // The menu bar's Rules: the mock-up's showRules(), and the engine's docs/RULES.md behind it, for
@@ -169,7 +178,7 @@ TEST_CASE("The rules end on trump bidding play and scoring", "[rules]")
     REQUIRE(
         last.at(0).startsWith(QStringLiteral("Below 8 cards, the next card is turned as trump.")));
     REQUIRE(last.at(1).contains(QStringLiteral("The last bidder may not make the bids add up")));
-    REQUIRE(last.at(2).contains(QStringLiteral("You never have to overtrump.")));
+    REQUIRE(last.at(2) == QStringLiteral("Follow suit if you can, otherwise trump if you can."));
 
     // RULES.md rule 8's exception, which the mock-up's sheet leaves out.
     REQUIRE(
@@ -204,4 +213,129 @@ TEST_CASE("The rules sheet shows every rule and its Close asks to close", "[rule
 
     closeButton->click();
     REQUIRE(closed == 1);
+}
+
+TEST_CASE("The full rules list each suit's cards for every table size", "[rules]")
+{
+    REQUIRE(rulessheet::deckRanks(2) == QStringLiteral("A, K, Q, J"));
+    REQUIRE(rulessheet::deckRanks(3) == QStringLiteral("A, K, Q, J, 10, 9"));
+    REQUIRE(rulessheet::deckRanks(4) == QStringLiteral("A, K, Q, J, 10, 9, 8, 7"));
+    REQUIRE(rulessheet::deckRanks(5) == QStringLiteral("A, K, Q, J, 10, 9, 8, 7, 6, 5"));
+    REQUIRE(rulessheet::deckRanks(6) == QStringLiteral("A, K, Q, J, 10, 9, 8, 7, 6, 5, 4, 3"));
+}
+
+TEST_CASE("The full rules hold every section and the game's own rules", "[rules]")
+{
+    const QString text =
+        QTextDocumentFragment::fromHtml(rulessheet::fullRulesHtml(Theme::dark().table))
+            .toPlainText();
+
+    for(const char* heading :
+        { "1. Overview", "2. How the game goes", "2.1. Seeing the cards", "3. Playing a round",
+          "3.2. Bidding", "4. Scoring", "5. Who starts", "6. The winner" })
+    {
+        CAPTURE(heading);
+        REQUIRE(text.contains(QString::fromUtf8(heading)));
+    }
+
+    // One pack, eight cards a player: not two copies of each card.
+    REQUIRE(text.contains(QStringLiteral("So the pack holds eight cards for each player.")));
+    REQUIRE(text.contains(QStringLiteral("A, K, Q, J, 10, 9, 8, 7, 6, 5, 4, 3")));
+
+    // RULES.md rules 5 and 8, which the game plays by.
+    REQUIRE(text.contains(QStringLiteral("The last player to bid may not make the bids add up")));
+    REQUIRE(text.contains(QStringLiteral("five exact bids in a row earn a bonus of 10 points")));
+    REQUIRE(text.contains(QStringLiteral("The 1-card rounds neither add to a run nor break one.")));
+
+    // Variants are the New Game dialog's, not the rules'.
+    REQUIRE_FALSE(text.contains(QStringLiteral("8-1-8")));
+    REQUIRE_FALSE(text.contains(QStringLiteral("overtrump")));
+}
+
+TEST_CASE("The rules sheet switches between its two views in the same space", "[rules]")
+{
+    QWidget page;
+    page.resize(1920, 1034);
+
+    RulesSheet sheet(&page);
+    sheet.showRules(tableOf(4));
+    page.show();
+    QCoreApplication::processEvents();
+
+    SheetSwitch* views = sheet.findChild<SheetSwitch*>(QStringLiteral("rulesViews"));
+    QStackedWidget* pages = sheet.findChild<QStackedWidget*>(QStringLiteral("rulesPages"));
+    QPushButton* glance = sheet.findChild<QPushButton*>(QStringLiteral("rulesGlance"));
+    QPushButton* full = sheet.findChild<QPushButton*>(QStringLiteral("rulesFull"));
+    QTextBrowser* text = sheet.findChild<QTextBrowser*>(QStringLiteral("rulesFullText"));
+
+    REQUIRE(views != nullptr);
+    REQUIRE(pages != nullptr);
+    REQUIRE(glance != nullptr);
+    REQUIRE(full != nullptr);
+    REQUIRE(text != nullptr);
+
+    REQUIRE(sheet.view() == RulesSheet::View::Glance);
+    REQUIRE(glance->isChecked());
+    REQUIRE_FALSE(text->isVisible());
+
+    const QRect before = sheet.sheetRect();
+
+    full->click();
+    QCoreApplication::processEvents();
+
+    REQUIRE(sheet.view() == RulesSheet::View::Full);
+    REQUIRE(full->isChecked());
+    REQUIRE_FALSE(glance->isChecked());
+    REQUIRE(pages->currentWidget() == text);
+    REQUIRE(text->isVisible());
+
+    // The sheet does not move or change size as the view changes.
+    REQUIRE(sheet.sheetRect() == before);
+
+    // The full rules are longer than their space, so they scroll.
+    REQUIRE(text->verticalScrollBar()->maximum() > 0);
+
+    // A second click on the chosen view leaves it chosen.
+    full->click();
+    REQUIRE(full->isChecked());
+    REQUIRE(sheet.view() == RulesSheet::View::Full);
+
+    // Left and Right move between the views, as along a row of tabs.
+    QTest::keyClick(full, Qt::Key_Left);
+    REQUIRE(sheet.view() == RulesSheet::View::Glance);
+    REQUIRE(glance->isChecked());
+
+    QTest::keyClick(glance, Qt::Key_Right);
+    REQUIRE(sheet.view() == RulesSheet::View::Full);
+
+    // Opened again, it keeps the view it was left on.
+    sheet.showRules(tableOf(4));
+    REQUIRE(sheet.view() == RulesSheet::View::Full);
+}
+
+TEST_CASE("The rules sheet's views shrink to fit a short page", "[rules]")
+{
+    QWidget page;
+    page.resize(1920, 1034);
+
+    RulesSheet sheet(&page);
+    sheet.showRules(tableOf(6));
+    page.show();
+    QCoreApplication::processEvents();
+
+    QStackedWidget* pages = sheet.findChild<QStackedWidget*>(QStringLiteral("rulesPages"));
+    REQUIRE(pages != nullptr);
+
+    const int tall = pages->height();
+
+    // The smallest window the client allows, less its menu bar.
+    page.resize(1366, 640);
+    QCoreApplication::processEvents();
+
+    REQUIRE(pages->height() < tall);
+
+    // The whole sheet still fits, so only the full rules scroll, never the sheet.
+    QScrollArea* body = sheet.findChild<QScrollArea*>(QString(), Qt::FindDirectChildrenOnly);
+    REQUIRE(body != nullptr);
+    REQUIRE(body->verticalScrollBarPolicy() == Qt::ScrollBarAlwaysOff);
 }
