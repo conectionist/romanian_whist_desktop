@@ -7,6 +7,7 @@
 
 #include <QChildEvent>
 #include <QFontMetricsF>
+#include <QKeyEvent>
 #include <QMetaObject>
 #include <QPainter>
 #include <QPolygonF>
@@ -255,6 +256,8 @@ CoachLayer::CoachLayer(QWidget* window) : QWidget(window)
     link->setObjectName("coachLeave");
     link->hide();
     leave = link;
+
+    next->installEventFilter(this);
 
     connect(next, &QPushButton::clicked, this, &CoachLayer::nextClicked);
     connect(leave, &QPushButton::clicked, this, &CoachLayer::leaveClicked);
@@ -827,6 +830,17 @@ void CoachLayer::raiseSoon()
 
 bool CoachLayer::eventFilter(QObject* watched, QEvent* event)
 {
+    // Next takes the keyboard on every step and a button clicks on every repeat of a held Enter,
+    // which would run through the steps: only the first press counts.
+    if(watched == next && event->type() == QEvent::KeyPress)
+    {
+        const auto* press = static_cast<QKeyEvent*>(event);
+
+        if(press->isAutoRepeat()
+           && (press->key() == Qt::Key_Return || press->key() == Qt::Key_Enter))
+            return true;
+    }
+
     if(watched == parentWidget())
     {
         if(event->type() == QEvent::Resize)

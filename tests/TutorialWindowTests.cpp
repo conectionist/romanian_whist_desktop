@@ -669,6 +669,61 @@ TEST_CASE("The lesson has the score table and the trick panel open, and gives th
     open(false, false);
 }
 
+TEST_CASE("A held Enter presses Next once, and so does a held Space", "[tutorial][tutorial-window]")
+{
+    Taught lesson;
+    lesson.begin();
+
+    REQUIRE(lesson.waitFor(1));
+    lesson.scene->setMotion(motion::Pace::Off);
+
+    const auto send = [&](QEvent::Type type, int key, bool repeating)
+    {
+        QWidget* focus = lesson.window.focusWidget();
+        REQUIRE(focus != nullptr);
+
+        QKeyEvent event(type, key, Qt::NoModifier, QString(), repeating);
+        QCoreApplication::sendEvent(focus, &event);
+    };
+
+    for(const int key : { static_cast<int>(Qt::Key_Return), static_cast<int>(Qt::Key_Space) })
+    {
+        CAPTURE(key);
+
+        const int from = lesson.number();
+        REQUIRE(from != 0);
+
+        // The key goes down, and is held across the next steps with the repeats the keyboard
+        // sends: every one of them lands on whichever Next is up.
+        send(QEvent::KeyPress, key, false);
+
+        for(int repeat = 0; repeat < 12; repeat++)
+        {
+            pump(30);
+
+            if(lesson.number() != 0)
+            {
+                send(QEvent::KeyPress, key, true);
+
+                // Space is released with every repeat; Enter is not.
+                if(key == Qt::Key_Space)
+                    send(QEvent::KeyRelease, key, true);
+            }
+        }
+
+        // One press of Return clicked at once; Space clicks when it is let go.
+        if(key == Qt::Key_Space)
+        {
+            CHECK(lesson.number() == from);
+            send(QEvent::KeyRelease, key, false);
+        }
+
+        REQUIRE(lesson.waitFor(from + 1));
+        pump(300);
+        CHECK(lesson.number() == from + 1);
+    }
+}
+
 TEST_CASE("The final results are lit from their title down to the last row",
           "[tutorial][tutorial-window]")
 {
