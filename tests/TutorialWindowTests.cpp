@@ -17,6 +17,7 @@
 #include "tutorial/Coach.h"
 #include "tutorial/TutorialDeal.h"
 #include "ui/CoachLayer.h"
+#include "ui/CoachTargets.h"
 #include "ui/GameOverPanel.h"
 #include "ui/HistorySheet.h"
 #include "ui/LastTrickSheet.h"
@@ -449,6 +450,53 @@ TEST_CASE("Over a sheet the bubble keeps off the sheet and the dim is lighter",
                           sheet->sheetRect().size());
         CHECK_FALSE(layer->bubbleRect().intersects(shown));
         CHECK(layer->dimColour().alpha() < scrim.alpha());
+    }
+}
+
+TEST_CASE("At the least size the bubble of step 26 keeps off the score table and the open cards",
+          "[tutorial][tutorial-window]")
+{
+    Taught lesson;
+    lesson.begin();
+
+    REQUIRE(lesson.waitFor(1));
+    lesson.scene->setMotion(motion::Pace::Off);
+
+    driving::playLessonTo(lesson.window, 26);
+    REQUIRE(lesson.number() == 26);
+    pump(150);
+
+    auto* view = lesson.window.findChild<TableView*>();
+    REQUIRE(view != nullptr);
+
+    const CoachTargets targets(&lesson.window, view, lesson.scene);
+    const QRect bubble = lesson.layer()->bubbleRect();
+
+    std::vector<tutorial::Spot> spots;
+
+    for(const int seat : { 0, 1, 3 })
+    {
+        tutorial::Spot spot;
+        spot.part = tutorial::Part::OpenCards;
+        spot.seat = seat;
+        spots.push_back(spot);
+    }
+
+    tutorial::Spot board;
+    board.part = tutorial::Part::Scoreboard;
+    spots.push_back(board);
+
+    for(const tutorial::Spot& spot : spots)
+    {
+        const std::optional<CoachLayer::Target> found = targets.locate(spot);
+
+        if(!found)
+            continue;
+
+        CAPTURE(static_cast<int>(spot.part), spot.seat);
+        CAPTURE(bubble.left(), bubble.top(), bubble.right(), bubble.bottom());
+        CAPTURE(found->rect.left(), found->rect.top(), found->rect.right(), found->rect.bottom());
+        CHECK_FALSE(bubble.intersects(found->rect));
     }
 }
 

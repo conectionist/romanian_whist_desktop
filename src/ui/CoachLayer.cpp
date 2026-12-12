@@ -399,7 +399,8 @@ CoachLayer::fit(const QRectF& anchor, const std::vector<QRectF>& avoid, const Su
 {
     std::optional<Placement> chosen;
 
-    // The largest bubble that fits and keeps off the panels, or else the largest that fits.
+    // The largest bubble that fits and keeps off the panels, or else the one that covers least of
+    // them, the larger on a tie.
     for(const Look& size : looks())
     {
         const std::optional<Frame> measured = measure(size.width, size.scale);
@@ -414,7 +415,7 @@ CoachLayer::fit(const QRectF& anchor, const std::vector<QRectF>& avoid, const Su
 
         const bool clear = found->covered == 0.0;
 
-        if(!chosen || clear)
+        if(!chosen || clear || found->covered < chosen->covered)
         {
             chosen = found;
             frame = *measured;

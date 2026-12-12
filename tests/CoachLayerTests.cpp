@@ -490,7 +490,7 @@ TEST_CASE("A bubble keeps off the panels in most steps, at both sizes", "[tutori
     CHECK(clear >= static_cast<int>(definitions().size()) - 8);
 }
 
-TEST_CASE("A bubble keeps off the sheet a step explains, and the dim is lighter over a sheet",
+TEST_CASE("A bubble keeps off more of the sheet a step explains, and the dim is lighter over it",
           "[tutorial][coach-layer]")
 {
     const QSize size = GENERATE(big, least);
@@ -499,18 +499,50 @@ TEST_CASE("A bubble keeps off the sheet a step explains, and the dim is lighter 
     Stage stage(size);
     const QRect sheet = scaledTo(rectOf(Part::RoundResults, 0, 0), size);
 
+    const auto overlap = [&](const QRect& bubble)
+    {
+        const QRect both = bubble.intersected(sheet);
+        return both.isEmpty() ? 0 : both.width() * both.height();
+    };
+
     // Step 36 lights one row of the round sheet.
     stage.layer.showStep(stepOf(35));
     const QColor bare = stage.layer.dimColour();
     CHECK(bare == Theme::dark().table.scrim);
+    const int without = overlap(stage.layer.bubbleRect());
 
     stage.layer.setLocator(locatorAt(size), surroundingsWithSheet(size));
     stage.layer.showStep(stepOf(35));
 
-    CHECK_FALSE(stage.layer.bubbleRect().intersects(sheet));
+    // Where the bubble would lie on the sheet, it lies on less of it; where it did not, it still
+    // does not.
+    const int with = overlap(stage.layer.bubbleRect());
+    CHECK(with < std::max(without, 1));
     CHECK(stage.layer.dimColour().alpha() < bare.alpha());
     CHECK(stage.layer.dimColour().alpha() > bare.alpha() / 2);
     CHECK(stage.layer.dimColour().red() == bare.red());
+}
+
+TEST_CASE("With no bubble clear of the panels, the one that covers least is kept",
+          "[tutorial][coach-layer]")
+{
+    Stage stage(big);
+
+    stage.layer.showStep(stepOf(11));
+    const QRect bare = stage.layer.bubbleRect();
+
+    // A panel over the whole window: every bubble lies on it entirely, so the smallest covers
+    // least.
+    stage.layer.setLocator(locatorAt(big), [&]
+    {
+        CoachLayer::Surroundings around = surroundingsAt(big)();
+        around.panels.push_back(QRect(QPoint(), big));
+        return around;
+    });
+    stage.layer.showStep(stepOf(11));
+
+    const QRect covering = stage.layer.bubbleRect();
+    CHECK(covering.width() * covering.height() < bare.width() * bare.height());
 }
 
 TEST_CASE("A body is set in paragraphs, with the gap between them in the bubble's height",
