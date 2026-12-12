@@ -385,6 +385,27 @@ seatlayout::Places TableScene::laidOutPlaces(const seatlayout::Places& places) c
     return laid;
 }
 
+namespace
+{
+// With no view yet, each seat at its spot at the table's own scale.
+void placeAtOwnScale(const std::vector<SeatItem*>& seats, const GameSnapshot& snapshot,
+                     HandItem& hand)
+{
+    const auto seatCount = static_cast<unsigned int>(snapshot.seats.size());
+
+    for(unsigned int i = 0; i < seatCount && i < seats.size(); i++)
+    {
+        const QRectF spot = seatlayout::panelRect(seatCount, snapshot.humanSeat, i);
+
+        seats[i]->setPanelSize(tablespace::panelSize);
+        scaleTo(*seats[i], 1.0);
+        seats[i]->setPos(spot.center());
+    }
+
+    scaleTo(hand, 1.0);
+}
+}
+
 void TableScene::placeLaidOut()
 {
     const bool shown = laidOut && snapshot;
@@ -402,22 +423,11 @@ void TableScene::placeLaidOut()
     const auto seatCount = static_cast<unsigned int>(snapshot->seats.size());
 
     // Shown again below, for the seats this layout has a place for.
-    for(OpenCardsItem* open : openCards)
-        open->hide();
+    std::ranges::for_each(openCards, &QGraphicsItem::hide);
 
-    // With no view yet, each seat at its spot at the table's own scale.
     if(!laidOut)
     {
-        for(unsigned int i = 0; i < seatCount && i < seats.size(); i++)
-        {
-            const QRectF spot = seatlayout::panelRect(seatCount, snapshot->humanSeat, i);
-
-            seats[i]->setPanelSize(tablespace::panelSize);
-            scaleTo(*seats[i], 1.0);
-            seats[i]->setPos(spot.center());
-        }
-
-        scaleTo(*hand, 1.0);
+        placeAtOwnScale(seats, *snapshot, *hand);
         return;
     }
 
@@ -459,8 +469,7 @@ void TableScene::placeLaidOut()
 
         // The bottom seat of a game nobody plays has no hand under it, so its cards take the
         // top seats' place, beside the panel.
-        if(seats[i]->isVisible())
-            placeOpenCards(layout, i, position, atTop || yours);
+        placeOpenCards(layout, i, position, atTop || yours);
     }
 
     // The fan grows from its top, which stays where the table puts it.
@@ -518,7 +527,7 @@ void TableScene::placeOpenCards(const tablelayout::Layout& layout, std::size_t s
 {
     OpenCardsItem* open = openCards[seat];
 
-    if(open->cards().empty())
+    if(!seats[seat]->isVisible() || open->cards().empty())
         return;
 
     const QRectF panel =

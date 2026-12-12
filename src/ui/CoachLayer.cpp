@@ -13,8 +13,10 @@
 #include <QPolygonF>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <limits>
+#include <ranges>
 #include <utility>
 
 namespace
@@ -75,12 +77,57 @@ std::vector<Look> looks()
 std::vector<qreal> coordinates(qreal from, qreal to)
 {
     std::vector<qreal> all;
+    const int count = static_cast<int>(std::ceil((to - from) / pitch));
 
-    for(qreal at = from; at < to; at += pitch)
-        all.push_back(at);
+    for(int i = 0; i < count; i++)
+        all.push_back(from + i * pitch);
 
     all.push_back(to);
     return all;
+}
+
+// What a bubble keeps off: each lit rect, with the light and ring round it and a gap.
+std::vector<QRectF> avoiding(const std::vector<QRect>& lit, const std::vector<QRect>& ringed)
+{
+    std::vector<QRectF> avoid;
+
+    for(const QRect& rect : lit)
+    {
+        const qreal reach =
+            (std::ranges::find(ringed, rect) != ringed.end() ? ringReach : softReach) + keepOff;
+        avoid.push_back(QRectF(rect).adjusted(-reach, -reach, reach, reach));
+    }
+
+    return avoid;
+}
+
+// What the bubble speaks of: the first thing lit, with whatever lies against it.
+QRectF anchorOf(const std::vector<QRect>& lit, const std::vector<QRect>& ringed)
+{
+    if(lit.empty())
+        return QRectF();
+
+    QRectF anchor(lit.front());
+
+    for(bool grew = true; grew;)
+    {
+        grew = false;
+
+        for(const QRect& rect : lit)
+        {
+            const QRectF near = QRectF(rect).adjusted(-joined, -joined, joined, joined);
+
+            if(near.intersects(anchor) && !anchor.contains(QRectF(rect)))
+            {
+                anchor |= QRectF(rect);
+                grew = true;
+            }
+        }
+    }
+
+    const qreal reach = std::ranges::find(ringed, lit.front()) != ringed.end() ? ringReach
+                                                                               : softReach;
+    return anchor.adjusted(-reach, -reach, reach, reach);
 }
 
 // "Leave tutorial", a link and not a button: small, muted and underlined, gold when lit.
@@ -193,7 +240,7 @@ void CoachLayer::showStep(const tutorial::Step& shown)
 
     // Enter and Space land on Next where there is one, and on the layer itself where there is
     // not, so they never press Leave.
-    if(step->ending == tutorial::Ending::Next)
+    if(shown.ending == tutorial::Ending::Next)
         next->setFocus(Qt::OtherFocusReason);
     else
         setFocus(Qt::OtherFocusReason);
@@ -268,52 +315,13 @@ void CoachLayer::relocate()
     update();
 }
 
-void CoachLayer::place()
+std::optional<CoachLayer::Placement>
+CoachLayer::fit(const QRectF& anchor, const std::vector<QRectF>& avoid, const Surroundings& around)
 {
-    std::vector<QRectF> avoid;
-
-    for(const QRect& rect : lit)
-    {
-        const qreal reach =
-            (std::ranges::find(ringed, rect) != ringed.end() ? ringReach : softReach) + keepOff;
-        avoid.push_back(QRectF(rect).adjusted(-reach, -reach, reach, reach));
-    }
-
-    // What the bubble speaks of: the first thing lit, with whatever lies against it.
-    QRectF anchor;
-
-    if(!lit.empty())
-    {
-        anchor = QRectF(lit.front());
-
-        for(bool grew = true; grew;)
-        {
-            grew = false;
-
-            for(const QRect& rect : lit)
-            {
-                const QRectF near = QRectF(rect).adjusted(-joined, -joined, joined, joined);
-
-                if(near.intersects(anchor) && !anchor.contains(QRectF(rect)))
-                {
-                    anchor |= QRectF(rect);
-                    grew = true;
-                }
-            }
-        }
-
-        const qreal reach = std::ranges::find(ringed, lit.front()) != ringed.end() ? ringReach
-                                                                                   : softReach;
-        anchor.adjust(-reach, -reach, reach, reach);
-    }
-
-    const Surroundings around = surround ? surround() : Surroundings();
     std::optional<Placement> chosen;
 
-    const std::vector<Look> sizes = looks();
-
     // The largest bubble that fits and keeps off the panels, or else the largest that fits.
-    for(const Look& size : sizes)
+    for(const Look& size : looks())
     {
         const std::optional<Frame> measured = measure(size.width, size.scale);
 
@@ -325,35 +333,61 @@ void CoachLayer::place()
         if(!found)
             continue;
 
-        if(!chosen)
+        const bool clear = found->covered == 0.0;
+
+        if(!chosen || clear)
         {
             chosen = found;
             frame = *measured;
         }
 
-        if(found->covered == 0.0)
-        {
-            chosen = found;
-            frame = *measured;
+        if(clear)
             break;
-        }
     }
 
-    // Nothing is free of what is lit, which no window this size can come to: the smallest
-    // bubble, where it covers least.
-    if(!chosen)
+    return chosen;
+}
+
+// Nothing is free of what is lit, which no window this size can come to: the smallest bubble,
+// where it covers least.
+std::optional<CoachLayer::Placement> CoachLayer::fitAnywhere(const QRectF& anchor,
+                                                             const Surroundings& around)
+{
+    const std::vector<Look> sizes = looks();
+
+    for(const Look& size : sizes | std::views::reverse)
     {
-        for(auto size = sizes.rbegin(); size != sizes.rend() && !chosen; ++size)
+        const std::optional<Frame> measured = measure(size.width, size.scale);
+
+        if(!measured)
+            continue;
+
+        const std::optional<Placement> found = choose(*measured, anchor, {}, around);
+
+        if(found)
         {
-            const std::optional<Frame> measured = measure(size->width, size->scale);
-
-            if(!measured)
-                continue;
-
-            chosen = choose(*measured, anchor, {}, around);
             frame = *measured;
+            return found;
         }
     }
+
+    return std::nullopt;
+}
+
+void CoachLayer::place()
+{
+    if(!step)
+        return;
+
+    const bool wantsNext = step->ending == tutorial::Ending::Next;
+    const std::vector<QRectF> avoid = avoiding(lit, ringed);
+    const QRectF anchor = anchorOf(lit, ringed);
+    const Surroundings around = surround ? surround() : Surroundings();
+
+    std::optional<Placement> chosen = fit(anchor, avoid, around);
+
+    if(!chosen)
+        chosen = fitAnywhere(anchor, around);
 
     if(!chosen)
     {
@@ -365,8 +399,6 @@ void CoachLayer::place()
     placed = *chosen;
 
     const QPointF origin = placed.box.topLeft();
-
-    const bool wantsNext = step->ending == tutorial::Ending::Next;
 
     next->setVisible(wantsNext);
 
@@ -387,7 +419,11 @@ void CoachLayer::place()
 
 std::optional<CoachLayer::Frame> CoachLayer::measure(int width, qreal scale) const
 {
-    const bool wantsNext = step->ending == tutorial::Ending::Next;
+    if(!step)
+        return std::nullopt;
+
+    const tutorial::Step& shown = *step;
+    const bool wantsNext = shown.ending == tutorial::Ending::Next;
 
     Frame made;
     made.scale = scale;
@@ -420,7 +456,7 @@ std::optional<CoachLayer::Frame> CoachLayer::measure(int width, qreal scale) con
     // Leave, the count and Next on one line, or this width will not do.
     const qreal leaveWidth = smallMetrics.horizontalAdvance(leave->text()) + 4.0;
     const qreal countWidth =
-        smallMetrics.horizontalAdvance(tutorial::Coach::stepLabel(step->number, step->count));
+        smallMetrics.horizontalAdvance(tutorial::Coach::stepLabel(shown.number, shown.count));
     const qreal footNeeds = leaveWidth + 22.0 + countWidth
                           + (wantsNext ? 16.0 + made.nextSize.width() : 0.0);
 
@@ -429,8 +465,8 @@ std::optional<CoachLayer::Frame> CoachLayer::measure(int width, qreal scale) con
 
     const QRectF room(0.0, 0.0, across, 10000.0);
     const qreal titleHeight =
-        titleMetrics.boundingRect(room, Qt::TextWordWrap, step->title).height();
-    const qreal bodyHeight = bodyMetrics.boundingRect(room, Qt::TextWordWrap, step->body).height();
+        titleMetrics.boundingRect(room, Qt::TextWordWrap, shown.title).height();
+    const qreal bodyHeight = bodyMetrics.boundingRect(room, Qt::TextWordWrap, shown.body).height();
 
     qreal y = made.pad - 4.0;
 
@@ -514,8 +550,8 @@ std::optional<CoachLayer::Placement> CoachLayer::choose(const Frame& sized, cons
 
     // Beside it, with the pointer on the edge that faces it. Below first, then the right, above
     // and the left; and the pointer at the bubble's start, middle or end.
-    const qreal across[] = { 77.0, width / 2.0, width - 77.0 };
-    const qreal down[] = { 60.0, height / 2.0, height - 60.0 };
+    const std::array<qreal, 3> across = { 77.0, width / 2.0, width - 77.0 };
+    const std::array<qreal, 3> down = { 60.0, height / 2.0, height - 60.0 };
 
     for(std::size_t i = 0; i < 3; i++)
     {
@@ -588,6 +624,10 @@ void CoachLayer::paintEvent(QPaintEvent*)
 
 void CoachLayer::paintBubble(QPainter& painter) const
 {
+    if(!step)
+        return;
+
+    const tutorial::Step& shown = *step;
     const QRectF box = placed.box;
 
     const panel::Picture picture = chrome.picture(box.size(), palette, panel::State::Plain,
@@ -641,11 +681,11 @@ void CoachLayer::paintBubble(QPainter& painter) const
 
     painter.setFont(frame.titleFont);
     painter.setPen(palette.goldBright);
-    painter.drawText(frame.titleBox.translated(origin), step->title, wrap);
+    painter.drawText(frame.titleBox.translated(origin), shown.title, wrap);
 
     painter.setFont(frame.bodyFont);
     painter.setPen(palette.cream);
-    painter.drawText(frame.bodyBox.translated(origin), step->body, wrap);
+    painter.drawText(frame.bodyBox.translated(origin), shown.body, wrap);
 
     // The foot: a faint rule, then Leave and the count on the left, Next on the right.
     QColor rule = palette.gold;
@@ -662,7 +702,7 @@ void CoachLayer::paintBubble(QPainter& painter) const
     const QRectF counted = frame.foot.translated(origin).adjusted(leaveWidth + 22.0, 0, 0, 0);
 
     painter.drawText(counted, Qt::AlignLeft | Qt::AlignVCenter,
-                     tutorial::Coach::stepLabel(step->number, step->count));
+                     tutorial::Coach::stepLabel(shown.number, shown.count));
 }
 
 bool CoachLayer::focusNextInside(bool forward)

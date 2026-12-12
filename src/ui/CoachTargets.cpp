@@ -63,6 +63,176 @@ std::optional<Target> ofWidget(const QWidget* widget, const QWidget* window)
     return Target{ rect, QRegion(rect) };
 }
 
+// The table's scene seen through its view, in the window's pixels.
+struct SceneMap
+{
+    const QWidget* window;
+    const TableView* view;
+
+    [[nodiscard]] QRect rect(const QRectF& sceneRect) const
+    {
+        const QRect inView = view->mapFromScene(sceneRect).boundingRect();
+        return inWindow(view->viewport(), window, inView);
+    }
+
+    // A scene shape, polygon by polygon.
+    [[nodiscard]] QRegion region(const QPainterPath& sceneShape) const
+    {
+        QRegion region;
+
+        for(const QPolygonF& polygon : sceneShape.toFillPolygons())
+        {
+            const QPolygon inView = view->mapFromScene(polygon);
+            region += QRegion(inView.translated(view->viewport()->mapTo(window, QPoint())));
+        }
+
+        return region;
+    }
+
+    [[nodiscard]] Target boxed(const QRectF& sceneRect) const
+    {
+        const QRect inWin = rect(sceneRect);
+        return Target{ inWin, QRegion(inWin) };
+    }
+
+    // An item's own rect, if the item is showing.
+    [[nodiscard]] std::optional<Target> item(const QGraphicsItem* shown, const QRectF& local) const
+    {
+        if(!shown || !shown->isVisible() || local.isEmpty())
+            return std::nullopt;
+
+        return boxed(shown->mapRectToScene(local));
+    }
+
+    [[nodiscard]] std::optional<Target> panel(const QGraphicsItem* shown) const
+    {
+        return shown ? item(shown, shown->shape().boundingRect()) : std::nullopt;
+    }
+
+    [[nodiscard]] std::optional<Target> boxedIf(const std::optional<QRectF>& sceneRect) const
+    {
+        return sceneRect ? std::optional<Target>(boxed(*sceneRect)) : std::nullopt;
+    }
+};
+
+// All of the hand's cards, as far as they show.
+std::optional<Target> handTarget(const SceneMap& map, const HandItem* hand)
+{
+    QRectF covered;
+
+    for(std::size_t slot = 0;; slot++)
+    {
+        const QPainterPath shape = hand->slotShape(slot);
+
+        if(shape.isEmpty())
+            break;
+
+        covered |= shape.boundingRect();
+    }
+
+    if(!hand->isVisible() || covered.isEmpty())
+        return std::nullopt;
+
+    return map.boxed(covered);
+}
+
+// One card of the hand, where it shows: only there does a click reach it.
+std::optional<Target> handCardTarget(const SceneMap& map, const HandItem* hand, int index)
+{
+    if(index < 0 || !hand->isVisible())
+        return std::nullopt;
+
+    const QPainterPath shape = hand->slotShape(static_cast<std::size_t>(index));
+
+    if(shape.isEmpty())
+        return std::nullopt;
+
+    const QRegion click = map.region(shape);
+    return Target{ click.boundingRect(), click };
+}
+
+std::optional<Target> bidButtonTarget(const SceneMap& map, const BidStripItem* strip, int index)
+{
+    if(index < 0)
+        return std::nullopt;
+
+    return map.item(strip, strip->buttonRect(static_cast<unsigned int>(index)));
+}
+
+std::optional<Target> openCardTarget(const SceneMap& map, const OpenCardsItem* item,
+                                     const std::optional<romanian_whist::Card>& card)
+{
+    if(!item || !card)
+        return std::nullopt;
+
+    const std::optional<QRectF> rect = item->rectOf(*card);
+    return rect ? map.item(item, *rect) : std::nullopt;
+}
+
+// The scoreboard and its tab, as one.
+std::optional<Target> scoreboardTarget(const SceneMap& map, const TableScene* scene)
+{
+    const std::optional<Target> board = map.panel(scene->scoreboardItem());
+    const std::optional<Target> tab = map.panel(scene->scoreTabItem());
+
+    if(!board || !tab)
+        return board ? board : tab;
+
+    const QRect both = board->rect.united(tab->rect);
+    return Target{ both, QRegion(both) };
+}
+
+template<typename Sheet>
+std::optional<Target> sheetTarget(const QWidget* window)
+{
+    const auto* sheet = window->findChild<Sheet*>();
+
+    if(!sheet || !sheet->isVisible())
+        return std::nullopt;
+
+    const QRect rect = inWindow(sheet, window, sheet->sheetRect());
+    return Target{ rect, QRegion(rect) };
+}
+
+std::optional<Target> buttonTarget(const QWidget* window, const char* name)
+{
+    return ofWidget(visibleNamed<QPushButton>(window, name), window);
+}
+
+// One player's row of the round sheet.
+std::optional<Target> roundRowTarget(const QWidget* window, int row)
+{
+    const auto* rows = visibleNamed<SheetTable>(window, "roundRows");
+
+    if(!rows || row >= rows->rowCount())
+        return std::nullopt;
+
+    QRect cells;
+
+    for(int column = 0; rows->cell(row, column); column++)
+        cells |= rows->cell(row, column)->geometry();
+
+    const QRect rect = inWindow(rows, window, cells);
+    return Target{ rect, QRegion(rect) };
+}
+
+// The final standings, and the announcement of the winner over them.
+std::optional<Target> standingsTarget(const QWidget* window)
+{
+    const auto* rows = visibleNamed<SheetTable>(window, "standings");
+    const auto* winner = visibleNamed<QLabel>(window, "announcement");
+
+    if(!rows)
+        return std::nullopt;
+
+    QRect rect = inWindow(rows, window, rows->rect());
+
+    if(winner)
+        rect |= inWindow(winner, window, winner->rect());
+
+    return Target{ rect, QRegion(rect) };
+}
+
 }
 
 CoachTargets::CoachTargets(QWidget* _window, TableView* _view, TableScene* _scene)
@@ -74,236 +244,60 @@ std::optional<CoachLayer::Target> CoachTargets::locate(const tutorial::Spot& spo
 {
     using tutorial::Part;
 
-    // A scene rect in the window's pixels.
-    const auto fromScene = [&](const QRectF& sceneRect)
-    {
-        const QRect inView = view->mapFromScene(sceneRect).boundingRect();
-        return inWindow(view->viewport(), window, inView);
-    };
-
-    // A scene shape in the window's pixels, polygon by polygon.
-    const auto regionOf = [&](const QPainterPath& sceneShape)
-    {
-        QRegion region;
-
-        for(const QPolygonF& polygon : sceneShape.toFillPolygons())
-        {
-            const QPolygon inView = view->mapFromScene(polygon);
-            region += QRegion(inView.translated(view->viewport()->mapTo(window, QPoint())));
-        }
-
-        return region;
-    };
-
-    // An item's own rect, if the item is showing.
-    const auto ofItem = [&](const QGraphicsItem* item, const QRectF& local) -> std::optional<Target>
-    {
-        if(!item || !item->isVisible() || local.isEmpty())
-            return std::nullopt;
-
-        const QRect rect = fromScene(item->mapRectToScene(local));
-        return Target{ rect, QRegion(rect) };
-    };
-
-    const auto ofPanel = [&](const QGraphicsItem* item)
-    {
-        return item ? ofItem(item, item->shape().boundingRect()) : std::nullopt;
-    };
-
-    HandItem* hand = scene->handItem();
+    const SceneMap map{ window, view };
     const auto seat = static_cast<std::size_t>(spot.seat < 0 ? 0 : spot.seat);
 
     switch(spot.part)
     {
-    case Part::Hand:
-    {
-        QRectF covered;
-
-        for(std::size_t slot = 0;; slot++)
-        {
-            const QPainterPath shape = hand->slotShape(slot);
-
-            if(shape.isEmpty())
-                break;
-
-            covered |= shape.boundingRect();
-        }
-
-        if(!hand->isVisible() || covered.isEmpty())
-            return std::nullopt;
-
-        const QRect rect = fromScene(covered);
-        return Target{ rect, QRegion(rect) };
-    }
-
-    case Part::HandCard:
-    {
-        if(spot.index < 0 || !hand->isVisible())
-            return std::nullopt;
-
-        const QPainterPath shape = hand->slotShape(static_cast<std::size_t>(spot.index));
-
-        if(shape.isEmpty())
-            return std::nullopt;
-
-        const QRegion click = regionOf(shape);
-        return Target{ click.boundingRect(), click };
-    }
-
-    case Part::BidStrip: return ofPanel(scene->bidStripItem());
-
-    case Part::BidButton:
-    {
-        const BidStripItem* strip = scene->bidStripItem();
-        return spot.index < 0
-                 ? std::nullopt
-                 : ofItem(strip, strip->buttonRect(static_cast<unsigned int>(spot.index)));
-    }
+    case Part::Hand:      return handTarget(map, scene->handItem());
+    case Part::HandCard:  return handCardTarget(map, scene->handItem(), spot.index);
+    case Part::BidStrip:  return map.panel(scene->bidStripItem());
+    case Part::BidButton: return bidButtonTarget(map, scene->bidStripItem(), spot.index);
 
     case Part::Trump:
     {
         const TrumpTrayItem* tray = scene->trumpTrayItem();
-        return ofItem(tray, tray->frameRect());
+        return map.item(tray, tray->frameRect());
     }
 
     case Part::PlayerCard:
     {
         const SeatItem* item = scene->seatItem(seat);
-        return item ? ofItem(item, item->layoutFor().panel) : std::nullopt;
+        return item ? map.item(item, item->layoutFor().panel) : std::nullopt;
     }
 
     case Part::OpenCards:
     {
         const OpenCardsItem* item = scene->openCardsItem(seat);
-        return item ? ofItem(item, item->rowRect()) : std::nullopt;
+        return item ? map.item(item, item->rowRect()) : std::nullopt;
     }
 
-    case Part::OpenCard:
-    {
-        const OpenCardsItem* item = scene->openCardsItem(seat);
-
-        if(!item || !spot.card)
-            return std::nullopt;
-
-        const std::optional<QRectF> rect = item->rectOf(*spot.card);
-        return rect ? ofItem(item, *rect) : std::nullopt;
-    }
-
+    case Part::OpenCard: return openCardTarget(map, scene->openCardsItem(seat), spot.card);
     case Part::TableCard:
-    {
-        const std::optional<QRectF> rect =
-            scene->trickItem()->cardRect(static_cast<unsigned>(seat));
-
-        if(!rect)
-            return std::nullopt;
-
-        const QRect inView = fromScene(*rect);
-        return Target{ inView, QRegion(inView) };
-    }
-
-    case Part::TableCards:
-    {
-        const std::optional<QRectF> rect = scene->trickItem()->cardsRect();
-
-        if(!rect)
-            return std::nullopt;
-
-        const QRect inView = fromScene(*rect);
-        return Target{ inView, QRegion(inView) };
-    }
+        return map.boxedIf(scene->trickItem()->cardRect(static_cast<unsigned>(seat)));
+    case Part::TableCards: return map.boxedIf(scene->trickItem()->cardsRect());
 
     case Part::LeadMark:
     {
         const LeadMarkItem* mark = scene->leadMarkItem();
-        return mark ? ofItem(mark, mark->boundingRect()) : std::nullopt;
+        return mark ? map.item(mark, mark->boundingRect()) : std::nullopt;
     }
 
-    case Part::RoundPanel: return ofPanel(scene->roundPanelItem());
+    case Part::RoundPanel:      return map.panel(scene->roundPanelItem());
+    case Part::Scoreboard:      return scoreboardTarget(map, scene);
+    case Part::TrickPanel:      return map.panel(scene->trickPanelItem());
+    case Part::LastTrickButton: return map.panel(scene->lastTrickButton());
 
-    case Part::Scoreboard:
-    {
-        const std::optional<Target> board = ofPanel(scene->scoreboardItem());
-        const std::optional<Target> tab = ofPanel(scene->scoreTabItem());
-
-        if(!board || !tab)
-            return board ? board : tab;
-
-        const QRect both = board->rect.united(tab->rect);
-        return Target{ both, QRegion(both) };
-    }
-
-    case Part::TrickPanel: return ofPanel(scene->trickPanelItem());
-
-    case Part::LastTrickButton: return ofPanel(scene->lastTrickButton());
-
-    case Part::LastTrickSheet:
-    {
-        const auto* sheet = window->findChild<LastTrickSheet*>();
-
-        if(!sheet || !sheet->isVisible())
-            return std::nullopt;
-
-        const QRect rect = inWindow(sheet, window, sheet->sheetRect());
-        return Target{ rect, QRegion(rect) };
-    }
-
-    case Part::LastTrickClose:
-        return ofWidget(visibleNamed<QPushButton>(window, "closeLastTrick"), window);
-
-    case Part::RoundResults:
-    {
-        const auto* sheet = window->findChild<RoundSheet*>();
-
-        if(!sheet || !sheet->isVisible())
-            return std::nullopt;
-
-        const QRect rect = inWindow(sheet, window, sheet->sheetRect());
-        return Target{ rect, QRegion(rect) };
-    }
-
-    case Part::RoundRow:
-    {
-        const auto* rows = visibleNamed<SheetTable>(window, "roundRows");
-
-        if(!rows || static_cast<int>(seat) >= rows->rowCount())
-            return std::nullopt;
-
-        QRect row;
-
-        for(int column = 0; rows->cell(static_cast<int>(seat), column); column++)
-            row |= rows->cell(static_cast<int>(seat), column)->geometry();
-
-        const QRect rect = inWindow(rows, window, row);
-        return Target{ rect, QRegion(rect) };
-    }
-
-    case Part::RoundContinue:
-        return ofWidget(visibleNamed<QPushButton>(window, "continueRound"), window);
-
-    case Part::Standings:
-    {
-        const auto* rows = visibleNamed<SheetTable>(window, "standings");
-        const auto* winner = visibleNamed<QLabel>(window, "announcement");
-
-        if(!rows)
-            return std::nullopt;
-
-        QRect rect = inWindow(rows, window, rows->rect());
-
-        if(winner)
-            rect |= inWindow(winner, window, winner->rect());
-
-        return Target{ rect, QRegion(rect) };
-    }
-
-    case Part::FinalHistory:
-        return ofWidget(visibleNamed<QPushButton>(window, "gameOverHistory"), window);
-    case Part::FinalNewGame:
-        return ofWidget(visibleNamed<QPushButton>(window, "playAgain"), window);
-    case Part::FinalMainMenu:
-        return ofWidget(visibleNamed<QPushButton>(window, "gameOverMainMenu"), window);
-
-    case Part::MenuBar: return ofWidget(window->findChild<MenuBar*>(), window);
+    case Part::LastTrickSheet: return sheetTarget<LastTrickSheet>(window);
+    case Part::LastTrickClose: return buttonTarget(window, "closeLastTrick");
+    case Part::RoundResults:   return sheetTarget<RoundSheet>(window);
+    case Part::RoundRow:       return roundRowTarget(window, static_cast<int>(seat));
+    case Part::RoundContinue:  return buttonTarget(window, "continueRound");
+    case Part::Standings:      return standingsTarget(window);
+    case Part::FinalHistory:   return buttonTarget(window, "gameOverHistory");
+    case Part::FinalNewGame:   return buttonTarget(window, "playAgain");
+    case Part::FinalMainMenu:  return buttonTarget(window, "gameOverMainMenu");
+    case Part::MenuBar:        return ofWidget(window->findChild<MenuBar*>(), window);
     }
 
     return std::nullopt;

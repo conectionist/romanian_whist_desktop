@@ -60,12 +60,12 @@ public:
     // Covers `window` from now on, over its pages, sheets and menu bar.
     explicit CoachLayer(QWidget* window);
 
-    void setTheme(const Theme::TablePalette& palette);
-    void setLocator(Locator locate, Surround surround = {});
+    void setTheme(const Theme::TablePalette& colours);
+    void setLocator(Locator locator, Surround surroundings = {});
 
     // Shows `step`: dimmed, lit where it says, and the bubble beside what it lights if there is
     // room, else in the nearest free place.
-    void showStep(const tutorial::Step& step);
+    void showStep(const tutorial::Step& shown);
 
     // Between steps: nothing shown, and the mouse and keys still taken.
     void clear();
@@ -129,9 +129,13 @@ private:
     };
 
     [[nodiscard]] std::optional<Frame> measure(int width, qreal scale) const;
-    [[nodiscard]] std::optional<Placement> choose(const Frame& frame, const QRectF& anchor,
+    [[nodiscard]] std::optional<Placement> choose(const Frame& sized, const QRectF& anchor,
                                                   const std::vector<QRectF>& avoid,
                                                   const Surroundings& around) const;
+    [[nodiscard]] std::optional<Placement>
+    fit(const QRectF& anchor, const std::vector<QRectF>& avoid, const Surroundings& around);
+    [[nodiscard]] std::optional<Placement> fitAnywhere(const QRectF& anchor,
+                                                       const Surroundings& around);
     void place();
     void raiseSoon();
     void paintBubble(QPainter& painter) const;
