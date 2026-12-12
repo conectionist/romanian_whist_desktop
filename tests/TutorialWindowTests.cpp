@@ -10,6 +10,7 @@
 #include "table/Motion.h"
 #include "table/OpenCardsItem.h"
 #include "table/PanelTabItem.h"
+#include "table/RoundPanelItem.h"
 #include "table/SeatItem.h"
 #include "table/TableButtonItem.h"
 #include "table/TableScene.h"
@@ -502,6 +503,56 @@ TEST_CASE("At the least size the bubble of step 26 keeps off the score table and
         CAPTURE(found->rect.left(), found->rect.top(), found->rect.right(), found->rect.bottom());
         CHECK_FALSE(bubble.intersects(found->rect));
     }
+}
+
+TEST_CASE("The deal step rings the cards dealt on the round panel, before any card is out",
+          "[tutorial][tutorial-window]")
+{
+    Taught lesson;
+    lesson.begin();
+
+    REQUIRE(lesson.waitFor(1));
+    lesson.scene->setMotion(motion::Pace::Off);
+
+    driving::playLessonTo(lesson.window, 6);
+    REQUIRE(lesson.number() == 6);
+    pump(150);
+
+    CHECK_FALSE(lesson.scene->openCardsItem(0)->isVisible());
+    CHECK_FALSE(lesson.scene->openCardsItem(3)->isVisible());
+
+    auto* view = lesson.window.findChild<TableView*>();
+    const RoundPanelItem* round = lesson.scene->roundPanelItem();
+    REQUIRE(view != nullptr);
+    REQUIRE(round != nullptr);
+
+    const CoachTargets targets(&lesson.window, view, lesson.scene);
+
+    tutorial::Spot panel;
+    panel.part = tutorial::Part::RoundPanel;
+
+    const std::optional<CoachLayer::Target> whole = targets.locate(panel);
+    REQUIRE(whole.has_value());
+
+    // The panel is lit, and the ring is round the words that say how many cards are dealt.
+    const CoachLayer* layer = lesson.layer();
+    CHECK(std::ranges::find(layer->litRects(), whole->rect) != layer->litRects().end());
+
+    REQUIRE(layer->ringedRects().size() == 1);
+
+    const QRect ring = layer->ringedRects().front();
+    const QRect words = view->mapFromScene(round->mapRectToScene(round->dealtRect()))
+                            .boundingRect()
+                            .translated(view->viewport()->mapTo(&lesson.window, QPoint()));
+
+    CHECK(ring == words);
+    CHECK(whole->rect.contains(ring));
+    CHECK(ring.height() < whole->rect.height() / 2);
+
+    // The cards are dealt when the step ends.
+    pressRight(lesson.window, "playAgain");
+    REQUIRE(lesson.waitPast(6));
+    CHECK(lesson.scene->openCardsItem(0)->isVisible());
 }
 
 TEST_CASE("Tab and Shift+Tab stay in the coach's bubble, over the table and over a sheet",

@@ -329,6 +329,19 @@ TEST_CASE("The coach walks the whole lesson against the real game, one press at 
 
     // The words, with the seats' names put in.
     CHECK(stepNumber(walk, 1).title == "Welcome!");
+
+    // The first steps, and the deal that comes before the cards are dealt.
+    const std::vector<QString> firstTitles = {
+        "Welcome!", "The players", "The rounds", "Two special rounds", "Open cards, only here",
+        "The deal", "Your cards",  "The trump"
+    };
+
+    for(std::size_t i = 0; i < firstTitles.size(); i++)
+    {
+        INFO("step " << i + 1);
+        CHECK(walk.steps.at(i).title == firstTitles[i]);
+    }
+
     CHECK_THAT(stepNumber(walk, 2).body.toStdString(),
                ContainsSubstring("John at the top, Carol on the right, Bob on the left"));
     CHECK(stepNumber(walk, 10).title == "John bids 2");
@@ -342,11 +355,14 @@ TEST_CASE("The coach walks the whole lesson against the real game, one press at 
     // What each step lights.
     CHECK(stepNumber(walk, 1).lit.empty());
     CHECK(stepNumber(walk, 2).lit.size() == 4);
-    CHECK(lights(stepNumber(walk, 4), Part::RoundPanel));
-    CHECK(stepNumber(walk, 5).lit.empty());
+    CHECK(lights(stepNumber(walk, 3), Part::RoundPanel));
+    CHECK(stepNumber(walk, 4).lit.empty());
 
     // Open cards, only here comes before the deal and lights nothing.
-    CHECK(stepNumber(walk, 6).lit.empty());
+    CHECK(stepNumber(walk, 5).lit.empty());
+
+    CHECK(lights(stepNumber(walk, 6), Part::RoundPanel));
+    CHECK(lights(stepNumber(walk, 6), Part::CardsDealt));
     CHECK(lights(stepNumber(walk, 7), Part::Hand));
     CHECK(lights(stepNumber(walk, 8), Part::Trump));
     CHECK(lights(stepNumber(walk, 10), Part::PlayerCard, 0));
@@ -424,11 +440,13 @@ TEST_CASE("A step that ends with Next rings all it lights unless it names a ring
             continue;
         }
 
-        // The steps that ring a card of the open hands are the three that name a ring.
-        const bool names = i + 1 == 17 || i + 1 == 25 || i + 1 == 27;
+        // The steps that name a ring: the three that ring a card of the open hands, and the deal,
+        // which rings the cards dealt on the round panel.
+        const bool names = i + 1 == 6 || i + 1 == 17 || i + 1 == 25 || i + 1 == 27;
 
         for(const Spot& spot : step.lit)
-            CHECK(spot.ring == (!names || spot.part == Part::OpenCard));
+            CHECK(spot.ring
+                  == (!names || spot.part == Part::OpenCard || spot.part == Part::CardsDealt));
     }
 
     // Step 19: Bob's panel and his two cards, and the Ace on the felt.

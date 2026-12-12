@@ -120,6 +120,12 @@ Spot roundPanel()
     return plain(Part::RoundPanel);
 }
 
+// The words that say how many cards are dealt, ringed: the one thing the step is about.
+Spot cardsDealt()
+{
+    return plain(Part::CardsDealt, -1, true);
+}
+
 Spot scoreboard()
 {
     return plain(Part::Scoreboard);
@@ -238,17 +244,6 @@ const std::vector<StepDef>& definitions()
         // 3
         { after(),
           Ending::Next,
-          {},
-          QT_TRANSLATE_NOOP("tutorial", "The cards"),
-          QT_TRANSLATE_NOOP(
-              "tutorial",
-              "The pack depends on the number of players: it always holds eight cards for "
-              "each. With four players that is 32 cards: the Ace down to the 7 of each "
-              "suit."),
-          {} },
-        // 4
-        { after(),
-          Ending::Next,
           { roundPanel() },
           QT_TRANSLATE_NOOP("tutorial", "The rounds"),
           QT_TRANSLATE_NOOP(
@@ -259,7 +254,7 @@ const std::vector<StepDef>& definitions()
               "again. This panel shows where you are. The tutorial plays just one round, "
               "of 3 cards."),
           {} },
-        // 5
+        // 4
         { after(),
           Ending::Next,
           {},
@@ -270,7 +265,7 @@ const std::vector<StepDef>& definitions()
               "Forehead round you see everyone's card but your own. In a Hidden round "
               "nobody sees any card. The game tells you when one begins."),
           {} },
-        // 6
+        // 5
         { after(),
           Ending::Next,
           {},
@@ -280,6 +275,16 @@ const std::vector<StepDef>& definitions()
               "In a real game you see only your own cards. Only in this tutorial, the "
               "other players' cards are shown face up beside their names, so that you can "
               "follow what each of them does, and why."),
+          {} },
+        // 6
+        { after(),
+          Ending::Next,
+          { roundPanel(), cardsDealt() },
+          QT_TRANSLATE_NOOP("tutorial", "The deal"),
+          QT_TRANSLATE_NOOP(
+              "tutorial",
+              "Each player is dealt, at random, a number of cards that depends on the "
+              "round. This tutorial plays a round of 3, so each player will get 3 cards."),
           {} },
         // 7
         { game(StepKind::RoundStarted, -1, 0),
