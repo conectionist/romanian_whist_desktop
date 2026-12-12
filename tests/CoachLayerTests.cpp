@@ -479,6 +479,40 @@ TEST_CASE("A bubble keeps off the panels in most steps, at both sizes", "[tutori
     CHECK(clear >= static_cast<int>(definitions().size()) - 8);
 }
 
+TEST_CASE("A body is set in paragraphs, with the gap between them in the bubble's height",
+          "[tutorial][coach-layer]")
+{
+    Stage stage(big);
+
+    Step step;
+    step.number = 1;
+    step.count = 44;
+    step.title = QStringLiteral("Title");
+    step.body = QStringLiteral("One short line. Another short line.");
+
+    stage.layer.showStep(step);
+    const int together = stage.layer.bubbleRect().height();
+    CHECK(stage.layer.paragraphCount() == 1);
+
+    step.body = QStringLiteral("One short line.\n\nAnother short line.");
+
+    stage.layer.showStep(step);
+    CHECK(stage.layer.paragraphCount() == 2);
+
+    // A second line, and the half line between the two.
+    CHECK(stage.layer.bubbleRect().height() - together >= stage.layer.bodyPixels() * 15 / 10);
+
+    // The steps that ask for a click: the ask is a paragraph of its own.
+    stage.layer.showStep(stepOf(11));
+    CHECK(stage.layer.paragraphCount() == 2);
+
+    stage.layer.showStep(stepOf(17));
+    CHECK(stage.layer.paragraphCount() == 3);
+
+    stage.layer.showStep(stepOf(1));
+    CHECK(stage.layer.paragraphCount() == 1);
+}
+
 TEST_CASE("The bubble is as readable in Romanian, whose words are longer",
           "[tutorial][coach-layer]")
 {

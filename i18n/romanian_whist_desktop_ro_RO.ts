@@ -1763,7 +1763,7 @@ Whist</source>
         <translation>Tu</translation>
     </message>
     <message>
-        <location filename="../src/tutorial/Coach.cpp" line="+199"/>
+        <location filename="../src/tutorial/Coach.cpp" line="+217"/>
         <source>Welcome</source>
         <translation>Bun venit</translation>
     </message>
@@ -1880,11 +1880,91 @@ Whist</source>
     </message>
     <message>
         <location line="+1"/>
-        <source>Now it is your turn. Your hand is a difficult one: three clubs, and hearts are trump. But you feel lucky, so you bid 0. Click the 0, or press the 0 key.</source>
-        <translation>Acum e rândul tău. Ai o mână grea: trei trefle, iar atuul e inima roșie. Dar te simți norocos, așa că pariezi 0. Apasă pe 0 sau tastează 0.</translation>
+        <source>Now it is your turn. Your hand is a difficult one: three clubs, and hearts are trump. But you feel lucky, so you bid 0.
+
+Click the 0, or press the 0 key.</source>
+        <translation>Acum e rândul tău. Ai o mână grea: trei trefle, iar atuul e inima roșie. Dar te simți norocos, așa că pariezi 0.
+
+Apasă pe 0 sau tastează 0.</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+66"/>
+        <source>All three of your cards are clubs, so you may play any of them.
+
+Play the Queen: click it, or press 1.
+
+The keys 1 to 8 play your cards, counted from the left. In a real game, a card you may not play is dimmed, and the panel on the left says why.</source>
+        <translation>Toate cele trei cărți ale tale sunt trefle, deci poți pune oricare dintre ele.
+
+Pune dama: apasă pe ea sau tastează 1.
+
+Tastele 1–8 joacă cărțile tale, numărate de la stânga. Într-un joc adevărat, cartea pe care nu ai voie să o pui apare întunecată, iar panoul din stânga îți spune de ce.</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>%1 led a club. %2 holds a club and a trump.
+
+With both, he has no choice: the suit that was led comes first. He must play the 9 of clubs, and his Jack of hearts has to wait.</source>
+        <translation>%1 a pus treflă. %2 are și treflă, și atu.
+
+Când le are pe amândouă, nu poate alege: întâi vine suita primei cărți. Trebuie să pună 9 de treflă, iar valetul de inimă roșie mai așteaptă.</translation>
+    </message>
+    <message>
+        <location line="+32"/>
+        <source>The cards of a finished trick are cleared away. If you missed what was played, Last trick shows it again.
+
+Click it.</source>
+        <translation>Cărțile unei mâini terminate sunt strânse de pe masă. Dacă nu ai apucat să vezi ce s-a jucat, „Ultima mână” ți le arată din nou.
+
+Apasă pe buton.</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Here are the four cards, who played each, and who won.
+
+Click Close to go on.</source>
+        <translation>Aici sunt cele patru cărți, cine a pus-o pe fiecare și cine a câștigat.
+
+Apasă pe „Închide” ca să mergi mai departe.</translation>
+    </message>
+    <message>
+        <location line="+27"/>
+        <source>You have no spade. Rule 2: with no card of the led suit, you must play a trump if you hold one. You hold no heart either, so rule 3 applies: you may play any card. Neither of yours can win this trick.
+
+Play the Jack of clubs: click it, or press 1.</source>
+        <translation>Nu ai nicio inimă neagră. Regula 2: dacă nu ai carte din suita primei cărți, trebuie să pui atu, dacă ai. Nu ai nici inimă roșie, deci se aplică regula 3: poți pune orice carte. Niciuna dintre ale tale nu poate câștiga mâna.
+
+Pune valetul de treflă: apasă pe el sau tastează 1.</translation>
+    </message>
+    <message>
+        <location line="+66"/>
+        <source>Diamonds were led. You have no diamond and no trump, so any card may be played, and you have just one.
+
+Play the 10 of clubs.</source>
+        <translation>Jos e romb. Nu ai nici romb, nici atu, deci poți pune orice carte, iar tu mai ai doar una.
+
+Pune 10 de treflă.</translation>
+    </message>
+    <message>
+        <location line="+68"/>
+        <source>In a game, the results stay up until you click Continue.
+
+Click it now.</source>
+        <translation>Într-un joc, rezultatele rămân pe ecran până apeși pe „Continuă”.
+
+Apasă acum.</translation>
+    </message>
+    <message>
+        <location line="+40"/>
+        <source>That is the whole game.
+
+New Game sets up a real one; Main menu takes you back.</source>
+        <translation>Acesta este tot jocul.
+
+„Joc nou” pregătește un joc adevărat; „Meniu principal” te duce înapoi.</translation>
+    </message>
+        <message>
+        <location line="-310"/>
         <source>The last bidder&apos;s rule</source>
         <translation>Regula ultimului jucător</translation>
     </message>
@@ -1933,23 +2013,13 @@ Whist</source>
         <source>Your turn</source>
         <translation>Rândul tău</translation>
     </message>
-    <message>
-        <location line="+1"/>
-        <source>All three of your cards are clubs, so you may play any of them. Play the Queen: click it, or press 1. The keys 1 to 8 play your cards, counted from the left. In a real game, a card you may not play is dimmed, and the panel on the left says why.</source>
-        <translation>Toate cele trei cărți ale tale sunt trefle, deci poți pune oricare dintre ele. Pune dama: apasă pe ea sau tastează 1. Tastele 1–8 joacă cărțile tale, numărate de la stânga. Într-un joc adevărat, cartea pe care nu ai voie să o pui apare întunecată, iar panoul din stânga îți spune de ce.</translation>
-    </message>
-    <message>
-        <location line="+11"/>
+        <message>
+        <location line="+12"/>
         <source>Suit before trump</source>
         <translation>Întâi suita, apoi atuul</translation>
     </message>
-    <message>
-        <location line="+1"/>
-        <source>%1 led a club. %2 holds a club and a trump. With both, he has no choice: the suit that was led comes first. He must play the 9 of clubs, and his Jack of hearts has to wait.</source>
-        <translation>%1 a pus treflă. %2 are și treflă, și atu. Când le are pe amândouă, nu poate alege: întâi vine suita primei cărți. Trebuie să pună 9 de treflă, iar valetul de inimă roșie mai așteaptă.</translation>
-    </message>
-    <message>
-        <location line="+10"/>
+        <message>
+        <location line="+11"/>
         <source>%1 wins the trick</source>
         <translation>%1 câștigă mâna</translation>
     </message>
@@ -1973,23 +2043,13 @@ Whist</source>
         <source>Last trick</source>
         <translation>Ultima mână</translation>
     </message>
-    <message>
-        <location line="+1"/>
-        <source>The cards of a finished trick are cleared away. If you missed what was played, Last trick shows it again. Click it.</source>
-        <translation>Cărțile unei mâini terminate sunt strânse de pe masă. Dacă nu ai apucat să vezi ce s-a jucat, „Ultima mână” ți le arată din nou. Apasă pe buton.</translation>
-    </message>
-    <message>
-        <location line="+8"/>
+        <message>
+        <location line="+9"/>
         <source>The last trick, again</source>
         <translation>Ultima mână, din nou</translation>
     </message>
-    <message>
-        <location line="+1"/>
-        <source>Here are the four cards, who played each, and who won. Click Close to go on.</source>
-        <translation>Aici sunt cele patru cărți, cine a pus-o pe fiecare și cine a câștigat. Apasă pe „Închide” ca să mergi mai departe.</translation>
-    </message>
-    <message>
-        <location line="+9"/>
+        <message>
+        <location line="+10"/>
         <source>The winner leads</source>
         <translation>Câștigătorul începe</translation>
     </message>
@@ -2013,13 +2073,8 @@ Whist</source>
         <source>Rules 2 and 3</source>
         <translation>Regulile 2 și 3</translation>
     </message>
-    <message>
-        <location line="+1"/>
-        <source>You have no spade. Rule 2: with no card of the led suit, you must play a trump if you hold one. You hold no heart either, so rule 3 applies: you may play any card. Neither of yours can win this trick. Play the Jack of clubs: click it, or press 1.</source>
-        <translation>Nu ai nicio inimă neagră. Regula 2: dacă nu ai carte din suita primei cărți, trebuie să pui atu, dacă ai. Nu ai nici inimă roșie, deci se aplică regula 3: poți pune orice carte. Niciuna dintre ale tale nu poate câștiga mâna. Pune valetul de treflă: apasă pe el sau tastează 1.</translation>
-    </message>
-    <message>
-        <location line="+11"/>
+        <message>
+        <location line="+12"/>
         <source>%1 must play his trump</source>
         <translation>%1 trebuie să pună atu</translation>
     </message>
@@ -2083,13 +2138,8 @@ Whist</source>
         <source>Your last card</source>
         <translation>Ultima ta carte</translation>
     </message>
-    <message>
-        <location line="+1"/>
-        <source>Diamonds were led. You have no diamond and no trump, so any card may be played, and you have just one. Play the 10 of clubs.</source>
-        <translation>Jos e romb. Nu ai nici romb, nici atu, deci poți pune orice carte, iar tu mai ai doar una. Pune 10 de treflă.</translation>
-    </message>
-    <message>
-        <location line="+8"/>
+        <message>
+        <location line="+9"/>
         <source>%1 wins with the 9 of diamonds</source>
         <translation>%1 câștigă cu 9 de romb</translation>
     </message>
@@ -2153,13 +2203,8 @@ Whist</source>
         <source>Continue</source>
         <translation>Continuă</translation>
     </message>
-    <message>
-        <location line="+1"/>
-        <source>In a game, the results stay up until you click Continue. Click it now.</source>
-        <translation>Într-un joc, rezultatele rămân pe ecran până apeși pe „Continuă”. Apasă acum.</translation>
-    </message>
-    <message>
-        <location line="+7"/>
+        <message>
+        <location line="+9"/>
         <source>The winner</source>
         <translation>Câștigătorul</translation>
     </message>
@@ -2193,13 +2238,8 @@ Whist</source>
         <source>You are ready</source>
         <translation>Ești gata</translation>
     </message>
-    <message>
-        <location line="+1"/>
-        <source>That is the whole game. New Game sets up a real one; Main menu takes you back.</source>
-        <translation>Acesta este tot jocul. „Joc nou” pregătește un joc adevărat; „Meniu principal” te duce înapoi.</translation>
-    </message>
-    <message>
-        <location line="+39"/>
+        <message>
+        <location line="+40"/>
         <source>Next</source>
         <translation>Următorul</translation>
     </message>

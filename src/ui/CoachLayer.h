@@ -10,6 +10,7 @@
 #include <QRect>
 #include <QRectF>
 #include <QRegion>
+#include <QStringList>
 #include <QWidget>
 
 #include <functional>
@@ -90,6 +91,7 @@ public:
     [[nodiscard]] QPushButton* nextButton() const;
     [[nodiscard]] QPushButton* leaveButton() const;
     [[nodiscard]] int bodyPixels() const { return frame.bodyFont.pixelSize(); }
+    [[nodiscard]] int paragraphCount() const { return static_cast<int>(frame.paragraphs.size()); }
 
 signals:
     void nextClicked();
@@ -109,7 +111,8 @@ private:
         QFont bodyFont;
         QFont smallFont;
         QRectF titleBox;
-        QRectF bodyBox;
+        QStringList paragraphs;
+        std::vector<QRectF> paragraphBoxes;
         qreal ruleAt = 0.0;
         QRectF foot;
         QSize nextSize;

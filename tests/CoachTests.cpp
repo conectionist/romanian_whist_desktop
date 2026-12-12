@@ -24,6 +24,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <map>
 #include <memory>
 #include <optional>
 #include <set>
@@ -509,6 +510,28 @@ TEST_CASE("A step after a card waits for the table to stop moving", "[tutorial][
     CHECK(coach.current()->number == 11);
 }
 
+TEST_CASE("A body is in paragraphs where a click is asked for, and in the one step that breaks "
+          "after what was led",
+          "[tutorial][coach]")
+{
+    // The breaks of each step's body: the sentence that says what to click or press is a paragraph
+    // of its own.
+    const std::map<std::size_t, int> breaks = { { 12, 1 }, { 18, 2 }, { 19, 1 },
+                                                { 22, 1 }, { 23, 1 }, { 26, 1 },
+                                                { 33, 1 }, { 40, 1 }, { 44, 1 } };
+
+    for(std::size_t number = 1; number <= definitions().size(); number++)
+    {
+        INFO("step " << number);
+
+        const auto found = breaks.find(number);
+        const int want = found != breaks.end() ? found->second : 0;
+
+        CHECK(QString::fromUtf8(definitions()[number - 1].body).count(QStringLiteral("\n\n"))
+              == want);
+    }
+}
+
 TEST_CASE("Every word of the tutorial is in Romanian, with the same places for the names",
           "[tutorial][coach]")
 {
@@ -534,6 +557,8 @@ TEST_CASE("Every word of the tutorial is in Romanian, with the same places for t
             INFO(source);
             CHECK(inRomanian(source) != english(source));
             CHECK(placeholdersOf(inRomanian(source)) == placeholdersOf(english(source)));
+            CHECK(inRomanian(source).count(QStringLiteral("\n\n"))
+                  == english(source).count(QStringLiteral("\n\n")));
         }
     }
 

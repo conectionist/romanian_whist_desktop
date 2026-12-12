@@ -91,6 +91,25 @@ bool isRinged(const std::vector<QRect>& ringed, const QRect& rect)
     return std::ranges::any_of(ringed, [&](const QRect& ring) { return ring.contains(rect); });
 }
 
+// The paragraphs of a body one under another, half a line between: the box of each, from `top`.
+std::vector<QRectF> paragraphBoxes(const QStringList& paragraphs, const QFontMetricsF& metrics,
+                                   qreal left, qreal top, qreal across)
+{
+    const QRectF room(0.0, 0.0, across, 10000.0);
+    const qreal between = std::round(metrics.lineSpacing() / 2.0);
+    std::vector<QRectF> boxes;
+
+    for(const QString& text : paragraphs)
+    {
+        const qreal height = metrics.boundingRect(room, Qt::TextWordWrap, text).height();
+
+        boxes.push_back(QRectF(left, top, across, height + 4.0));
+        top += height + between;
+    }
+
+    return boxes;
+}
+
 // What a bubble keeps off: each lit rect, with the light and ring round it and a gap.
 std::vector<QRectF> avoiding(const std::vector<QRect>& lit, const std::vector<QRect>& ringed)
 {
@@ -499,15 +518,15 @@ std::optional<CoachLayer::Frame> CoachLayer::measure(int width, qreal scale) con
     const QRectF room(0.0, 0.0, across, 10000.0);
     const qreal titleHeight =
         titleMetrics.boundingRect(room, Qt::TextWordWrap, shown.title).height();
-    const qreal bodyHeight = bodyMetrics.boundingRect(room, Qt::TextWordWrap, shown.body).height();
 
     qreal y = made.pad - 4.0;
 
     made.titleBox = QRectF(made.pad, y, across, titleHeight);
     y += titleHeight + 10.0;
 
-    made.bodyBox = QRectF(made.pad, y, across, bodyHeight + 4.0);
-    y += bodyHeight + 18.0;
+    made.paragraphs = shown.body.split(QStringLiteral("\n\n"));
+    made.paragraphBoxes = paragraphBoxes(made.paragraphs, bodyMetrics, made.pad, y, across);
+    y = made.paragraphBoxes.back().bottom() - 4.0 + 18.0;
 
     made.ruleAt = y;
     y += 10.0;
@@ -718,7 +737,12 @@ void CoachLayer::paintBubble(QPainter& painter) const
 
     painter.setFont(frame.bodyFont);
     painter.setPen(palette.cream);
-    painter.drawText(frame.bodyBox.translated(origin), shown.body, wrap);
+
+    for(std::size_t i = 0; i < frame.paragraphBoxes.size(); i++)
+    {
+        painter.drawText(frame.paragraphBoxes[i].translated(origin),
+                         frame.paragraphs[static_cast<qsizetype>(i)], wrap);
+    }
 
     // The foot: a faint rule, then Leave and the count on the left, Next on the right.
     QColor rule = palette.gold;

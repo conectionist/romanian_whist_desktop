@@ -341,7 +341,7 @@ const std::vector<StepDef>& definitions()
           QT_TRANSLATE_NOOP(
               "tutorial",
               "Now it is your turn. Your hand is a difficult one: three clubs, and hearts "
-              "are trump. But you feel lucky, so you bid 0. Click the 0, or press the 0 "
+              "are trump. But you feel lucky, so you bid 0.\n\nClick the 0, or press the 0 "
               "key."),
           {} },
         // 13
@@ -406,8 +406,8 @@ const std::vector<StepDef>& definitions()
           QT_TRANSLATE_NOOP("tutorial", "Your turn"),
           QT_TRANSLATE_NOOP(
               "tutorial",
-              "All three of your cards are clubs, so you may play any of them. Play the "
-              "Queen: click it, or press 1. The keys 1 to 8 play your cards, counted from "
+              "All three of your cards are clubs, so you may play any of them.\n\nPlay the "
+              "Queen: click it, or press 1.\n\nThe keys 1 to 8 play your cards, counted from "
               "the left. In a real game, a card you may not play is dimmed, and the panel "
               "on the left says why."),
           {} },
@@ -418,7 +418,7 @@ const std::vector<StepDef>& definitions()
           QT_TRANSLATE_NOOP("tutorial", "Suit before trump"),
           QT_TRANSLATE_NOOP(
               "tutorial",
-              "%1 led a club. %2 holds a club and a trump. With both, he has no choice: "
+              "%1 led a club. %2 holds a club and a trump.\n\nWith both, he has no choice: "
               "the suit that was led comes first. He must play the 9 of clubs, and his "
               "Jack of hearts has to wait."),
           { Word::Seat0, Word::Seat3 } },
@@ -450,7 +450,7 @@ const std::vector<StepDef>& definitions()
           QT_TRANSLATE_NOOP("tutorial", "Last trick"),
           QT_TRANSLATE_NOOP(
               "tutorial", "The cards of a finished trick are cleared away. If you missed what was "
-                          "played, Last trick shows it again. Click it."),
+                          "played, Last trick shows it again.\n\nClick it."),
           {} },
         // 23
         { lastTrickOpen(),
@@ -459,7 +459,7 @@ const std::vector<StepDef>& definitions()
           QT_TRANSLATE_NOOP("tutorial", "The last trick, again"),
           QT_TRANSLATE_NOOP(
               "tutorial",
-              "Here are the four cards, who played each, and who won. Click Close to go "
+              "Here are the four cards, who played each, and who won.\n\nClick Close to go "
               "on."),
           {} },
         // 24
@@ -488,7 +488,7 @@ const std::vector<StepDef>& definitions()
               "tutorial",
               "You have no spade. Rule 2: with no card of the led suit, you must play a "
               "trump if you hold one. You hold no heart either, so rule 3 applies: you "
-              "may play any card. Neither of yours can win this trick. Play the Jack of "
+              "may play any card. Neither of yours can win this trick.\n\nPlay the Jack of "
               "clubs: click it, or press 1."),
           {} },
         // 27
@@ -552,7 +552,7 @@ const std::vector<StepDef>& definitions()
           QT_TRANSLATE_NOOP("tutorial", "Your last card"),
           QT_TRANSLATE_NOOP(
               "tutorial", "Diamonds were led. You have no diamond and no trump, so any card may be "
-                          "played, and you have just one. Play the 10 of clubs."),
+                          "played, and you have just one.\n\nPlay the 10 of clubs."),
           {} },
         // 34
         { game(StepKind::TrickWon, 1, 3),
@@ -619,7 +619,8 @@ const std::vector<StepDef>& definitions()
           { continueButton() },
           QT_TRANSLATE_NOOP("tutorial", "Continue"),
           QT_TRANSLATE_NOOP(
-              "tutorial", "In a game, the results stay up until you click Continue. Click it now."),
+              "tutorial",
+              "In a game, the results stay up until you click Continue.\n\nClick it now."),
           {} },
         // 41
         { game(StepKind::GameOver, -1, 0),
@@ -659,7 +660,7 @@ const std::vector<StepDef>& definitions()
           QT_TRANSLATE_NOOP("tutorial", "You are ready"),
           QT_TRANSLATE_NOOP(
               "tutorial",
-              "That is the whole game. New Game sets up a real one; Main menu takes you "
+              "That is the whole game.\n\nNew Game sets up a real one; Main menu takes you "
               "back."),
           {} },
     });
