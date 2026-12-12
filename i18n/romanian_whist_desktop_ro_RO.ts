@@ -81,7 +81,7 @@
 <context>
     <name>GameOverPanel</name>
     <message>
-        <location filename="../src/ui/GameOverPanel.cpp" line="+84"/>
+        <location filename="../src/ui/GameOverPanel.cpp" line="+95"/>
         <source>Place</source>
         <translation>Loc</translation>
     </message>
@@ -107,17 +107,17 @@
     </message>
     <message>
         <location line="+4"/>
-        <location line="+35"/>
+        <location line="+37"/>
         <source>Play again</source>
         <translation>Joacă din nou</translation>
     </message>
     <message>
-        <location line="-15"/>
+        <location line="-17"/>
         <source>Final results</source>
         <translation>Rezultate finale</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+17"/>
         <source>New Game</source>
         <translation>Joc nou</translation>
     </message>
@@ -481,7 +481,21 @@ Whist</source>
 <context>
     <name>gameover</name>
     <message>
-        <location filename="../src/ui/GameOverPanel.cpp" line="-175"/>
+        <location filename="../src/ui/GameOverPanel.cpp" line="-186"/>
+        <source>You win with a score of %1.</source>
+        <translation>Câștigi cu scorul %1.</translation>
+    </message>
+    <message numerus="yes">
+        <location line="+1"/>
+        <source>You win with %n points.</source>
+        <translation>
+            <numerusform>Câștigi cu %n punct.</numerusform>
+            <numerusform>Câștigi cu %n puncte.</numerusform>
+            <numerusform>Câștigi cu %n de puncte.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location line="+8"/>
         <source>%1 wins with a score of %2.</source>
         <translation>%1 câștigă cu scorul %2.</translation>
     </message>
@@ -1963,7 +1977,7 @@ New Game sets up a real one; Main menu takes you back.</source>
 
 „Joc nou” pregătește un joc adevărat; „Meniu principal” te duce înapoi.</translation>
     </message>
-        <message>
+    <message>
         <location line="-310"/>
         <source>The last bidder&apos;s rule</source>
         <translation>Regula ultimului jucător</translation>
@@ -2013,12 +2027,12 @@ New Game sets up a real one; Main menu takes you back.</source>
         <source>Your turn</source>
         <translation>Rândul tău</translation>
     </message>
-        <message>
+    <message>
         <location line="+12"/>
         <source>Suit before trump</source>
         <translation>Întâi suita, apoi atuul</translation>
     </message>
-        <message>
+    <message>
         <location line="+11"/>
         <source>%1 wins the trick</source>
         <translation>%1 câștigă mâna</translation>
@@ -2043,12 +2057,12 @@ New Game sets up a real one; Main menu takes you back.</source>
         <source>Last trick</source>
         <translation>Ultima mână</translation>
     </message>
-        <message>
+    <message>
         <location line="+9"/>
         <source>The last trick, again</source>
         <translation>Ultima mână, din nou</translation>
     </message>
-        <message>
+    <message>
         <location line="+10"/>
         <source>The winner leads</source>
         <translation>Câștigătorul începe</translation>
@@ -2073,7 +2087,7 @@ New Game sets up a real one; Main menu takes you back.</source>
         <source>Rules 2 and 3</source>
         <translation>Regulile 2 și 3</translation>
     </message>
-        <message>
+    <message>
         <location line="+12"/>
         <source>%1 must play his trump</source>
         <translation>%1 trebuie să pună atu</translation>
@@ -2138,7 +2152,7 @@ New Game sets up a real one; Main menu takes you back.</source>
         <source>Your last card</source>
         <translation>Ultima ta carte</translation>
     </message>
-        <message>
+    <message>
         <location line="+9"/>
         <source>%1 wins with the 9 of diamonds</source>
         <translation>%1 câștigă cu 9 de romb</translation>
@@ -2203,7 +2217,7 @@ New Game sets up a real one; Main menu takes you back.</source>
         <source>Continue</source>
         <translation>Continuă</translation>
     </message>
-        <message>
+    <message>
         <location line="+9"/>
         <source>The winner</source>
         <translation>Câștigătorul</translation>
@@ -2238,7 +2252,7 @@ New Game sets up a real one; Main menu takes you back.</source>
         <source>You are ready</source>
         <translation>Ești gata</translation>
     </message>
-        <message>
+    <message>
         <location line="+40"/>
         <source>Next</source>
         <translation>Următorul</translation>

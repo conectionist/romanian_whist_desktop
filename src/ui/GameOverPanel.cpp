@@ -1,5 +1,7 @@
 #include "GameOverPanel.h"
 
+#include "tutorial/Lesson.h"
+
 #include <QBoxLayout>
 #include <QLabel>
 
@@ -10,7 +12,8 @@ using romanian_whist::Standing;
 namespace gameover
 {
 
-QString winnerAnnouncement(const std::vector<Standing>& winners)
+QString winnerAnnouncement(const std::vector<Standing>& winners,
+                           std::optional<romanian_whist::Seat> you)
 {
     if(winners.empty())
         return {};
@@ -20,6 +23,14 @@ QString winnerAnnouncement(const std::vector<Standing>& winners)
     // Below zero, another sentence: Qt fills %n in only for zero or more.
     const int points = winners.front().score;
     const QString score = QString::number(points);
+
+    if(winners.size() == 1 && you && winners.front().seat == *you)
+    {
+        return points < 0
+                 ? QCoreApplication::translate("gameover", "You win with a score of %1.").arg(score)
+                 : QCoreApplication::translate("gameover", "You win with %n points.", nullptr,
+                                               points);
+    }
 
     if(winners.size() == 1)
     {
@@ -134,7 +145,9 @@ void GameOverPanel::showResult(const std::vector<Standing>& standings,
     }
 
     rows->show();
-    announcement->setText(gameover::winnerAnnouncement(winners));
+    announcement->setText(gameover::winnerAnnouncement(
+        winners,
+        lesson ? std::optional(romanian_whist::Seat{ tutorial::kHumanSeat }) : std::nullopt));
 
     playAgain->setText(lesson ? tr("New Game") : tr("Play again"));
     playAgain->show();

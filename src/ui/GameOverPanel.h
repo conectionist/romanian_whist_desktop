@@ -8,6 +8,7 @@
 #include <QCoreApplication>
 #include <QString>
 
+#include <optional>
 #include <vector>
 
 QT_BEGIN_NAMESPACE
@@ -23,9 +24,10 @@ namespace gameover
 // every string from lupdate.
 
 // The terminal client's wording: "Ana wins with 47 points.", "Ana and Bogdan tie
-// for first with 47 points.", the last name joined with "and". Takes the winners,
-// not the standings: standings.front() names one winner of a drawn game.
-QString winnerAnnouncement(const std::vector<romanian_whist::Standing>& winners);
+// for first with 47 points.". Takes the winners, not the standings: standings.front()
+// names one winner of a drawn game. A lone winner who is `you` is told "You win".
+QString winnerAnnouncement(const std::vector<romanian_whist::Standing>& winners,
+                           std::optional<romanian_whist::Seat> you = std::nullopt);
 
 } // namespace gameover
 
@@ -39,7 +41,8 @@ public:
     explicit GameOverPanel(QWidget* parent = nullptr);
 
     // The ordinary ending. Both vectors come straight off the gameOver signal. After the
-    // tutorial the green button says New Game, which is what it does there.
+    // tutorial the green button says New Game, which is what it does there, and the winner, who
+    // is you at the lesson's seat, is told "You win".
     void showResult(const std::vector<romanian_whist::Standing>& standings,
                     const std::vector<romanian_whist::Standing>& winners, bool lesson = false);
 
