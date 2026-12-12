@@ -39,10 +39,11 @@ public:
     using Locator = std::function<std::optional<Target>(const tutorial::Spot&)>;
 
     // What the bubble keeps off when it can, by cost and not by rule: the panels and buttons
-    // that are not lit, and the table itself.
+    // that are not lit, the sheets that are open, and the table itself.
     struct Surroundings
     {
         std::vector<QRect> panels;
+        std::vector<QRect> sheets;
         QRect table;
     };
 

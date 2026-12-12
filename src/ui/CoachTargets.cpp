@@ -353,6 +353,12 @@ CoachLayer::Surroundings CoachTargets::surroundings() const
         add(spot);
     }
 
+    for(const Overlay* sheet : window->findChildren<Overlay*>())
+    {
+        if(sheet->isVisible())
+            around.sheets.push_back(inWindow(sheet, window, sheet->sheetRect()));
+    }
+
     const QRectF board = tablespace::squareAround(tablespace::woodRadius);
     const QRect inView = view->mapFromScene(board).boundingRect();
     around.table = QRect(view->viewport()->mapTo(window, inView.topLeft()), inView.size());

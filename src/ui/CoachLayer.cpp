@@ -580,10 +580,13 @@ std::optional<CoachLayer::Placement> CoachLayer::choose(const Frame& sized, cons
 
         qreal covered = 0.0;
 
-        for(const QRect& panel : around.panels)
+        for(const std::vector<QRect>* kind : { &around.panels, &around.sheets })
         {
-            const QRectF both = box.intersected(QRectF(panel));
-            covered += both.width() * both.height();
+            for(const QRect& panel : *kind)
+            {
+                const QRectF both = box.intersected(QRectF(panel));
+                covered += both.width() * both.height();
+            }
         }
 
         const QRectF onTable = box.intersected(QRectF(around.table));

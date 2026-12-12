@@ -21,6 +21,7 @@
 #include "ui/LastTrickSheet.h"
 #include "ui/MenuBar.h"
 #include "ui/NewGameDialog.h"
+#include "ui/Overlay.h"
 #include "ui/PauseOverlay.h"
 #include "ui/RoundSheet.h"
 #include "ui/RulesSheet.h"
@@ -410,6 +411,38 @@ TEST_CASE("The ring on a card of your hand stops where your player card begins",
 
         for(const QRect& ring : rings)
             CHECK(ring.bottom() < panel.top());
+    }
+}
+
+TEST_CASE("Over a sheet the bubble keeps off the sheet", "[tutorial][tutorial-window]")
+{
+    Taught lesson;
+    lesson.begin();
+
+    REQUIRE(lesson.waitFor(1));
+    lesson.scene->setMotion(motion::Pace::Off);
+
+    for(int number = 35; number <= 44; number++)
+    {
+        CAPTURE(number);
+        driving::playLessonTo(lesson.window, number);
+        REQUIRE(lesson.number() == number);
+        pump(150);
+
+        const CoachLayer* layer = lesson.layer();
+        const Overlay* sheet = nullptr;
+
+        for(const Overlay* found : lesson.window.findChildren<Overlay*>())
+        {
+            if(found->isVisible())
+                sheet = found;
+        }
+
+        REQUIRE(sheet != nullptr);
+
+        const QRect shown(sheet->mapTo(&lesson.window, sheet->sheetRect().topLeft()),
+                          sheet->sheetRect().size());
+        CHECK_FALSE(layer->bubbleRect().intersects(shown));
     }
 }
 

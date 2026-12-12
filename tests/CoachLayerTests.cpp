@@ -133,6 +133,17 @@ CoachLayer::Surround surroundingsAt(const QSize& window)
     };
 }
 
+// The same surroundings with the sheet a step explains open over the table.
+CoachLayer::Surround surroundingsWithSheet(const QSize& window)
+{
+    return [window]
+    {
+        CoachLayer::Surroundings around = surroundingsAt(window)();
+        around.sheets.push_back(scaledTo(rectOf(Part::RoundResults, 0, 0), window));
+        return around;
+    };
+}
+
 // A step as the window would show it: what definitions() says, in the words running, with its
 // click found as the coach finds it.
 Step stepOf(std::size_t index)
@@ -477,6 +488,21 @@ TEST_CASE("A bubble keeps off the panels in most steps, at both sizes", "[tutori
 
     // Most steps find a place between the panels; a few have none that is not on one.
     CHECK(clear >= static_cast<int>(definitions().size()) - 8);
+}
+
+TEST_CASE("A bubble keeps off the sheet a step explains", "[tutorial][coach-layer]")
+{
+    const QSize size = GENERATE(big, least);
+    CAPTURE(size);
+
+    Stage stage(size);
+    const QRect sheet = scaledTo(rectOf(Part::RoundResults, 0, 0), size);
+
+    // Step 36 lights one row of the round sheet.
+    stage.layer.setLocator(locatorAt(size), surroundingsWithSheet(size));
+    stage.layer.showStep(stepOf(35));
+
+    CHECK_FALSE(stage.layer.bubbleRect().intersects(sheet));
 }
 
 TEST_CASE("A body is set in paragraphs, with the gap between them in the bubble's height",
