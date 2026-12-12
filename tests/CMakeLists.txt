@@ -72,6 +72,7 @@ add_executable(desktop_tests
     ScoreboardTests.cpp
     RoundPanelTests.cpp
     OpenCardsTests.cpp
+    CoachTests.cpp
     TutorialTests.cpp
     ScreenshotTool.cpp
     ReadmePictures.cpp

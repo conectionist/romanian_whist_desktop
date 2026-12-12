@@ -199,6 +199,8 @@ qt_add_library(desktop_core STATIC
     src/ui/LogDock.h
     src/ui/LogDock.cpp
 
+    src/tutorial/Coach.h
+    src/tutorial/Coach.cpp
     src/tutorial/Lesson.h
     src/tutorial/Lesson.cpp
     src/tutorial/ScriptedMoveProvider.h

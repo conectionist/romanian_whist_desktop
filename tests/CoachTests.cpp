@@ -1,0 +1,530 @@
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
+#include <catch2/matchers/catch_matchers_string.hpp>
+
+#include "CardStringMaker.h"
+#include "GameFixtures.h"
+#include "RomanianTranslation.h"
+#include "WindowDriving.h"
+
+#include "engine/GameController.h"
+#include "engine/Prompts.h"
+#include "tutorial/Coach.h"
+#include "tutorial/Lesson.h"
+#include "tutorial/TutorialDeal.h"
+#include "ui/LanguageDialog.h"
+
+#include <romanian_whist/Card.h>
+#include <romanian_whist/Seat.h>
+
+#include <QCoreApplication>
+#include <QObject>
+#include <QRegularExpression>
+#include <QString>
+
+#include <algorithm>
+#include <cstddef>
+#include <memory>
+#include <optional>
+#include <set>
+#include <string>
+#include <utility>
+#include <vector>
+
+using namespace tutorial;
+
+using Catch::Matchers::ContainsSubstring;
+using romanian_whist::Card;
+using romanian_whist::Rank;
+using romanian_whist::Seat;
+using romanian_whist::Suit;
+
+namespace
+{
+
+struct RunningIn
+{
+    explicit RunningIn(language::Language language) { language::setCurrent(language); }
+    ~RunningIn() { language::setCurrent(language::Language::English); }
+
+    RunningIn(const RunningIn&) = delete;
+    RunningIn& operator=(const RunningIn&) = delete;
+};
+
+std::vector<QString> fourNames()
+{
+    return { QStringLiteral("John"), QStringLiteral("Carol"), QStringLiteral("You"),
+             QStringLiteral("Bob") };
+}
+
+std::vector<QString> namesOf(const GameDeal& deal)
+{
+    std::vector<QString> names;
+
+    for(const PlayerProfile& profile : deal.profiles)
+        names.push_back(QString::fromStdString(profile.name));
+
+    return names;
+}
+
+// What the coach did while the whole lesson was played against the real stepped game, each press
+// being the right one.
+struct Walk
+{
+    std::vector<Step> steps;
+    std::size_t received = 0;
+    std::size_t released = 0;
+    bool gameOver = false;
+    bool finished = false;
+
+    // The most steps held and not let go at once, and whether a release found nothing held.
+    std::size_t mostHeld = 0;
+    bool strayRelease = false;
+};
+
+// Presses on a step that asks for something else, which must all be refused and change nothing.
+void pressWrongThings(Coach& coach, const Step& step, const PlayPrompt& hand)
+{
+    const int number = step.number;
+
+    if(step.ending != Ending::Next)
+        coach.next();
+
+    REQUIRE(coach.current() != nullptr);
+    CHECK(coach.current()->number == number);
+
+    for(const Ending click : { Ending::LastTrick, Ending::Close, Ending::Continue, Ending::Finish })
+    {
+        if(click != step.ending)
+            CHECK_FALSE(coach.take(click));
+    }
+
+    // A bid is wrong at every step but the one that asks for it, and then only the one bid is
+    // right; likewise a card.
+    for(unsigned int bet = 0; bet <= 3; bet++)
+    {
+        if(step.ending != Ending::Bid || step.click.front().index != static_cast<int>(bet))
+            CHECK_FALSE(coach.takeBid(bet));
+    }
+
+    for(const HandEntry& entry : hand.entries)
+    {
+        if(step.ending != Ending::Card || !(step.click.front().card == entry.card))
+            CHECK_FALSE(coach.takeCard(entry.card));
+    }
+
+    CHECK_FALSE(coach.takeCard(Card(Rank::Seven, Suit::Spades)));
+
+    REQUIRE(coach.current() != nullptr);
+    CHECK(coach.current()->number == number);
+}
+
+Walk walkTheLesson()
+{
+    Walk walk;
+
+    GameController controller;
+    controller.setStepped(true);
+    controller.setOpenHands(true);
+
+    Pacing pacing = fixtures::instant();
+    pacing.waitAfterEachRound = true;
+    controller.prepare(Seat{ kHumanSeat }, pacing);
+
+    GameDeal deal = buildDeal(Gender::Female, 5u);
+    Coach coach(namesOf(deal));
+
+    BetPrompt betPrompt;
+    PlayPrompt playPrompt;
+    std::size_t held = 0;
+
+    QObject context;
+
+    QObject::connect(&controller, &GameController::stepReached, &coach, [&](GameStep step)
+    {
+        walk.received++;
+        held++;
+        walk.mostHeld = std::max(walk.mostHeld, held);
+        coach.gameStep(step);
+    });
+
+    QObject::connect(&controller, &GameController::betRequested, &context, [&](BetPrompt prompt)
+    {
+        betPrompt = prompt;
+        coach.betPrompted();
+    });
+
+    QObject::connect(&controller, &GameController::cardRequested, &context, [&](PlayPrompt prompt)
+    {
+        playPrompt = prompt;
+        coach.cardPrompted(prompt);
+    });
+
+    QObject::connect(&controller, &GameController::gameOver, &context,
+                     [&](std::vector<romanian_whist::Standing>,
+                         std::vector<romanian_whist::Standing>) { walk.gameOver = true; });
+
+    QObject::connect(&coach, &Coach::releaseRequested, &context, [&]
+    {
+        walk.released++;
+        walk.strayRelease = walk.strayRelease || held == 0;
+
+        if(held > 0)
+            held--;
+
+        controller.releaseStep();
+    });
+
+    fixtures::StopOnExit stop(controller);
+    controller.start(std::move(deal));
+
+    const auto answerCard = [&](const Card& card)
+    {
+        const auto at = std::ranges::find_if(playPrompt.entries,
+                                             [&](const HandEntry& e) { return e.card == card; });
+        REQUIRE(at != playPrompt.entries.end());
+
+        const std::size_t slot = static_cast<std::size_t>(at - playPrompt.entries.begin());
+        controller.provider()->submit(playPrompt.promptId, playPrompt.handIndex[slot]);
+    };
+
+    int expected = 1;
+
+    while(!coach.isOver())
+    {
+        REQUIRE(driving::pumpUntil(10000, [&] { return coach.current() || coach.isOver(); }));
+
+        if(coach.isOver())
+            break;
+
+        const Step step = *coach.current();
+        walk.steps.push_back(step);
+
+        REQUIRE(step.number == expected);
+        REQUIRE(step.count == 44);
+        expected++;
+
+        pressWrongThings(coach, step, playPrompt);
+
+        const std::size_t before = walk.released;
+
+        switch(step.ending)
+        {
+        case Ending::Next: coach.next(); break;
+
+        case Ending::Bid:
+            REQUIRE(coach.takeBid(lesson().humanBid()));
+            controller.provider()->submit(betPrompt.promptId, lesson().humanBid());
+            break;
+
+        case Ending::Card:
+            REQUIRE(coach.takeCard(*step.click.front().card));
+            answerCard(*step.click.front().card);
+            break;
+
+        case Ending::LastTrick:
+            REQUIRE(coach.take(Ending::LastTrick));
+            coach.lastTrickShown();
+            break;
+
+        case Ending::Close: REQUIRE(coach.take(Ending::Close)); break;
+
+        case Ending::Continue:
+            REQUIRE(coach.take(Ending::Continue));
+            controller.setPaused(false);
+            break;
+
+        case Ending::Finish: REQUIRE(coach.take(Ending::Finish)); break;
+        }
+
+        // One press lets go of at most the one step that was held.
+        CHECK(walk.released - before <= 1);
+    }
+
+    // The game ends by itself once the coach has let its last step go.
+    walk.finished = driving::pumpUntil(10000, [&] { return walk.gameOver; });
+
+    return walk;
+}
+
+const Step& stepNumber(const Walk& walk, int number)
+{
+    return walk.steps.at(static_cast<std::size_t>(number) - 1);
+}
+
+bool lights(const Step& step, Part part, int seat = -1)
+{
+    return std::ranges::any_of(step.lit, [&](const Spot& spot)
+    { return spot.part == part && (seat < 0 || spot.seat == seat); });
+}
+
+std::set<QString> placeholdersOf(const QString& text)
+{
+    std::set<QString> found;
+
+    QRegularExpressionMatchIterator all =
+        QRegularExpression(QStringLiteral("%\\d+")).globalMatch(text);
+
+    while(all.hasNext())
+        found.insert(all.next().captured());
+
+    return found;
+}
+
+}
+
+TEST_CASE("The lesson has 44 steps, and each ends as the storyboard says", "[tutorial][coach]")
+{
+    const std::vector<StepDef>& steps = definitions();
+    REQUIRE(steps.size() == 44);
+
+    const std::vector<std::pair<std::size_t, Ending>> asks = {
+        { 12, Ending::Bid },      { 18, Ending::Card },  { 22, Ending::LastTrick },
+        { 23, Ending::Close },    { 26, Ending::Card },  { 33, Ending::Card },
+        { 40, Ending::Continue }, { 44, Ending::Finish }
+    };
+
+    for(std::size_t number = 1; number <= steps.size(); number++)
+    {
+        const auto ask = std::ranges::find(asks, number, &std::pair<std::size_t, Ending>::first);
+        const Ending ending = ask != asks.end() ? ask->second : Ending::Next;
+
+        INFO("step " << number);
+        CHECK(steps[number - 1].ending == ending);
+        CHECK(std::string(steps[number - 1].title) != "");
+        CHECK(std::string(steps[number - 1].body) != "");
+    }
+}
+
+TEST_CASE("The coach walks the whole lesson against the real game, one press at a time",
+          "[tutorial][coach]")
+{
+    const Walk walk = walkTheLesson();
+
+    REQUIRE(walk.steps.size() == 44);
+    CHECK(walk.finished);
+
+    // Every game step the coach received was let go once and never twice, and never two at
+    // a time: the game stood in one callback at once.
+    CHECK(walk.released == walk.received);
+    CHECK(walk.mostHeld <= 1);
+    CHECK_FALSE(walk.strayRelease);
+
+    // The words, with the seats' names put in.
+    CHECK(stepNumber(walk, 1).title == "Welcome");
+    CHECK_THAT(stepNumber(walk, 2).body.toStdString(),
+               ContainsSubstring("John at the top, Carol on the right, Bob on the left"));
+    CHECK(stepNumber(walk, 10).title == "John bids 2");
+    CHECK(stepNumber(walk, 11).title == "Carol bids 0");
+    CHECK(stepNumber(walk, 14).title == "Bob bids 2");
+    CHECK_THAT(stepNumber(walk, 21).body.toStdString(),
+               ContainsSubstring("bid (B), tricks won (T)"));
+    CHECK_THAT(stepNumber(walk, 21).body.toStdString(),
+               ContainsSubstring("points (Pts) and run (Run)"));
+
+    // What each step lights.
+    CHECK(stepNumber(walk, 1).lit.empty());
+    CHECK(stepNumber(walk, 2).lit.size() == 4);
+    CHECK(lights(stepNumber(walk, 4), Part::RoundPanel));
+    CHECK(lights(stepNumber(walk, 5), Part::Hand));
+    CHECK(lights(stepNumber(walk, 6), Part::OpenCards, 0));
+    CHECK(lights(stepNumber(walk, 6), Part::OpenCards, 1));
+    CHECK(lights(stepNumber(walk, 6), Part::OpenCards, 3));
+    CHECK(lights(stepNumber(walk, 8), Part::Trump));
+    CHECK(lights(stepNumber(walk, 10), Part::PlayerCard, 0));
+    CHECK(lights(stepNumber(walk, 10), Part::OpenCards, 0));
+    CHECK(lights(stepNumber(walk, 12), Part::BidStrip));
+    CHECK(lights(stepNumber(walk, 13), Part::RoundPanel));
+    CHECK(lights(stepNumber(walk, 16), Part::LeadMark));
+    CHECK(lights(stepNumber(walk, 20), Part::TableCards));
+    CHECK(lights(stepNumber(walk, 21), Part::Scoreboard));
+    CHECK(lights(stepNumber(walk, 22), Part::LastTrickButton));
+    CHECK(lights(stepNumber(walk, 23), Part::LastTrickSheet));
+    CHECK(lights(stepNumber(walk, 35), Part::RoundResults));
+    CHECK(lights(stepNumber(walk, 36), Part::RoundRow, 2));
+    CHECK(lights(stepNumber(walk, 37), Part::RoundRow, 0));
+    CHECK(lights(stepNumber(walk, 37), Part::RoundRow, 3));
+    CHECK(lights(stepNumber(walk, 38), Part::RoundRow, 1));
+    CHECK(lights(stepNumber(walk, 40), Part::RoundContinue));
+    CHECK(lights(stepNumber(walk, 41), Part::Standings));
+    CHECK(lights(stepNumber(walk, 42), Part::FinalHistory));
+    CHECK(lights(stepNumber(walk, 43), Part::MenuBar));
+    CHECK(lights(stepNumber(walk, 44), Part::FinalNewGame));
+    CHECK(lights(stepNumber(walk, 44), Part::FinalMainMenu));
+
+    // The rings, on the card or the control each ask is about.
+    const Spot& bid = stepNumber(walk, 12).click.front();
+    CHECK(bid.part == Part::BidButton);
+    CHECK(bid.index == 0);
+
+    const std::vector<std::pair<int, Card>> asked = {
+        { 18, Card(Rank::Queen, Suit::Clubs) },
+        { 26, Card(Rank::Jack, Suit::Clubs) },
+        { 33, Card(Rank::Ten, Suit::Clubs) },
+    };
+
+    for(const auto& [number, card] : asked)
+    {
+        INFO("step " << number);
+        const Step& step = stepNumber(walk, number);
+
+        REQUIRE(step.click.size() == 1);
+        CHECK(step.click.front().part == Part::HandCard);
+        CHECK(step.click.front().card == card);
+
+        // Always the leftmost of what you still hold, so the 1 key plays it.
+        CHECK(step.click.front().index == 0);
+    }
+
+    const auto ringedOpen = [&](int number, int seat, const Card& card)
+    {
+        const Step& step = stepNumber(walk, number);
+
+        return std::ranges::any_of(step.lit, [&](const Spot& spot) {
+            return spot.part == Part::OpenCard && spot.seat == seat && spot.card == card
+                && spot.ring;
+        });
+    };
+
+    CHECK(ringedOpen(17, 1, Card(Rank::King, Suit::Clubs)));
+    CHECK(ringedOpen(25, 1, Card(Rank::Nine, Suit::Spades)));
+    CHECK(ringedOpen(27, 3, Card(Rank::Jack, Suit::Hearts)));
+}
+
+TEST_CASE("A step that is not the one asked for takes no click, and Next no ask",
+          "[tutorial][coach]")
+{
+    // The same walk, which presses every wrong thing at every step before the right one
+    // (pressWrongThings()), and so reaches the last step only if each was refused.
+    const Walk walk = walkTheLesson();
+
+    CHECK(walk.steps.size() == 44);
+}
+
+TEST_CASE("The coach does nothing by itself and does nothing after it was left",
+          "[tutorial][coach]")
+{
+    Coach coach(fourNames());
+
+    int released = 0;
+    int left = 0;
+    QObject context;
+
+    QObject::connect(&coach, &Coach::releaseRequested, &context, [&] { released++; });
+    QObject::connect(&coach, &Coach::leaveRequested, &context, [&] { left++; });
+
+    // Nothing is shown before the game has said anything, and Next has nothing to end.
+    CHECK(coach.current() == nullptr);
+    coach.next();
+    CHECK(coach.current() == nullptr);
+
+    coach.gameStep(GameStep{ StepKind::GameStarted });
+    REQUIRE(coach.current() != nullptr);
+    CHECK(coach.current()->number == 1);
+
+    // Held until a press: no timer, no release.
+    CHECK(released == 0);
+
+    coach.leave();
+
+    CHECK(left == 1);
+    CHECK(coach.isOver());
+    CHECK(coach.current() == nullptr);
+
+    // A step reached after leaving is let go at once, and Leave said once.
+    coach.gameStep(GameStep{ StepKind::RoundStarted });
+    CHECK(released == 1);
+
+    coach.leave();
+    CHECK(left == 1);
+}
+
+TEST_CASE("A step after a card waits for the table to stop moving", "[tutorial][coach]")
+{
+    Coach coach(fourNames());
+
+    // To step 16, John's first card: the steps before it end on Next, or on what the game says.
+    const auto press = [&]
+    {
+        coach.next();
+    };
+
+    coach.gameStep(GameStep{ StepKind::GameStarted });
+    for(int i = 0; i < 4; i++)
+        press();
+
+    coach.gameStep(GameStep{ StepKind::RoundStarted });
+    for(int i = 0; i < 5; i++)
+        press();
+
+    coach.gameStep(GameStep{ StepKind::BetRequested, 0 });
+    coach.gameStep(GameStep{ StepKind::BetPlaced, 0 });
+    REQUIRE(coach.current() != nullptr);
+    CHECK(coach.current()->number == 10);
+
+    // The table is moving when John's bid is in: the bubble waits for it.
+    press();
+    coach.motion(true);
+    coach.gameStep(GameStep{ StepKind::BetRequested, 1 });
+    coach.gameStep(GameStep{ StepKind::BetPlaced, 1 });
+
+    CHECK(coach.current() == nullptr);
+
+    coach.motion(false);
+
+    REQUIRE(coach.current() != nullptr);
+    CHECK(coach.current()->number == 11);
+}
+
+TEST_CASE("Every word of the tutorial is in Romanian, with the same places for the names",
+          "[tutorial][coach]")
+{
+    const RomanianTranslation romanian;
+    const RunningIn running(language::Language::Romanian);
+
+    const auto english = [](const char* source)
+    {
+        return QString::fromUtf8(source);
+    };
+    const auto inRomanian = [](const char* source)
+    {
+        return QCoreApplication::translate("tutorial", source);
+    };
+
+    for(std::size_t i = 0; i < definitions().size(); i++)
+    {
+        const StepDef& def = definitions()[i];
+        INFO("step " << i + 1);
+
+        for(const char* source : { def.title, def.body })
+        {
+            INFO(source);
+            CHECK(inRomanian(source) != english(source));
+            CHECK(placeholdersOf(inRomanian(source)) == placeholdersOf(english(source)));
+        }
+    }
+
+    CHECK(Coach::nextLabel() == QString::fromUtf8("Următorul"));
+    CHECK(Coach::leaveLabel() == QString::fromUtf8("Ieși din tutorial"));
+    CHECK(Coach::stepLabel(3, 44) == QString::fromUtf8("Pasul 3 din 44"));
+}
+
+TEST_CASE("The tutorial speaks Romanian with Romanian names and the scoreboard's own headings",
+          "[tutorial][coach]")
+{
+    const RomanianTranslation romanian;
+    const RunningIn running(language::Language::Romanian);
+
+    const Walk walk = walkTheLesson();
+
+    REQUIRE(walk.steps.size() == 44);
+
+    CHECK(stepNumber(walk, 1).title == QString::fromUtf8("Bun venit"));
+    CHECK(stepNumber(walk, 10).title == QString::fromUtf8("Danuț pariază 2"));
+    CHECK(stepNumber(walk, 12).title == QString::fromUtf8("Pariul tău"));
+    CHECK_THAT(
+        stepNumber(walk, 21).body.toStdString(),
+        ContainsSubstring("pariul (L), mâinile făcute (F), punctele (Pct) și seria (Serie)"));
+    CHECK_THAT(stepNumber(walk, 2).body.toStdString(),
+               ContainsSubstring("Danuț sus, Mihai în dreapta, Adiță în stânga"));
+}
