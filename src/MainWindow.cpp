@@ -407,9 +407,9 @@ void MainWindow::startGame(GameDeal deal, std::optional<Seat> humanSeat, Pacing 
 
 void MainWindow::startTutorial()
 {
-    // Your gender picks your face, and nothing else of lastConfig is read: it is the next real
-    // game's and stays as the player left it.
-    GameDeal deal = tutorial::buildDeal(lastConfig.human.gender);
+    // Your gender picks your face, and so does a fixed deal, as it does in any game. Nothing else
+    // of lastConfig is read: it is the next real game's and stays as the player left it.
+    GameDeal deal = tutorial::buildDeal(lastConfig.human.gender, lastConfig.shuffleSeed);
 
     std::vector<QString> names;
 

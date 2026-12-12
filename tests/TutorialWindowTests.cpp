@@ -14,6 +14,7 @@
 #include "table/TableSpace.h"
 #include "table/TableView.h"
 #include "tutorial/Coach.h"
+#include "tutorial/TutorialDeal.h"
 #include "ui/CoachLayer.h"
 #include "ui/GameOverPanel.h"
 #include "ui/HistorySheet.h"
@@ -37,6 +38,8 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <cstdint>
+#include <memory>
 #include <optional>
 #include <string>
 #include <utility>
@@ -56,9 +59,9 @@ using driving::pumpUntil;
 using driving::requireChild;
 
 // The window the lesson is taught in, at the least size the table is laid out for.
-struct Lesson
+struct Taught
 {
-    Lesson()
+    Taught()
     {
         window.resize(1366, 686);
         window.show();
@@ -131,7 +134,7 @@ bool anySheetOpen(MainWindow& window)
 
 // Every press the step on show does not ask for. None may change anything: the step stays, no
 // sheet opens, no card or bid goes, and the lesson waits for the right press.
-void pressWrong(Lesson& lesson)
+void pressWrong(Taught& lesson)
 {
     const Step step = *lesson.step();
     MainWindow& window = lesson.window;
@@ -200,7 +203,7 @@ void pressWrong(Lesson& lesson)
 
 // What a player sees of a step: the bubble inside the window, kept off what is lit and readable,
 // and the mouse taken everywhere but over the one click the step asks for.
-void checkTheLayer(Lesson& lesson)
+void checkTheLayer(Taught& lesson)
 {
     const CoachLayer* layer = lesson.layer();
     REQUIRE(layer != nullptr);
@@ -243,7 +246,7 @@ void checkTheLayer(Lesson& lesson)
 
 // The lesson played to its end by the right presses, with the wrong ones made first at every
 // step. Returns the numbers of the steps seen.
-std::vector<int> playToTheEnd(Lesson& lesson, const char* finish, bool pressingWrong)
+std::vector<int> playToTheEnd(Taught& lesson, const char* finish, bool pressingWrong)
 {
     std::vector<int> seen;
 
@@ -285,7 +288,7 @@ TEST_CASE(
     "The Tutorial button deals the lesson, with you at the bottom and the first bot at the top",
     "[tutorial][tutorial-window]")
 {
-    Lesson lesson;
+    Taught lesson;
     lesson.begin();
 
     REQUIRE(lesson.waitFor(1));
@@ -324,7 +327,7 @@ TEST_CASE(
 TEST_CASE("The whole tutorial is taught by the right presses, and the wrong ones are refused",
           "[tutorial][tutorial-window]")
 {
-    Lesson lesson;
+    Taught lesson;
     lesson.begin();
 
     const std::vector<int> seen = playToTheEnd(lesson, "gameOverMainMenu", true);
@@ -345,10 +348,32 @@ TEST_CASE("The whole tutorial is taught by the right presses, and the wrong ones
     CHECK(requireChild<QAction>(lesson.window, "settingsAction")->isEnabled());
 }
 
+TEST_CASE("A fixed deal gives the lesson the same face every time", "[tutorial][tutorial-window]")
+{
+    constexpr std::uint32_t seed = 4242;
+
+    const GameDeal expected = tutorial::buildDeal(newgame::defaults().human.gender, seed);
+    const std::string face = expected.profiles.at(tutorial::kHumanSeat).avatar;
+    REQUIRE_FALSE(face.empty());
+
+    for(int run = 0; run < 2; run++)
+    {
+        Taught lesson;
+        driving::fixTheFace(lesson.window, seed);
+        lesson.begin();
+
+        REQUIRE(lesson.waitFor(1));
+
+        const std::shared_ptr<const GameSnapshot> snapshot = lesson.scene->lastSnapshot();
+        REQUIRE(snapshot != nullptr);
+        CHECK(snapshot->seats.at(tutorial::kHumanSeat).avatar == face);
+    }
+}
+
 TEST_CASE("The bubble waits for a card to land before it speaks of it",
           "[tutorial][tutorial-window]")
 {
-    Lesson lesson;
+    Taught lesson;
     lesson.begin();
 
     REQUIRE(lesson.waitFor(1));
@@ -383,7 +408,7 @@ TEST_CASE("The bubble waits for a card to land before it speaks of it",
 TEST_CASE("Leave tutorial goes back to the menu, and the next game is a plain one",
           "[tutorial][tutorial-window]")
 {
-    Lesson lesson;
+    Taught lesson;
     lesson.begin();
 
     REQUIRE(lesson.waitFor(1));
@@ -419,7 +444,7 @@ TEST_CASE("Leave tutorial goes back to the menu, and the next game is a plain on
 TEST_CASE("Closing the window in the middle of a step stops the game and joins its thread",
           "[tutorial][tutorial-window]")
 {
-    Lesson lesson;
+    Taught lesson;
     lesson.begin();
 
     REQUIRE(lesson.waitFor(1));
@@ -436,7 +461,7 @@ TEST_CASE("New Game at the end opens the setup dialog on what the player last ch
           "lesson changes none of it",
           "[tutorial][tutorial-window]")
 {
-    Lesson lesson;
+    Taught lesson;
 
     // What a real game would open on, set the way a player sets it, on Settings.
     requireChild<QAction>(lesson.window, "settingsAction")->trigger();

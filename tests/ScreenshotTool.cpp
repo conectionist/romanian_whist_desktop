@@ -1438,6 +1438,9 @@ void shootLesson(const QSize size, const std::vector<int>& steps, const QString&
     REQUIRE(QTest::qWaitForWindowActive(&window));
     pump(200);
 
+    // The same face for you in every picture.
+    driving::fixTheFace(window, 42);
+
     driving::requireChild<QPushButton>(window, "tutorial")->click();
 
     for(const int step : steps)

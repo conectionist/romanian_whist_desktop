@@ -2,15 +2,22 @@
 #define LESSON_DRIVING_H
 
 #include "MainWindow.h"
+#include "ShotDriving.h"
 #include "WindowDriving.h"
 #include "table/BidStripItem.h"
 #include "table/TableScene.h"
 #include "tutorial/Coach.h"
 #include "ui/CoachLayer.h"
+#include "ui/NewGameDialog.h"
+#include "ui/PauseOverlay.h"
 
+#include <QAction>
 #include <QPushButton>
 #include <QTest>
+#include <QTimer>
 #include <QWidget>
+
+#include <cstdint>
 
 // The tutorial's presses in the real window, as a player makes them. The tests of the lesson and
 // the picture tool, which walks it to the steps it takes pictures at, both need them.
@@ -34,6 +41,31 @@ inline const tutorial::Step* lessonStep(const QWidget& window)
 {
     const CoachLayer* layer = lessonLayer(window);
     return layer ? layer->shownStep() : nullptr;
+}
+
+// A fixed deal as the last game's, so that the lesson after it gives you the same face every time:
+// the setup dialog, dealt with `seed` and the rest as it opens, and the game left again by Pause
+// and Main menu. Ends on the menu page.
+inline void fixTheFace(MainWindow& window, std::uint32_t seed)
+{
+    newgame::Config want = newgame::defaults();
+    want.shuffleSeed = seed;
+
+    QTimer poll;
+    DialogAnswer answer;
+
+    answerModalStrictly<NewGameDialog>(poll, answer,
+                                       [&want](NewGameDialog& dialog, DialogAnswer& found)
+    { shots::fillShotDialog(dialog, found, want); });
+    requireChild<QPushButton>(window, "newGame")->click();
+    poll.stop();
+
+    REQUIRE(answer.found);
+    REQUIRE(answer.problems.isEmpty());
+
+    requireChild<QAction>(window, "pauseAction")->trigger();
+    requireChild<QPushButton>(*requireChild<PauseOverlay>(window), "mainMenu")->click();
+    pump(100);
 }
 
 // The one press the step on show asks for. `finish` is the button that ends the lesson:
