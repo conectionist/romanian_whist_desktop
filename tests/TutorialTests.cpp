@@ -508,7 +508,7 @@ TEST_CASE("The bots are named and dressed for the language the tutorial starts i
         const GameDeal deal = tutorial::buildDeal(humanGender, 5u);
 
         REQUIRE(deal.profiles[0]
-                == PlayerProfile{ "Danu\xC8\x9B", Gender::Male, "man-white-hair-hat" });
+                == PlayerProfile{ "D\xC4\x83nu\xC8\x9B", Gender::Male, "man-white-hair-hat" });
         REQUIRE(deal.profiles[1] == PlayerProfile{ "Mihai", Gender::Male, "man-hat-mustache" });
         REQUIRE(deal.profiles[3]
                 == PlayerProfile{ "Adi\xC8\x9B\xC4\x83", Gender::Male, "man-black-hair-beard" });

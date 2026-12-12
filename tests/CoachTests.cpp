@@ -578,11 +578,11 @@ TEST_CASE("The tutorial speaks Romanian with Romanian names and the scoreboard's
     REQUIRE(walk.steps.size() == 44);
 
     CHECK(stepNumber(walk, 1).title == QString::fromUtf8("Bun venit"));
-    CHECK(stepNumber(walk, 10).title == QString::fromUtf8("Danuț pariază 2"));
+    CHECK(stepNumber(walk, 10).title == QString::fromUtf8("Dănuț pariază 2"));
     CHECK(stepNumber(walk, 12).title == QString::fromUtf8("Pariul tău"));
     CHECK_THAT(
         stepNumber(walk, 21).body.toStdString(),
         ContainsSubstring("pariul (L), mâinile făcute (F), punctele (Pct) și seria (Serie)"));
     CHECK_THAT(stepNumber(walk, 2).body.toStdString(),
-               ContainsSubstring("Danuț sus, Mihai în dreapta, Adiță în stânga"));
+               ContainsSubstring("Dănuț sus, Mihai în dreapta, Adiță în stânga"));
 }
