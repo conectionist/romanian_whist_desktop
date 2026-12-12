@@ -312,7 +312,7 @@ TEST_CASE("The coach walks the whole lesson against the real game, one press at 
     CHECK_FALSE(walk.strayRelease);
 
     // The words, with the seats' names put in.
-    CHECK(stepNumber(walk, 1).title == "Welcome");
+    CHECK(stepNumber(walk, 1).title == "Welcome!");
     CHECK_THAT(stepNumber(walk, 2).body.toStdString(),
                ContainsSubstring("John at the top, Carol on the right, Bob on the left"));
     CHECK(stepNumber(walk, 10).title == "John bids 2");
@@ -577,7 +577,7 @@ TEST_CASE("The tutorial speaks Romanian with Romanian names and the scoreboard's
 
     REQUIRE(walk.steps.size() == 44);
 
-    CHECK(stepNumber(walk, 1).title == QString::fromUtf8("Bun venit"));
+    CHECK(stepNumber(walk, 1).title == QString::fromUtf8("Bine ai venit!"));
     CHECK(stepNumber(walk, 10).title == QString::fromUtf8("Dănuț pariază 2"));
     CHECK(stepNumber(walk, 12).title == QString::fromUtf8("Pariul tău"));
     CHECK_THAT(

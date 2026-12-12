@@ -214,7 +214,7 @@ const std::vector<StepDef>& definitions()
         { game(StepKind::GameStarted, -1, 0),
           Ending::Next,
           {},
-          QT_TRANSLATE_NOOP("tutorial", "Welcome"),
+          QT_TRANSLATE_NOOP("tutorial", "Welcome!"),
           QT_TRANSLATE_NOOP(
               "tutorial",
               "This tutorial plays one short game of Romanian Whist with you and explains "
