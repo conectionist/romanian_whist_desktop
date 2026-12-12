@@ -1759,7 +1759,7 @@ Whist</source>
     <message>
         <location filename="../src/tutorial/TutorialDeal.cpp" line="+33"/>
         <source>John</source>
-        <translation>Danuț</translation>
+        <translation>Dănuț</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -1778,13 +1778,13 @@ Whist</source>
     </message>
     <message>
         <location filename="../src/tutorial/Coach.cpp" line="+217"/>
-        <source>Welcome</source>
-        <translation>Bun venit</translation>
+        <source>Welcome!</source>
+        <translation>Bine ai venit!</translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>This tutorial plays one short game of Romanian Whist with you and explains each step. One thing is different from a real game: here every player&apos;s cards are shown face up. Normally cards are not shown, and each player sees only their own. The tutorial tells you what to click, and nothing else reacts. It never moves on by itself. You can stop at any time with Leave tutorial.</source>
-        <translation>În acest tutorial joci un joc scurt de Whist românesc, iar fiecare pas îți este explicat. Un lucru e diferit față de un joc adevărat: aici cărțile tuturor jucătorilor sunt arătate cu fața în sus. În mod normal cărțile nu se văd, iar fiecare jucător își vede doar cărțile lui. Tutorialul îți spune pe ce să apeși; nimic altceva nu reacționează. Nu merge niciodată mai departe de la sine. Poți ieși oricând cu „Ieși din tutorial”.</translation>
+        <source>In this tutorial you will learn, step by step, how to play Romanian Whist. The tutorial tells you what to click and goes at your pace. You can end it whenever you like with Leave tutorial.</source>
+        <translation>În acest tutorial vei învăța (pas cu pas) cum să joci Whist. Tutorialul îți va spune pe ce să apeși și va merge în ritmul tău. Poți încheia tutorialul oricând vrei apăsând pe „Ieși din tutorial”.</translation>
     </message>
     <message>
         <location line="+13"/>
@@ -1793,18 +1793,8 @@ Whist</source>
     </message>
     <message>
         <location line="+1"/>
-        <source>Whist is played by 2 to 6 players. Here there are four: %1 at the top, %2 on the right, %3 on the left, and you at the bottom. Play goes round the table clockwise: %1, %2, you, %3.</source>
-        <translation>Whist-ul se joacă în 2–6 jucători. Aici sunteți patru: %1 sus, %2 în dreapta, %3 în stânga și tu, jos. Se joacă în sensul acelor de ceasornic: %1, %2, tu, %3.</translation>
-    </message>
-    <message>
-        <location line="+10"/>
-        <source>The cards</source>
-        <translation>Cărțile</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>The pack depends on the number of players: it always holds eight cards for each. With four players that is 32 cards: the Ace down to the 7 of each suit.</source>
-        <translation>Pachetul depinde de numărul de jucători: are întotdeauna câte opt cărți pentru fiecare. În patru jucători sunt 32 de cărți: de la as până la 7, din fiecare suită (sau culoare).</translation>
+        <source>Romanian Whist is played by 2 to 6 players. In this tutorial there are four: %1 at the top, %2 on the right, %3 on the left, and you at the bottom. Play goes round the table clockwise: %1, %2, you, %3.</source>
+        <translation>Whist-ul se joacă în 2-6 jucători. În acest tutorial sunteți patru: %1 sus, %2 în dreapta, %3 în stânga și tu, jos. Se joacă în sensul acelor de ceasornic: %1, %2, tu, %3.</translation>
     </message>
     <message>
         <location line="+10"/>
@@ -1813,8 +1803,18 @@ Whist</source>
     </message>
     <message>
         <location line="+1"/>
-        <source>A game has many rounds, and a round&apos;s number says how many cards each player gets. With four players they go: four rounds of 1 card, then 2, 3, 4, 5, 6, 7, four rounds of 8, back down from 7 to 2, and four rounds of 1 again. This panel shows where you are. The tutorial plays just one round, of 3 cards.</source>
-        <translation>Un joc are multe runde, iar numărul rundei arată câte cărți primește fiecare jucător. În patru jucători: patru runde de 1 carte, apoi 2, 3, 4, 5, 6, 7, patru runde de 8, înapoi de la 7 la 2 și din nou patru runde de 1. Panoul acesta îți arată unde ești. În tutorial se joacă o singură rundă, de 3 cărți.</translation>
+        <source>A game has many rounds, and a round&apos;s number says how many cards each player gets. With four players there are four rounds of 1 card, then one round each of 2, 3, 4, 5, 6 and 7 cards, four rounds of 8, back down from 7 to 2, and four rounds of 1 again. As a rule, two special rounds follow: Forehead and Hidden. This panel shows where you are. This tutorial plays a single demonstration round, of 3 cards.</source>
+        <translation>Un joc are multe runde, iar numărul rundei arată câte cărți primește fiecare jucător. În patru jucători sunt patru runde de 1 carte, apoi câte o rundă de 2, 3, 4, 5, 6, 7 cărți, patru runde de 8, înapoi de la 7 la 2 și din nou patru runde de 1. Și, de regulă, mai există încă 2 runde speciale: Fruntea și Neveul. Panoul acesta îți arată unde ești. În acest tutorial se va juca o singură rundă demonstrativă, de 3 cărți.</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>The deal</source>
+        <translation>Împărțirea cărților</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Each player is dealt, at random, a number of cards that depends on the round. This tutorial plays a round of 3, so each player will get 3 cards.</source>
+        <translation>Fiecare jucător primește, la întâmplare, un anumit număr de cărți (în funcție de rundă). În acest tutorial se va juca o rundă de 3. Prin urmare, fiecare jucător va primi 3 cărți.</translation>
     </message>
     <message>
         <location line="+12"/>
@@ -1823,8 +1823,8 @@ Whist</source>
     </message>
     <message>
         <location line="+1"/>
-        <source>The cards are dealt at random: three each, because this is the round of 3. These are yours: the Queen, the Jack and the 10 of clubs.</source>
-        <translation>Cărțile se împart la întâmplare: câte trei, fiindcă este runda de 3. Acestea sunt ale tale: dama, valetul și 10 de treflă.</translation>
+        <source>These are yours: the Queen, the Jack and the 10 of clubs.</source>
+        <translation>Acestea sunt ale tale: dama, valetul și 10 de treflă.</translation>
     </message>
     <message>
         <location line="+9"/>
@@ -1833,8 +1833,8 @@ Whist</source>
     </message>
     <message>
         <location line="+1"/>
-        <source>In a real game you see only your own cards. Only in this tutorial, the other players&apos; cards are shown face up beside their names, so that you can follow what each of them does, and why.</source>
-        <translation>Într-un joc adevărat îți vezi doar cărțile tale. Doar în acest tutorial, cărțile celorlalți jucători sunt arătate cu fața în sus, lângă numele lor, ca să poți urmări ce face fiecare și de ce.</translation>
+        <source>In a real game you see only your own cards. But in this tutorial the other players&apos; cards will be shown face up beside their names, so that you can follow what each of them does, and why.</source>
+        <translation>Într-un joc adevărat îți vezi doar cărțile tale. Dar în acest tutorial, cărțile celorlalți jucători vor fi arătate cu fața în sus, lângă numele lor, ca să poți urmări ce face fiecare și de ce.</translation>
     </message>
     <message>
         <location line="+10"/>
@@ -1843,8 +1843,8 @@ Whist</source>
     </message>
     <message>
         <location line="+1"/>
-        <source>Some games end with two rounds of one card that change what you see. In a Forehead round you see everyone&apos;s card but your own. In a Hidden round nobody sees any card. The game tells you when one begins.</source>
-        <translation>Unele jocuri se încheie cu două runde de o carte, în care se schimbă ce vezi. Când se joacă Fruntea, vezi cartea fiecăruia, în afară de a ta. Când se joacă Neveul, nimeni nu vede nicio carte. Jocul te anunță când începe una.</translation>
+        <source>A moment ago two special rounds at the end were mentioned: Forehead and Hidden. In them each player gets one card, but what you see changes. Normally, in a round of one card, you see your own card and not the other players&apos;. In a Forehead round it is exactly the other way round: you see every other player&apos;s card, but not your own. In a Hidden round nobody sees any card, so in that round you play completely at random. The game tells you when a Forehead or a Hidden round is played.</source>
+        <translation>Am menționat adineauri două runde speciale la final: Fruntea și Neveul. În aceste runde fiecare jucător primește o carte, dar se schimbă ce vezi. În mod normal, la o rundă de o carte, vezi cartea ta și nu vezi cărțile celorlalți jucători. Când se joacă Fruntea, e fix invers: vezi toate celelalte cărți (ale fiecărui jucător), în afară de a ta. Când se joacă Neveul, nimeni nu vede nicio carte. Practic, în acea rundă, joci complet la întâmplare. Jocul te anunță când se joacă ori Fruntea, ori Neveul.</translation>
     </message>
     <message>
         <location line="+10"/>
@@ -1853,8 +1853,8 @@ Whist</source>
     </message>
     <message>
         <location line="+1"/>
-        <source>After the deal, the next card of the pack is turned face up: here, the 10 of hearts. Its suit is the trump for this round, so hearts are trump. A trump beats any card of another suit. The rounds of 8 have no trump, because the whole pack is dealt.</source>
-        <translation>După împărțire, se întoarce următoarea carte din pachet: aici, 10 de inimă roșie. Suita ei devine atu în această rundă, deci atuul este inima roșie. Un atu bate orice carte din altă suită. În rundele de 8 nu există atu, fiindcă se împart toate cărțile.</translation>
+        <source>After the cards are dealt, the top card of the pack is turned face up: in this tutorial it is the 10 of hearts. The card&apos;s suit becomes the trump for this round. So hearts are trump. A trump beats any card of another suit. The rounds of 8 have no trump, because the whole pack is dealt.</source>
+        <translation>După împărțirea cărților, se întoarce prima carte de deasupra pachetului: în acest tutorial e 10 de inimă roșie. Suita cărții devine atu în această rundă. Așadar, atuul este inima roșie. Un atu bate orice carte din altă suită. În rundele de 8 nu există atu, fiindcă se împart toate cărțile.</translation>
     </message>
     <message>
         <location line="+11"/>
@@ -1863,8 +1863,8 @@ Whist</source>
     </message>
     <message>
         <location line="+1"/>
-        <source>Before play, each player says how many tricks they expect to win: that is their bid. A round of 3 has three tricks, so a bid is 0, 1, 2 or 3. The aim is to win exactly as many tricks as you bid. %1 bids first.</source>
-        <translation>Înainte de joc, fiecare jucător spune câte mâini crede că va câștiga: acesta este pariul (sau licitația) lui. Runda de 3 are trei mâini, deci se poate paria 0, 1, 2 sau 3. Scopul este să câștigi exact atâtea mâini câte ai pariat. %1 pariază primul.</translation>
+        <source>Once the cards are dealt and the trump is set, each player says, in turn, how many tricks they expect to win. That is their bid. Our round of 3 has three tricks, so a bid is 0, 1, 2 or 3. The aim is to win exactly as many tricks as you bid. %1 bids first.</source>
+        <translation>După ce s-au împărțit cărțile și s-a stabilit atuul, fiecare jucător va spune (pe rând) câte mâini crede că va câștiga. Acesta este pariul (sau licitația) sa. Runda noastră de 3 are trei mâini. Deci se poate paria 0, 1, 2 sau 3. Scopul este să câștigi exact atâtea mâini câte ai pariat. %1 pariază primul.</translation>
     </message>
     <message>
         <location line="+10"/>
@@ -1874,8 +1874,8 @@ Whist</source>
     </message>
     <message>
         <location line="-41"/>
-        <source>%1 holds two Aces and he plays first, so he feels confident: he bids 2. His bid shows under his name as 0/2: tricks won so far, then tricks bid.</source>
-        <translation>%1 are doi ași și joacă primul, așa că e încrezător: pariază 2. Pariul apare sub numele lui ca 0/2: mâini câștigate până acum, apoi mâini pariate.</translation>
+        <source>%1 holds two Aces and he plays first, so he feels confident: he bids 2. His bid shows under his name as 0/2: so far he has won 0 of the 2 tricks he bid.</source>
+        <translation>%1 are doi ași și joacă primul, așa că e încrezător: pariază 2. Pariul apare sub numele lui ca 0/2: momentan a câștigat 0 mâini din 2 pariate (sau licitate).</translation>
     </message>
     <message>
         <location line="+9"/>
@@ -1884,8 +1884,8 @@ Whist</source>
     </message>
     <message>
         <location line="+1"/>
-        <source>%1 holds a King, but %2&apos;s bid of 2 has frightened her. She bids 0: she hopes to win no trick at all.</source>
-        <translation>%1 are un popă, dar pariul de 2 al lui %2 l-a speriat. Pariază 0: speră să nu câștige nicio mână.</translation>
+        <source>%1 holds a King, but %2&apos;s bid of 2 has frightened her. So she bids 0 and hopes to win no trick at all.</source>
+        <translation>%1 are un popă, dar pariul de 2 al lui %2 l-a speriat. Așa că pariază 0 și speră să nu câștige nicio mână.</translation>
     </message>
     <message>
         <location line="+8"/>
@@ -1916,12 +1916,12 @@ Tastele 1–8 joacă cărțile tale, numărate de la stânga. Într-un joc adev�
     </message>
     <message>
         <location line="+12"/>
-        <source>%1 led a club. %2 holds a club and a trump.
+        <source>The rules say that when you hold both the suit that was led and a trump, you must play the suit that was led. You have no choice.
 
-With both, he has no choice: the suit that was led comes first. He must play the 9 of clubs, and his Jack of hearts has to wait.</source>
-        <translation>%1 a pus treflă. %2 are și treflă, și atu.
+%1 holds a club and a trump. He must play the 9 of clubs.</source>
+        <translation>Regulamentul spune că, dacă ai și ce e jos, și atu, trebuie să pui neapărat ce e jos. Nu poți alege.
 
-Când le are pe amândouă, nu poate alege: întâi vine suita primei cărți. Trebuie să pună 9 de treflă, iar valetul de inimă roșie mai așteaptă.</translation>
+%1 are și treflă, și atu. E obligat să pună 9 de treflă.</translation>
     </message>
     <message>
         <location line="+32"/>
@@ -1934,28 +1934,28 @@ Apasă pe buton.</translation>
     </message>
     <message>
         <location line="+9"/>
-        <source>Here are the four cards, who played each, and who won.
+        <source>Here you see who played each card and who won the trick.
 
 Click Close to go on.</source>
-        <translation>Aici sunt cele patru cărți, cine a pus-o pe fiecare și cine a câștigat.
+        <translation>Aici apare cine a pus fiecare carte și cine a câștigat mâna.
 
 Apasă pe „Închide” ca să mergi mai departe.</translation>
     </message>
     <message>
         <location line="+27"/>
-        <source>You have no spade. Rule 2: with no card of the led suit, you must play a trump if you hold one. You hold no heart either, so rule 3 applies: you may play any card. Neither of yours can win this trick.
+        <source>You have no spade. Rule 2: with no card of the suit that was led, you must play a trump. With no trump either (that is, no heart), rule 3 applies: you may play any card you like.
 
 Play the Jack of clubs: click it, or press 1.</source>
-        <translation>Nu ai nicio inimă neagră. Regula 2: dacă nu ai carte din suita primei cărți, trebuie să pui atu, dacă ai. Nu ai nici inimă roșie, deci se aplică regula 3: poți pune orice carte. Niciuna dintre ale tale nu poate câștiga mâna.
+        <translation>Nu ai nicio inimă neagră. Regula 2: dacă nu ai carte din suita primei cărți, trebuie să pui atu. Dacă nu ai nici atu (adică inimă roșie), se aplică regula 3: poți pune orice carte vrei.
 
 Pune valetul de treflă: apasă pe el sau tastează 1.</translation>
     </message>
     <message>
         <location line="+66"/>
-        <source>Diamonds were led. You have no diamond and no trump, so any card may be played, and you have just one.
+        <source>Diamonds were led. You have no diamond and no trump, so you may play any card. Here it makes no difference, because you have only one card left. But it is good to know for later.
 
 Play the 10 of clubs.</source>
-        <translation>Jos e romb. Nu ai nici romb, nici atu, deci poți pune orice carte, iar tu mai ai doar una.
+        <translation>Jos e romb. Nu ai nici romb, nici atu, deci poți pune orice carte. În cazul de față oricum nu contează, pentru că mai ai doar o carte. Dar e bine de știut pe viitor.
 
 Pune 10 de treflă.</translation>
     </message>
@@ -1979,18 +1979,18 @@ New Game sets up a real one; Main menu takes you back.</source>
     </message>
     <message>
         <location line="-310"/>
-        <source>The last bidder&apos;s rule</source>
-        <translation>Regula ultimului jucător</translation>
+        <source>The bids&apos; total and the last bidder</source>
+        <translation>Regula sumei pariurilor și a ultimului jucător</translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>%1 bids last, and the last bidder has one restriction: the bids may not add up to the number of tricks. The bids so far are 2 + 0 + 0 = 2, and the round has 3 tricks, so %1 may not bid 1. This way, at least one player always misses their bid.</source>
-        <translation>%1 pariază ultimul, iar ultimul jucător are o restricție: totalul pariurilor nu poate fi egal cu numărul de mâini. Până acum pariurile sunt 2 + 0 + 0 = 2, iar runda are 3 mâini, deci %1 nu are voie să parieze 1. Astfel, cel puțin un jucător nu își nimerește pariul.</translation>
+        <source>The rules say that the bids may not add up to the number of tricks in the round. Because of this, the last bidder of a round usually has a restriction: they may not be allowed to bid what they want. Here %3 bids last. %1 bid 2. %2 bid 0, and you bid 0. So the bids add up to 2 + 0 + 0 = 2. The round has 3 tricks, so %3 may not bid 1. One consequence of this rule is that in every round at least one player misses their bid (they are said to have got burnt).</source>
+        <translation>Regulamentul spune că suma pariurilor nu poate fi egală cu numărul de mâini ale rundei. Din cauza asta, ultimul jucător al unei runde are, de obicei, o restricție: e posibil să nu aibă voie să liciteze cât vrea. În cazul de față, %3 pariază ultimul. %1 a licitat 2. %2 a licitat 0, iar tu ai licitat 0. Prin urmare, suma pariurilor este 2 + 0 + 0 = 2. Runda are 3 mâini, deci %3 nu are voie să parieze 1. O consecință a acestei reguli este faptul că, în fiecare rundă, cel puțin un jucător nu își nimerește pariul (se spune că s-a pârlit).</translation>
     </message>
     <message>
         <location line="+12"/>
-        <source>%1 holds the Jack of hearts, a high trump, and wanted to bid 1. He is not allowed to, so he bids 2. When you are the last to bid, the bid you may not make is struck out.</source>
-        <translation>%1 are valetul de inimă roșie, un atu mare, și ar fi vrut să parieze 1. Nu are voie, așa că pariază 2. Când ești tu ultimul la pariuri, pariul interzis apare tăiat.</translation>
+        <source>%1 holds the Jack of hearts (a high trump!) and wanted to bid 1. But he may not say 1. So he takes a risk and bids 2. When you are the last to bid, the bid you may not make will be struck out.</source>
+        <translation>%1 are valetul de inimă roșie (un atu mare!) și ar fi vrut să parieze 1. Dar nu are voie să zică 1. Așa că se riscă și pariază 2. Când tu vei fi ultimul la pariuri, pariul interzis va apărea tăiat.</translation>
     </message>
     <message>
         <location line="+10"/>
@@ -1999,18 +1999,28 @@ New Game sets up a real one; Main menu takes you back.</source>
     </message>
     <message>
         <location line="+1"/>
-        <source>Now the play. The round has three tricks. In each trick every player plays one card, in turn. The player who bid first leads the first trick, with any card they like: that is %1. This panel follows the trick: who led, which suit, and who is winning.</source>
-        <translation>Acum începe jocul. Runda are trei mâini. În fiecare mână, fiecare jucător pune câte o carte, pe rând. Cel care a pariat primul începe prima mână, cu orice carte dorește: adică %1. Panoul acesta urmărește mâna: cine a început, ce suită e jos și cine câștigă.</translation>
+        <source>Now the play. The round has three tricks. In each trick every player plays one card, in turn. The player who bid first (that is %1) leads the first trick, with any card they like. This panel follows the trick: who led, which suit, and who is winning.</source>
+        <translation>Acum începe jocul. Runda are trei mâini. În fiecare mână, fiecare jucător pune, pe rând, câte o carte. Cel care a pariat primul (adică %1) începe prima mână, cu orice carte dorește. Panoul acesta urmărește mâna: cine a început, ce suită e jos și cine câștigă.</translation>
     </message>
     <message>
         <location line="+11"/>
-        <source>%1 leads the Ace of clubs</source>
-        <translation>%1 pune asul de treflă</translation>
+        <source>The first trick</source>
+        <translation>Prima mână</translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>The first card sets the suit of the trick: clubs. The small gold rhombus on the table marks the player who led.</source>
-        <translation>Prima carte stabilește suita mâinii: treflă. Rombul mic, auriu, de pe masă arată cine a început mâna.</translation>
+        <source>%1 leads the Ace of clubs. The first card sets the suit of the trick (here, clubs).</source>
+        <translation>%1 pune asul de treflă. Prima carte stabilește suita mâinii (în cazul ăsta, treflă).</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>The gold rhombus</source>
+        <translation>Rombul auriu</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The small gold rhombus on the table marks the player who led.</source>
+        <translation>Rombul mic, auriu, de pe masă arată cine a început mâna.</translation>
     </message>
     <message>
         <location line="+9"/>
@@ -2050,7 +2060,7 @@ New Game sets up a real one; Main menu takes you back.</source>
     <message>
         <location line="+1"/>
         <source>This table shows every player&apos;s bid (%1), tricks won (%2), points (%3) and run (%4). The small tab on its edge folds it away and opens it again.</source>
-        <translation>Tabela arată, pentru fiecare jucător, pariul (%1), mâinile făcute (%2), punctele (%3) și seria (%4). Clapeta mică de pe margine o strânge și o deschide la loc.</translation>
+        <translation>Tabela arată, pentru fiecare jucător, licitația (%1), mâinile făcute (%2), punctele (%3) și seria (%4). Clapeta mică de pe margine o strânge și o deschide la loc.</translation>
     </message>
     <message>
         <location line="+9"/>
@@ -2069,8 +2079,8 @@ New Game sets up a real one; Main menu takes you back.</source>
     </message>
     <message>
         <location line="+1"/>
-        <source>The player who wins a trick leads the next one. %1 leads again, with the Ace of spades, so the suit is now spades.</source>
-        <translation>Jucătorul care câștigă o mână o începe pe următoarea. %1 începe din nou, cu asul de inimă neagră, deci suita este acum inima neagră.</translation>
+        <source>The player who wins a trick leads the next one. %1 leads again, this time with the Ace of spades. So the suit is now spades.</source>
+        <translation>Jucătorul care câștigă o mână o începe pe următoarea. %1 începe din nou, de data asta cu asul de inimă neagră. Deci suita este acum inima neagră.</translation>
     </message>
     <message>
         <location line="+9"/>
@@ -2105,7 +2115,7 @@ New Game sets up a real one; Main menu takes you back.</source>
     <message>
         <location line="+1"/>
         <source>A trump beats every card of another suit, even an Ace. %1 played the only trump, so the trick is his. When several trumps are played, the highest one wins.</source>
-        <translation>Un atu bate orice carte din altă suită, chiar și un as. %1 a pus singurul atu, deci mâna este a lui. Când se pun mai mulți atu, câștigă cel mai mare.</translation>
+        <translation>Un atu bate orice carte din altă suită, chiar și un as. %1 a pus singurul atu, deci mâna este a lui. Când se pun mai multe atuuri, câștigă cel mai mare.</translation>
     </message>
     <message>
         <location line="+10"/>
@@ -2135,7 +2145,7 @@ New Game sets up a real one; Main menu takes you back.</source>
     <message>
         <location line="+1"/>
         <source>It is a diamond, so he follows suit, but it is lower than %2&apos;s 8. %1 needed two tricks and has only one: he will miss his bid.</source>
-        <translation>Este romb, deci urmează suita, dar e mai mic decât 8-le lui %2. %1 avea nevoie de două mâini și are doar una: nu își va nimeri pariul.</translation>
+        <translation>Este romb, deci urmează suita, dar e mai mic decât optarul lui %2. %1 avea nevoie de două mâini și are doar una: nu își va nimeri pariul.</translation>
     </message>
     <message>
         <location line="+8"/>
@@ -2145,7 +2155,7 @@ New Game sets up a real one; Main menu takes you back.</source>
     <message>
         <location line="+1"/>
         <source>Her 9 is the highest diamond so far. She bid 0, so this is a trick she does not want.</source>
-        <translation>9-le lui este cel mai mare romb de până acum. A pariat 0, deci e o mână pe care nu și-o dorește.</translation>
+        <translation>Nouarul lui este cel mai mare romb de până acum. A pariat 0, deci e o mână pe care nu și-o dorește.</translation>
     </message>
     <message>
         <location line="+8"/>
@@ -2160,7 +2170,7 @@ New Game sets up a real one; Main menu takes you back.</source>
     <message>
         <location line="+1"/>
         <source>Your 10 is higher than %1&apos;s 9, but it does not win: it is a club, and diamonds were led. Only a card of the led suit, or a trump, can win a trick. The 9 is the highest diamond on the table.</source>
-        <translation>10-le tău e mai mare decât 9-le lui %1, dar nu câștigă: e treflă, iar jos a fost romb. O mână poate fi câștigată doar de o carte din suita primei cărți sau de un atu. 9 este cel mai mare romb de pe masă.</translation>
+        <translation>Zecarul tău e mai mare decât nouarul lui %1, dar nu câștigă: e treflă, iar jos a fost romb. O mână poate fi câștigată doar de o carte din suita primei cărți sau de un atu. 9 este cel mai mare romb de pe masă.</translation>
     </message>
     <message>
         <location line="+9"/>
@@ -2170,7 +2180,7 @@ New Game sets up a real one; Main menu takes you back.</source>
     <message>
         <location line="+1"/>
         <source>The round is over. Each player&apos;s tricks are now compared with their bid.</source>
-        <translation>Runda s-a terminat. Acum se compară mâinile câștigate de fiecare cu pariul lui.</translation>
+        <translation>Runda s-a terminat. Acum se compară mâinile câștigate de fiecare cu pariul său.</translation>
     </message>
     <message>
         <location line="+8"/>
@@ -2179,8 +2189,8 @@ New Game sets up a real one; Main menu takes you back.</source>
     </message>
     <message>
         <location line="+1"/>
-        <source>You bid 0 and won 0 tricks: exactly your bid. An exact bid scores 5 points, plus the bid: 5 + 0 = 5.</source>
-        <translation>Ai pariat 0 și ai câștigat 0 mâini: exact cât ai pariat. Un pariu corect aduce 5 puncte, plus numărul de mâini pariate: 5 + 0 = 5.</translation>
+        <source>You bid 0 and won 0 tricks: you made exactly what you said. An exact bid scores 5 points, plus the bid: 5 + 0 = 5.</source>
+        <translation>Ai pariat 0 și ai câștigat 0 mâini: ai făcut exact câte ai zis. Un pariu corect aduce 5 puncte, plus numărul de mâini pariate: 5 + 0 = 5.</translation>
     </message>
     <message>
         <location line="+8"/>
@@ -2255,7 +2265,7 @@ New Game sets up a real one; Main menu takes you back.</source>
     <message>
         <location line="+40"/>
         <source>Next</source>
-        <translation>Următorul</translation>
+        <translation>Mai departe</translation>
     </message>
     <message>
         <location line="+5"/>

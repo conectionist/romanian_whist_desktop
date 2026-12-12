@@ -229,12 +229,9 @@ const std::vector<StepDef>& definitions()
           QT_TRANSLATE_NOOP("tutorial", "Welcome!"),
           QT_TRANSLATE_NOOP(
               "tutorial",
-              "This tutorial plays one short game of Romanian Whist with you and explains "
-              "each step. One thing is different from a real game: here every player's "
-              "cards are shown face up. Normally cards are not shown, and each player "
-              "sees only their own. The tutorial tells you what to click, and nothing "
-              "else reacts. It never moves on by itself. You can stop at any time with "
-              "Leave tutorial."),
+              "In this tutorial you will learn, step by step, how to play Romanian Whist. "
+              "The tutorial tells you what to click and goes at your pace. You can end it "
+              "whenever you like with Leave tutorial."),
           {} },
         // 2
         { after(),
@@ -242,10 +239,9 @@ const std::vector<StepDef>& definitions()
           { player(0), player(1), player(2), player(3) },
           QT_TRANSLATE_NOOP("tutorial", "The players"),
           QT_TRANSLATE_NOOP(
-              "tutorial",
-              "Romanian Whist is played by 2 to 6 players. Here there are four: %1 at the "
-              "top, %2 on the right, %3 on the left, and you at the bottom. Play goes round "
-              "the table clockwise: %1, %2, you, %3."),
+              "tutorial", "Romanian Whist is played by 2 to 6 players. In this tutorial there are "
+                          "four: %1 at the top, %2 on the right, %3 on the left, and you at the "
+                          "bottom. Play goes round the table clockwise: %1, %2, you, %3."),
           { Word::Seat0, Word::Seat1, Word::Seat3 } },
         // 3
         { after(),
@@ -255,10 +251,11 @@ const std::vector<StepDef>& definitions()
           QT_TRANSLATE_NOOP(
               "tutorial",
               "A game has many rounds, and a round's number says how many cards each "
-              "player gets. With four players they go: four rounds of 1 card, then 2, 3, "
-              "4, 5, 6, 7, four rounds of 8, back down from 7 to 2, and four rounds of 1 "
-              "again. This panel shows where you are. The tutorial plays just one round, "
-              "of 3 cards."),
+              "player gets. With four players there are four rounds of 1 card, then one "
+              "round each of 2, 3, 4, 5, 6 and 7 cards, four rounds of 8, back down from "
+              "7 to 2, and four rounds of 1 again. As a rule, two special rounds follow: "
+              "Forehead and Hidden. This panel shows where you are. This tutorial plays a "
+              "single demonstration round, of 3 cards."),
           {} },
         // 4
         { after(),
@@ -267,9 +264,13 @@ const std::vector<StepDef>& definitions()
           QT_TRANSLATE_NOOP("tutorial", "Two special rounds"),
           QT_TRANSLATE_NOOP(
               "tutorial",
-              "Some games end with two rounds of one card that change what you see. In a "
-              "Forehead round you see everyone's card but your own. In a Hidden round "
-              "nobody sees any card. The game tells you when one begins."),
+              "A moment ago two special rounds at the end were mentioned: Forehead and "
+              "Hidden. In them each player gets one card, but what you see changes. "
+              "Normally, in a round of one card, you see your own card and not the other "
+              "players'. In a Forehead round it is exactly the other way round: you see "
+              "every other player's card, but not your own. In a Hidden round nobody sees "
+              "any card, so in that round you play completely at random. The game tells "
+              "you when a Forehead or a Hidden round is played."),
           {} },
         // 5
         { after(),
@@ -278,8 +279,8 @@ const std::vector<StepDef>& definitions()
           QT_TRANSLATE_NOOP("tutorial", "Open cards, only here"),
           QT_TRANSLATE_NOOP(
               "tutorial",
-              "In a real game you see only your own cards. Only in this tutorial, the "
-              "other players' cards are shown face up beside their names, so that you can "
+              "In a real game you see only your own cards. But in this tutorial the other "
+              "players' cards will be shown face up beside their names, so that you can "
               "follow what each of them does, and why."),
           {} },
         // 6
@@ -297,10 +298,8 @@ const std::vector<StepDef>& definitions()
           Ending::Next,
           { hand() },
           QT_TRANSLATE_NOOP("tutorial", "Your cards"),
-          QT_TRANSLATE_NOOP(
-              "tutorial",
-              "The cards are dealt at random: three each, because this is the round of 3. "
-              "These are yours: the Queen, the Jack and the 10 of clubs."),
+          QT_TRANSLATE_NOOP("tutorial",
+                            "These are yours: the Queen, the Jack and the 10 of clubs."),
           {} },
         // 8
         { after(),
@@ -309,10 +308,10 @@ const std::vector<StepDef>& definitions()
           QT_TRANSLATE_NOOP("tutorial", "The trump"),
           QT_TRANSLATE_NOOP(
               "tutorial",
-              "After the deal, the next card of the pack is turned face up: here, the 10 "
-              "of hearts. Its suit is the trump for this round, so hearts are trump. A "
-              "trump beats any card of another suit. The rounds of 8 have no trump, "
-              "because the whole pack is dealt."),
+              "After the cards are dealt, the top card of the pack is turned face up: in "
+              "this tutorial it is the 10 of hearts. The card's suit becomes the trump "
+              "for this round. So hearts are trump. A trump beats any card of another "
+              "suit. The rounds of 8 have no trump, because the whole pack is dealt."),
           {} },
         // 9
         { after(),
@@ -321,9 +320,10 @@ const std::vector<StepDef>& definitions()
           QT_TRANSLATE_NOOP("tutorial", "The bids"),
           QT_TRANSLATE_NOOP(
               "tutorial",
-              "Before play, each player says how many tricks they expect to win: that is "
-              "their bid. A round of 3 has three tricks, so a bid is 0, 1, 2 or 3. The "
-              "aim is to win exactly as many tricks as you bid. %1 bids first."),
+              "Once the cards are dealt and the trump is set, each player says, in turn, "
+              "how many tricks they expect to win. That is their bid. Our round of 3 has "
+              "three tricks, so a bid is 0, 1, 2 or 3. The aim is to win exactly as many "
+              "tricks as you bid. %1 bids first."),
           { Word::Seat0 } },
         // 10
         { game(StepKind::BetPlaced, 0, 0),
@@ -333,7 +333,8 @@ const std::vector<StepDef>& definitions()
           QT_TRANSLATE_NOOP(
               "tutorial",
               "%1 holds two Aces and he plays first, so he feels confident: he bids 2. "
-              "His bid shows under his name as 0/2: tricks won so far, then tricks bid."),
+              "His bid shows under his name as 0/2: so far he has won 0 of the 2 tricks "
+              "he bid."),
           { Word::Seat0 } },
         // 11
         { game(StepKind::BetPlaced, 1, 0),
@@ -341,8 +342,9 @@ const std::vector<StepDef>& definitions()
           { player(1), open(1) },
           QT_TRANSLATE_NOOP("tutorial", "%1 bids 0"),
           QT_TRANSLATE_NOOP(
-              "tutorial", "%1 holds a King, but %2's bid of 2 has frightened her. She bids 0: she "
-                          "hopes to win no trick at all."),
+              "tutorial",
+              "%1 holds a King, but %2's bid of 2 has frightened her. So she bids 0 and "
+              "hopes to win no trick at all."),
           { Word::Seat1, Word::Seat0 } },
         // 12
         { betPrompt(),
@@ -359,24 +361,26 @@ const std::vector<StepDef>& definitions()
         { game(StepKind::BetRequested, 3, 0),
           Ending::Next,
           { player(3), open(3), roundPanel() },
-          QT_TRANSLATE_NOOP("tutorial", "The last bidder's rule"),
+          QT_TRANSLATE_NOOP("tutorial", "The bids' total and the last bidder"),
           QT_TRANSLATE_NOOP(
               "tutorial",
-              "%1 bids last, and the last bidder has one restriction: the bids may not "
-              "add up to the number of tricks. The bids so far are 2 + 0 + 0 = 2, and the "
-              "round has 3 tricks, so %1 may not bid 1. This way, at least one player "
-              "always misses their bid."),
-          { Word::Seat3 } },
+              "The rules say that the bids may not add up to the number of tricks in the "
+              "round. Because of this, the last bidder of a round usually has a "
+              "restriction: they may not be allowed to bid what they want. Here %3 bids "
+              "last. %1 bid 2. %2 bid 0, and you bid 0. So the bids add up to 2 + 0 + 0 = "
+              "2. The round has 3 tricks, so %3 may not bid 1. One consequence of this "
+              "rule is that in every round at least one player misses their bid (they are "
+              "said to have got burnt)."),
+          { Word::Seat0, Word::Seat1, Word::Seat3 } },
         // 14
         { game(StepKind::BetPlaced, 3, 0),
           Ending::Next,
           { player(3), open(3) },
           QT_TRANSLATE_NOOP("tutorial", "%1 bids 2"),
           QT_TRANSLATE_NOOP(
-              "tutorial",
-              "%1 holds the Jack of hearts, a high trump, and wanted to bid 1. He is not "
-              "allowed to, so he bids 2. When you are the last to bid, the bid you may "
-              "not make is struck out."),
+              "tutorial", "%1 holds the Jack of hearts (a high trump!) and wanted to bid 1. But he "
+                          "may not say 1. So he takes a risk and bids 2. When you are the last to "
+                          "bid, the bid you may not make will be struck out."),
           { Word::Seat3 } },
         // 15
         { game(StepKind::TrickStarted, 0, 1),
@@ -386,8 +390,8 @@ const std::vector<StepDef>& definitions()
           QT_TRANSLATE_NOOP(
               "tutorial",
               "Now the play. The round has three tricks. In each trick every player plays "
-              "one card, in turn. The player who bid first leads the first trick, with "
-              "any card they like: that is %1. This panel follows the trick: who led, "
+              "one card, in turn. The player who bid first (that is %1) leads the first "
+              "trick, with any card they like. This panel follows the trick: who led, "
               "which suit, and who is winning."),
           { Word::Seat0 } },
         // 16
@@ -437,10 +441,10 @@ const std::vector<StepDef>& definitions()
           QT_TRANSLATE_NOOP("tutorial", "Suit before trump"),
           QT_TRANSLATE_NOOP(
               "tutorial",
-              "%1 led a club. %2 holds a club and a trump.\n\nWith both, he has no choice: "
-              "the suit that was led comes first. He must play the 9 of clubs, and his "
-              "Jack of hearts has to wait."),
-          { Word::Seat0, Word::Seat3 } },
+              "The rules say that when you hold both the suit that was led and a trump, "
+              "you must play the suit that was led. You have no choice.\n\n"
+              "%1 holds a club and a trump. He must play the 9 of clubs."),
+          { Word::Seat3 } },
         // 21
         { game(StepKind::TrickWon, 0, 1),
           Ending::Next,
@@ -476,10 +480,9 @@ const std::vector<StepDef>& definitions()
           Ending::Close,
           { lastTrickSheet(), lastTrickClose() },
           QT_TRANSLATE_NOOP("tutorial", "The last trick, again"),
-          QT_TRANSLATE_NOOP(
-              "tutorial",
-              "Here are the four cards, who played each, and who won.\n\nClick Close to go "
-              "on."),
+          QT_TRANSLATE_NOOP("tutorial",
+                            "Here you see who played each card and who won the trick.\n\n"
+                            "Click Close to go on."),
           {} },
         // 25
         { game(StepKind::CardPlayed, 0, 2),
@@ -488,8 +491,8 @@ const std::vector<StepDef>& definitions()
           QT_TRANSLATE_NOOP("tutorial", "The winner leads"),
           QT_TRANSLATE_NOOP(
               "tutorial",
-              "The player who wins a trick leads the next one. %1 leads again, with the "
-              "Ace of spades, so the suit is now spades."),
+              "The player who wins a trick leads the next one. %1 leads again, this time "
+              "with the Ace of spades. So the suit is now spades."),
           { Word::Seat0 } },
         // 26
         { game(StepKind::CardRequested, 1, 2),
@@ -505,10 +508,10 @@ const std::vector<StepDef>& definitions()
           QT_TRANSLATE_NOOP("tutorial", "Rules 2 and 3"),
           QT_TRANSLATE_NOOP(
               "tutorial",
-              "You have no spade. Rule 2: with no card of the led suit, you must play a "
-              "trump if you hold one. You hold no heart either, so rule 3 applies: you "
-              "may play any card. Neither of yours can win this trick.\n\nPlay the Jack of "
-              "clubs: click it, or press 1."),
+              "You have no spade. Rule 2: with no card of the suit that was led, you must "
+              "play a trump. With no trump either (that is, no heart), rule 3 applies: "
+              "you may play any card you like.\n\n"
+              "Play the Jack of clubs: click it, or press 1."),
           {} },
         // 28
         { game(StepKind::CardRequested, 3, 2),
@@ -570,8 +573,11 @@ const std::vector<StepDef>& definitions()
           { hand(), handCard(3), tableCards() },
           QT_TRANSLATE_NOOP("tutorial", "Your last card"),
           QT_TRANSLATE_NOOP(
-              "tutorial", "Diamonds were led. You have no diamond and no trump, so any card may be "
-                          "played, and you have just one.\n\nPlay the 10 of clubs."),
+              "tutorial",
+              "Diamonds were led. You have no diamond and no trump, so you may play any "
+              "card. Here it makes no difference, because you have only one card left. "
+              "But it is good to know for later.\n\n"
+              "Play the 10 of clubs."),
           {} },
         // 35
         { game(StepKind::TrickWon, 1, 3),
@@ -597,9 +603,10 @@ const std::vector<StepDef>& definitions()
           Ending::Next,
           { roundRow(2) },
           QT_TRANSLATE_NOOP("tutorial", "An exact bid"),
-          QT_TRANSLATE_NOOP("tutorial",
-                            "You bid 0 and won 0 tricks: exactly your bid. An exact bid scores 5 "
-                            "points, plus the bid: 5 + 0 = 5."),
+          QT_TRANSLATE_NOOP(
+              "tutorial",
+              "You bid 0 and won 0 tricks: you made exactly what you said. An exact bid "
+              "scores 5 points, plus the bid: 5 + 0 = 5."),
           {} },
         // 38
         { after(),

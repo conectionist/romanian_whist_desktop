@@ -269,6 +269,17 @@ bool lights(const Step& step, Part part, int seat = -1)
     { return spot.part == part && (seat < 0 || spot.seat == seat); });
 }
 
+// Every name the text asks for was put in, so no placeholder is left showing.
+void checkNoPlaceholderLeft(const Walk& walk)
+{
+    for(const Step& step : walk.steps)
+    {
+        INFO("step " << step.number);
+        CHECK_FALSE(step.title.contains(QRegularExpression(QStringLiteral("%\\d"))));
+        CHECK_FALSE(step.body.contains(QRegularExpression(QStringLiteral("%\\d"))));
+    }
+}
+
 std::set<QString> placeholdersOf(const QString& text)
 {
     std::set<QString> found;
@@ -358,6 +369,11 @@ TEST_CASE("The coach walks the whole lesson against the real game, one press at 
     CHECK(stepNumber(walk, 10).title == "John bids 2");
     CHECK(stepNumber(walk, 11).title == "Carol bids 0");
     CHECK(stepNumber(walk, 14).title == "Bob bids 2");
+    CHECK_THAT(stepNumber(walk, 13).body.toStdString(),
+               ContainsSubstring("Here Bob bids last. John bid 2. Carol bid 0"));
+    CHECK_THAT(stepNumber(walk, 20).body.toStdString(),
+               ContainsSubstring("Bob holds a club and a trump"));
+    checkNoPlaceholderLeft(walk);
     CHECK_THAT(stepNumber(walk, 22).body.toStdString(),
                ContainsSubstring("bid (B), tricks won (T)"));
     CHECK_THAT(stepNumber(walk, 22).body.toStdString(),
@@ -640,7 +656,13 @@ TEST_CASE("The tutorial speaks Romanian with Romanian names and the scoreboard's
     CHECK(stepNumber(walk, 10).title == QString::fromUtf8("Dănuț pariază 2"));
     CHECK(stepNumber(walk, 12).title == QString::fromUtf8("Pariul tău"));
     CHECK_THAT(stepNumber(walk, 22).body.toStdString(),
-               ContainsSubstring("(L), mâinile făcute (F), punctele (Pct) și seria (Serie)"));
+               ContainsSubstring("licitația (L), mâinile făcute (F), punctele (Pct) și seria "
+                                 "(Serie)"));
     CHECK_THAT(stepNumber(walk, 2).body.toStdString(),
                ContainsSubstring("Dănuț sus, Mihai în dreapta, Adiță în stânga"));
+    CHECK_THAT(stepNumber(walk, 13).body.toStdString(),
+               ContainsSubstring("Adiță pariază ultimul. Dănuț a licitat 2. Mihai a licitat 0"));
+    CHECK_THAT(stepNumber(walk, 20).body.toStdString(),
+               ContainsSubstring("Adiță are și treflă, și atu"));
+    checkNoPlaceholderLeft(walk);
 }
