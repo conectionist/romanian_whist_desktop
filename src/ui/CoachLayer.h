@@ -5,6 +5,7 @@
 #include "paint/Theme.h"
 #include "tutorial/Coach.h"
 
+#include <QColor>
 #include <QPainterPath>
 #include <QPointF>
 #include <QRect>
@@ -39,7 +40,8 @@ public:
     using Locator = std::function<std::optional<Target>(const tutorial::Spot&)>;
 
     // What the bubble keeps off when it can, by cost and not by rule: the panels and buttons
-    // that are not lit, the sheets that are open, and the table itself.
+    // that are not lit, the sheets that are open, and the table itself. A sheet has a scrim of
+    // its own, so the dim over it is lighter.
     struct Surroundings
     {
         std::vector<QRect> panels;
@@ -83,12 +85,13 @@ public:
     [[nodiscard]] const tutorial::Step* shownStep() const { return step ? &*step : nullptr; }
 
     // What the tests read: the bubble, where its pointer is, the spots as located, those with a
-    // ring, the clickable part, the buttons and the size of the body's type.
+    // ring, the clickable part, the dim, the buttons and the size of the body's type.
     [[nodiscard]] QRect bubbleRect() const;
     [[nodiscard]] Side pointerSide() const { return placed.side; }
     [[nodiscard]] const std::vector<QRect>& litRects() const { return lit; }
     [[nodiscard]] const std::vector<QRect>& ringedRects() const { return ringed; }
     [[nodiscard]] QRegion clickRegion() const { return clickable; }
+    [[nodiscard]] QColor dimColour() const;
     [[nodiscard]] QPushButton* nextButton() const;
     [[nodiscard]] QPushButton* leaveButton() const;
     [[nodiscard]] int bodyPixels() const { return frame.bodyFont.pixelSize(); }
@@ -155,6 +158,7 @@ private:
     std::vector<QRect> ringed;
     QRegion clickable;
     QPainterPath dim;
+    bool sheetUp = false;
 
     Frame frame;
     Placement placed;

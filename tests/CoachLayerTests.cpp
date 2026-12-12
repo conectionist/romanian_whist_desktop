@@ -490,7 +490,8 @@ TEST_CASE("A bubble keeps off the panels in most steps, at both sizes", "[tutori
     CHECK(clear >= static_cast<int>(definitions().size()) - 8);
 }
 
-TEST_CASE("A bubble keeps off the sheet a step explains", "[tutorial][coach-layer]")
+TEST_CASE("A bubble keeps off the sheet a step explains, and the dim is lighter over a sheet",
+          "[tutorial][coach-layer]")
 {
     const QSize size = GENERATE(big, least);
     CAPTURE(size);
@@ -499,10 +500,17 @@ TEST_CASE("A bubble keeps off the sheet a step explains", "[tutorial][coach-laye
     const QRect sheet = scaledTo(rectOf(Part::RoundResults, 0, 0), size);
 
     // Step 36 lights one row of the round sheet.
+    stage.layer.showStep(stepOf(35));
+    const QColor bare = stage.layer.dimColour();
+    CHECK(bare == Theme::dark().table.scrim);
+
     stage.layer.setLocator(locatorAt(size), surroundingsWithSheet(size));
     stage.layer.showStep(stepOf(35));
 
     CHECK_FALSE(stage.layer.bubbleRect().intersects(sheet));
+    CHECK(stage.layer.dimColour().alpha() < bare.alpha());
+    CHECK(stage.layer.dimColour().alpha() > bare.alpha() / 2);
+    CHECK(stage.layer.dimColour().red() == bare.red());
 }
 
 TEST_CASE("A body is set in paragraphs, with the gap between them in the bubble's height",

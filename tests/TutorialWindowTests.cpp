@@ -4,6 +4,7 @@
 #include "MainWindow.h"
 #include "WindowDriving.h"
 
+#include "paint/Theme.h"
 #include "table/BidStripItem.h"
 #include "table/HandItem.h"
 #include "table/Motion.h"
@@ -415,13 +416,16 @@ TEST_CASE("The ring on a card of your hand stops where your player card begins",
     }
 }
 
-TEST_CASE("Over a sheet the bubble keeps off the sheet", "[tutorial][tutorial-window]")
+TEST_CASE("Over a sheet the bubble keeps off the sheet and the dim is lighter",
+          "[tutorial][tutorial-window]")
 {
     Taught lesson;
     lesson.begin();
 
     REQUIRE(lesson.waitFor(1));
     lesson.scene->setMotion(motion::Pace::Off);
+
+    const QColor scrim = Theme::dark().table.scrim;
 
     for(int number = 35; number <= 44; number++)
     {
@@ -444,6 +448,7 @@ TEST_CASE("Over a sheet the bubble keeps off the sheet", "[tutorial][tutorial-wi
         const QRect shown(sheet->mapTo(&lesson.window, sheet->sheetRect().topLeft()),
                           sheet->sheetRect().size());
         CHECK_FALSE(layer->bubbleRect().intersects(shown));
+        CHECK(layer->dimColour().alpha() < scrim.alpha());
     }
 }
 

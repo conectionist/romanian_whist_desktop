@@ -39,6 +39,9 @@ constexpr qreal ringReach = 6.0;
 constexpr qreal keepOff = 10.0;
 constexpr qreal holeRadius = 10.0;
 
+// How much of the dim stays while a sheet is open: the sheet's scrim is under it already.
+constexpr qreal sheetDim = 0.65;
+
 // What a bubble that covers a panel costs, per whole bubble covered, and the table, and a bubble
 // with no pointer, and the distance to what it speaks of.
 constexpr qreal panelCost = 1000.0;
@@ -261,6 +264,16 @@ void CoachLayer::setLocator(Locator locator, Surround surroundings)
     surround = std::move(surroundings);
 }
 
+QColor CoachLayer::dimColour() const
+{
+    QColor colour = palette.scrim;
+
+    if(sheetUp)
+        colour.setAlphaF(colour.alphaF() * sheetDim);
+
+    return colour;
+}
+
 QPushButton* CoachLayer::nextButton() const
 {
     return next;
@@ -435,6 +448,7 @@ void CoachLayer::place()
     const std::vector<QRectF> avoid = avoiding(lit, ringed);
     const QRectF anchor = anchorOf(lit, ringed);
     const Surroundings around = surround ? surround() : Surroundings();
+    sheetUp = !around.sheets.empty();
 
     std::optional<Placement> chosen = fit(anchor, avoid, around);
 
@@ -657,7 +671,7 @@ void CoachLayer::paintEvent(QPaintEvent*)
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing);
 
-    painter.fillPath(dim, palette.scrim);
+    painter.fillPath(dim, dimColour());
 
     // The ring: gold-bright, with a soft glow round it.
     painter.setBrush(Qt::NoBrush);
