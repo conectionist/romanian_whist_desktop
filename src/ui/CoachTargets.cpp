@@ -202,6 +202,12 @@ std::optional<Target> scoreboardTarget(const SceneMap& map, const TableScene* sc
     return Target{ both, QRegion(both) };
 }
 
+// The scoreboard's run column, where it is drawn.
+std::optional<Target> runColumnTarget(const SceneMap& map, const ScoreboardItem* board)
+{
+    return board ? map.item(board, board->runRect()) : std::nullopt;
+}
+
 template<typename Sheet>
 std::optional<Target> sheetTarget(const QWidget* window)
 {
@@ -310,6 +316,7 @@ std::optional<CoachLayer::Target> CoachTargets::locate(const tutorial::Spot& spo
     case Part::RoundPanel:      return map.panel(scene->roundPanelItem());
     case Part::CardsDealt:      return cardsDealtTarget(map, scene->roundPanelItem());
     case Part::Scoreboard:      return scoreboardTarget(map, scene);
+    case Part::RunColumn:       return runColumnTarget(map, scene->scoreboardItem());
     case Part::TrickPanel:      return map.panel(scene->trickPanelItem());
     case Part::LastTrickButton: return map.panel(scene->lastTrickButton());
 

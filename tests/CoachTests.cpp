@@ -78,6 +78,9 @@ struct Walk
     bool gameOver = false;
     bool finished = false;
 
+    // Whether the game had run to its end while In a full game was on show.
+    bool overAtFullGame = false;
+
     // The most steps held and not let go at once, and whether a release found nothing held.
     std::size_t mostHeld = 0;
     bool strayRelease = false;
@@ -205,6 +208,13 @@ Walk walkTheLesson()
         REQUIRE(step.count == 45);
         expected++;
 
+        // The step after Continue holds the game where it is, whatever the table does meanwhile.
+        if(step.number == 41)
+        {
+            driving::pump(100);
+            walk.overAtFullGame = walk.gameOver;
+        }
+
         pressWrongThings(coach, step, playPrompt);
 
         const std::size_t before = walk.released;
@@ -282,7 +292,7 @@ TEST_CASE("The lesson has 45 steps, and each ends as the storyboard says", "[tut
     const std::vector<std::pair<std::size_t, Ending>> asks = {
         { 12, Ending::Bid },      { 19, Ending::Card },  { 23, Ending::LastTrick },
         { 24, Ending::Close },    { 27, Ending::Card },  { 34, Ending::Card },
-        { 41, Ending::Continue }, { 45, Ending::Finish }
+        { 40, Ending::Continue }, { 45, Ending::Finish }
     };
 
     for(std::size_t number = 1; number <= steps.size(); number++)
@@ -324,6 +334,7 @@ TEST_CASE("The coach walks the whole lesson against the real game, one press at 
     // Every game step the coach received was let go once and never twice, and never two at
     // a time: the game stood in one callback at once.
     CHECK(walk.released == walk.received);
+    CHECK_FALSE(walk.overAtFullGame);
     CHECK(walk.mostHeld <= 1);
     CHECK_FALSE(walk.strayRelease);
 
@@ -382,7 +393,9 @@ TEST_CASE("The coach walks the whole lesson against the real game, one press at 
     CHECK(lights(stepNumber(walk, 38), Part::RoundRow, 0));
     CHECK(lights(stepNumber(walk, 38), Part::RoundRow, 3));
     CHECK(lights(stepNumber(walk, 39), Part::RoundRow, 1));
-    CHECK(lights(stepNumber(walk, 41), Part::RoundContinue));
+    CHECK(lights(stepNumber(walk, 40), Part::RoundContinue));
+    CHECK(lights(stepNumber(walk, 41), Part::Scoreboard));
+    CHECK(lights(stepNumber(walk, 41), Part::RunColumn));
     CHECK(lights(stepNumber(walk, 42), Part::Standings));
     CHECK(lights(stepNumber(walk, 43), Part::FinalHistory));
     CHECK(lights(stepNumber(walk, 44), Part::MenuBar));
@@ -443,13 +456,17 @@ TEST_CASE("A step that ends with Next rings all it lights unless it names a ring
             continue;
         }
 
-        // The steps that name a ring: the three that ring a card of the open hands, and the deal,
-        // which rings the cards dealt on the round panel.
-        const bool names = i + 1 == 6 || i + 1 == 18 || i + 1 == 26 || i + 1 == 28;
+        // The steps that name a ring: the three that ring a card of the open hands, the deal, which
+        // rings the cards dealt on the round panel, and the one that rings the run column.
+        const bool names = i + 1 == 6 || i + 1 == 18 || i + 1 == 26 || i + 1 == 28 || i + 1 == 41;
 
         for(const Spot& spot : step.lit)
-            CHECK(spot.ring
-                  == (!names || spot.part == Part::OpenCard || spot.part == Part::CardsDealt));
+        {
+            const bool named = spot.part == Part::OpenCard || spot.part == Part::CardsDealt
+                            || spot.part == Part::RunColumn;
+
+            CHECK(spot.ring == (!names || named));
+        }
     }
 
     // Step 20: Bob's panel and his two cards, and the Ace on the felt.
@@ -556,7 +573,7 @@ TEST_CASE("A body is in paragraphs where a click is asked for, and in the one st
     // of its own.
     const std::map<std::size_t, int> breaks = { { 12, 1 }, { 19, 2 }, { 20, 1 },
                                                 { 23, 1 }, { 24, 1 }, { 27, 1 },
-                                                { 34, 1 }, { 41, 1 }, { 45, 1 } };
+                                                { 34, 1 }, { 40, 1 }, { 45, 1 } };
 
     for(std::size_t number = 1; number <= definitions().size(); number++)
     {

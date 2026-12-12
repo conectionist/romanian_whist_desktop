@@ -8,6 +8,7 @@
 
 #include <QCoreApplication>
 #include <QGraphicsObject>
+#include <QRectF>
 #include <QSizeF>
 #include <QString>
 
@@ -138,6 +139,10 @@ public:
     // the whole table at the edge.
     void setFolded(bool fold);
     [[nodiscard]] bool isFolded() const { return folded; }
+
+    // Where the run column is, its heading and a cell for each seat, in the panel's own units.
+    // Empty folded, when the column is not drawn.
+    [[nodiscard]] QRectF runRect() const;
 
     [[nodiscard]] QRectF boundingRect() const override;
 

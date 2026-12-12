@@ -247,6 +247,9 @@ CoachLayer::CoachLayer(QWidget* window) : QWidget(window)
             child->installEventFilter(this);
     }
 
+    for(Overlay* sheet : window->findChildren<Overlay*>())
+        sheet->installEventFilter(this);
+
     next = new SheetButton(tutorial::Coach::nextLabel(), SheetButton::Kind::Primary, this);
     next->setObjectName("coachNext");
     next->setDefault(true);
@@ -830,6 +833,15 @@ bool CoachLayer::focusNextInside(bool forward)
     return true;
 }
 
+void CoachLayer::relocateSoon()
+{
+    if(relocating)
+        return;
+
+    relocating = true;
+    QMetaObject::invokeMethod(this, &CoachLayer::relocate, Qt::QueuedConnection);
+}
+
 void CoachLayer::raiseSoon()
 {
     QMetaObject::invokeMethod(this, [this]
@@ -862,11 +874,7 @@ bool CoachLayer::eventFilter(QObject* watched, QEvent* event)
 
             // The widgets below are laid out after this event has passed, so where they are is
             // asked once it has.
-            if(!relocating)
-            {
-                relocating = true;
-                QMetaObject::invokeMethod(this, &CoachLayer::relocate, Qt::QueuedConnection);
-            }
+            relocateSoon();
         }
         else if(event->type() == QEvent::ChildAdded)
         {
@@ -883,6 +891,11 @@ bool CoachLayer::eventFilter(QObject* watched, QEvent* event)
     {
         raiseSoon();
     }
+
+    // A sheet that closes as a step begins is still showing when the step is placed.
+    if((event->type() == QEvent::Show || event->type() == QEvent::Hide)
+       && qobject_cast<Overlay*>(watched))
+        relocateSoon();
 
     return QWidget::eventFilter(watched, event);
 }

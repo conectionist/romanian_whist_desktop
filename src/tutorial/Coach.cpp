@@ -131,6 +131,12 @@ Spot scoreboard()
     return plain(Part::Scoreboard);
 }
 
+// The run column of the score table, ringed: the one thing the step is about.
+Spot runColumn()
+{
+    return plain(Part::RunColumn, -1, true);
+}
+
 Spot trickPanel()
 {
     return plain(Part::TrickPanel);
@@ -616,8 +622,17 @@ const std::vector<StepDef>& definitions()
           { Word::Seat1 } },
         // 40
         { after(),
+          Ending::Continue,
+          { continueButton() },
+          QT_TRANSLATE_NOOP("tutorial", "Continue"),
+          QT_TRANSLATE_NOOP(
+              "tutorial",
+              "In a game, the results stay up until you click Continue.\n\nClick it now."),
+          {} },
+        // 41
+        { after(),
           Ending::Next,
-          { roundResults() },
+          { scoreboard(), runColumn() },
           QT_TRANSLATE_NOOP("tutorial", "In a full game"),
           QT_TRANSLATE_NOOP(
               "tutorial",
@@ -625,15 +640,6 @@ const std::vector<StepDef>& definitions()
               "bonus of 10 points, and five misses in a row cost 10; the 1-card rounds do "
               "not count for this. Each new round is started by the next player round the "
               "table."),
-          {} },
-        // 41
-        { after(),
-          Ending::Continue,
-          { continueButton() },
-          QT_TRANSLATE_NOOP("tutorial", "Continue"),
-          QT_TRANSLATE_NOOP(
-              "tutorial",
-              "In a game, the results stay up until you click Continue.\n\nClick it now."),
           {} },
         // 42
         { game(StepKind::GameOver, -1, 0),

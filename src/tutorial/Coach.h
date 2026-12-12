@@ -37,6 +37,7 @@ enum class Part
     RoundPanel,
     CardsDealt, // the words on the round panel that say how many cards are dealt
     Scoreboard, // with its tab
+    RunColumn,  // the scoreboard's run column: its heading and a cell for each player
     TrickPanel,
     LastTrickButton,
     LastTrickSheet,

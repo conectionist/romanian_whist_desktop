@@ -11,6 +11,7 @@
 #include "table/OpenCardsItem.h"
 #include "table/PanelTabItem.h"
 #include "table/RoundPanelItem.h"
+#include "table/ScoreboardItem.h"
 #include "table/SeatItem.h"
 #include "table/TableButtonItem.h"
 #include "table/TableScene.h"
@@ -435,6 +436,10 @@ TEST_CASE("Over a sheet the bubble keeps off the sheet and the dim is lighter",
 
     for(int number = 36; number <= 45; number++)
     {
+        // In a full game is on the table, the round's sheet being gone.
+        if(number == 41)
+            continue;
+
         CAPTURE(number);
         driving::playLessonTo(lesson.window, number);
         REQUIRE(lesson.number() == number);
@@ -692,7 +697,7 @@ TEST_CASE("The lesson has the score table and the trick panel open, and gives th
 
     open(true, true);
 
-    for(const int number : { 9, 15, 22 })
+    for(const int number : { 9, 15, 22, 41 })
     {
         CAPTURE(number);
         driving::playLessonTo(lesson.window, number);
@@ -773,6 +778,63 @@ TEST_CASE("A held Enter presses Next once, and so does a held Space", "[tutorial
         pump(300);
         CHECK(lesson.number() == from + 1);
     }
+}
+
+TEST_CASE("In a full game stands over the table with the run column ringed, and the final results "
+          "wait for its Next",
+          "[tutorial][tutorial-window]")
+{
+    Taught lesson;
+    lesson.begin();
+
+    REQUIRE(lesson.waitFor(1));
+    lesson.scene->setMotion(motion::Pace::Off);
+
+    driving::playLessonTo(lesson.window, 41);
+    REQUIRE(lesson.number() == 41);
+    pump(300);
+
+    // The round's sheet went with Continue: the dim is the table's own, and no sheet is up.
+    for(const Overlay* sheet : lesson.window.findChildren<Overlay*>())
+        CHECK_FALSE(sheet->isVisible());
+
+    const CoachLayer* layer = lesson.layer();
+    CHECK(layer->dimColour() == Theme::dark().table.scrim);
+
+    // The score table is lit, and the one ring is round its run column.
+    auto* view = lesson.window.findChild<TableView*>();
+    const ScoreboardItem* board = lesson.scene->scoreboardItem();
+    REQUIRE(view != nullptr);
+    REQUIRE(board != nullptr);
+
+    const CoachTargets targets(&lesson.window, view, lesson.scene);
+
+    tutorial::Spot whole;
+    whole.part = tutorial::Part::Scoreboard;
+
+    const std::optional<CoachLayer::Target> table = targets.locate(whole);
+    REQUIRE(table.has_value());
+    CHECK(std::ranges::find(layer->litRects(), table->rect) != layer->litRects().end());
+
+    const QRect run = view->mapFromScene(board->mapRectToScene(board->runRect()))
+                          .boundingRect()
+                          .translated(view->viewport()->mapTo(&lesson.window, QPoint()));
+
+    REQUIRE(layer->ringedRects().size() == 1);
+    CHECK(layer->ringedRects().front() == run);
+    CHECK(table->rect.contains(run));
+    CHECK_FALSE(layer->bubbleRect().intersects(table->rect));
+
+    // The game is held where Continue left it: the final results are not up, and do not come up
+    // by themselves.
+    CHECK(shown(lesson.window, "gameOverMainMenu") == nullptr);
+    pump(500);
+    CHECK(lesson.number() == 41);
+    CHECK(shown(lesson.window, "gameOverMainMenu") == nullptr);
+
+    pressRight(lesson.window, "gameOverMainMenu");
+    REQUIRE(lesson.waitFor(42));
+    CHECK(shown(lesson.window, "gameOverMainMenu") != nullptr);
 }
 
 TEST_CASE("The final results are lit from their title down to the last row",

@@ -3,8 +3,11 @@
 
 #include "table/ScoreboardItem.h"
 
+#include <QImage>
+#include <QPainter>
 #include <QString>
 
+#include <algorithm>
 #include <cmath>
 #include <vector>
 
@@ -365,4 +368,78 @@ TEST_CASE("The panel's height follows the seat count and nothing else", "[scoreb
 
     REQUIRE(five > four);
     REQUIRE(six - five == Catch::Approx(five - four));
+}
+
+// The tutorial rings the run column, so the rectangle has to hold the run's heading and the cell of
+// every seat and nothing of the points before it.
+TEST_CASE("The run column has a place of its own, as tall as the table", "[scoreboard]")
+{
+    GameSnapshot snapshot = roundOf(7, 24, 6);
+
+    for(SeatView& seat : snapshot.seats)
+        seat.winStreak = 2;
+
+    ScoreboardItem item(nullptr);
+    REQUIRE(item.runRect().isEmpty());
+
+    item.setSnapshot(snapshot, Theme::dark());
+
+    const QRectF column = item.runRect();
+    const QRectF panel(QPointF(), item.size());
+
+    REQUIRE_FALSE(column.isEmpty());
+    REQUIRE(panel.contains(column));
+
+    // From the top of the heading to the foot of the last row: what the panel keeps above and
+    // below is its border and padding, 13 each.
+    REQUIRE(std::abs(column.top() - 13.0) < 1e-6);
+    REQUIRE(std::abs(panel.height() - column.bottom() - 13.0) < 1e-6);
+
+    // The run is the one text in its own colour, so where it is drawn is where that colour is.
+    const QRectF box = item.boundingRect();
+    QImage image(box.size().toSize(), QImage::Format_ARGB32_Premultiplied);
+    image.fill(Qt::transparent);
+
+    {
+        QPainter painter(&image);
+        painter.translate(-box.topLeft());
+        item.paint(&painter, nullptr, nullptr);
+    }
+
+    const QColor good = Theme::dark().table.good;
+    const auto isRun = [&good](QRgb pixel)
+    {
+        return std::abs(qRed(pixel) - good.red()) + std::abs(qGreen(pixel) - good.green())
+                 + std::abs(qBlue(pixel) - good.blue())
+             < 40;
+    };
+
+    int first = image.width();
+    int last = -1;
+
+    for(int y = 0; y < image.height(); y++)
+    {
+        for(int x = 0; x < image.width(); x++)
+        {
+            if(isRun(image.pixel(x, y)))
+            {
+                first = std::min(first, x);
+                last = std::max(last, x);
+            }
+        }
+    }
+
+    REQUIRE(last >= first);
+
+    const qreal runLeft = first + box.left();
+    const qreal runRight = last + 1 + box.left();
+
+    CHECK(column.left() <= runLeft);
+    CHECK(column.right() >= runRight);
+
+    // Around the run and no wider than its widest wording and a margin.
+    CHECK(column.width() < (runRight - runLeft) * 3.0);
+
+    item.setFolded(true);
+    CHECK(item.runRect().isEmpty());
 }

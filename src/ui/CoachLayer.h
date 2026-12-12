@@ -148,6 +148,7 @@ private:
                                                        const Surroundings& around);
     void place();
     void raiseSoon();
+    void relocateSoon();
     void paintBubble(QPainter& painter) const;
 
     Theme::TablePalette palette = Theme::dark().table;
