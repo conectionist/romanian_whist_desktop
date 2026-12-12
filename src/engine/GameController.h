@@ -80,6 +80,10 @@ public:
     void setHoldsForeheadRounds(bool holds) { holdsForehead = holds; }
     void releaseForeheadRound();
 
+    // Whether each game prepared from now on carries every other seat's cards in its
+    // snapshots (SeatView::openHand), for the tutorial.
+    void setOpenHands(bool open) { openHands = open; }
+
     // New delays for the game in play. A no-op with no game: the next one takes its
     // pacing from prepare().
     void setPacing(Pacing pacing);
@@ -141,6 +145,7 @@ private:
     std::optional<romanian_whist::Seat> humanPlayerSeat;
 
     bool holdsForehead = false;
+    bool openHands = false;
 
     // The engine lives and dies on the game thread, inside runGame(). The pointer
     // is published and withdrawn under this mutex, and stop() calls requestStop()

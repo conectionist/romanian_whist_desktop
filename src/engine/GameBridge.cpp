@@ -25,6 +25,7 @@ void GameBridge::publish(const GameEngine& engine)
     // Before the refresh, which needs the viewer to fill any hand. -1 in a
     // spectator game.
     snapshot.humanSeat = humanSeat ? static_cast<int>(humanSeat->index) : -1;
+    snapshot.openHands = openHands;
 
     // Asked of the engine, so no copy here can drift from it: getActiveSeat() is engaged
     // from just before a provider is asked through onBetPlaced() or onCardPlayed(), so

@@ -139,6 +139,10 @@ public:
     // the next round is scored.
     void setPacing(Pacing pacing);
 
+    // Whether every snapshot carries every other seat's cards in SeatView::openHand, for the
+    // tutorial. Call it before the bridge moves to the game thread: it takes no lock.
+    void setOpenHands(bool open) { openHands = open; }
+
     // Who sits in each seat, in seat order, for publish() to stamp onto each
     // SeatView. Call it before the bridge moves to the game thread: it takes no lock.
     void setProfiles(std::vector<PlayerProfile> seatProfiles);
@@ -199,6 +203,7 @@ private:
     bool pacingPaused = false;
 
     bool holdsForehead = false;
+    bool openHands = false;
 
     // The hold at a Forehead round's start. Guarded by pacingMutex.
     bool foreheadHeld = false;

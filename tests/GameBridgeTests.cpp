@@ -422,6 +422,44 @@ TEST_CASE("Every publishing callback emits a snapshot the GUI thread owns", "[br
         REQUIRE(snapshot->humanSeat == -1);
 }
 
+TEST_CASE("The bridge fills the seats' open cards only when told to", "[bridge]")
+{
+    for(const bool open : { false, true })
+    {
+        INFO("open hands " << open);
+
+        GameBridge bridge(std::nullopt, instant());
+        bridge.setOpenHands(open);
+
+        std::vector<std::shared_ptr<const GameSnapshot>> seen;
+        QObject::connect(&bridge, &GameBridge::stateChanged,
+                         [&seen](std::shared_ptr<const GameSnapshot> snapshot)
+        { seen.push_back(std::move(snapshot)); });
+
+        GameEngine engine;
+        engine.addObserver(&bridge);
+        engine.start(buildSetup());
+        engine.run();
+
+        REQUIRE_FALSE(seen.empty());
+
+        bool sawCards = false;
+
+        for(const auto& snapshot : seen)
+        {
+            REQUIRE(snapshot->openHands == open);
+
+            for(const SeatView& seat : snapshot->seats)
+            {
+                REQUIRE(seat.openHand.size() == (open ? seat.cardsLeft : 0u));
+                sawCards = sawCards || !seat.openHand.empty();
+            }
+        }
+
+        REQUIRE(sawCards == open);
+    }
+}
+
 TEST_CASE("Every snapshot carries each seat's gender and face from its profile", "[bridge]")
 {
     // The engine knows only names, so the gender and the avatar reach a seat from the deal's

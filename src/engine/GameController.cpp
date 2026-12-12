@@ -46,6 +46,7 @@ void GameController::prepare(std::optional<Seat> humanSeat, Pacing pacing)
 
     gameBridge = std::make_unique<GameBridge>(humanSeat, pacing);
     gameBridge->setHoldsForeheadRounds(holdsForehead);
+    gameBridge->setOpenHands(openHands);
 
     // The relay: every signal the game thread raises crosses into this object,
     // which outlives the game and so can purge what it left queued. Never

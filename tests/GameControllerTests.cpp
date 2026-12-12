@@ -136,6 +136,56 @@ TEST_CASE("A game left to itself reaches onGameOver", "[controller]")
     controller.stop();
 }
 
+TEST_CASE("Each game is prepared with the controller's open-hands setting of that moment",
+          "[controller]")
+{
+    GameController controller;
+
+    // The flag every frame of the game just played carried, and whether any frame had cards in
+    // the open. Read on the game thread through a direct connection, then after the game is over.
+    const auto play = [&controller](bool open)
+    {
+        controller.setOpenHands(open);
+        controller.prepare(std::nullopt, instant());
+
+        struct Frames
+        {
+            std::mutex mutex;
+            std::vector<bool> flags;
+            bool sawCards = false;
+        } frames;
+
+        QObject context;
+        QObject::connect(controller.bridge(), &GameBridge::stateChanged, &context,
+                         [&frames](std::shared_ptr<const GameSnapshot> snapshot)
+        {
+            std::scoped_lock lock(frames.mutex);
+            frames.flags.push_back(snapshot->openHands);
+
+            for(const SeatView& seat : snapshot->seats)
+                frames.sawCards = frames.sawCards || !seat.openHand.empty();
+        }, Qt::DirectConnection);
+
+        Outcome outcome(controller);
+        controller.start(buildSetup());
+
+        REQUIRE(outcome.await());
+        REQUIRE(outcome.overCount == 1);
+
+        controller.stop();
+
+        std::scoped_lock lock(frames.mutex);
+
+        REQUIRE_FALSE(frames.flags.empty());
+        REQUIRE(std::ranges::all_of(frames.flags, [open](bool flag) { return flag == open; }));
+        REQUIRE(frames.sawCards == open);
+    };
+
+    // On and then off, on one controller: the setting is read again by each prepare().
+    play(true);
+    play(false);
+}
+
 TEST_CASE("A game dealt from New Game publishes the genders and faces it was dealt", "[controller]")
 {
     // The whole route: buildDeal() puts the profiles on the deal, start() hands them to the bridge
