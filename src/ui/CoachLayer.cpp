@@ -86,6 +86,11 @@ std::vector<qreal> coordinates(qreal from, qreal to)
     return all;
 }
 
+bool isRinged(const std::vector<QRect>& ringed, const QRect& rect)
+{
+    return std::ranges::any_of(ringed, [&](const QRect& ring) { return ring.contains(rect); });
+}
+
 // What a bubble keeps off: each lit rect, with the light and ring round it and a gap.
 std::vector<QRectF> avoiding(const std::vector<QRect>& lit, const std::vector<QRect>& ringed)
 {
@@ -93,12 +98,36 @@ std::vector<QRectF> avoiding(const std::vector<QRect>& lit, const std::vector<QR
 
     for(const QRect& rect : lit)
     {
-        const qreal reach =
-            (std::ranges::find(ringed, rect) != ringed.end() ? ringReach : softReach) + keepOff;
+        const qreal reach = (isRinged(ringed, rect) ? ringReach : softReach) + keepOff;
         avoid.push_back(QRectF(rect).adjusted(-reach, -reach, reach, reach));
     }
 
     return avoid;
+}
+
+// A ring round one thing, or round several of a kind that lie side by side: two open cards of one
+// seat, say.
+struct Ring
+{
+    tutorial::Part part;
+    int seat;
+    QRect rect;
+};
+
+void addToRings(std::vector<Ring>& rings, const tutorial::Spot& spot, const QRect& rect)
+{
+    const QRectF near = QRectF(rect).adjusted(-joined, -joined, joined, joined);
+
+    for(Ring& ring : rings)
+    {
+        if(ring.part == spot.part && ring.seat == spot.seat && near.intersects(QRectF(ring.rect)))
+        {
+            ring.rect |= rect;
+            return;
+        }
+    }
+
+    rings.push_back({ spot.part, spot.seat, rect });
 }
 
 // What the bubble speaks of: the first thing lit, with whatever lies against it.
@@ -272,6 +301,7 @@ void CoachLayer::relocate()
     }
 
     QPainterPath light;
+    std::vector<Ring> rings;
 
     for(const tutorial::Spot& spot : step->lit)
     {
@@ -285,13 +315,16 @@ void CoachLayer::relocate()
         lit.push_back(target->rect);
 
         if(spot.ring)
-            ringed.push_back(target->rect);
+            addToRings(rings, spot, target->rect);
 
         QPainterPath cut;
         cut.addRoundedRect(QRectF(target->rect).adjusted(-reach, -reach, reach, reach), holeRadius,
                            holeRadius);
         light = light.united(cut);
     }
+
+    for(const Ring& ring : rings)
+        ringed.push_back(ring.rect);
 
     for(const tutorial::Spot& spot : step->click)
     {

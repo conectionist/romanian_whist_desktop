@@ -391,6 +391,39 @@ TEST_CASE("The coach walks the whole lesson against the real game, one press at 
     CHECK(ringedOpen(27, 3, Card(Rank::Jack, Suit::Hearts)));
 }
 
+TEST_CASE("A step that ends with Next rings all it lights unless it names a ring",
+          "[tutorial][coach]")
+{
+    const std::vector<StepDef>& steps = definitions();
+
+    for(std::size_t i = 0; i < steps.size(); i++)
+    {
+        const StepDef& step = steps[i];
+        INFO("step " << i + 1);
+
+        if(step.ending != Ending::Next)
+        {
+            continue;
+        }
+
+        // The steps that ring a card of the open hands are the three that name a ring.
+        const bool names = i + 1 == 17 || i + 1 == 25 || i + 1 == 27;
+
+        for(const Spot& spot : step.lit)
+            CHECK(spot.ring == (!names || spot.part == Part::OpenCard));
+    }
+
+    // Step 19: Bob's panel and his two cards, and the Ace on the felt.
+    std::vector<Part> lit;
+
+    for(const Spot& spot : steps[18].lit)
+        lit.push_back(spot.part);
+
+    CHECK(lit
+          == std::vector<Part>{ Part::PlayerCard, Part::OpenCard, Part::OpenCard,
+                                Part::TableCard });
+}
+
 TEST_CASE("A step that is not the one asked for takes no click, and Next no ask",
           "[tutorial][coach]")
 {

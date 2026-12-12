@@ -185,13 +185,31 @@ Spot menuBar()
     return plain(Part::MenuBar);
 }
 
+// A step that ends with Next and names no ring rings everything it lights; one that names a
+// ring, and a step that asks for a click, rings only that.
+std::vector<StepDef> ringedSteps(std::vector<StepDef> steps)
+{
+    for(StepDef& step : steps)
+    {
+        const bool named = std::ranges::any_of(step.lit, &Spot::ring);
+
+        if(step.ending != Ending::Next || named)
+            continue;
+
+        for(Spot& spot : step.lit)
+            spot.ring = true;
+    }
+
+    return steps;
+}
+
 } // namespace
 
 // The words are the storyboard's, a bubble each. `%1` and the rest stand for the names of the
 // seats and the scoreboard's column headings, in the order each step lists them.
 const std::vector<StepDef>& definitions()
 {
-    static const std::vector<StepDef> steps = {
+    static const std::vector<StepDef> steps = ringedSteps({
         // 1
         { game(StepKind::GameStarted, -1, 0),
           Ending::Next,
@@ -396,7 +414,7 @@ const std::vector<StepDef>& definitions()
         // 19
         { game(StepKind::CardRequested, 3, 1),
           Ending::Next,
-          { openCard(3, 1, false), openCard(3, 2, false), table(0) },
+          { player(3), openCard(3, 1, false), openCard(3, 2, false), table(0) },
           QT_TRANSLATE_NOOP("tutorial", "Suit before trump"),
           QT_TRANSLATE_NOOP(
               "tutorial",
@@ -644,7 +662,7 @@ const std::vector<StepDef>& definitions()
               "That is the whole game. New Game sets up a real one; Main menu takes you "
               "back."),
           {} },
-    };
+    });
 
     return steps;
 }

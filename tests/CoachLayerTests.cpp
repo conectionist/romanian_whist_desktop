@@ -215,6 +215,43 @@ TEST_CASE("A step lights what it names and rings the one thing to click", "[tuto
     CHECK(stage.layer.clickRegion() == QRegion(lit[3]));
 }
 
+TEST_CASE("A step that ends with Next rings everything it lights, as one ring where cards lie side "
+          "by side",
+          "[tutorial][coach-layer]")
+{
+    Stage stage(big);
+
+    // Step 2: four name panels, none beside another.
+    stage.layer.showStep(stepOf(1));
+    CHECK(stage.layer.litRects().size() == 4);
+    CHECK(stage.layer.ringedRects().size() == 4);
+
+    // Step 17 names its ring, on one card.
+    stage.layer.showStep(stepOf(16));
+    CHECK(stage.layer.ringedRects().size() == 1);
+
+    // Step 19, with two cards of Bob's a few pixels apart: his panel, the two cards in one ring and
+    // the Ace on the felt.
+    const QRect first(290, 640, 70, 100);
+    const QRect second(366, 640, 70, 100);
+
+    stage.layer.setLocator([&](const Spot& spot) -> std::optional<CoachLayer::Target>
+    {
+        QRect rect = rectOf(spot.part, spot.seat, 0);
+
+        if(spot.part == Part::OpenCard)
+            rect = spot.trick == 1 ? first : second;
+
+        return CoachLayer::Target{ rect, QRegion(rect) };
+    }, surroundingsAt(big));
+
+    stage.layer.showStep(stepOf(18));
+
+    CHECK(stage.layer.litRects().size() == 4);
+    REQUIRE(stage.layer.ringedRects().size() == 3);
+    CHECK(stage.layer.ringedRects()[1] == first.united(second));
+}
+
 TEST_CASE("A step that ends with Next lets no click through, and one that asks for a click lets "
           "that click through and nothing else",
           "[tutorial][coach-layer]")
