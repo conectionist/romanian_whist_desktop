@@ -31,6 +31,20 @@ The game's website is [ewhist.ro](https://ewhist.ro). It is also played in a bro
   game again.
 - **English and Romanian.**
 
+## The tutorial
+
+New to the game? Click **Tutorial** on the main menu. It is one real round of three cards, played
+at the real table against three computer players, with a coach that tells you what each part of
+the screen is and which card or bid to click next. Only the click it asks for works, so you cannot
+go wrong, and the cards of the others are face up. It teaches the bids, following suit, trumps and
+the score, then the round's results, and ends on the final results, where you can start a game or
+go back to the menu. **Leave tutorial** in the coach's bubble takes you back at any step. It runs
+in English and in Romanian.
+
+<p align="center">
+  <img src="docs/readme/tutorial.png" alt="The tutorial's coach asking for your bid, with the bid strip, your hand and the trump lit" width="640">
+</p>
+
 ## Screenshots
 
 ### Starting a game
@@ -40,7 +54,7 @@ The game opens on a menu. **New Game** asks only for your name, and **Deal** sta
 options** holds the fixed deal.
 
 <p align="center">
-  <img src="docs/readme/main-menu.png" alt="The main menu, with New Game and Quit" width="640">
+  <img src="docs/readme/main-menu.png" alt="The main menu, with New Game, Tutorial and Quit" width="640">
 </p>
 
 <p align="center">
