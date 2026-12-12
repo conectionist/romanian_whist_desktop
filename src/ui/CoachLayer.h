@@ -84,11 +84,12 @@ public:
     [[nodiscard]] bool hasStep() const { return step.has_value(); }
     [[nodiscard]] const tutorial::Step* shownStep() const { return step ? &*step : nullptr; }
 
-    // What the tests read: the bubble, where the step count is in it, where its pointer is, the
-    // spots as located, those with a ring, the clickable part, the dim, the buttons and the size
-    // of the body's type.
+    // What the tests read: the bubble, where the step count and each paragraph are in it, where
+    // its pointer is, the spots as located, those with a ring, the clickable part, the dim, the
+    // buttons and the size of the body's type.
     [[nodiscard]] QRect bubbleRect() const;
     [[nodiscard]] QRectF countRect() const;
+    [[nodiscard]] QRectF paragraphBox(int index) const;
     [[nodiscard]] Side pointerSide() const { return placed.side; }
     [[nodiscard]] const std::vector<QRect>& litRects() const { return lit; }
     [[nodiscard]] const std::vector<QRect>& ringedRects() const { return ringed; }

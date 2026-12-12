@@ -15,6 +15,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
 #include <limits>
 #include <ranges>
 #include <utility>
@@ -311,6 +312,13 @@ QRect CoachLayer::bubbleRect() const
 QRectF CoachLayer::countRect() const
 {
     return step ? frame.counted.translated(placed.box.topLeft()) : QRectF();
+}
+
+QRectF CoachLayer::paragraphBox(int index) const
+{
+    return step ? frame.paragraphBoxes.at(static_cast<std::size_t>(index))
+                      .translated(placed.box.topLeft())
+                : QRectF();
 }
 
 void CoachLayer::showStep(const tutorial::Step& shown)

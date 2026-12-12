@@ -354,7 +354,7 @@ TEST_CASE("The coach walks the whole lesson against the real game, one press at 
 
     // The first steps, and the deal that comes before the cards are dealt.
     const std::vector<QString> firstTitles = {
-        "Welcome!", "The players", "The rounds", "Two special rounds", "Open cards, only here",
+        "Welcome!", "The players", "The rounds", "Forehead and Hidden", "Open cards, only here",
         "The deal", "Your cards",  "The trump"
     };
 
@@ -369,6 +369,7 @@ TEST_CASE("The coach walks the whole lesson against the real game, one press at 
     CHECK(stepNumber(walk, 10).title == "John bids 2");
     CHECK(stepNumber(walk, 11).title == "Carol bids 0");
     CHECK(stepNumber(walk, 14).title == "Bob bids 2");
+    CHECK(stepNumber(walk, 41).title == "Runs");
     CHECK_THAT(stepNumber(walk, 13).body.toStdString(),
                ContainsSubstring("Here Bob bids last. John bid 2. Carol bid 0"));
     CHECK_THAT(stepNumber(walk, 20).body.toStdString(),
@@ -581,15 +582,15 @@ TEST_CASE("A step after a card waits for the table to stop moving", "[tutorial][
     CHECK(coach.current()->number == 11);
 }
 
-TEST_CASE("A body is in paragraphs where a click is asked for, and in the one step that breaks "
-          "after what was led",
+TEST_CASE("A body is in paragraphs where a click is asked for, after what was led, and in the "
+          "step on Forehead and Hidden",
           "[tutorial][coach]")
 {
     // The breaks of each step's body: the sentence that says what to click or press is a paragraph
     // of its own.
-    const std::map<std::size_t, int> breaks = { { 12, 1 }, { 19, 2 }, { 20, 1 },
-                                                { 23, 1 }, { 24, 1 }, { 27, 1 },
-                                                { 34, 1 }, { 40, 1 }, { 45, 1 } };
+    const std::map<std::size_t, int> breaks = { { 4, 3 },  { 12, 1 }, { 19, 2 }, { 20, 1 },
+                                                { 23, 1 }, { 24, 1 }, { 27, 1 }, { 34, 1 },
+                                                { 40, 1 }, { 45, 1 } };
 
     for(std::size_t number = 1; number <= definitions().size(); number++)
     {
@@ -601,6 +602,14 @@ TEST_CASE("A body is in paragraphs where a click is asked for, and in the one st
         CHECK(QString::fromUtf8(definitions()[number - 1].body).count(QStringLiteral("\n\n"))
               == want);
     }
+
+    // The two words that head a paragraph stand alone on its first line: a line break, not a
+    // paragraph, between each and what it says.
+    const QString forehead = QString::fromUtf8(definitions()[3].body);
+
+    CHECK(forehead.count(QStringLiteral("\n")) == 8);
+    CHECK(forehead.contains(QStringLiteral("\n\nForehead\nNormally, ")));
+    CHECK(forehead.contains(QStringLiteral("\n\nHidden\nIn a Hidden round ")));
 }
 
 TEST_CASE("Every word of the tutorial is in Romanian, with the same places for the names",
@@ -664,5 +673,13 @@ TEST_CASE("The tutorial speaks Romanian with Romanian names and the scoreboard's
                ContainsSubstring("Adiță pariază ultimul. Dănuț a licitat 2. Mihai a licitat 0"));
     CHECK_THAT(stepNumber(walk, 20).body.toStdString(),
                ContainsSubstring("Adiță are și treflă, și atu"));
+
+    // Each of the two special rounds is named alone on the line above what is said of it.
+    CHECK(stepNumber(walk, 4).title == QString::fromUtf8("Fruntea și Neveul"));
+    CHECK_THAT(stepNumber(walk, 4).body.toStdString(),
+               ContainsSubstring("\n\nFruntea\nÎn mod normal, la o rundă"));
+    CHECK_THAT(stepNumber(walk, 4).body.toStdString(),
+               ContainsSubstring("\n\nNeveul\nCând se joacă Neveul, nimeni"));
+    CHECK(stepNumber(walk, 41).title == QString::fromUtf8("Serii"));
     checkNoPlaceholderLeft(walk);
 }

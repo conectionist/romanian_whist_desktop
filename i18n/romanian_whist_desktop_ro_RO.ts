@@ -1803,8 +1803,8 @@ Whist</source>
     </message>
     <message>
         <location line="+1"/>
-        <source>A game has many rounds, and a round&apos;s number says how many cards each player gets. With four players there are four rounds of 1 card, then one round each of 2, 3, 4, 5, 6 and 7 cards, four rounds of 8, back down from 7 to 2, and four rounds of 1 again. As a rule, two special rounds follow: Forehead and Hidden. This panel shows where you are. This tutorial plays a single demonstration round, of 3 cards.</source>
-        <translation>Un joc are multe runde, iar numărul rundei arată câte cărți primește fiecare jucător. În patru jucători sunt patru runde de 1 carte, apoi câte o rundă de 2, 3, 4, 5, 6, 7 cărți, patru runde de 8, înapoi de la 7 la 2 și din nou patru runde de 1. Și, de regulă, mai există încă 2 runde speciale: Fruntea și Neveul. Panoul acesta îți arată unde ești. În acest tutorial se va juca o singură rundă demonstrativă, de 3 cărți.</translation>
+        <source>A game has several rounds, and the number of cards each player gets is not the same in every round. With four players there are four rounds of 1 card, then one round each of 2, 3, 4, 5, 6 and 7 cards, four rounds of 8 cards, back down from 7 to 2, and four rounds of 1 again. As a rule, two special rounds follow: Forehead and Hidden. This panel shows where you are. This tutorial plays a single (demonstration) round, of 3 cards.</source>
+        <translation>Un joc are mai multe runde, iar numărul de cărți primite de fiecare jucător nu e același în fiecare rundă. În patru jucători sunt patru runde de 1 carte, apoi câte o rundă de 2, 3, 4, 5, 6, 7 cărți, patru runde de 8 cărți, înapoi de la 7 la 2 și din nou patru runde de 1. Și, de regulă, mai există încă 2 runde speciale: Fruntea și Neveul. Panoul acesta îți arată unde ești. În acest tutorial se va juca o singură rundă (demonstrativă), de 3 cărți.</translation>
     </message>
     <message>
         <location line="+10"/>
@@ -1838,13 +1838,29 @@ Whist</source>
     </message>
     <message>
         <location line="+10"/>
-        <source>Two special rounds</source>
-        <translation>Două runde speciale</translation>
+        <source>Forehead and Hidden</source>
+        <translation>Fruntea și Neveul</translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>A moment ago two special rounds at the end were mentioned: Forehead and Hidden. In them each player gets one card, but what you see changes. Normally, in a round of one card, you see your own card and not the other players&apos;. In a Forehead round it is exactly the other way round: you see every other player&apos;s card, but not your own. In a Hidden round nobody sees any card, so in that round you play completely at random. The game tells you when a Forehead or a Hidden round is played.</source>
-        <translation>Am menționat adineauri două runde speciale la final: Fruntea și Neveul. În aceste runde fiecare jucător primește o carte, dar se schimbă ce vezi. În mod normal, la o rundă de o carte, vezi cartea ta și nu vezi cărțile celorlalți jucători. Când se joacă Fruntea, e fix invers: vezi toate celelalte cărți (ale fiecărui jucător), în afară de a ta. Când se joacă Neveul, nimeni nu vede nicio carte. Practic, în acea rundă, joci complet la întâmplare. Jocul te anunță când se joacă ori Fruntea, ori Neveul.</translation>
+        <source>When a Forehead or a Hidden round is played, each player gets one card. The difference from an ordinary round is in what each player sees.
+
+Forehead
+Normally, in a round of one card, you see your own card and not the other players&apos;. In a Forehead round it is exactly the other way round: you see every other player&apos;s card, but not your own.
+
+Hidden
+In a Hidden round nobody sees any card. In effect, you play that round completely at random.
+
+The game tells you when a Forehead or a Hidden round is played.</source>
+        <translation>Când se joacă Fruntea sau Neveul, jucătorii primesc câte o carte. Diferența față de o rundă obișnuită constă în ceea ce vede fiecare jucător.
+
+Fruntea
+În mod normal, la o rundă de o carte, vezi cartea ta și nu vezi cărțile celorlalți jucători. Când se joacă Fruntea, e fix invers: vezi toate celelalte cărți (ale fiecărui jucător), în afară de a ta.
+
+Neveul
+Când se joacă Neveul, nimeni nu vede nicio carte. Practic, în acea rundă, joci complet la întâmplare.
+
+Jocul te anunță când se joacă ori Fruntea, ori Neveul.</translation>
     </message>
     <message>
         <location line="+10"/>
@@ -2214,13 +2230,13 @@ New Game sets up a real one; Main menu takes you back.</source>
     </message>
     <message>
         <location line="+8"/>
-        <source>In a full game</source>
-        <translation>Într-un joc întreg</translation>
+        <source>Runs</source>
+        <translation>Serii</translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>The points add up from round to round. Five exact bids in a row earn a bonus of 10 points, and five misses in a row cost 10; the 1-card rounds do not count for this. Each new round is started by the next player round the table.</source>
-        <translation>Punctele se adună de la o rundă la alta. Cinci pariuri corecte la rând aduc un bonus de 10 puncte, iar cinci greșite la rând costă 10; jocurile de 1 nu se pun la socoteală. Fiecare rundă nouă este începută de următorul jucător de la masă.</translation>
+        <source>The points add up from round to round. Five exact bids in a row earn 10 points (this is called a bonus), and five misses in a row cost 10 (this is called a penalty); the 1-card rounds do not count for this. Each new round is started by the next player round the table.</source>
+        <translation>Punctele se adună de la o rundă la alta. Cinci pariuri corecte la rând aduc un bonus de 10 puncte (se numește premiere), iar cinci greșite la rând costă 10 (se numește penalizare); jocurile de 1 nu se pun la socoteală. Fiecare rundă nouă este începută de următorul jucător de la masă.</translation>
     </message>
     <message>
         <location line="+11"/>

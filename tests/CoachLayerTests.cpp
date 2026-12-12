@@ -10,6 +10,7 @@
 
 #include <QApplication>
 #include <QCoreApplication>
+#include <QImage>
 #include <QPushButton>
 #include <QRect>
 #include <QRegion>
@@ -24,6 +25,7 @@
 #include <cstddef>
 #include <map>
 #include <optional>
+#include <utility>
 #include <vector>
 
 using namespace tutorial;
@@ -245,6 +247,53 @@ void checkTheCount(const CoachLayer& layer)
     const bool inTheRoom = std::abs(middle - (roomLeft + roomRight) / 2.0) <= 2.0;
 
     CHECK((onTheBubble || (!roomy && inTheRoom)));
+}
+
+// The runs of rows in `box` that hold text, which is light on the bubble's dark panel.
+std::vector<std::pair<int, int>> textLines(const QImage& image, const QRectF& box)
+{
+    std::vector<std::pair<int, int>> lines;
+    int first = -1;
+
+    for(int y = static_cast<int>(box.top()); y <= static_cast<int>(box.bottom()) + 1; y++)
+    {
+        bool ink = false;
+
+        for(int x = static_cast<int>(box.left()); x < static_cast<int>(box.right()) && !ink; x++)
+            ink = qGray(image.pixel(x, y)) > 150;
+
+        if(ink && first < 0)
+            first = y;
+
+        if(!ink && first >= 0)
+        {
+            lines.emplace_back(first, y - 1);
+            first = -1;
+        }
+    }
+
+    return lines;
+}
+
+// How far across the text in rows `rows` reaches.
+int textWidth(const QImage& image, const QRectF& box, const std::pair<int, int>& rows)
+{
+    int left = static_cast<int>(box.right());
+    int right = static_cast<int>(box.left());
+
+    for(int y = rows.first; y <= rows.second; y++)
+    {
+        for(int x = static_cast<int>(box.left()); x < static_cast<int>(box.right()); x++)
+        {
+            if(qGray(image.pixel(x, y)) > 150)
+            {
+                left = std::min(left, x);
+                right = std::max(right, x);
+            }
+        }
+    }
+
+    return right - left;
 }
 
 }
@@ -621,6 +670,65 @@ TEST_CASE("A body is set in paragraphs, with the gap between them in the bubble'
 
     stage.layer.showStep(stepOf(1));
     CHECK(stage.layer.paragraphCount() == 1);
+}
+
+TEST_CASE("A line break inside a paragraph is a line of its own, with no gap, and the bubble "
+          "counts it",
+          "[tutorial][coach-layer]")
+{
+    Stage stage(big);
+
+    Step step;
+    step.number = 4;
+    step.count = 45;
+    step.title = QStringLiteral("Title");
+
+    const auto show = [&](const QString& body)
+    {
+        step.body = body;
+        stage.layer.showStep(step);
+        QTest::qWait(20);
+
+        return stage.layer.bubbleRect().height();
+    };
+
+    const int together = show(QStringLiteral("Forehead In a Forehead round, the rest."));
+    const QImage oneLine = stage.window.grab().toImage();
+    const QRectF oneBox = stage.layer.paragraphBox(0);
+
+    CHECK(stage.layer.paragraphCount() == 1);
+    CHECK(textLines(oneLine, oneBox).size() == 1);
+
+    const int broken = show(QStringLiteral("Forehead\nIn a Forehead round, the rest."));
+    const QImage twoLines = stage.window.grab().toImage();
+    const QRectF box = stage.layer.paragraphBox(0);
+
+    // One paragraph, drawn as two lines: the word alone, then the sentence.
+    CHECK(stage.layer.paragraphCount() == 1);
+
+    const std::vector<std::pair<int, int>> lines = textLines(twoLines, box);
+    REQUIRE(lines.size() == 2);
+    CHECK(textWidth(twoLines, box, lines[0]) < textWidth(twoLines, box, lines[1]) / 2);
+
+    // The box and the bubble are one line taller, the line being the distance between the two.
+    const int pitch = lines[1].first - lines[0].first;
+
+    CHECK(box.height() - oneBox.height() >= pitch);
+    CHECK(box.bottom() >= lines[1].second);
+    CHECK(broken - together >= pitch);
+    CHECK(stage.layer.bubbleRect().bottom() > box.bottom());
+
+    // Two paragraphs, as a blank line makes them, are further apart than the two lines are.
+    const int apart = show(QStringLiteral("Forehead\n\nIn a Forehead round, the rest."));
+    const QImage twoParagraphs = stage.window.grab().toImage();
+    const QRectF both = stage.layer.paragraphBox(0).united(stage.layer.paragraphBox(1));
+
+    CHECK(stage.layer.paragraphCount() == 2);
+    CHECK(apart > broken);
+
+    const std::vector<std::pair<int, int>> paragraphs = textLines(twoParagraphs, both);
+    REQUIRE(paragraphs.size() == 2);
+    CHECK(paragraphs[1].first - paragraphs[0].first > pitch);
 }
 
 TEST_CASE("The step count is centred on the bubble, whether or not there is a Next",

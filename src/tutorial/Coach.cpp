@@ -250,27 +250,30 @@ const std::vector<StepDef>& definitions()
           QT_TRANSLATE_NOOP("tutorial", "The rounds"),
           QT_TRANSLATE_NOOP(
               "tutorial",
-              "A game has many rounds, and a round's number says how many cards each "
-              "player gets. With four players there are four rounds of 1 card, then one "
-              "round each of 2, 3, 4, 5, 6 and 7 cards, four rounds of 8, back down from "
-              "7 to 2, and four rounds of 1 again. As a rule, two special rounds follow: "
-              "Forehead and Hidden. This panel shows where you are. This tutorial plays a "
-              "single demonstration round, of 3 cards."),
+              "A game has several rounds, and the number of cards each player gets is not "
+              "the same in every round. With four players there are four rounds of 1 card, "
+              "then one round each of 2, 3, 4, 5, 6 and 7 cards, four rounds of 8 cards, "
+              "back down from 7 to 2, and four rounds of 1 again. As a rule, two special "
+              "rounds follow: Forehead and Hidden. This panel shows where you are. This "
+              "tutorial plays a single (demonstration) round, of 3 cards."),
           {} },
         // 4
         { after(),
           Ending::Next,
           {},
-          QT_TRANSLATE_NOOP("tutorial", "Two special rounds"),
+          QT_TRANSLATE_NOOP("tutorial", "Forehead and Hidden"),
           QT_TRANSLATE_NOOP(
               "tutorial",
-              "A moment ago two special rounds at the end were mentioned: Forehead and "
-              "Hidden. In them each player gets one card, but what you see changes. "
+              "When a Forehead or a Hidden round is played, each player gets one card. "
+              "The difference from an ordinary round is in what each player sees.\n\n"
+              "Forehead\n"
               "Normally, in a round of one card, you see your own card and not the other "
               "players'. In a Forehead round it is exactly the other way round: you see "
-              "every other player's card, but not your own. In a Hidden round nobody sees "
-              "any card, so in that round you play completely at random. The game tells "
-              "you when a Forehead or a Hidden round is played."),
+              "every other player's card, but not your own.\n\n"
+              "Hidden\n"
+              "In a Hidden round nobody sees any card. In effect, you play that round "
+              "completely at random.\n\n"
+              "The game tells you when a Forehead or a Hidden round is played."),
           {} },
         // 5
         { after(),
@@ -640,13 +643,13 @@ const std::vector<StepDef>& definitions()
         { after(),
           Ending::Next,
           { scoreboard(), runColumn() },
-          QT_TRANSLATE_NOOP("tutorial", "In a full game"),
+          QT_TRANSLATE_NOOP("tutorial", "Runs"),
           QT_TRANSLATE_NOOP(
               "tutorial",
-              "The points add up from round to round. Five exact bids in a row earn a "
-              "bonus of 10 points, and five misses in a row cost 10; the 1-card rounds do "
-              "not count for this. Each new round is started by the next player round the "
-              "table."),
+              "The points add up from round to round. Five exact bids in a row earn 10 "
+              "points (this is called a bonus), and five misses in a row cost 10 (this is "
+              "called a penalty); the 1-card rounds do not count for this. Each new round "
+              "is started by the next player round the table."),
           {} },
         // 42
         { game(StepKind::GameOver, -1, 0),
