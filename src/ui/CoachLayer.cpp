@@ -43,6 +43,7 @@ constexpr qreal panelCost = 1000.0;
 constexpr qreal tableCost = 120.0;
 constexpr qreal apartCost = 150.0;
 constexpr qreal distanceCost = 40.0;
+constexpr qreal leftCost = 4.0;
 
 // The pitch of the places a bubble with no pointer is tried at.
 constexpr qreal pitch = 12.0;
@@ -311,6 +312,7 @@ void CoachLayer::place()
 
     const std::vector<Look> sizes = looks();
 
+    // The largest bubble that fits and keeps off the panels, or else the largest that fits.
     for(const Look& size : sizes)
     {
         const std::optional<Frame> measured = measure(size.width, size.scale);
@@ -318,10 +320,20 @@ void CoachLayer::place()
         if(!measured)
             continue;
 
-        chosen = choose(*measured, anchor, avoid, around);
+        const std::optional<Placement> found = choose(*measured, anchor, avoid, around);
 
-        if(chosen)
+        if(!found)
+            continue;
+
+        if(!chosen)
         {
+            chosen = found;
+            frame = *measured;
+        }
+
+        if(found->covered == 0.0)
+        {
+            chosen = found;
             frame = *measured;
             break;
         }
@@ -496,7 +508,7 @@ std::optional<CoachLayer::Placement> CoachLayer::choose(const Frame& sized, cons
         if(cost < least)
         {
             least = cost;
-            best = Placement{ box, side, along };
+            best = Placement{ box, side, along, covered };
         }
     };
 
@@ -535,7 +547,12 @@ std::optional<CoachLayer::Placement> CoachLayer::choose(const Frame& sized, cons
     for(const qreal top : coordinates(area.top(), area.bottom() - height))
     {
         for(const qreal left : coordinates(area.left(), area.right() - width))
-            consider(QRectF(left, top, width, height), Side::None, 0.0, apartCost);
+        {
+            // Places as near as each other go to the left, where reading starts.
+            const qreal leftward = (left + width / 2.0 - area.left()) / area.width();
+            consider(QRectF(left, top, width, height), Side::None, 0.0,
+                     apartCost + leftward * leftCost);
+        }
     }
 
     return best;

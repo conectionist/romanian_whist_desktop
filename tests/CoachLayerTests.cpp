@@ -415,6 +415,33 @@ TEST_CASE("The bubble stays inside the window and off what it lights, in every s
     }
 }
 
+TEST_CASE("A bubble keeps off the panels in most steps, at both sizes", "[tutorial][coach-layer]")
+{
+    const QSize size = GENERATE(big, least);
+    CAPTURE(size);
+
+    Stage stage(size);
+    const CoachLayer::Surroundings around = surroundingsAt(size)();
+    int clear = 0;
+
+    for(std::size_t i = 0; i < definitions().size(); i++)
+    {
+        CAPTURE(i + 1);
+
+        stage.layer.showStep(stepOf(i));
+
+        const QRect bubble = stage.layer.bubbleRect();
+        const bool covers = std::ranges::any_of(around.panels, [&](const QRect& panel)
+        { return bubble.intersects(panel); });
+
+        if(!covers)
+            clear++;
+    }
+
+    // Most steps find a place between the panels; a few have none that is not on one.
+    CHECK(clear >= static_cast<int>(definitions().size()) - 8);
+}
+
 TEST_CASE("The bubble is as readable in Romanian, whose words are longer",
           "[tutorial][coach-layer]")
 {

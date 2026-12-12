@@ -123,6 +123,9 @@ private:
 
         // The pointer's tip, along the side it is on, from that side's start.
         qreal along = 0.0;
+
+        // The area of panels it covers.
+        qreal covered = 0.0;
     };
 
     [[nodiscard]] std::optional<Frame> measure(int width, qreal scale) const;
