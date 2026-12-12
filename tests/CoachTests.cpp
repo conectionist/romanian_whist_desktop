@@ -343,10 +343,11 @@ TEST_CASE("The coach walks the whole lesson against the real game, one press at 
     CHECK(stepNumber(walk, 1).lit.empty());
     CHECK(stepNumber(walk, 2).lit.size() == 4);
     CHECK(lights(stepNumber(walk, 4), Part::RoundPanel));
-    CHECK(lights(stepNumber(walk, 5), Part::Hand));
-    CHECK(lights(stepNumber(walk, 6), Part::OpenCards, 0));
-    CHECK(lights(stepNumber(walk, 6), Part::OpenCards, 1));
-    CHECK(lights(stepNumber(walk, 6), Part::OpenCards, 3));
+    CHECK(stepNumber(walk, 5).lit.empty());
+    CHECK(lights(stepNumber(walk, 6), Part::Hand));
+    CHECK(lights(stepNumber(walk, 7), Part::OpenCards, 0));
+    CHECK(lights(stepNumber(walk, 7), Part::OpenCards, 1));
+    CHECK(lights(stepNumber(walk, 7), Part::OpenCards, 3));
     CHECK(lights(stepNumber(walk, 8), Part::Trump));
     CHECK(lights(stepNumber(walk, 10), Part::PlayerCard, 0));
     CHECK(lights(stepNumber(walk, 10), Part::OpenCards, 0));
@@ -500,11 +501,11 @@ TEST_CASE("A step after a card waits for the table to stop moving", "[tutorial][
     };
 
     coach.gameStep(GameStep{ StepKind::GameStarted });
-    for(int i = 0; i < 4; i++)
+    for(int i = 0; i < 5; i++)
         press();
 
     coach.gameStep(GameStep{ StepKind::RoundStarted });
-    for(int i = 0; i < 5; i++)
+    for(int i = 0; i < 4; i++)
         press();
 
     coach.gameStep(GameStep{ StepKind::BetRequested, 0 });

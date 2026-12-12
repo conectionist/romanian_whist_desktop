@@ -260,27 +260,6 @@ const std::vector<StepDef>& definitions()
               "of 3 cards."),
           {} },
         // 5
-        { game(StepKind::RoundStarted, -1, 0),
-          Ending::Next,
-          { hand() },
-          QT_TRANSLATE_NOOP("tutorial", "Your cards"),
-          QT_TRANSLATE_NOOP(
-              "tutorial",
-              "The cards are dealt at random: three each, because this is the round of 3. "
-              "These are yours: the Queen, the Jack and the 10 of clubs."),
-          {} },
-        // 6
-        { after(),
-          Ending::Next,
-          { open(0), open(1), open(3) },
-          QT_TRANSLATE_NOOP("tutorial", "Open cards, only here"),
-          QT_TRANSLATE_NOOP(
-              "tutorial",
-              "In a real game you see only your own cards. Only in this tutorial, the "
-              "other players' cards are shown face up beside their names, so that you can "
-              "follow what each of them does, and why."),
-          {} },
-        // 7
         { after(),
           Ending::Next,
           {},
@@ -290,6 +269,27 @@ const std::vector<StepDef>& definitions()
               "Some games end with two rounds of one card that change what you see. In a "
               "Forehead round you see everyone's card but your own. In a Hidden round "
               "nobody sees any card. The game tells you when one begins."),
+          {} },
+        // 6
+        { game(StepKind::RoundStarted, -1, 0),
+          Ending::Next,
+          { hand() },
+          QT_TRANSLATE_NOOP("tutorial", "Your cards"),
+          QT_TRANSLATE_NOOP(
+              "tutorial",
+              "The cards are dealt at random: three each, because this is the round of 3. "
+              "These are yours: the Queen, the Jack and the 10 of clubs."),
+          {} },
+        // 7
+        { after(),
+          Ending::Next,
+          { open(0), open(1), open(3) },
+          QT_TRANSLATE_NOOP("tutorial", "Open cards, only here"),
+          QT_TRANSLATE_NOOP(
+              "tutorial",
+              "In a real game you see only your own cards. Only in this tutorial, the "
+              "other players' cards are shown face up beside their names, so that you can "
+              "follow what each of them does, and why."),
           {} },
         // 8
         { after(),
