@@ -383,8 +383,13 @@ TEST_CASE("The tutorial's deal plays through with you at seat 2", "[tutorial]")
     std::vector<std::pair<unsigned int, Card>> expected;
 
     for(const tutorial::ScriptedTrick& trick : tutorial::lesson().tricks)
+    {
         for(std::size_t i = 0; i < trick.cards.size(); i++)
-            expected.emplace_back((trick.leader + i) % 4, trick.cards[i]);
+        {
+            const auto seat = static_cast<unsigned int>((trick.leader + i) % 4);
+            expected.emplace_back(seat, trick.cards[i]);
+        }
+    }
 
     REQUIRE(played.plays == expected);
 
