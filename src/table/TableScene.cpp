@@ -84,6 +84,7 @@ TableScene::TableScene(QObject* parent) : QGraphicsScene(parent)
     trick = new TrickItem(&cards, &shadowPictures);
     trick->setZValue(tablespace::z::playedCards);
     addItem(trick);
+    connect(trick, &TrickItem::settled, this, &TableScene::motionSettled);
 
     leadMark = new LeadMarkItem;
     addItem(leadMark);
@@ -214,6 +215,11 @@ void TableScene::announceBids(const GameSnapshot* last, const GameSnapshot& next
         bubbles[i]->say(bidbubble::textFor(yours, next.seats[i].bet), place->panel,
                         seats[i]->scale(), animationPace, theme.table);
     }
+}
+
+bool TableScene::isMoving() const
+{
+    return trick->isFlying();
 }
 
 void TableScene::setMotion(motion::Pace pace)

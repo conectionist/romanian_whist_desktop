@@ -109,6 +109,10 @@ public:
     // The trick, and with it the cards in flight. For tests.
     [[nodiscard]] const TrickItem* trickItem() const { return trick; }
 
+    // Whether a card is in the air: flying to the felt or swept off it. Nothing else on the table
+    // is timed in a way that matters to a reader, and nothing moves at all while the pace is Off.
+    [[nodiscard]] bool isMoving() const;
+
     // Seat `seat`'s bid bubble, shown for a moment as its bid is made. Read-only,
     // for tests. Null for a seat the table has never had.
     [[nodiscard]] BidBubbleItem* bidBubble(std::size_t seat) const
@@ -150,6 +154,10 @@ signals:
 
     // The Forehead notice's "OK".
     void foreheadNoticeAccepted();
+
+    // The cards in the air have landed, or been swept away. Delivered after the fact: ask
+    // isMoving() again, since the next frame may have launched more.
+    void motionSettled();
 
 public:
 

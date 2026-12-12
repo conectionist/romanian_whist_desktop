@@ -314,6 +314,11 @@ void TrickItem::finish(std::size_t index)
     }
 
     updateStacking();
+
+    // Queued, so a card that lands as the next one is launched reports it later, to a trick that
+    // is flying again.
+    if(!isFlying())
+        QMetaObject::invokeMethod(this, &TrickItem::settled, Qt::QueuedConnection);
 }
 
 void TrickItem::finishLeaving()

@@ -657,3 +657,82 @@ TEST_CASE("A new game's first frame sweeps nothing of the last game's", "[trick-
     for(CardItem* card : cardsOf(*scene.trickItem()))
         REQUIRE_FALSE(card->isVisible());
 }
+
+// What the tutorial's bubble waits for: it appears once the card it follows has landed.
+TEST_CASE("The trick says when its cards have stopped moving", "[trick-motion][tutorial]")
+{
+    LoneTrick lone;
+    TrickItem& trick = *lone.trick;
+
+    int settled = 0;
+    bool flyingWhenTold = true;
+
+    QObject::connect(&trick, &TrickItem::settled, &trick, [&]
+    {
+        settled++;
+        flyingWhenTold = trick.isFlying();
+    });
+
+    setTrickOf(trick, tableOf(4, 0));
+    setTrickOf(trick, tableOf(4, 0, { playedBy(1, Rank::Seven) }));
+    setTrickOf(trick, tableOf(4, 0, { playedBy(1, Rank::Seven), playedBy(2, Rank::Nine) }));
+
+    QVariantAnimation* first = held(trick, 0);
+    QVariantAnimation* second = held(trick, 1);
+    REQUIRE(first != nullptr);
+    REQUIRE(second != nullptr);
+
+    QCoreApplication::processEvents();
+    CHECK(settled == 0);
+
+    // One of two has landed: the other is still in the air, so nothing is said.
+    first->setCurrentTime(first->duration());
+    QCoreApplication::processEvents();
+
+    CHECK(settled == 0);
+    CHECK(trick.isFlying());
+
+    // The last one lands, and the trick says so once, with nothing in the air.
+    second->setCurrentTime(second->duration());
+
+    // Not before the loop turns: the end is reported after the fact.
+    CHECK(settled == 0);
+
+    QCoreApplication::processEvents();
+
+    CHECK(settled == 1);
+    CHECK_FALSE(flyingWhenTold);
+    CHECK_FALSE(trick.isFlying());
+}
+
+TEST_CASE("The scene reports the cards in the air and when they have landed",
+          "[trick-motion][tutorial]")
+{
+    TableScene scene;
+    scene.setTheme(Theme::dark());
+    scene.setMotion(motion::Pace::Normal);
+
+    int settled = 0;
+    QObject::connect(&scene, &TableScene::motionSettled, &scene, [&] { settled++; });
+
+    scene.setSnapshot(std::make_shared<const GameSnapshot>(tableOf(4, 0)));
+    CHECK_FALSE(scene.isMoving());
+
+    scene.setSnapshot(std::make_shared<const GameSnapshot>(tableOf(4, 0,
+                                                                   { playedBy(1, Rank::Seven) })));
+    CHECK(scene.isMoving());
+
+    QVariantAnimation* flight = held(*scene.trickItem(), 0);
+    REQUIRE(flight != nullptr);
+    flight->setCurrentTime(flight->duration());
+    QCoreApplication::processEvents();
+
+    CHECK_FALSE(scene.isMoving());
+    CHECK(settled == 1);
+
+    // At Off nothing ever flies, so there is nothing to wait for.
+    scene.setMotion(motion::Pace::Off);
+    scene.setSnapshot(std::make_shared<const GameSnapshot>(
+        tableOf(4, 0, { playedBy(1, Rank::Seven), playedBy(2, Rank::Nine) })));
+    CHECK_FALSE(scene.isMoving());
+}

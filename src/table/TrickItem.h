@@ -105,6 +105,13 @@ public:
     [[nodiscard]] QVariantAnimation* flight(std::size_t index) const;
     [[nodiscard]] bool isFlying() const;
 
+signals:
+    // A flight or a sweep ended and no card was left in the air then. Delivered later than the
+    // end, by which time the next frame's cards may be flying: ask isFlying() again.
+    void settled();
+
+public:
+
     [[nodiscard]] QRectF boundingRect() const override;
 
     void paint(QPainter* painter, const QStyleOptionGraphicsItem* option, QWidget* widget) override;
