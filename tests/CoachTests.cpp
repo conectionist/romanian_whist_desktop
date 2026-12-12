@@ -562,7 +562,7 @@ TEST_CASE("Every word of the tutorial is in Romanian, with the same places for t
         }
     }
 
-    CHECK(Coach::nextLabel() == QString::fromUtf8("Următorul"));
+    CHECK(Coach::nextLabel() == QString::fromUtf8("Mai departe"));
     CHECK(Coach::leaveLabel() == QString::fromUtf8("Ieși din tutorial"));
     CHECK(Coach::stepLabel(3, 44) == QString::fromUtf8("Pasul 3 din 44"));
 }
