@@ -555,6 +555,35 @@ TEST_CASE("Tab and Shift+Tab stay in the coach's bubble, over the table and over
     }
 }
 
+TEST_CASE("A lesson that fails ends, and the failure panel and the menus work",
+          "[tutorial][tutorial-window]")
+{
+    Taught lesson;
+    lesson.begin();
+
+    REQUIRE(lesson.waitFor(1));
+    REQUIRE(lesson.layer() != nullptr);
+    CHECK_FALSE(requireChild<QAction>(lesson.window, "settingsAction")->isEnabled());
+
+    // Delivered by name, as the bridge delivers it: the window deals the one lesson, so a wrong
+    // script has no way in from here.
+    REQUIRE(QMetaObject::invokeMethod(&lesson.window, "showFailure", Qt::DirectConnection,
+                                      Q_ARG(QString, QStringLiteral("the script broke"))));
+    pump(50);
+
+    CHECK(lesson.layer() == nullptr);
+    CHECK(requireChild<QAction>(lesson.window, "settingsAction")->isEnabled());
+
+    QPushButton* mainMenu = shown(lesson.window, "gameOverMainMenu");
+    REQUIRE(mainMenu != nullptr);
+    CHECK(shown(lesson.window, "playAgain") == nullptr);
+
+    mainMenu->click();
+
+    REQUIRE(pumpUntil(5000, [&]
+    { return requireChild<QStackedWidget>(lesson.window)->currentIndex() == 0; }));
+}
+
 TEST_CASE("The final results are lit from their title down to the last row",
           "[tutorial][tutorial-window]")
 {

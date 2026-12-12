@@ -773,6 +773,10 @@ void MainWindow::onGameOver(std::vector<Standing> standings, std::vector<Standin
 
 void MainWindow::showFailure(QString what)
 {
+    // A lesson that failed is over: the panel must work as after any failed game, and under the
+    // coach's layer its buttons are refused and the menus stay locked.
+    endTutorial();
+
     // Neither onGameStopped() nor onGameOver() fires on this path, so the state
     // they move has to be moved here too - otherwise the pause menu is still
     // reachable on a game whose thread has already unwound.
