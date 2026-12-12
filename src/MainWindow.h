@@ -65,9 +65,9 @@ protected:
     // onGameStopped() does not close the window a second time.
     void closeEvent(QCloseEvent* event) override;
 
-    // Tab stays inside the sheet on top. Every widget's Tab comes up to here
-    // unless something below takes it, so this also catches Tab from the menu bar
-    // and the log.
+    // Tab stays inside the coach's bubble while a lesson runs, else inside the sheet on top.
+    // Every widget's Tab comes up to here unless something below takes it, so this also
+    // catches Tab from the menu bar and the log.
     bool focusNextPrevChild(bool next) override;
 
 private slots:

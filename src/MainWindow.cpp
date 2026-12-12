@@ -305,6 +305,10 @@ void MainWindow::applySettings(int botSpeed, bool wait, motion::Pace animations)
 
 bool MainWindow::focusNextPrevChild(bool next)
 {
+    // The coach's layer is over the sheets too, so its buttons are asked first and keep the Tab.
+    if(coachLayer && coachLayer->focusNextInside(next))
+        return true;
+
     if(overlays->focusNextInside(next))
         return true;
 

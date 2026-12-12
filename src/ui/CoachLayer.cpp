@@ -5,7 +5,6 @@
 #include "ui/LitButton.h"
 #include "ui/Overlay.h"
 
-#include <QApplication>
 #include <QChildEvent>
 #include <QFontMetricsF>
 #include <QMetaObject>
@@ -801,7 +800,9 @@ bool CoachLayer::focusNextInside(bool forward)
         return true;
     }
 
-    const auto here = std::ranges::find(ring, QApplication::focusWidget());
+    // window()->focusWidget(), which QApplication::focusWidget() is not when the window is not
+    // the active one.
+    const auto here = std::ranges::find(ring, window()->focusWidget());
     const std::ptrdiff_t count = static_cast<std::ptrdiff_t>(ring.size());
     std::ptrdiff_t to = forward ? 0 : count - 1;
 

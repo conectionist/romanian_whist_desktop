@@ -500,6 +500,61 @@ TEST_CASE("At the least size the bubble of step 26 keeps off the score table and
     }
 }
 
+TEST_CASE("Tab and Shift+Tab stay in the coach's bubble, over the table and over a sheet",
+          "[tutorial][tutorial-window]")
+{
+    Taught lesson;
+    lesson.begin();
+
+    REQUIRE(lesson.waitFor(1));
+    lesson.scene->setMotion(motion::Pace::Off);
+
+    // A table step with Next, a table step that asks for a click, and a sheet step with Next.
+    for(const int number : { 1, 12, 36 })
+    {
+        CAPTURE(number);
+        driving::playLessonTo(lesson.window, number);
+        REQUIRE(lesson.number() == number);
+        pump(150);
+
+        const CoachLayer* layer = lesson.layer();
+        QWidget* next = layer->nextButton();
+        QWidget* leave = layer->leaveButton();
+        const bool hasNext = lesson.step()->ending == tutorial::Ending::Next;
+
+        // Next where there is one; the layer itself where there is not, so Enter never leaves.
+        QWidget* start = hasNext ? next : lesson.window.focusWidget();
+        REQUIRE(start != nullptr);
+        CHECK(lesson.window.focusWidget() == start);
+
+        const auto tab = [&](Qt::KeyboardModifiers modifiers)
+        {
+            QTest::keyClick(lesson.window.focusWidget(), Qt::Key_Tab, modifiers);
+
+            const QWidget* focus = lesson.window.focusWidget();
+            REQUIRE(focus != nullptr);
+            CHECK((focus == layer || layer->isAncestorOf(focus)));
+
+            return focus;
+        };
+
+        if(hasNext)
+        {
+            CHECK(tab(Qt::NoModifier) == leave);
+            CHECK(tab(Qt::NoModifier) == next);
+            CHECK(tab(Qt::ShiftModifier) == leave);
+            CHECK(tab(Qt::ShiftModifier) == next);
+        }
+        else
+        {
+            // Leave is the only stop, and the keyboard stays on it.
+            CHECK(tab(Qt::NoModifier) == leave);
+            CHECK(tab(Qt::NoModifier) == leave);
+            CHECK(tab(Qt::ShiftModifier) == leave);
+        }
+    }
+}
+
 TEST_CASE("The final results are lit from their title down to the last row",
           "[tutorial][tutorial-window]")
 {
