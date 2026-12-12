@@ -203,6 +203,48 @@ struct Stage
 const QSize big(1920, 1080);
 const QSize least(1366, 686);
 
+// A step with nothing lit that ends as `ending` says, to look at the foot of the bubble alone.
+Step bareStep(int number, Ending ending)
+{
+    Step step;
+    step.number = number;
+    step.count = 44;
+    step.title = QStringLiteral("Title");
+    step.body = QStringLiteral("One short line. Another short line.");
+    step.ending = ending;
+
+    return step;
+}
+
+// The count is centred on the bubble, or, where that would crowd Leave or Next, in the room they
+// leave. It keeps the foot's gaps either way, give or take the buttons' rounding.
+void checkTheCount(const CoachLayer& layer)
+{
+    const QRectF count = layer.countRect();
+    const qreal middle = count.center().x();
+    const qreal bubbleMiddle = layer.bubbleRect().center().x() + 0.5;
+
+    const QWidget* leave = layer.leaveButton();
+    const QWidget* next = layer.nextButton();
+
+    const qreal roomLeft = leave->geometry().right() + 1 + 22.0;
+    const qreal roomRight = next->isVisible() ? next->geometry().left() - 16.0
+                                              : layer.bubbleRect().right() + 1 - 24.0;
+
+    CHECK(count.left() >= roomLeft - 2.0);
+    CHECK(count.right() <= roomRight + 2.0);
+
+    // The foot's own line: the count is level with Leave.
+    CHECK(std::abs(count.center().y() - leave->geometry().center().y() - 0.5) <= 1.5);
+
+    const bool roomy = bubbleMiddle - count.width() / 2.0 >= roomLeft + 3.0
+                    && bubbleMiddle + count.width() / 2.0 <= roomRight - 3.0;
+    const bool onTheBubble = std::abs(middle - bubbleMiddle) <= 1.0;
+    const bool inTheRoom = std::abs(middle - (roomLeft + roomRight) / 2.0) <= 2.0;
+
+    CHECK((onTheBubble || (!roomy && inTheRoom)));
+}
+
 }
 
 TEST_CASE("A step lights what it names and rings the one thing to click", "[tutorial][coach-layer]")
@@ -577,6 +619,60 @@ TEST_CASE("A body is set in paragraphs, with the gap between them in the bubble'
 
     stage.layer.showStep(stepOf(1));
     CHECK(stage.layer.paragraphCount() == 1);
+}
+
+TEST_CASE("The step count is centred on the bubble, whether or not there is a Next",
+          "[tutorial][coach-layer]")
+{
+    Stage stage(big);
+
+    for(const Ending ending : { Ending::Next, Ending::Bid })
+    {
+        stage.layer.showStep(bareStep(7, ending));
+
+        REQUIRE(stage.layer.hasStep());
+        CHECK(stage.layer.nextButton()->isVisible() == (ending == Ending::Next));
+
+        const QRectF count = stage.layer.countRect();
+        CHECK(std::abs(count.center().x() - (stage.layer.bubbleRect().center().x() + 0.5)) <= 1.0);
+        checkTheCount(stage.layer);
+    }
+}
+
+TEST_CASE("In a narrow bubble the step count is centred between Leave and Next, a gap from each",
+          "[tutorial][coach-layer]")
+{
+    // The English words, and the Romanian ones, which are longer.
+    std::optional<RomanianTranslation> romanian;
+    std::optional<RunningIn> running;
+
+    if(GENERATE(false, true))
+    {
+        romanian.emplace();
+        running.emplace(language::Language::Romanian);
+    }
+
+    bool shown = false;
+
+    for(const int across : { 360, 380, 400, 420, 440, 460, 480, 500, 520, 560 })
+    {
+        Stage stage(QSize(across, 700));
+
+        for(const Ending ending : { Ending::Next, Ending::Bid })
+        {
+            stage.layer.showStep(bareStep(44, ending));
+
+            if(!stage.layer.hasStep() || stage.layer.bubbleRect().isEmpty())
+                continue;
+
+            shown = true;
+
+            INFO("window " << across << " wide, bubble " << stage.layer.bubbleRect().width());
+            checkTheCount(stage.layer);
+        }
+    }
+
+    CHECK(shown);
 }
 
 TEST_CASE("The bubble is as readable in Romanian, whose words are longer",

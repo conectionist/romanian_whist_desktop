@@ -305,6 +305,11 @@ QRect CoachLayer::bubbleRect() const
     return step ? placed.box.toAlignedRect() : QRect();
 }
 
+QRectF CoachLayer::countRect() const
+{
+    return step ? frame.counted.translated(placed.box.topLeft()) : QRectF();
+}
+
 void CoachLayer::showStep(const tutorial::Step& shown)
 {
     step = shown;
@@ -537,14 +542,25 @@ std::optional<CoachLayer::Frame> CoachLayer::measure(int width, qreal scale) con
     }
 
     // Leave, the count and Next on one line, or this width will not do.
+    constexpr qreal afterLeave = 22.0;
+    constexpr qreal beforeNext = 16.0;
+
     const qreal leaveWidth = smallMetrics.horizontalAdvance(leave->text()) + 4.0;
     const qreal countWidth =
         smallMetrics.horizontalAdvance(tutorial::Coach::stepLabel(shown.number, shown.count));
-    const qreal footNeeds = leaveWidth + 22.0 + countWidth
-                          + (wantsNext ? 16.0 + made.nextSize.width() : 0.0);
+    const qreal roomLeft = made.pad + leaveWidth + afterLeave;
+    const qreal roomRight = made.pad + across
+                          - (wantsNext ? beforeNext + made.nextSize.width() : 0.0);
 
-    if(footNeeds > across)
+    if(roomRight - roomLeft < countWidth)
         return std::nullopt;
+
+    // The count is centred on the bubble. Where that would crowd Leave or Next, it is centred
+    // in the room they leave, a gap away from each.
+    qreal countLeft = (width - countWidth) / 2.0;
+
+    if(countLeft < roomLeft || countLeft + countWidth > roomRight)
+        countLeft = (roomLeft + roomRight - countWidth) / 2.0;
 
     const QRectF room(0.0, 0.0, across, 10000.0);
     const qreal titleHeight =
@@ -563,6 +579,7 @@ std::optional<CoachLayer::Frame> CoachLayer::measure(int width, qreal scale) con
     y += 10.0;
 
     made.foot = QRectF(made.pad, y, across, footHeight);
+    made.counted = QRectF(countLeft, y, countWidth, footHeight);
     y += footHeight + made.pad - 6.0;
 
     made.size = QSizeF(width, std::ceil(y));
@@ -769,7 +786,7 @@ void CoachLayer::paintBubble(QPainter& painter) const
                          frame.paragraphs[static_cast<qsizetype>(i)], wrap);
     }
 
-    // The foot: a faint rule, then Leave and the count on the left, Next on the right.
+    // The foot: a faint rule, then Leave on the left, the count in the middle, Next on the right.
     QColor rule = palette.gold;
     rule.setAlpha(70);
     painter.setPen(QPen(rule, 1));
@@ -779,11 +796,7 @@ void CoachLayer::paintBubble(QPainter& painter) const
     painter.setFont(frame.smallFont);
     painter.setPen(palette.muted);
 
-    const QFontMetricsF small(frame.smallFont);
-    const qreal leaveWidth = small.horizontalAdvance(leave->text()) + 4.0;
-    const QRectF counted = frame.foot.translated(origin).adjusted(leaveWidth + 22.0, 0, 0, 0);
-
-    painter.drawText(counted, Qt::AlignLeft | Qt::AlignVCenter,
+    painter.drawText(frame.counted.translated(origin), Qt::AlignHCenter | Qt::AlignVCenter,
                      tutorial::Coach::stepLabel(shown.number, shown.count));
 }
 
