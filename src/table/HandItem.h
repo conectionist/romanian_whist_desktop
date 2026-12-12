@@ -8,6 +8,7 @@
 #include "table/TableSpace.h"
 
 #include <QGraphicsObject>
+#include <QPainterPath>
 #include <QRectF>
 #include <QSizeF>
 
@@ -90,6 +91,10 @@ public:
     // answer with the middle slot. None for a hand not shown, a card not in it or a sizeless fan.
     [[nodiscard]] std::optional<tablespace::Placement>
     restingPlacement(const romanian_whist::Card& card) const;
+
+    // The part of card `slot` a click reaches, in the scene: its face less the cards drawn over
+    // it. Empty for a slot with no card.
+    [[nodiscard]] QPainterPath slotShape(std::size_t slot) const;
 
     // Plays a slot as though it had been clicked. The digit keys go through here
     // rather than emitting the signal themselves, so both paths run one rule.

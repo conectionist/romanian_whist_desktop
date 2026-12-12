@@ -172,6 +172,10 @@ qt_add_library(desktop_core STATIC
     src/ui/MenuBar.cpp
     src/ui/DropdownMenu.h
     src/ui/DropdownMenu.cpp
+    src/ui/CoachLayer.h
+    src/ui/CoachLayer.cpp
+    src/ui/CoachTargets.h
+    src/ui/CoachTargets.cpp
     src/ui/Overlay.h
     src/ui/Overlay.cpp
     src/ui/PauseOverlay.h

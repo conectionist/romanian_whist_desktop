@@ -120,6 +120,12 @@ public:
         return seat < bubbles.size() ? bubbles[seat] : nullptr;
     }
 
+    // Seat `seat`'s name panel. Null for a seat the table has never had.
+    [[nodiscard]] SeatItem* seatItem(std::size_t seat) const
+    {
+        return seat < seats.size() ? seats[seat] : nullptr;
+    }
+
     // Seat `seat`'s open cards, in a row beside its name panel, shown while the snapshot gives
     // the seat any. The tutorial's window reads where they are. Null for a seat the table has
     // never had.

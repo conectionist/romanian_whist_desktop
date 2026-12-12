@@ -63,6 +63,9 @@ public:
     // How many times the tray's own picture has been painted. For tests.
     [[nodiscard]] std::size_t renders() const { return memo.compositions(); }
 
+    // The tray's frame, without its shadow, in the item's own coordinates.
+    [[nodiscard]] QRectF frameRect() const;
+
     [[nodiscard]] QRectF boundingRect() const override;
 
     void paint(QPainter* painter, const QStyleOptionGraphicsItem* option, QWidget* widget) override;

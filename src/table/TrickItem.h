@@ -105,6 +105,11 @@ public:
     [[nodiscard]] QVariantAnimation* flight(std::size_t index) const;
     [[nodiscard]] bool isFlying() const;
 
+    // Where `seat`'s card lies, in the scene, without its shadow; none for a seat that has
+    // played none. And every card on the felt together.
+    [[nodiscard]] std::optional<QRectF> cardRect(unsigned int seat) const;
+    [[nodiscard]] std::optional<QRectF> cardsRect() const;
+
 signals:
     // A flight or a sweep ended and no card was left in the air then. Delivered later than the
     // end, by which time the next frame's cards may be flying: ask isFlying() again.
