@@ -9,6 +9,7 @@
 #include "table/HandItem.h"
 #include "table/Motion.h"
 #include "table/OpenCardsItem.h"
+#include "table/PanelTabItem.h"
 #include "table/SeatItem.h"
 #include "table/TableButtonItem.h"
 #include "table/TableScene.h"
@@ -32,7 +33,10 @@
 #include <QAction>
 #include <QApplication>
 #include <QCheckBox>
+#include <QCoreApplication>
 #include <QDialog>
+#include <QGraphicsItem>
+#include <QGraphicsSceneMouseEvent>
 #include <QLabel>
 #include <QPushButton>
 #include <QSlider>
@@ -582,6 +586,87 @@ TEST_CASE("A lesson that fails ends, and the failure panel and the menus work",
 
     REQUIRE(pumpUntil(5000, [&]
     { return requireChild<QStackedWidget>(lesson.window)->currentIndex() == 0; }));
+}
+
+TEST_CASE("The lesson has the score table and the trick panel open, and gives the player's "
+          "choice back",
+          "[tutorial][tutorial-window]")
+{
+    Taught lesson;
+
+    // A click on a panel's tab, through the scene as a press and release reach it.
+    const auto clickTab = [&](const QGraphicsItem* tab)
+    {
+        const QPointF middle = tab->mapToScene(tab->boundingRect().center());
+
+        QGraphicsSceneMouseEvent down(QEvent::GraphicsSceneMousePress);
+        down.setScenePos(middle);
+        down.setButton(Qt::LeftButton);
+        down.setButtons(Qt::LeftButton);
+        QCoreApplication::sendEvent(lesson.scene, &down);
+
+        QGraphicsSceneMouseEvent up(QEvent::GraphicsSceneMouseRelease);
+        up.setScenePos(middle);
+        up.setButton(Qt::LeftButton);
+        QCoreApplication::sendEvent(lesson.scene, &up);
+    };
+
+    const auto open = [&](bool scores, bool trick)
+    {
+        REQUIRE(lesson.scene->layout().has_value());
+        CHECK(lesson.scene->layout()->scoresOpen == scores);
+        CHECK(lesson.scene->layout()->trickShown == trick);
+    };
+
+    // A game in which the player folds the score table and hides the trick panel.
+    driving::dealOrdinaryGame(lesson.window, 7);
+    REQUIRE(pumpUntil(10000, [&] { return lesson.scene->layout().has_value(); }));
+    pump(100);
+
+    clickTab(lesson.scene->scoreTabItem());
+    clickTab(lesson.scene->trickTabItem());
+    pump(100);
+    open(false, false);
+
+    driving::backToTheMenu(lesson.window);
+
+    // The lesson has both open, and its steps find them.
+    lesson.begin();
+    REQUIRE(lesson.waitFor(1));
+    lesson.scene->setMotion(motion::Pace::Off);
+
+    auto* view = lesson.window.findChild<TableView*>();
+    REQUIRE(view != nullptr);
+    const CoachTargets targets(&lesson.window, view, lesson.scene);
+
+    open(true, true);
+
+    for(const int number : { 9, 15, 21 })
+    {
+        CAPTURE(number);
+        driving::playLessonTo(lesson.window, number);
+        REQUIRE(lesson.number() == number);
+        pump(150);
+
+        open(true, true);
+
+        for(const tutorial::Spot& spot : lesson.step()->lit)
+        {
+            if(spot.part == tutorial::Part::Scoreboard || spot.part == tutorial::Part::TrickPanel)
+                CHECK(targets.locate(spot).has_value());
+        }
+
+        CHECK_FALSE(lesson.layer()->litRects().empty());
+    }
+
+    // The player's own choice is back for the next game.
+    QTest::mouseClick(lesson.layer()->leaveButton(), Qt::LeftButton);
+    REQUIRE(pumpUntil(5000, [&]
+    { return requireChild<QStackedWidget>(lesson.window)->currentIndex() == 0; }));
+
+    driving::dealOrdinaryGame(lesson.window, 7);
+    pump(300);
+    open(false, false);
 }
 
 TEST_CASE("The final results are lit from their title down to the last row",

@@ -364,6 +364,29 @@ void TableScene::toggleTrick()
     emit refitNeeded();
 }
 
+void TableScene::holdPanelsOpen(bool hold)
+{
+    if(hold == panelsHeld)
+        return;
+
+    panelsHeld = hold;
+
+    if(hold)
+    {
+        keptScoresChoice = scoresChoice;
+        keptTrickChoice = trickChoice;
+        scoresChoice = true;
+        trickChoice = true;
+    }
+    else
+    {
+        scoresChoice = keptScoresChoice;
+        trickChoice = keptTrickChoice;
+    }
+
+    emit refitNeeded();
+}
+
 void TableScene::showForeheadNotice(bool show)
 {
     noticeShown = show;

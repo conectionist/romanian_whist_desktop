@@ -181,6 +181,10 @@ public:
     [[nodiscard]] TableButtonItem* historyButton() const { return history; }
     [[nodiscard]] TableButtonItem* lastTrickButton() const { return lastTrick; }
 
+    // A lesson has both edge panels open whatever the player chose: the choice is kept while this
+    // holds, and comes back, untouched, when it lets go.
+    void holdPanelsOpen(bool hold);
+
 protected:
     // Notes where the cursor is, for cursorPosition(), and passes every event on.
     bool event(QEvent* event) override;
@@ -305,6 +309,11 @@ private:
     // The player's own choice for each edge panel, kept from the click on its tab on.
     std::optional<bool> scoresChoice;
     std::optional<bool> trickChoice;
+
+    // Their value while holdPanelsOpen() holds.
+    bool panelsHeld = false;
+    std::optional<bool> keptScoresChoice;
+    std::optional<bool> keptTrickChoice;
 };
 
 #endif

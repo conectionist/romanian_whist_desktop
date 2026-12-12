@@ -43,10 +43,9 @@ inline const tutorial::Step* lessonStep(const QWidget& window)
     return layer ? layer->shownStep() : nullptr;
 }
 
-// A fixed deal as the last game's, so that the lesson after it gives you the same face every time:
-// the setup dialog, dealt with `seed` and the rest as it opens, and the game left again by Pause
-// and Main menu. Ends on the menu page.
-inline void fixTheFace(MainWindow& window, std::uint32_t seed)
+// An ordinary game dealt from the menu page, through the setup dialog as it opens but for `seed`,
+// which fixes the deal and so the face you get.
+inline void dealOrdinaryGame(MainWindow& window, std::uint32_t seed)
 {
     newgame::Config want = newgame::defaults();
     want.shuffleSeed = seed;
@@ -62,10 +61,22 @@ inline void fixTheFace(MainWindow& window, std::uint32_t seed)
 
     REQUIRE(answer.found);
     REQUIRE(answer.problems.isEmpty());
+}
 
+// The game in play left again by Pause and Main menu. Ends on the menu page.
+inline void backToTheMenu(MainWindow& window)
+{
     requireChild<QAction>(window, "pauseAction")->trigger();
     requireChild<QPushButton>(*requireChild<PauseOverlay>(window), "mainMenu")->click();
     pump(100);
+}
+
+// A fixed deal as the last game's, so that the lesson after it gives you the same face every time.
+// Ends on the menu page.
+inline void fixTheFace(MainWindow& window, std::uint32_t seed)
+{
+    dealOrdinaryGame(window, seed);
+    backToTheMenu(window);
 }
 
 // The one press the step on show asks for. `finish` is the button that ends the lesson:

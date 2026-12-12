@@ -452,6 +452,9 @@ void MainWindow::beginTutorial(std::vector<QString> names)
     // only one that does anything.
     overlays->setLesson([this](tutorial::Ending ending) { return coach && coach->take(ending); });
     menus->setLocked(true);
+
+    // The steps that speak of the score table and the trick panel need them open.
+    scene->holdPanelsOpen(true);
 }
 
 void MainWindow::endTutorial()
@@ -461,6 +464,7 @@ void MainWindow::endTutorial()
 
     overlays->setLesson({});
     menus->setLocked(false);
+    scene->holdPanelsOpen(false);
 
     // Hidden at once, so it takes no more of the mouse; deleted later, because this may be called
     // from its own button's click.
