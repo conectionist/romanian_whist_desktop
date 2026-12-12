@@ -40,7 +40,7 @@ constexpr qreal keepOff = 10.0;
 constexpr qreal holeRadius = 10.0;
 
 // How much of the dim stays while a sheet is open: the sheet's scrim is under it already.
-constexpr qreal sheetDim = 0.65;
+constexpr float sheetDim = 0.65F;
 
 // What a bubble that covers a panel costs, per whole bubble covered, and the table, and a bubble
 // with no pointer, and the distance to what it speaks of.
@@ -106,11 +106,25 @@ std::vector<QRectF> paragraphBoxes(const QStringList& paragraphs, const QFontMet
     {
         const qreal height = metrics.boundingRect(room, Qt::TextWordWrap, text).height();
 
-        boxes.push_back(QRectF(left, top, across, height + 4.0));
+        boxes.emplace_back(left, top, across, height + 4.0);
         top += height + between;
     }
 
     return boxes;
+}
+
+// How much of `box` lies on `rects`, summed.
+qreal areaOver(const QRectF& box, const std::vector<QRect>& rects)
+{
+    qreal area = 0.0;
+
+    for(const QRect& rect : rects)
+    {
+        const QRectF both = box.intersected(QRectF(rect));
+        area += both.width() * both.height();
+    }
+
+    return area;
 }
 
 // What a bubble keeps off: each lit rect, with the light and ring round it and a gap.
@@ -592,16 +606,7 @@ std::optional<CoachLayer::Placement> CoachLayer::choose(const Frame& sized, cons
                 return;
         }
 
-        qreal covered = 0.0;
-
-        for(const std::vector<QRect>* kind : { &around.panels, &around.sheets })
-        {
-            for(const QRect& panel : *kind)
-            {
-                const QRectF both = box.intersected(QRectF(panel));
-                covered += both.width() * both.height();
-            }
-        }
+        const qreal covered = areaOver(box, around.panels) + areaOver(box, around.sheets);
 
         const QRectF onTable = box.intersected(QRectF(around.table));
         const qreal away = std::hypot(box.center().x() - focus.x(), box.center().y() - focus.y());
