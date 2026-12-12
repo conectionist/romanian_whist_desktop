@@ -35,6 +35,7 @@ enum class Part
     TableCards, // every card on the felt
     LeadMark,
     RoundPanel,
+    CardsDealt, // the words on the round panel that say how many cards are dealt
     Scoreboard, // with its tab
     TrickPanel,
     LastTrickButton,

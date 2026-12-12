@@ -283,9 +283,10 @@ qreal contentWidth(const roundpanel::Shown& shown, const Styles& styles)
 }
 
 // Lays the panel out from its top-left, painting as it goes if there is a painter,
-// and returns its height. Every line is centred in `width`.
+// and returns its height. Every line is centred in `width`. `dealt`, if given, is set to
+// where the cards dealt stand in the second line.
 qreal layOut(const roundpanel::Shown& shown, qreal width, const Styles& styles, QPainter* painter,
-             const Theme::TablePalette* palette)
+             const Theme::TablePalette* palette, QRectF* dealt = nullptr)
 {
     const qreal left = borderWidth + paddingX;
 
@@ -320,6 +321,16 @@ qreal layOut(const roundpanel::Shown& shown, qreal width, const Styles& styles, 
 
     const qreal subHeight = textruns::metrics(sub).lineSpacing;
     centred(subLine(shown.header), sub, y, subHeight);
+
+    if(dealt)
+    {
+        // The line is centred as a whole, and the cards dealt are its first words.
+        const qreal whole = textruns::width(subLine(shown.header), sub);
+        const qreal words = textruns::width({ textruns::Run{ shown.header.dealt } }, sub);
+
+        *dealt = QRectF(left + (width - whole) / 2.0, y, words, subHeight);
+    }
+
     y += subHeight;
 
     // The bid line, wrapped if it has to be, each line centred. It never is at the
@@ -378,6 +389,20 @@ void RoundPanelItem::setSnapshot(const GameSnapshot& snapshot, const Theme& newT
     showing = std::move(now);
     memo.invalidate();
     update();
+}
+
+QRectF RoundPanelItem::dealtRect() const
+{
+    if(panelSize.isEmpty())
+        return QRectF();
+
+    const Styles& styles = measuring();
+    QRectF dealt;
+
+    layOut(showing, panelSize.width() - 2.0 * (borderWidth + paddingX), styles, nullptr, nullptr,
+           &dealt);
+
+    return dealt;
 }
 
 QRectF RoundPanelItem::boundingRect() const

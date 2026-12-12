@@ -70,6 +70,7 @@ QRect rectOf(Part part, int seat, int index)
     case Part::TableCards:      return QRect(900, 320, 280, 340);
     case Part::LeadMark:        return QRect(940, 240, 40, 30);
     case Part::RoundPanel:      return QRect(1654, 55, 258, 110);
+    case Part::CardsDealt:      return QRect(1700, 98, 90, 20);
     case Part::Scoreboard:      return QRect(1660, 766, 252, 175);
     case Part::TrickPanel:      return QRect(8, 785, 305, 135);
     case Part::LastTrickButton: return QRect(212, 55, 152, 72);

@@ -10,9 +10,12 @@
 
 #include <QCoreApplication>
 #include <QHash>
+#include <QImage>
+#include <QPainter>
 #include <QString>
 #include <QTranslator>
 
+#include <cstdlib>
 #include <utility>
 
 using romanian_whist::Card;
@@ -374,4 +377,76 @@ TEST_CASE("No total a game can reach wraps the tension", "[round-panel]")
             REQUIRE(heightFor(6, sum, tricks) == bidding);
         }
     }
+}
+
+// The tutorial rings the words that say how many cards are dealt, so the rectangle has to be where
+// they are drawn.
+TEST_CASE("The cards dealt have a place of their own in the panel's second line", "[round-panel]")
+{
+    RoundPanelItem item(nullptr);
+    REQUIRE(item.dealtRect().isEmpty());
+
+    const auto dealtFor = [&](unsigned int cards, RoundType type)
+    {
+        GameSnapshot snapshot = roundOf(5, 24, cards);
+        snapshot.roundType = type;
+        item.setSnapshot(snapshot, Theme::dark());
+
+        return item.dealtRect();
+    };
+
+    const QRectF three = dealtFor(3, RoundType::Normal);
+    const QRectF panel(QPointF(), item.size());
+
+    REQUIRE_FALSE(three.isEmpty());
+    CHECK(panel.contains(three));
+
+    // Below the round's name and above the bid line.
+    CHECK(three.top() > panel.top() + 30.0);
+    CHECK(three.bottom() < panel.bottom() - 30.0);
+
+    // The words alone: the round type after them does not widen the place, but moves it, as the
+    // line is centred as a whole.
+    const QRectF forehead = dealtFor(3, RoundType::Forehead);
+    CHECK(forehead.width() == three.width());
+    CHECK(forehead.top() == three.top());
+    CHECK(forehead.left() < three.left());
+
+    CHECK(dealtFor(1, RoundType::Normal).width() < three.width());
+
+    // The first glyph is drawn where the place begins.
+    dealtFor(3, RoundType::Normal);
+
+    const QRectF box = item.boundingRect();
+    QImage image(box.size().toSize(), QImage::Format_ARGB32_Premultiplied);
+    image.fill(Qt::transparent);
+
+    {
+        QPainter painter(&image);
+        painter.translate(-box.topLeft());
+        item.paint(&painter, nullptr, nullptr);
+    }
+
+    const auto differs = [](QRgb a, QRgb b)
+    {
+        return std::abs(qRed(a) - qRed(b)) + std::abs(qGreen(a) - qGreen(b))
+                 + std::abs(qBlue(a) - qBlue(b))
+             > 90;
+    };
+
+    // Inside the padding, where the background is plain, a pixel that differs from the one six to
+    // its left is the first stroke of the text.
+    const int row = static_cast<int>(three.center().y() - box.top());
+    const int inside = static_cast<int>(panel.left() - box.left()) + 20;
+    int leftmost = -1;
+
+    for(int x = inside; x < image.width() - inside && leftmost < 0; x++)
+    {
+        if(differs(image.pixel(x, row), image.pixel(x - 6, row)))
+            leftmost = x;
+    }
+
+    REQUIRE(leftmost >= 0);
+    CHECK(leftmost + box.left() >= three.left() - 1.0);
+    CHECK(leftmost + box.left() <= three.left() + 4.0);
 }

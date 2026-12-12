@@ -8,6 +8,7 @@
 #include "paint/Theme.h"
 
 #include <QGraphicsObject>
+#include <QRectF>
 #include <QSizeF>
 #include <QString>
 
@@ -82,6 +83,10 @@ public:
 
     // The panel's size in its own units, its top-left at the item's origin.
     [[nodiscard]] QSizeF size() const { return panelSize; }
+
+    // Where "6 cards dealt" stands on the second line, in the same units: those words alone,
+    // not the round type after them. Empty while the panel shows nothing.
+    [[nodiscard]] QRectF dealtRect() const;
 
     [[nodiscard]] QRectF boundingRect() const override;
 

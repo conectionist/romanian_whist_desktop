@@ -183,6 +183,12 @@ std::optional<Target> openCardTarget(const SceneMap& map, const OpenCardsItem* i
     return rect ? map.item(item, *rect) : std::nullopt;
 }
 
+// The words on the round panel that say how many cards are dealt.
+std::optional<Target> cardsDealtTarget(const SceneMap& map, const RoundPanelItem* panel)
+{
+    return panel ? map.item(panel, panel->dealtRect()) : std::nullopt;
+}
+
 // The scoreboard and its tab, as one.
 std::optional<Target> scoreboardTarget(const SceneMap& map, const TableScene* scene)
 {
@@ -302,6 +308,7 @@ std::optional<CoachLayer::Target> CoachTargets::locate(const tutorial::Spot& spo
     }
 
     case Part::RoundPanel:      return map.panel(scene->roundPanelItem());
+    case Part::CardsDealt:      return cardsDealtTarget(map, scene->roundPanelItem());
     case Part::Scoreboard:      return scoreboardTarget(map, scene);
     case Part::TrickPanel:      return map.panel(scene->trickPanelItem());
     case Part::LastTrickButton: return map.panel(scene->lastTrickButton());
