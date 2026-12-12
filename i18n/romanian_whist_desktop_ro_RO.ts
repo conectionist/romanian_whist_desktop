@@ -1833,8 +1833,8 @@ Whist</source>
     </message>
     <message>
         <location line="+1"/>
-        <source>In a real game you see only your own cards. But in this tutorial the other players&apos; cards will be shown face up beside their names, so that you can follow what each of them does, and why.</source>
-        <translation>Într-un joc adevărat îți vezi doar cărțile tale. Dar în acest tutorial, cărțile celorlalți jucători vor fi arătate cu fața în sus, lângă numele lor, ca să poți urmări ce face fiecare și de ce.</translation>
+        <source>In a real game you see only your own cards. But in this tutorial the other players&apos; cards are shown face up beside their names, so that you can follow what each of them does, and why.</source>
+        <translation>Într-un joc adevărat îți vezi doar cărțile tale. Dar în acest tutorial, cărțile celorlalți jucători sunt arătate cu fața în sus, lângă numele lor, ca să poți urmări ce face fiecare și de ce.</translation>
     </message>
     <message>
         <location line="+10"/>

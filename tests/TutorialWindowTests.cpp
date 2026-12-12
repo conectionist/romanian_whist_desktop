@@ -519,8 +519,8 @@ TEST_CASE("The deal step rings the cards dealt on the round panel, before any ca
     REQUIRE(lesson.waitFor(1));
     lesson.scene->setMotion(motion::Pace::Off);
 
-    driving::playLessonTo(lesson.window, 6);
-    REQUIRE(lesson.number() == 6);
+    driving::playLessonTo(lesson.window, 5);
+    REQUIRE(lesson.number() == 5);
     pump(150);
 
     CHECK_FALSE(lesson.scene->openCardsItem(0)->isVisible());
@@ -556,8 +556,53 @@ TEST_CASE("The deal step rings the cards dealt on the round panel, before any ca
 
     // The cards are dealt when the step ends.
     pressRight(lesson.window, "playAgain");
-    REQUIRE(lesson.waitPast(6));
+    REQUIRE(lesson.waitPast(5));
     CHECK(lesson.scene->openCardsItem(0)->isVisible());
+}
+
+TEST_CASE("The open cards step lights and rings each open hand, with the cards on the table",
+          "[tutorial][tutorial-window]")
+{
+    Taught lesson;
+    lesson.begin();
+
+    REQUIRE(lesson.waitFor(1));
+    lesson.scene->setMotion(motion::Pace::Off);
+
+    driving::playLessonTo(lesson.window, 6);
+    REQUIRE(lesson.number() == 6);
+    pump(150);
+
+    auto* view = lesson.window.findChild<TableView*>();
+    REQUIRE(view != nullptr);
+
+    const CoachTargets targets(&lesson.window, view, lesson.scene);
+    const CoachLayer* layer = lesson.layer();
+
+    for(const int seat : { 0, 1, 3 })
+    {
+        CAPTURE(seat);
+        REQUIRE(lesson.scene->openCardsItem(static_cast<std::size_t>(seat))->isVisible());
+
+        tutorial::Spot spot;
+        spot.part = tutorial::Part::OpenCards;
+        spot.seat = seat;
+
+        const std::optional<CoachLayer::Target> found = targets.locate(spot);
+        REQUIRE(found.has_value());
+
+        CHECK(std::ranges::find(layer->litRects(), found->rect) != layer->litRects().end());
+        CHECK(std::ranges::find(layer->ringedRects(), found->rect) != layer->ringedRects().end());
+    }
+
+    CHECK(layer->litRects().size() == 3);
+    CHECK(layer->ringedRects().size() == 3);
+    CHECK_FALSE(lesson.scene->openCardsItem(2)->isVisible());
+
+    // Your own hand is lit by the step after it, once this one is done.
+    pressRight(lesson.window, "playAgain");
+    REQUIRE(lesson.waitPast(6));
+    CHECK(lesson.number() == 7);
 }
 
 TEST_CASE("Tab and Shift+Tab stay in the coach's bubble, over the table and over a sheet",

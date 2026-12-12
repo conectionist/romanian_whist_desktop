@@ -352,11 +352,11 @@ TEST_CASE("The coach walks the whole lesson against the real game, one press at 
     // The words, with the seats' names put in.
     CHECK(stepNumber(walk, 1).title == "Welcome!");
 
-    // The first steps, and the deal that comes before the cards are dealt.
-    const std::vector<QString> firstTitles = {
-        "Welcome!", "The players", "The rounds", "Forehead and Hidden", "Open cards, only here",
-        "The deal", "Your cards",  "The trump"
-    };
+    // The first steps: the deal comes before the cards are dealt, and the open cards after.
+    const std::vector<QString> firstTitles = { "Welcome!",   "The players",
+                                               "The rounds", "Forehead and Hidden",
+                                               "The deal",   "Open cards, only here",
+                                               "Your cards", "The trump" };
 
     for(std::size_t i = 0; i < firstTitles.size(); i++)
     {
@@ -370,6 +370,8 @@ TEST_CASE("The coach walks the whole lesson against the real game, one press at 
     CHECK(stepNumber(walk, 11).title == "Carol bids 0");
     CHECK(stepNumber(walk, 14).title == "Bob bids 2");
     CHECK(stepNumber(walk, 41).title == "Runs");
+    CHECK_THAT(stepNumber(walk, 6).body.toStdString(),
+               ContainsSubstring("cards are shown face up beside their names"));
     CHECK_THAT(stepNumber(walk, 13).body.toStdString(),
                ContainsSubstring("Here Bob bids last. John bid 2. Carol bid 0"));
     CHECK_THAT(stepNumber(walk, 20).body.toStdString(),
@@ -386,11 +388,13 @@ TEST_CASE("The coach walks the whole lesson against the real game, one press at 
     CHECK(lights(stepNumber(walk, 3), Part::RoundPanel));
     CHECK(stepNumber(walk, 4).lit.empty());
 
-    // Open cards, only here comes before the deal and lights nothing.
-    CHECK(stepNumber(walk, 5).lit.empty());
-
-    CHECK(lights(stepNumber(walk, 6), Part::RoundPanel));
-    CHECK(lights(stepNumber(walk, 6), Part::CardsDealt));
+    // The deal rings the words on the round panel, and the open cards come after it.
+    CHECK(lights(stepNumber(walk, 5), Part::RoundPanel));
+    CHECK(lights(stepNumber(walk, 5), Part::CardsDealt));
+    CHECK(stepNumber(walk, 6).lit.size() == 3);
+    CHECK(lights(stepNumber(walk, 6), Part::OpenCards, 0));
+    CHECK(lights(stepNumber(walk, 6), Part::OpenCards, 1));
+    CHECK(lights(stepNumber(walk, 6), Part::OpenCards, 3));
     CHECK(lights(stepNumber(walk, 7), Part::Hand));
     CHECK(lights(stepNumber(walk, 8), Part::Trump));
     CHECK(lights(stepNumber(walk, 10), Part::PlayerCard, 0));
@@ -475,7 +479,7 @@ TEST_CASE("A step that ends with Next rings all it lights unless it names a ring
 
         // The steps that name a ring: the three that ring a card of the open hands, the deal, which
         // rings the cards dealt on the round panel, and the one that rings the run column.
-        const bool names = i + 1 == 6 || i + 1 == 18 || i + 1 == 26 || i + 1 == 28 || i + 1 == 41;
+        const bool names = i + 1 == 5 || i + 1 == 18 || i + 1 == 26 || i + 1 == 28 || i + 1 == 41;
 
         for(const Spot& spot : step.lit)
         {
@@ -556,11 +560,11 @@ TEST_CASE("A step after a card waits for the table to stop moving", "[tutorial][
     };
 
     coach.gameStep(GameStep{ StepKind::GameStarted });
-    for(int i = 0; i < 6; i++)
+    for(int i = 0; i < 5; i++)
         press();
 
     coach.gameStep(GameStep{ StepKind::RoundStarted });
-    for(int i = 0; i < 3; i++)
+    for(int i = 0; i < 4; i++)
         press();
 
     coach.gameStep(GameStep{ StepKind::BetRequested, 0 });
@@ -676,6 +680,8 @@ TEST_CASE("The tutorial speaks Romanian with Romanian names and the scoreboard's
 
     // Each of the two special rounds is named alone on the line above what is said of it.
     CHECK(stepNumber(walk, 4).title == QString::fromUtf8("Fruntea și Neveul"));
+    CHECK_THAT(stepNumber(walk, 6).body.toStdString(),
+               ContainsSubstring("cărțile celorlalți jucători sunt arătate cu fața în sus"));
     CHECK_THAT(stepNumber(walk, 4).body.toStdString(),
                ContainsSubstring("\n\nFruntea\nÎn mod normal, la o rundă"));
     CHECK_THAT(stepNumber(walk, 4).body.toStdString(),

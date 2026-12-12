@@ -278,17 +278,6 @@ const std::vector<StepDef>& definitions()
         // 5
         { after(),
           Ending::Next,
-          {},
-          QT_TRANSLATE_NOOP("tutorial", "Open cards, only here"),
-          QT_TRANSLATE_NOOP(
-              "tutorial",
-              "In a real game you see only your own cards. But in this tutorial the other "
-              "players' cards will be shown face up beside their names, so that you can "
-              "follow what each of them does, and why."),
-          {} },
-        // 6
-        { after(),
-          Ending::Next,
           { roundPanel(), cardsDealt() },
           QT_TRANSLATE_NOOP("tutorial", "The deal"),
           QT_TRANSLATE_NOOP(
@@ -296,8 +285,19 @@ const std::vector<StepDef>& definitions()
               "Each player is dealt, at random, a number of cards that depends on the "
               "round. This tutorial plays a round of 3, so each player will get 3 cards."),
           {} },
-        // 7
+        // 6
         { game(StepKind::RoundStarted, -1, 0),
+          Ending::Next,
+          { open(0), open(1), open(3) },
+          QT_TRANSLATE_NOOP("tutorial", "Open cards, only here"),
+          QT_TRANSLATE_NOOP(
+              "tutorial",
+              "In a real game you see only your own cards. But in this tutorial the other "
+              "players' cards are shown face up beside their names, so that you can "
+              "follow what each of them does, and why."),
+          {} },
+        // 7
+        { after(),
           Ending::Next,
           { hand() },
           QT_TRANSLATE_NOOP("tutorial", "Your cards"),
