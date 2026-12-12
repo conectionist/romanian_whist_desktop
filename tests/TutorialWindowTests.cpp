@@ -31,6 +31,7 @@
 #include <QApplication>
 #include <QCheckBox>
 #include <QDialog>
+#include <QLabel>
 #include <QPushButton>
 #include <QSlider>
 #include <QStackedWidget>
@@ -444,6 +445,30 @@ TEST_CASE("Over a sheet the bubble keeps off the sheet", "[tutorial][tutorial-wi
                           sheet->sheetRect().size());
         CHECK_FALSE(layer->bubbleRect().intersects(shown));
     }
+}
+
+TEST_CASE("The final results are lit from their title down to the last row",
+          "[tutorial][tutorial-window]")
+{
+    Taught lesson;
+    lesson.begin();
+
+    REQUIRE(lesson.waitFor(1));
+    lesson.scene->setMotion(motion::Pace::Off);
+
+    driving::playLessonTo(lesson.window, 41);
+    REQUIRE(lesson.number() == 41);
+    pump(150);
+
+    const auto* title = requireChild<QLabel>(lesson.window, "gameOverTitle");
+    const auto* rows = requireChild<SheetTable>(lesson.window, "standings");
+    const int top = title->mapTo(&lesson.window, QPoint()).y();
+    const int bottom = rows->mapTo(&lesson.window, rows->rect().bottomLeft()).y();
+
+    const std::vector<QRect>& lit = lesson.layer()->litRects();
+    REQUIRE_FALSE(lit.empty());
+    CHECK(lit.front().top() <= top);
+    CHECK(lit.front().bottom() >= bottom);
 }
 
 TEST_CASE("The bubble waits for a card to land before it speaks of it",

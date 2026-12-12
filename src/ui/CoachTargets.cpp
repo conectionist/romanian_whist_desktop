@@ -230,19 +230,22 @@ std::optional<Target> roundRowTarget(const QWidget* window, int row)
     return Target{ rect, QRegion(rect) };
 }
 
-// The final standings, and the announcement of the winner over them.
+// The final standings from the title down: the title, the announcement of the winner and the
+// table.
 std::optional<Target> standingsTarget(const QWidget* window)
 {
     const auto* rows = visibleNamed<SheetTable>(window, "standings");
-    const auto* winner = visibleNamed<QLabel>(window, "announcement");
 
     if(!rows)
         return std::nullopt;
 
     QRect rect = inWindow(rows, window, rows->rect());
 
-    if(winner)
-        rect |= inWindow(winner, window, winner->rect());
+    for(const char* name : { "announcement", "gameOverTitle" })
+    {
+        if(const auto* label = visibleNamed<QLabel>(window, name))
+            rect |= inWindow(label, window, label->rect());
+    }
 
     return Target{ rect, QRegion(rect) };
 }
