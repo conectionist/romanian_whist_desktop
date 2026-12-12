@@ -1729,4 +1729,27 @@ Whist</source>
         <translation>Nu există atu la jocurile de 8</translation>
     </message>
 </context>
+<context>
+    <name>tutorial</name>
+    <message>
+        <location filename="../src/tutorial/TutorialDeal.cpp" line="+33"/>
+        <source>John</source>
+        <translation>Danuț</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Carol</source>
+        <translation>Mihai</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Bob</source>
+        <translation>Adiță</translation>
+    </message>
+    <message>
+        <location line="+50"/>
+        <source>You</source>
+        <translation>Tu</translation>
+    </message>
+</context>
 </TS>

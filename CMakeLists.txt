@@ -196,6 +196,13 @@ qt_add_library(desktop_core STATIC
     src/ui/WindowMenus.cpp
     src/ui/LogDock.h
     src/ui/LogDock.cpp
+
+    src/tutorial/Lesson.h
+    src/tutorial/Lesson.cpp
+    src/tutorial/ScriptedMoveProvider.h
+    src/tutorial/ScriptedMoveProvider.cpp
+    src/tutorial/TutorialDeal.h
+    src/tutorial/TutorialDeal.cpp
 )
 
 # C++20 because the engine demands it: romanian_whist_engine declares cxx_std_20 PUBLIC, so linking
