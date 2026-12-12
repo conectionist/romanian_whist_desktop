@@ -319,7 +319,7 @@ TEST_CASE(
     REQUIRE(lesson.waitFor(1));
     lesson.scene->setMotion(motion::Pace::Off);
 
-    for(int number = 1; number < 6; number++)
+    for(int number = 1; number < 7; number++)
     {
         pressRight(lesson.window, "playAgain");
         REQUIRE(lesson.waitPast(number));
