@@ -29,6 +29,7 @@ class QStackedWidget;
 QT_END_NAMESPACE
 
 class BidStripItem;
+class CoachLayer;
 class HandItem;
 class LogDock;
 class MainMenuPage;
@@ -37,6 +38,11 @@ class TableScene;
 class TableView;
 class TrickPanelItem;
 class WindowMenus;
+
+namespace tutorial
+{
+class Coach;
+}
 
 // The window: the table with its sheets, the menu bar and the log, joined to the game's
 // controller. The two prompts are cached, because the engine waits in the provider until a
@@ -101,6 +107,13 @@ private slots:
     // The Forehead notice's "OK": the notice goes and the game, held for it, goes on.
     void onForeheadNoticeAccepted();
 
+    // The menu page's Tutorial: the lesson's one round, played by the coach's rules. It leaves
+    // lastConfig as it is.
+    void startTutorial();
+
+    // The cards in the air have landed: the coach, which waits for the table, asks again.
+    void onMotionSettled();
+
     // The setup dialog, and the game it starts. From the menu bar that may
     // replace a running game, which prepare() stops and joins. A running game is
     // held while the dialog is up, and runs on if it is cancelled.
@@ -138,10 +151,17 @@ private:
     void showForeheadNotice();
     void dropForeheadNotice();
 
-    // Prepares the controller and starts a game. The window is reused whole, so it
-    // first clears what belongs to the game that ended: the elapsed origin, the two
-    // cached prompts, the bid strip, the fan, and every sheet and hold.
-    void startGame(GameDeal deal, std::optional<romanian_whist::Seat> humanSeat, Pacing pacing);
+    // Prepares the controller and starts a game. The window is reused whole, so it first
+    // clears what belongs to the game that ended. `lesson` names the tutorial's seats and is
+    // empty for any other game, which is neither stepped nor shows other players' cards.
+    void startGame(GameDeal deal, std::optional<romanian_whist::Seat> humanSeat, Pacing pacing,
+                   std::vector<QString> lesson = {});
+
+    // The coach and the layer that shows what it says, for the game started as a lesson; and
+    // their end, which gives the window back to the player: the sheets, the menu bar and the
+    // keyboard. Ending one that is not running does nothing.
+    void beginTutorial(std::vector<QString> names);
+    void endTutorial();
 
     Ui::MainWindow* ui;
 
@@ -186,6 +206,10 @@ private:
     PlayPrompt activePrompt;
 
     bool foreheadNoticeUp = false;
+
+    // The tutorial, while one is running. Qt owns both through the window.
+    tutorial::Coach* coach = nullptr;
+    CoachLayer* coachLayer = nullptr;
 
     // The window's two pages. Page 0 is the menu and page 1 the table composite
     // buildTable() assembles.

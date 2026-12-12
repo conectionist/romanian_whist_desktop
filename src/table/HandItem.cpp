@@ -7,6 +7,8 @@
 
 #include <QGraphicsSceneHoverEvent>
 #include <QGraphicsSceneMouseEvent>
+#include <QPainterPath>
+#include <QPolygonF>
 #include <QTransform>
 #include <QtMath>
 
@@ -373,6 +375,28 @@ std::optional<std::size_t> HandItem::slotAt(QPointF position) const
     }
 
     return std::nullopt;
+}
+
+QPainterPath HandItem::slotShape(std::size_t slot) const
+{
+    if(slot >= fan.size())
+        return {};
+
+    const auto outline = [&](std::size_t i)
+    {
+        QPainterPath path;
+        path.addPolygon(fan[i].item->mapToParent(QPolygonF(fan[i].item->cardRect())));
+        path.closeSubpath();
+        return path;
+    };
+
+    QPainterPath shape = outline(slot);
+
+    // Later cards are drawn on top, as slotAt() walks them.
+    for(std::size_t i = slot + 1; i < fan.size(); i++)
+        shape = shape.subtracted(outline(i));
+
+    return mapToScene(shape);
 }
 
 std::optional<std::size_t> HandItem::liftAt(std::optional<QPointF> position) const

@@ -8,6 +8,11 @@
 #include "table/TableScene.h"
 #include "table/TableView.h"
 #include "table/TrickPanelItem.h"
+#include "tutorial/Coach.h"
+#include "tutorial/Lesson.h"
+#include "tutorial/TutorialDeal.h"
+#include "ui/CoachLayer.h"
+#include "ui/CoachTargets.h"
 #include "ui/LogDock.h"
 #include "ui/MainMenuPage.h"
 #include "ui/NewGameDialog.h"
@@ -90,6 +95,13 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
 
     connect(&controller, &GameController::roundScored, this, &MainWindow::onRoundScored);
 
+    // The tutorial's coach hears every step the stepped game holds at.
+    connect(&controller, &GameController::stepReached, this, [this](GameStep step)
+    {
+        if(coach)
+            coach->gameStep(step);
+    });
+
     // The game holds at a Forehead round's start until the notice's "OK", and says when, so
     // that the notice is up exactly while the game waits for it.
     controller.setHoldsForeheadRounds(true);
@@ -166,6 +178,7 @@ void MainWindow::buildTable()
     menuPage->setTheme(theme);
 
     connect(menuPage, &MainMenuPage::newGameRequested, this, &MainWindow::showNewGameDialog);
+    connect(menuPage, &MainMenuPage::tutorialRequested, this, &MainWindow::startTutorial);
 
     // close() and not qApp->quit(), so Quit goes through closeEvent() and
     // therefore through stop(), as closing the window does. No game is running
@@ -184,6 +197,20 @@ void MainWindow::buildTable()
             &OverlayStack::showHistory);
     connect(scene->lastTrickButton(), &TableButtonItem::clicked, overlays,
             &OverlayStack::showLastTrick);
+
+    connect(overlays, &OverlayStack::lastTrickShown, this, [this]
+    {
+        if(coach)
+            coach->lastTrickShown();
+    });
+
+    // The coach's bubble goes where the table now is.
+    connect(table, &TableView::fitted, this, [this]
+    {
+        if(coachLayer)
+            coachLayer->relocate();
+    });
+    connect(scene, &TableScene::motionSettled, this, &MainWindow::onMotionSettled);
 
     connect(overlays, &OverlayStack::holdChanged, &controller, &GameController::setPaused);
     connect(overlays, &OverlayStack::settingsChanged, this, &MainWindow::applySettings);
@@ -214,6 +241,12 @@ void MainWindow::showTable()
 
 void MainWindow::showNewGameDialog()
 {
+    // The lesson is the game's to finish: only its last step, a click on New Game, comes here.
+    if(coach && !coach->isOver())
+        return;
+
+    endTutorial();
+
     NewGameDialog dialog(lastConfig, this, theme);
     const Dim dim(this, theme.table.scrim);
 
@@ -280,10 +313,15 @@ bool MainWindow::focusNextPrevChild(bool next)
 
 void MainWindow::abandonToMenu()
 {
+    // The keyboard was on the coach's layer, which goes with the lesson.
+    const bool wasLesson = coach != nullptr;
+
+    endTutorial();
+
     // Whether the keyboard is on what goes, read before anything goes, so it can be given to
     // the menu page: hiding the button that had it would hand it to the next widget in the
     // window's Tab order, the menu bar's File.
-    const bool hadKeyboard = overlays->hasKeyboard();
+    const bool hadKeyboard = overlays->hasKeyboard() || wasLesson;
 
     overlays->closeForMenu();
 
@@ -312,8 +350,12 @@ void MainWindow::abandonToMenu()
     overlays->restoreFocus(hadKeyboard);
 }
 
-void MainWindow::startGame(GameDeal deal, std::optional<Seat> humanSeat, Pacing pacing)
+void MainWindow::startGame(GameDeal deal, std::optional<Seat> humanSeat, Pacing pacing,
+                           std::vector<QString> lesson)
 {
+    // A lesson ends with the game it was teaching.
+    endTutorial();
+
     log->newGame();
 
     // Everything below belongs to the game that ended: the window is reused
@@ -345,6 +387,14 @@ void MainWindow::startGame(GameDeal deal, std::optional<Seat> humanSeat, Pacing 
     // File, or to nothing at all.
     table->setFocus(Qt::OtherFocusReason);
 
+    // Every start says what kind of game it is: the lesson is stepped and shows the others' cards,
+    // and no other game does.
+    controller.setStepped(!lesson.empty());
+    controller.setOpenHands(!lesson.empty());
+
+    if(!lesson.empty())
+        beginTutorial(std::move(lesson));
+
     // The seat decides three things at once: GameBridge stamps it onto every
     // snapshot as humanSeat, GameController builds a QtMoveProvider for it, and
     // delayOf() picks the beat by it.
@@ -353,6 +403,75 @@ void MainWindow::startGame(GameDeal deal, std::optional<Seat> humanSeat, Pacing 
     // a New Game chosen in that gap would prepare() and start() its own game, and this
     // start() would then find the thread running.
     controller.start(std::move(deal));
+}
+
+void MainWindow::startTutorial()
+{
+    // Your gender picks your face, and so does a fixed deal, as it does in any game. Nothing else
+    // of lastConfig is read: it is the next real game's and stays as the player left it.
+    GameDeal deal = tutorial::buildDeal(lastConfig.human.gender, lastConfig.shuffleSeed);
+
+    std::vector<QString> names;
+
+    for(const PlayerProfile& profile : deal.profiles)
+        names.push_back(QString::fromStdString(profile.name));
+
+    // The round sheet waits for Continue whatever Settings say, which is the lesson's last
+    // click but one.
+    Pacing pacing;
+    pacing.waitAfterEachRound = true;
+
+    startGame(std::move(deal), Seat{ tutorial::kHumanSeat }, pacing, std::move(names));
+}
+
+void MainWindow::beginTutorial(std::vector<QString> names)
+{
+    coach = new tutorial::Coach(std::move(names), this);
+
+    coachLayer = new CoachLayer(this);
+    coachLayer->setTheme(theme.table);
+
+    const CoachTargets targets(this, table, scene);
+    coachLayer->setLocator([targets](const tutorial::Spot& spot) { return targets.locate(spot); },
+                           [targets] { return targets.surroundings(); });
+
+    connect(coach, &tutorial::Coach::stepShown, coachLayer, &CoachLayer::showStep);
+    connect(coach, &tutorial::Coach::stepHidden, coachLayer, &CoachLayer::clear);
+    connect(coach, &tutorial::Coach::releaseRequested, this,
+            [this] { static_cast<void>(controller.releaseStep()); });
+    connect(coach, &tutorial::Coach::leaveRequested, this, &MainWindow::abandonToMenu);
+
+    connect(coachLayer, &CoachLayer::nextClicked, coach, &tutorial::Coach::next);
+    connect(coachLayer, &CoachLayer::leaveClicked, coach, &tutorial::Coach::leave);
+
+    // The sheets ask the coach before acting on a press, so that the one the lesson wants is the
+    // only one that does anything.
+    overlays->setLesson([this](tutorial::Ending ending) { return coach && coach->take(ending); });
+    menus->setLocked(true);
+}
+
+void MainWindow::endTutorial()
+{
+    if(!coach)
+        return;
+
+    overlays->setLesson({});
+    menus->setLocked(false);
+
+    // Hidden at once, so it takes no more of the mouse; deleted later, because this may be called
+    // from its own button's click.
+    coachLayer->hide();
+    coachLayer->deleteLater();
+    coach->deleteLater();
+
+    coachLayer = nullptr;
+    coach = nullptr;
+}
+
+void MainWindow::onMotionSettled()
+{
+    if(coach)
+        coach->motion(scene->isMoving());
 }
 
 MainWindow::~MainWindow()
@@ -380,6 +499,10 @@ void MainWindow::render(std::shared_ptr<const GameSnapshot> snapshot)
     hand->setPlayable(false);
 
     overlays->trickObserved(*snapshot);
+
+    // A card a frame sends flying is in the air from here until it lands.
+    if(coach)
+        coach->motion(scene->isMoving());
 }
 
 void MainWindow::showForeheadNotice()
@@ -418,10 +541,17 @@ void MainWindow::onBetRequested(BetPrompt prompt)
     // game's end takes it back. No focus to give it: its digit keys are read on
     // this window, as the fan's are, wherever the keyboard is.
     bidStrip->setPrompt(prompt);
+
+    if(coach)
+        coach->betPrompted();
 }
 
 void MainWindow::onBidChosen(unsigned int bet)
 {
+    // The lesson wants one bid, and asks for no other.
+    if(coach && !coach->takeBid(bet))
+        return;
+
     bidStrip->clearPrompt();
 
     // Null in a spectator game. A spectator raises no prompts, so this is
@@ -452,6 +582,9 @@ void MainWindow::onCardRequested(PlayPrompt prompt)
     // And the trick panel, which says why the dimmed cards are out: legality from
     // the prompt, the suit being followed from the frame it already holds.
     trickPanel->setPrompt(prompt);
+
+    if(coach)
+        coach->cardPrompted(prompt);
 }
 
 void MainWindow::onCardPicked(std::size_t slot)
@@ -468,6 +601,10 @@ void MainWindow::onCardPicked(std::size_t slot)
     // Never empty in a raised prompt, a blind round's included. Guarded because an
     // out-of-range read below would play a card nobody clicked.
     if(slot >= activePrompt.handIndex.size())
+        return;
+
+    // The lesson wants one card, and asks for no other. A blind round has no entries to name.
+    if(coach && (activePrompt.entries.empty() || !coach->takeCard(activePrompt.entries[slot].card)))
         return;
 
     hand->setPlayable(false);
@@ -627,7 +764,7 @@ void MainWindow::onGameOver(std::vector<Standing> standings, std::vector<Standin
     // NoGame: the pause must not open over it, since there is nothing to hold.
     overlays->setTableState(OverlayStack::TableState::Finished);
 
-    overlays->showStandings(standings, winners);
+    overlays->showStandings(standings, winners, coach != nullptr);
 }
 
 void MainWindow::showFailure(QString what)

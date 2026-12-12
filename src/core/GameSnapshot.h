@@ -55,6 +55,11 @@ struct SeatView
     // This seat's hand in display order. Filled only for a seat other than the
     // human's, and only where canSeeHand() allows: a Forehead round.
     std::vector<HandEntry> hand;
+
+    // The tutorial's open cards: this seat's cards in display order, filled for any seat
+    // but the human's when GameSnapshot::openHands is set, whatever canSeeHand() says.
+    // Apart from `hand` because a rack draws faces for a non-empty `hand` and no other.
+    std::vector<HandEntry> openHand;
 };
 
 struct PlayedCardView
@@ -100,6 +105,10 @@ struct GameSnapshot
 
     unsigned int betsPlaced = 0;
     unsigned int betSum = 0;
+
+    // Asked for by the caller before the refresh, as humanSeat is: fill every other
+    // seat's SeatView::openHand.
+    bool openHands = false;
 
     // Whether `seat` is the human's: never in a spectator game.
     [[nodiscard]] bool isHumanSeat(unsigned int seat) const

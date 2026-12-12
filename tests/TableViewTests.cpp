@@ -819,3 +819,24 @@ TEST_CASE("A settling view still paints the room into its corners", "[table]")
         REQUIRE(frame.pixelColor(corner).lightness() < 40);
     }
 }
+
+TEST_CASE("The view says when the table was laid out again", "[table][tutorial]")
+{
+    TableScene scene;
+    scene.setTheme(Theme::light());
+    scene.setSnapshot(std::make_shared<const GameSnapshot>(seatedTable(4, 1)));
+
+    TableView view(&scene);
+    view.show();
+    view.resize(shapes[0]);
+
+    int fits = 0;
+    QObject::connect(&view, &TableView::fitted, [&fits] { fits++; });
+
+    view.resize(shapes[1]);
+    CHECK(fits >= 1);
+
+    const int before = fits;
+    view.resize(shapes[2]);
+    CHECK(fits > before);
+}

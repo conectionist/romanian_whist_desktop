@@ -411,7 +411,7 @@ void MenuBar::open(std::size_t index, bool fromKeyboard)
 {
     DropdownMenu* menu = menus.at(index);
 
-    if(!menu || !isEnabled())
+    if(!menu || !isEnabled() || locked)
         return;
 
     MenuBarButton* opener = items.at(index);

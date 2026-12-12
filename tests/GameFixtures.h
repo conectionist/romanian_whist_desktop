@@ -5,9 +5,11 @@
 
 #include "engine/GameBridge.h"
 #include "engine/GameController.h"
+#include "engine/GameStep.h"
 
 #include <romanian_whist/AiMoveProvider.h>
 #include <romanian_whist/GameEngine.h>
+#include <romanian_whist/IGameObserver.h>
 #include <romanian_whist/strategies/DuckingStrategy.h>
 #include <romanian_whist/strategies/FirstCardStrategy.h>
 #include <romanian_whist/strategies/LowRiskStrategy.h>
@@ -212,6 +214,154 @@ private:
     // scoped local and its controller is not, so a context-free lambda would leave a dangling
     // `this` connected. Last, so it is destroyed first, before what the handlers touch.
     QObject context;
+};
+
+// Every step a stepped bridge raises, in order, recorded on the game thread where it is raised.
+// Direct, so a test thread can wait on one without pumping an event loop. Never destroy one while
+// its game thread can still raise a step: stop the game first.
+class StepWatcher
+{
+public:
+    explicit StepWatcher(GameBridge& _bridge) : bridge(_bridge)
+    {
+        QObject::connect(&bridge, &GameBridge::stepReached, &context, [this](GameStep step)
+        {
+            {
+                std::lock_guard lock(mutex);
+                reached.push_back(step);
+                cv.notify_all();
+            }
+
+            // Outside the lock: the release is the game thread's own, and the test thread may be
+            // reading the list meanwhile.
+            if(releasingAtOnce)
+                bridge.releaseStep();
+        }, Qt::DirectConnection);
+    }
+
+    // Releases each step from inside the signal, as it is raised. Set it before the game starts.
+    void releaseAtOnce() { releasingAtOnce = true; }
+
+    // Returns false on timeout rather than hanging.
+    bool awaitCount(std::size_t count, std::chrono::milliseconds within = std::chrono::seconds(10))
+    {
+        std::unique_lock lock(mutex);
+        return cv.wait_for(lock, within, [this, count] { return reached.size() >= count; });
+    }
+
+    std::vector<GameStep> steps()
+    {
+        std::lock_guard lock(mutex);
+        return reached;
+    }
+
+    std::size_t count()
+    {
+        std::lock_guard lock(mutex);
+        return reached.size();
+    }
+
+private:
+    GameBridge& bridge;
+    std::mutex mutex;
+    std::condition_variable cv;
+    std::vector<GameStep> reached;
+    std::atomic<bool> releasingAtOnce{ false };
+
+    // Last, so it is destroyed first and drops the connection before the members it touches.
+    QObject context;
+};
+
+// The engine's own callbacks as a game observer sees them, in the order they fire. Added after the
+// bridge, so it is called only once the bridge has returned from the same callback: at a held step
+// its log is one short of the steps reached.
+class CallbackLog : public romanian_whist::IGameObserver
+{
+public:
+    std::vector<StepKind> kinds()
+    {
+        std::lock_guard lock(mutex);
+        return log;
+    }
+
+    std::size_t count()
+    {
+        std::lock_guard lock(mutex);
+        return log.size();
+    }
+
+    void onGameStarted(const romanian_whist::GameEngine&) override { add(StepKind::GameStarted); }
+    void onRoundStarted(const romanian_whist::GameEngine&) override { add(StepKind::RoundStarted); }
+
+    void onBetRequested(const romanian_whist::GameEngine&, romanian_whist::Seat) override
+    {
+        add(StepKind::BetRequested);
+    }
+
+    void onBetPlaced(const romanian_whist::GameEngine&, romanian_whist::Seat, unsigned int) override
+    {
+        add(StepKind::BetPlaced);
+    }
+
+    void onBettingComplete(const romanian_whist::GameEngine&) override
+    {
+        add(StepKind::BettingComplete);
+    }
+
+    void onTrickStarted(const romanian_whist::GameEngine&, unsigned int,
+                        romanian_whist::Seat) override
+    {
+        add(StepKind::TrickStarted);
+    }
+
+    void onCardRequested(const romanian_whist::GameEngine&, romanian_whist::Seat) override
+    {
+        add(StepKind::CardRequested);
+    }
+
+    void onCardPlayed(const romanian_whist::GameEngine&, romanian_whist::Seat,
+                      const romanian_whist::Card&) override
+    {
+        add(StepKind::CardPlayed);
+    }
+
+    void onTrickWon(const romanian_whist::GameEngine&, romanian_whist::Seat, unsigned int) override
+    {
+        add(StepKind::TrickWon);
+    }
+
+    void onRoundScored(const romanian_whist::GameEngine&) override { add(StepKind::RoundScored); }
+    void onRoundComplete(const romanian_whist::GameEngine&) override
+    {
+        add(StepKind::RoundComplete);
+    }
+    void onGameOver(const romanian_whist::GameEngine&) override { add(StepKind::GameOver); }
+    void onGameStopped(const romanian_whist::GameEngine&) override { add(StepKind::GameStopped); }
+
+private:
+    void add(StepKind kind)
+    {
+        std::lock_guard lock(mutex);
+        log.push_back(kind);
+    }
+
+    std::mutex mutex;
+    std::vector<StepKind> log;
+};
+
+// Stops a controller's game when it goes out of scope. Declare it after what the game thread
+// writes to, so a failed check that unwinds ends the game before those die.
+class StopOnExit
+{
+public:
+    explicit StopOnExit(GameController& _controller) : controller(_controller) {}
+    ~StopOnExit() { controller.stop(); }
+
+    StopOnExit(const StopOnExit&) = delete;
+    StopOnExit& operator=(const StopOnExit&) = delete;
+
+private:
+    GameController& controller;
 };
 
 } // namespace fixtures

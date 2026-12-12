@@ -44,7 +44,8 @@ WindowMenus::WindowMenus(QMainWindow* window, QAction* logAction, const Theme& t
 
     // On the window too: an action's shortcut works only from a visible widget it is on,
     // and a closed menu is not one.
-    window->addActions({ newGameAction, pauseAction, settingsAction, rulesAction });
+    rows = { newGameAction, pauseAction, settingsAction, rulesAction };
+    window->addActions({ rows.begin(), rows.end() });
 
     DropdownMenu* file = new DropdownMenu(tr("File"), window);
     file->setObjectName(QStringLiteral("fileMenu"));
@@ -70,15 +71,15 @@ WindowMenus::WindowMenus(QMainWindow* window, QAction* logAction, const Theme& t
     QAction* cardArtAction = view->addAction(tr("&Card art..."));
     connect(cardArtAction, &QAction::triggered, this, &WindowMenus::showCardArt);
 
-    MenuBar* bar = new MenuBar({ file, game, view }, window);
+    bar = new MenuBar({ file, game, view }, window);
     bar->setTheme(theme);
     window->setMenuWidget(bar);
 
     // A button opens its menu on a press, so a shortcut's click would do nothing.
-    const auto opener = [window, bar](Qt::Key key, MenuBar::Menu which)
+    const auto opener = [window, this](Qt::Key key, MenuBar::Menu which)
     {
         QShortcut* shortcut = new QShortcut(QKeySequence(Qt::ALT | key), window);
-        connect(shortcut, &QShortcut::activated, bar, [bar, which] { bar->showMenu(which); });
+        connect(shortcut, &QShortcut::activated, bar, [this, which] { bar->showMenu(which); });
     };
 
     opener(Qt::Key_F, MenuBar::Menu::File);
@@ -101,7 +102,19 @@ WindowMenus::WindowMenus(QMainWindow* window, QAction* logAction, const Theme& t
 
 void WindowMenus::setPauseEnabled(bool enabled)
 {
-    pauseAction->setEnabled(enabled);
+    pauseAllowed = enabled;
+    pauseAction->setEnabled(enabled && !locked);
+}
+
+void WindowMenus::setLocked(bool lock)
+{
+    locked = lock;
+    bar->setLocked(lock);
+
+    for(QAction* row : rows)
+        row->setEnabled(!lock);
+
+    pauseAction->setEnabled(pauseAllowed && !lock);
 }
 
 void WindowMenus::showCardArt()

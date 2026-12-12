@@ -324,6 +324,23 @@ TEST_CASE("A rack shows faces only when the seat's hand can be seen", "[rack]")
     REQUIRE(unseen.faces.empty());
 }
 
+TEST_CASE("A rack stays face down however many open cards its seat carries", "[rack]")
+{
+    // The tutorial's open cards are drawn beside the name, not by the rack: only `hand` is the
+    // rack's permission to show faces.
+    SeatView seat = holding(3);
+
+    for(const Card& card : { Card(Rank::Ace, Suit::Clubs), Card(Rank::King, Suit::Clubs),
+                             Card(Rank::Seven, Suit::Diamonds) })
+        seat.openHand.push_back(HandEntry{ card, true });
+
+    const rackitem::Shown shown = rackitem::shownFor(seat);
+
+    REQUIRE(shown.count == 3);
+    REQUIRE(shown.faces.empty());
+    REQUIRE(shown == rackitem::shownFor(holding(3)));
+}
+
 // ---- which way up a Forehead face stands ----
 
 // A card worn on the forehead faces the table with its top up, and in the rack up is the far end,

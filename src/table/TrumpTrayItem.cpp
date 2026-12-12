@@ -332,6 +332,11 @@ void TrumpTrayItem::setRound(std::size_t seatCount, std::optional<romanian_whist
     card->setVisible(trump.has_value());
 }
 
+QRectF TrumpTrayItem::frameRect() const
+{
+    return trumptray::trayRect(seats);
+}
+
 QRectF TrumpTrayItem::boundingRect() const
 {
     return shadowed(trumptray::trayRect(seats));

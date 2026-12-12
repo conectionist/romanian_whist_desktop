@@ -13,7 +13,7 @@
 #include <cstdlib>
 
 // The page the client opens on, in the table's look: the room, the logo plaque for a title, and
-// New Game and Quit as the corner buttons' panels. Where things are has a right answer; how they
+// New Game, Tutorial and Quit as the corner buttons' panels. Where things are has a right answer; how they
 // look is checked by eye in menu.png.
 namespace
 {
@@ -35,7 +35,7 @@ bool near(const QColor& a, const QColor& b, int tolerance)
 
 }
 
-TEST_CASE("The menu page is the room with the logo over its two buttons", "[menu-page]")
+TEST_CASE("The menu page is the room with the logo over its three buttons", "[menu-page]")
 {
     MainMenuPage page;
     page.setTheme(Theme::dark());
@@ -44,18 +44,32 @@ TEST_CASE("The menu page is the room with the logo over its two buttons", "[menu
     QCoreApplication::processEvents();
 
     QPushButton* newGame = page.findChild<QPushButton*>("newGame");
+    QPushButton* tutorial = page.findChild<QPushButton*>("tutorial");
     QPushButton* quit = page.findChild<QPushButton*>("quit");
     REQUIRE(newGame != nullptr);
+    REQUIRE(tutorial != nullptr);
     REQUIRE(quit != nullptr);
 
-    // A column, the buttons as wide as each other, under the plaque.
-    REQUIRE(newGame->width() == quit->width());
-    REQUIRE(newGame->x() == quit->x());
+    // A column, the buttons as wide as each other, under the plaque, Tutorial between the two.
+    REQUIRE(newGame->width() == tutorial->width());
+    REQUIRE(tutorial->width() == quit->width());
+    REQUIRE(newGame->x() == tutorial->x());
+    REQUIRE(tutorial->x() == quit->x());
     REQUIRE(page.logoRect().bottom() < newGame->y());
-    REQUIRE(newGame->geometry().bottom() < quit->y());
+    REQUIRE(newGame->geometry().bottom() < tutorial->y());
+    REQUIRE(tutorial->geometry().bottom() < quit->y());
 
-    // All of it centred across the page.
+    // Evenly spaced, the gap the corner buttons have.
+    REQUIRE(tutorial->y() - newGame->geometry().bottom() - 1 == menupage::buttonGap);
+    REQUIRE(quit->y() - tutorial->geometry().bottom() - 1 == menupage::buttonGap);
+
+    // Its words, in the table's own label.
+    REQUIRE(tutorial->text() == QStringLiteral("Tutorial"));
+
+    // All of it centred across the page, and down it: the same room above the plaque as below the
+    // last button.
     REQUIRE(std::abs(newGame->geometry().center().x() - page.rect().center().x()) <= 1);
+    REQUIRE(std::abs(page.logoRect().top() - (page.height() - quit->geometry().bottom() - 1)) <= 2);
     REQUIRE(std::abs(page.logoRect().center().x() - page.rect().center().x()) <= 1);
 
     const QImage image = ownPixels(page);
@@ -168,4 +182,49 @@ TEST_CASE("Space on a menu page button repaints the glow behind it", "[menu-page
     REQUIRE(painted.region.contains(glow));
 
     page.removeEventFilter(&painted);
+}
+
+TEST_CASE("The Tutorial button asks for the tutorial, and the others do not",
+          "[menu-page][tutorial]")
+{
+    MainMenuPage page;
+    page.resize(1280, 800);
+    page.show();
+    QCoreApplication::processEvents();
+
+    int tutorial = 0;
+    int newGame = 0;
+    int quit = 0;
+
+    QObject::connect(&page, &MainMenuPage::tutorialRequested, [&tutorial] { tutorial++; });
+    QObject::connect(&page, &MainMenuPage::newGameRequested, [&newGame] { newGame++; });
+    QObject::connect(&page, &MainMenuPage::quitRequested, [&quit] { quit++; });
+
+    page.findChild<QPushButton*>("tutorial")->click();
+
+    REQUIRE(tutorial == 1);
+    REQUIRE(newGame == 0);
+    REQUIRE(quit == 0);
+
+    page.findChild<QPushButton*>("newGame")->click();
+    page.findChild<QPushButton*>("quit")->click();
+
+    REQUIRE(tutorial == 1);
+    REQUIRE(newGame == 1);
+    REQUIRE(quit == 1);
+}
+
+TEST_CASE("Tab goes through the menu page's buttons in the order they stand", "[menu-page]")
+{
+    MainMenuPage page;
+    page.resize(1280, 800);
+    page.show();
+    QCoreApplication::processEvents();
+
+    QPushButton* newGame = page.findChild<QPushButton*>("newGame");
+    QPushButton* tutorial = page.findChild<QPushButton*>("tutorial");
+    QPushButton* quit = page.findChild<QPushButton*>("quit");
+
+    REQUIRE(newGame->nextInFocusChain() == tutorial);
+    REQUIRE(tutorial->nextInFocusChain() == quit);
 }

@@ -1,6 +1,8 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include "LessonDriving.h"
 #include "MainWindow.h"
+#include "RomanianTranslation.h"
 #include "ShotDriving.h"
 #include "TableFixtures.h"
 #include "WindowDriving.h"
@@ -16,6 +18,7 @@
 #include "table/TableScene.h"
 #include "table/TableView.h"
 #include "table/TrickPanelItem.h"
+#include "tutorial/Coach.h"
 #include "ui/DropdownMenu.h"
 #include "ui/GameOverPanel.h"
 #include "ui/HistorySheet.h"
@@ -43,6 +46,7 @@
 #include <QSlider>
 #include <QString>
 #include <QStringList>
+#include <QTest>
 #include <QTimer>
 #include <QTranslator>
 
@@ -1389,4 +1393,66 @@ TEST_CASE("Frames of a window dragged from full screen to the least", "[.screens
 
         std::cout << dir.toStdString() << "/drag-" << seats << "p-*.png\n";
     }
+}
+
+// ---- the tutorial ----
+
+namespace
+{
+// The steps that get a picture, from the first lesson of the game to the final results.
+const std::vector<int> tutorialShots = { 2, 6, 12, 19, 20, 22, 26, 36, 41, 44 };
+
+// A window opened on the menu page and taken through the lesson, a picture at each of `steps`.
+void shootLesson(const QSize size, const std::vector<int>& steps, const QString& dir,
+                 const QString& suffix)
+{
+    MainWindow window;
+    window.resize(size);
+    window.show();
+    window.activateWindow();
+    REQUIRE(QTest::qWaitForWindowActive(&window));
+    pump(200);
+
+    // The same face for you in every picture.
+    driving::fixTheFace(window, 42);
+
+    driving::requireChild<QPushButton>(window, "tutorial")->click();
+
+    for(const int step : steps)
+    {
+        driving::playLessonTo(window, step);
+        REQUIRE(driving::lessonStep(window)->number == step);
+        pump(150);
+
+        saveShot(
+            window.grab(), dir,
+            QStringLiteral("tutorial-step-%1%2.png").arg(step, 2, 10, QLatin1Char('0')).arg(suffix),
+            size);
+    }
+}
+}
+
+// `tutorial-step-NN.png` and `tutorial-step-NN-1366.png`: the real window teaching the lesson, at
+// 1920 x 1080 and at the least 1366 x 686, a picture at ten of its steps. No namesake in the
+// mock-up.
+TEST_CASE("Screenshots of the tutorial", "[.screenshot]")
+{
+    const ShotsTranslation translation;
+
+    const QString dir = shotsDirectory();
+    REQUIRE(QDir().mkpath(dir));
+
+    shootLesson(QSize(1920, 1080), tutorialShots, dir, QString());
+    shootLesson(QSize(1366, 686), tutorialShots, dir, QStringLiteral("-1366"));
+}
+
+// tutorial-step-12-ro.png and tutorial-step-36-ro.png: two of the steps in Romanian, at 1920 x 1080.
+TEST_CASE("Screenshots of the tutorial in Romanian", "[.screenshot]")
+{
+    const RomanianTranslation romanian;
+
+    const QString dir = shotsDirectory();
+    REQUIRE(QDir().mkpath(dir));
+
+    shootLesson(QSize(1920, 1080), { 12, 36 }, dir, QStringLiteral("-ro"));
 }

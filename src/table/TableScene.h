@@ -25,6 +25,7 @@ class BidStripItem;
 class ForeheadNoticeItem;
 class HandItem;
 class LeadMarkItem;
+class OpenCardsItem;
 class PanelTabItem;
 class RoundPanelItem;
 class ScoreboardItem;
@@ -108,11 +109,29 @@ public:
     // The trick, and with it the cards in flight. For tests.
     [[nodiscard]] const TrickItem* trickItem() const { return trick; }
 
+    // Whether a card is in the air: flying to the felt or swept off it. Nothing else on the table
+    // is timed in a way that matters to a reader, and nothing moves at all while the pace is Off.
+    [[nodiscard]] bool isMoving() const;
+
     // Seat `seat`'s bid bubble, shown for a moment as its bid is made. Read-only,
     // for tests. Null for a seat the table has never had.
     [[nodiscard]] BidBubbleItem* bidBubble(std::size_t seat) const
     {
         return seat < bubbles.size() ? bubbles[seat] : nullptr;
+    }
+
+    // Seat `seat`'s name panel. Null for a seat the table has never had.
+    [[nodiscard]] SeatItem* seatItem(std::size_t seat) const
+    {
+        return seat < seats.size() ? seats[seat] : nullptr;
+    }
+
+    // Seat `seat`'s open cards, in a row beside its name panel, shown while the snapshot gives
+    // the seat any. The tutorial's window reads where they are. Null for a seat the table has
+    // never had.
+    [[nodiscard]] OpenCardsItem* openCardsItem(std::size_t seat) const
+    {
+        return seat < openCards.size() ? openCards[seat] : nullptr;
     }
 
     // Lays the table out for a viewport of `size` and places every item by it: the
@@ -141,6 +160,10 @@ signals:
 
     // The Forehead notice's "OK".
     void foreheadNoticeAccepted();
+
+    // The cards in the air have landed, or been swept away. Delivered after the fact: ask
+    // isMoving() again, since the next frame may have launched more.
+    void motionSettled();
 
 public:
 
@@ -195,6 +218,11 @@ private:
     // layout, the seats where seatlayout puts them and the panels hidden.
     void placeLaidOut();
 
+    // Seat `seat`'s open cards in the pixels of the layout: beside its panel, which is wherever
+    // placeLaidOut() has just put it.
+    void placeOpenCards(const tablelayout::Layout& layout, std::size_t seat, unsigned int position,
+                        bool besideIt);
+
     Theme theme = Theme::light();
 
     motion::Pace animationPace = motion::Pace::Off;
@@ -233,6 +261,9 @@ private:
 
     // Every seat's bid bubble, indexed as `seats` is.
     std::vector<BidBubbleItem*> bubbles;
+
+    // Every seat's open cards, indexed as `seats` is.
+    std::vector<OpenCardsItem*> openCards;
 
     TrickItem* trick = nullptr;
 

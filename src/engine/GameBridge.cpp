@@ -25,6 +25,7 @@ void GameBridge::publish(const GameEngine& engine)
     // Before the refresh, which needs the viewer to fill any hand. -1 in a
     // spectator game.
     snapshot.humanSeat = humanSeat ? static_cast<int>(humanSeat->index) : -1;
+    snapshot.openHands = openHands;
 
     // Asked of the engine, so no copy here can drift from it: getActiveSeat() is engaged
     // from just before a provider is asked through onBetPlaced() or onCardPlayed(), so
@@ -48,6 +49,7 @@ void GameBridge::publish(const GameEngine& engine)
 void GameBridge::onGameStarted(const GameEngine& engine)
 {
     publish(engine);
+    step({ StepKind::GameStarted });
 }
 
 void GameBridge::onRoundStarted(const GameEngine& engine)
@@ -67,13 +69,15 @@ void GameBridge::onRoundStarted(const GameEngine& engine)
 
     publish(engine);
 
-    if(!held)
-        return;
+    if(held)
+    {
+        emit foreheadRoundHeld();
 
-    emit foreheadRoundHeld();
+        std::unique_lock lock(pacingMutex);
+        pacingCv.wait(lock, [this] { return pacingCancelled || !foreheadHeld; });
+    }
 
-    std::unique_lock lock(pacingMutex);
-    pacingCv.wait(lock, [this] { return pacingCancelled || !foreheadHeld; });
+    step({ StepKind::RoundStarted });
 }
 
 void GameBridge::releaseForeheadRound()
@@ -92,6 +96,9 @@ void GameBridge::onBetRequested(const GameEngine& engine, Seat seat)
     publish(engine);
     emit turnChanged(seat.index);
 
+    // Before the provider is asked, so a stepped game has not raised the human's prompt yet.
+    step({ StepKind::BetRequested, static_cast<int>(seat.index) });
+
     // No beat here, unlike onCardRequested(): a bid's beat is in onBetPlaced().
 }
 
@@ -99,6 +106,7 @@ void GameBridge::onBetPlaced(const GameEngine& engine, Seat seat, unsigned int b
 {
     publish(engine);
     emit betPlaced(seat.index, bet);
+    step({ StepKind::BetPlaced, static_cast<int>(seat.index) });
 
     if(!isHuman(seat))
         pace(Beat::Bot);
@@ -109,6 +117,7 @@ void GameBridge::onBettingComplete(const GameEngine& engine)
     // A beat on the completed bids before the first card. Without it the last bid
     // is seen only when a bot made it.
     publish(engine);
+    step({ StepKind::BettingComplete });
     pace(Beat::Bot);
 }
 
@@ -117,12 +126,14 @@ void GameBridge::onTrickStarted(const GameEngine& engine, unsigned int trickNumb
     // Nobody is on turn in this frame: the leader is asked in onCardRequested().
     publish(engine);
     emit trickStarted(trickNumber, leader.index);
+    step({ StepKind::TrickStarted, static_cast<int>(leader.index), trickNumber });
 }
 
 void GameBridge::onCardRequested(const GameEngine& engine, Seat seat)
 {
     publish(engine);
     emit turnChanged(seat.index);
+    step({ StepKind::CardRequested, static_cast<int>(seat.index), engine.getCurrentTrickNumber() });
 
     // A beat before a bot's card, so this frame is seen: without it onCardPlayed()
     // publishes under a millisecond later. Not for the human, whose own thinking is
@@ -135,6 +146,7 @@ void GameBridge::onCardPlayed(const GameEngine& engine, Seat seat, const Card& c
 {
     publish(engine);
     emit cardPlayed(seat.index, card);
+    step({ StepKind::CardPlayed, static_cast<int>(seat.index), engine.getCurrentTrickNumber() });
 
     // Not paced: the next seat's onCardRequested() holds this card on screen for its
     // beat, and onTrickWon()'s dwell holds a trick's last card.
@@ -146,6 +158,7 @@ void GameBridge::onTrickWon(const GameEngine& engine, Seat seat, unsigned int tr
     // snapshot carries the completed table for the dwell.
     publish(engine);
     emit trickWon(seat.index, trickNumber);
+    step({ StepKind::TrickWon, static_cast<int>(seat.index), trickNumber });
     pace(Beat::TrickDwell);
 }
 
@@ -223,6 +236,10 @@ void GameBridge::onRoundScored(const GameEngine& engine)
     if(held)
         setPaused(true);
 
+    // After the pause is set: a Continue during this hold clears it, and a pause set later
+    // would then outlast the Continue.
+    step({ StepKind::RoundScored });
+
     // The dwell is on this frame, which carries the result. When the game is held
     // the hold is the beat, and pace() takes no timed wait.
     pace(Beat::TrickDwell);
@@ -232,6 +249,7 @@ void GameBridge::onRoundComplete(const GameEngine& engine)
 {
     // Not paced: this frame is the next round before it is dealt.
     publish(engine);
+    step({ StepKind::RoundComplete });
 }
 
 void GameBridge::onGameOver(const GameEngine& engine)
@@ -241,6 +259,7 @@ void GameBridge::onGameOver(const GameEngine& engine)
 
     // getWinners(), not standings.front(): a drawn game has more than one winner.
     emit gameOver(engine.getStandings(), engine.getWinners());
+    step({ StepKind::GameOver });
 }
 
 void GameBridge::onGameStopped(const GameEngine&)
@@ -248,6 +267,7 @@ void GameBridge::onGameStopped(const GameEngine&)
     // requestStop() was honoured. The round it landed in is left unscored, so there
     // is nothing to publish.
     emit gameStopped();
+    step({ StepKind::GameStopped });
 }
 
 std::chrono::milliseconds GameBridge::delayOf(Beat beat) const
@@ -276,13 +296,51 @@ void GameBridge::setPacing(Pacing _pacing)
     pacingCv.notify_all();
 }
 
+void GameBridge::step(GameStep reached)
+{
+    if(!stepped)
+        return;
+
+    {
+        std::scoped_lock lock(pacingMutex);
+
+        // After a stop nobody is left to release it.
+        if(pacingCancelled)
+            return;
+
+        // Before the signal, so a handler that releases at once finds the hold.
+        stepHeld = true;
+    }
+
+    emit stepReached(reached);
+
+    std::unique_lock lock(pacingMutex);
+    pacingCv.wait(lock, [this] { return pacingCancelled || !stepHeld; });
+    stepHeld = false;
+}
+
+bool GameBridge::releaseStep()
+{
+    {
+        std::scoped_lock lock(pacingMutex);
+
+        if(!stepHeld)
+            return false;
+
+        stepHeld = false;
+    }
+
+    pacingCv.notify_all();
+    return true;
+}
+
 void GameBridge::pace(Beat beat)
 {
     std::unique_lock lock(pacingMutex);
 
-    // No timed dwell on a frame that is already held: the hold is the beat, and
-    // a release would otherwise wait the dwell out before anything moved.
-    if(!pacingPaused)
+    // No timed dwell on a frame that is already held, or in a stepped game: the hold is
+    // the beat, and a release would otherwise wait the dwell out before anything moved.
+    if(!pacingPaused && !stepped)
     {
         const auto started = std::chrono::steady_clock::now();
 

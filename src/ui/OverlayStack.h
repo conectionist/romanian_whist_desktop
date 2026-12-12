@@ -13,6 +13,7 @@
 #include <QObject>
 #include <QString>
 
+#include <functional>
 #include <vector>
 
 QT_BEGIN_NAMESPACE
@@ -37,6 +38,11 @@ class TableView;
 namespace newgame
 {
 struct Config;
+}
+
+namespace tutorial
+{
+enum class Ending;
 }
 
 // The seven sheets over the window's pages: creating them, raising one over another,
@@ -95,9 +101,10 @@ public:
     // sheet if it is up.
     void trickObserved(const GameSnapshot& snapshot);
 
-    // The two endings: the game-over panel, over the table it was filled from.
+    // The two endings: the game-over panel, over the table it was filled from. `lesson` is for the
+    // end of the tutorial.
     void showStandings(const std::vector<romanian_whist::Standing>& standings,
-                       const std::vector<romanian_whist::Standing>& winners);
+                       const std::vector<romanian_whist::Standing>& winners, bool lesson = false);
     void showFailure(const QString& what);
 
     // The setup dialog is about to open, and has closed. A running game is held while it
@@ -109,6 +116,12 @@ public:
     // while they are up.
     void showRules(const newgame::Config& config);
     void showSettings(int botSpeed, bool waitAfterEachRound, motion::Pace animations);
+
+    // The tutorial is running, or is not (an empty gate). The gate is asked before a press the
+    // lesson may ask for is acted on, and says whether the lesson wants it now. The sheets the
+    // lesson never opens stay shut.
+    using Gate = std::function<bool(tutorial::Ending)>;
+    void setLesson(Gate gate);
 
     // Esc: closes the menu bar's sheet that is on top, or else raises the pause menu and
     // dismisses it again.
@@ -140,6 +153,9 @@ public slots:
     void showLastTrick();
 
 signals:
+    // The Last trick sheet has come up.
+    void lastTrickShown();
+
     // Whether any reason holds the game now. Emitted by every applyHold(), whether it
     // changed the answer or not: the one route to GameController::setPaused().
     void holdChanged(bool held);
@@ -253,6 +269,8 @@ private:
     // And every sheet at all, those and the pause menu, the round sheet and the
     // standings: the seven whose showing covers the table (eventFilter()).
     std::vector<Overlay*> sheets;
+
+    Gate lesson;
 
     // The game's rounds so far, as roundScored() delivers them; the engine keeps none.
     // Kept here and not on the bridge, which would write it on the game thread while

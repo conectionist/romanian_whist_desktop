@@ -82,6 +82,11 @@ copies could be compared (`archive/QT_CLIENT_PLAN_proposal1.md`, section 9).
 (`libs/RomanianWhistEngine/include/romanian_whist/Snapshot.h`). The client does not use them. Using
 them would replace `refreshFromEngine()` and this test.
 
+**The open hands.** The tutorial shows every hand, and that is a field of its own, `SeatView::openHand`,
+filled when the caller sets `GameSnapshot::openHands`. `SeatView::hand` keeps its meaning, and a rack
+draws faces for a non-empty `hand` only, so the open cards cannot turn a rack face up. With the flag
+off, the default, this copy and the terminal's agree and the pinned tests are as they were.
+
 ## In a Forehead or Hidden round your own card is never sent to the window
 
 **What was decided.** The window never receives the card the player may not see. `BetPrompt::hand`

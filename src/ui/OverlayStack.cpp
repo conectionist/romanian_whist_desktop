@@ -3,6 +3,7 @@
 #include "table/BidStripItem.h"
 #include "table/TableScene.h"
 #include "table/TableView.h"
+#include "tutorial/Coach.h"
 #include "ui/GameOverPanel.h"
 #include "ui/HistorySheet.h"
 #include "ui/LastTrickSheet.h"
@@ -20,6 +21,7 @@
 
 #include <algorithm>
 #include <memory>
+#include <utility>
 
 using namespace romanian_whist;
 
@@ -48,6 +50,9 @@ OverlayStack::OverlayStack(QStackedWidget* pages, MainMenuPage* menuPage, TableV
 
     connect(roundSheet, &RoundSheet::continueRequested, this, [this]
     {
+        if(lesson && !lesson(tutorial::Ending::Continue))
+            return;
+
         hideRoundSheet();
 
         // Nothing more for the final round: the game thread was held in the bridge's
@@ -86,7 +91,13 @@ OverlayStack::OverlayStack(QStackedWidget* pages, MainMenuPage* menuPage, TableV
     lastTrickSheet->setCards(&scene->cardRenderer());
     lastTrickSheet->hide();
 
-    connect(lastTrickSheet, &LastTrickSheet::closeRequested, this, &OverlayStack::hideMenuSheets);
+    connect(lastTrickSheet, &LastTrickSheet::closeRequested, this, [this]
+    {
+        if(lesson && !lesson(tutorial::Ending::Close))
+            return;
+
+        hideMenuSheets();
+    });
 
     menuSheets = { rulesSheet, settingsSheet, historySheet, lastTrickSheet };
 
@@ -103,11 +114,17 @@ OverlayStack::OverlayStack(QStackedWidget* pages, MainMenuPage* menuPage, TableV
     connect(roundSheet, &RoundSheet::historyRequested, this, &OverlayStack::showHistory);
     connect(gameOverPanel, &GameOverPanel::historyRequested, this, &OverlayStack::showHistory);
 
-    connect(gameOverPanel, &GameOverPanel::mainMenuRequested, this,
-            &OverlayStack::mainMenuRequested);
+    connect(gameOverPanel, &GameOverPanel::mainMenuRequested, this, [this]
+    {
+        if(!lesson || lesson(tutorial::Ending::Finish))
+            emit mainMenuRequested();
+    });
 
-    connect(gameOverPanel, &GameOverPanel::playAgainRequested, this,
-            &OverlayStack::playAgainRequested);
+    connect(gameOverPanel, &GameOverPanel::playAgainRequested, this, [this]
+    {
+        if(!lesson || lesson(tutorial::Ending::Finish))
+            emit playAgainRequested();
+    });
 }
 
 void OverlayStack::setTableState(TableState next)
@@ -233,8 +250,16 @@ void OverlayStack::setPauseMenuVisible(bool visible)
     pauseOverlay->focusDefault();
 }
 
+void OverlayStack::setLesson(Gate gate)
+{
+    lesson = std::move(gate);
+}
+
 void OverlayStack::showPauseMenu()
 {
+    if(lesson)
+        return;
+
     setPauseMenuVisible(true);
 
     // Pause over a sheet in menuSheets: the pause menu goes up and the sheet comes down, in
@@ -245,12 +270,18 @@ void OverlayStack::showPauseMenu()
 
 void OverlayStack::showRules(const newgame::Config& config)
 {
+    if(lesson)
+        return;
+
     rulesSheet->showRules(config);
     showMenuSheet(rulesSheet);
 }
 
 void OverlayStack::showSettings(int botSpeed, bool waitAfterEachRound, motion::Pace animations)
 {
+    if(lesson)
+        return;
+
     settingsSheet->setValues(botSpeed, waitAfterEachRound, animations);
     showMenuSheet(settingsSheet);
 }
@@ -279,6 +310,9 @@ void OverlayStack::showMenuSheet(Overlay* sheet)
 
 void OverlayStack::showHistory()
 {
+    if(lesson)
+        return;
+
     fillHistory();
     showMenuSheet(historySheet);
 }
@@ -300,11 +334,16 @@ void OverlayStack::fillHistory()
 
 void OverlayStack::showLastTrick()
 {
+    if(lesson && !lesson(tutorial::Ending::LastTrick))
+        return;
+
     // The round on the table, which says whether the trick's own needs naming.
     const std::shared_ptr<const GameSnapshot> snapshot = scene->lastSnapshot();
 
     lastTrickSheet->showTrick(lastTrick.last(), snapshot ? snapshot->roundNumber : 0);
     showMenuSheet(lastTrickSheet);
+
+    emit lastTrickShown();
 }
 
 void OverlayStack::hideMenuSheets()
@@ -532,9 +571,9 @@ void OverlayStack::showGameOverPanel()
 }
 
 void OverlayStack::showStandings(const std::vector<Standing>& standings,
-                                 const std::vector<Standing>& winners)
+                                 const std::vector<Standing>& winners, bool inLesson)
 {
-    gameOverPanel->showResult(standings, winners);
+    gameOverPanel->showResult(standings, winners, inLesson);
     showGameOverPanel();
 }
 
@@ -582,6 +621,9 @@ void OverlayStack::dialogClosed(bool accepted)
 
 void OverlayStack::escape()
 {
+    if(lesson)
+        return;
+
     if(openMenuSheet())
         hideMenuSheets();
     else

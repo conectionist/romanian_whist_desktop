@@ -1,0 +1,672 @@
+#include <catch2/catch_test_macros.hpp>
+
+#include "LessonDriving.h"
+#include "MainWindow.h"
+#include "WindowDriving.h"
+
+#include "paint/Theme.h"
+#include "table/BidStripItem.h"
+#include "table/HandItem.h"
+#include "table/Motion.h"
+#include "table/OpenCardsItem.h"
+#include "table/SeatItem.h"
+#include "table/TableButtonItem.h"
+#include "table/TableScene.h"
+#include "table/TableSpace.h"
+#include "table/TableView.h"
+#include "tutorial/Coach.h"
+#include "tutorial/TutorialDeal.h"
+#include "ui/CoachLayer.h"
+#include "ui/CoachTargets.h"
+#include "ui/GameOverPanel.h"
+#include "ui/HistorySheet.h"
+#include "ui/LastTrickSheet.h"
+#include "ui/MenuBar.h"
+#include "ui/NewGameDialog.h"
+#include "ui/Overlay.h"
+#include "ui/PauseOverlay.h"
+#include "ui/RoundSheet.h"
+#include "ui/RulesSheet.h"
+#include "ui/SettingsSheet.h"
+
+#include <QAction>
+#include <QApplication>
+#include <QCheckBox>
+#include <QDialog>
+#include <QLabel>
+#include <QPushButton>
+#include <QSlider>
+#include <QStackedWidget>
+#include <QTest>
+#include <QTimer>
+
+#include <algorithm>
+#include <cstddef>
+#include <cstdint>
+#include <memory>
+#include <optional>
+#include <string>
+#include <utility>
+#include <vector>
+
+using namespace tutorial;
+
+// The tutorial in the real window: the menu page's button, the stepped game under the coach's
+// layer, and the one press each step asks for. Everything is done as a player does it, by a click
+// or a key, and the presses that are wrong are made too, to see them refused.
+namespace
+{
+
+using driving::pressRight;
+using driving::pump;
+using driving::pumpUntil;
+using driving::requireChild;
+
+// The window the lesson is taught in, at the least size the table is laid out for.
+struct Taught
+{
+    Taught()
+    {
+        window.resize(1366, 686);
+        window.show();
+        window.activateWindow();
+        REQUIRE(QTest::qWaitForWindowActive(&window));
+        pump(50);
+
+        scene = window.findChild<TableScene*>();
+        REQUIRE(scene != nullptr);
+    }
+
+    // The lesson's own game, as the button starts it.
+    void begin() { requireChild<QPushButton>(window, "tutorial")->click(); }
+
+    [[nodiscard]] CoachLayer* layer() const { return driving::lessonLayer(window); }
+
+    // The step on show, or 0 between steps and when there is no lesson.
+    [[nodiscard]] int number() const
+    {
+        const CoachLayer* up = layer();
+        return up && up->shownStep() ? up->shownStep()->number : 0;
+    }
+
+    [[nodiscard]] const Step* step() const
+    {
+        const CoachLayer* up = layer();
+        return up ? up->shownStep() : nullptr;
+    }
+
+    bool waitFor(int target)
+    {
+        return pumpUntil(10000, [&] { return number() == target; });
+    }
+
+    // The next step after `from`, whichever it is; false if none came.
+    bool waitPast(int from)
+    {
+        return pumpUntil(10000, [&]
+        {
+            if(scene->isMoving())
+                CHECK(number() == 0);
+
+            return number() > from;
+        });
+    }
+
+    MainWindow window;
+    TableScene* scene = nullptr;
+};
+
+QPushButton* shown(MainWindow& window, const char* name)
+{
+    for(QPushButton* button : window.findChildren<QPushButton*>(QString::fromLatin1(name)))
+    {
+        if(button->isVisible())
+            return button;
+    }
+
+    return nullptr;
+}
+
+bool anySheetOpen(MainWindow& window)
+{
+    return requireChild<PauseOverlay>(window)->isVisible()
+        || requireChild<SettingsSheet>(window)->isVisible()
+        || requireChild<RulesSheet>(window)->isVisible()
+        || requireChild<HistorySheet>(window)->isVisible()
+        || QApplication::activeModalWidget() != nullptr;
+}
+
+// Every press the step on show does not ask for. None may change anything: the step stays, no
+// sheet opens, no card or bid goes, and the lesson waits for the right press.
+void pressWrong(Taught& lesson)
+{
+    const Step step = *lesson.step();
+    MainWindow& window = lesson.window;
+
+    // The digits, but for the one the step asks for.
+    for(int digit = 0; digit <= 8; digit++)
+    {
+        const bool right = (step.ending == Ending::Bid && step.click.front().index == digit)
+                        || (step.ending == Ending::Card && step.click.front().index + 1 == digit);
+
+        if(!right)
+            QTest::keyClick(&window, static_cast<Qt::Key>(Qt::Key_0 + digit));
+    }
+
+    // Esc, which is Pause outside the lesson, and the menu bar's keys.
+    QTest::keyClick(&window, Qt::Key_Escape);
+
+    for(const Qt::Key key :
+        { Qt::Key_X, Qt::Key_S, Qt::Key_R, Qt::Key_N, Qt::Key_F, Qt::Key_G, Qt::Key_V })
+        QTest::keyClick(&window, key, Qt::AltModifier);
+
+    // A bid, and a card, that the step did not ask for.
+    BidStripItem* strip = lesson.scene->bidStripItem();
+
+    if(strip->isVisible())
+    {
+        for(unsigned int bet = 0; bet <= 3; bet++)
+        {
+            if(step.ending != Ending::Bid || step.click.front().index != static_cast<int>(bet))
+                driving::clickBid(*strip, bet);
+        }
+    }
+
+    HandItem* hand = lesson.scene->handItem();
+
+    for(std::size_t slot = 0; slot < 8; slot++)
+    {
+        if(step.ending != Ending::Card || step.click.front().index != static_cast<int>(slot))
+            hand->activate(slot);
+    }
+
+    // The buttons of the sheets and of the table, pressed straight, past the layer.
+    if(step.ending != Ending::LastTrick)
+        driving::clickCorner(lesson.scene->lastTrickButton());
+
+    driving::clickCorner(lesson.scene->historyButton());
+
+    const std::vector<std::pair<const char*, Ending>> buttons = {
+        { "closeLastTrick", Ending::Close },    { "continueRound", Ending::Continue },
+        { "roundHistory", Ending::Next },       { "gameOverHistory", Ending::Next },
+        { "gameOverMainMenu", Ending::Finish }, { "playAgain", Ending::Finish },
+    };
+
+    for(const auto& [name, ending] : buttons)
+    {
+        QPushButton* button = shown(window, name);
+
+        if(button && step.ending != ending)
+            button->click();
+        else if(button && ending == Ending::Next)
+            button->click();
+    }
+
+    pump(30);
+}
+
+// What a player sees of a step: the bubble inside the window, kept off what is lit and readable,
+// and the mouse taken everywhere but over the one click the step asks for.
+void checkTheLayer(Taught& lesson)
+{
+    const CoachLayer* layer = lesson.layer();
+    REQUIRE(layer != nullptr);
+
+    const Step& step = *layer->shownStep();
+    INFO("step " << step.number);
+
+    const QRect bubble = layer->bubbleRect();
+    CHECK(QRect(QPoint(), lesson.window.size()).adjusted(11, 11, -11, -11).contains(bubble));
+
+    for(const QRect& lit : layer->litRects())
+        CHECK_FALSE(bubble.intersects(lit.adjusted(-6, -6, 6, 6)));
+
+    CHECK(layer->bodyPixels() >= 15);
+
+    const QWidget& window = lesson.window;
+    const QRegion click = layer->clickRegion();
+
+    if(step.ending == Ending::Next)
+        CHECK(click.isEmpty());
+    else
+        CHECK_FALSE(click.isEmpty());
+
+    // Taken, but at the click itself.
+    for(const QPoint at : { QPoint(4, 4), QPoint(window.width() - 4, window.height() - 4),
+                            QPoint(window.width() / 2, 70) })
+    {
+        if(!click.contains(at))
+            CHECK(window.childAt(at) == layer);
+    }
+
+    if(!click.isEmpty())
+    {
+        const QPoint middle = click.boundingRect().center();
+
+        if(click.contains(middle))
+            CHECK(window.childAt(middle) != layer);
+    }
+}
+
+// The lesson played to its end by the right presses, with the wrong ones made first at every
+// step. Returns the numbers of the steps seen.
+std::vector<int> playToTheEnd(Taught& lesson, const char* finish, bool pressingWrong)
+{
+    std::vector<int> seen;
+
+    REQUIRE(lesson.waitFor(1));
+
+    for(;;)
+    {
+        const int number = lesson.number();
+        REQUIRE(number != 0);
+        seen.push_back(number);
+
+        checkTheLayer(lesson);
+
+        if(pressingWrong)
+        {
+            pressWrong(lesson);
+
+            // Nothing moved on, and nothing opened that the step did not ask for.
+            REQUIRE(lesson.number() == number);
+            CHECK_FALSE(anySheetOpen(lesson.window));
+        }
+
+        const bool last = lesson.step()->ending == Ending::Finish;
+
+        pressRight(lesson.window, finish);
+
+        if(last)
+            break;
+
+        REQUIRE(lesson.waitPast(number));
+    }
+
+    return seen;
+}
+
+}
+
+TEST_CASE(
+    "The Tutorial button deals the lesson, with you at the bottom and the first bot at the top",
+    "[tutorial][tutorial-window]")
+{
+    Taught lesson;
+    lesson.begin();
+
+    REQUIRE(lesson.waitFor(1));
+    CHECK(requireChild<QStackedWidget>(lesson.window)->currentIndex() == 1);
+
+    // Seats 0 to 3 are John, Carol, you and Bob: you are the bottom seat, John across from you.
+    const auto centreOf = [&](std::size_t seat)
+    {
+        const SeatItem* item = lesson.scene->seatItem(seat);
+        REQUIRE(item != nullptr);
+        return item->mapRectToScene(item->layoutFor().panel).center();
+    };
+
+    CHECK(centreOf(0).y() < tablespace::centre.y());
+    CHECK(centreOf(2).y() > tablespace::centre.y());
+    CHECK(centreOf(1).x() > tablespace::centre.x());
+    CHECK(centreOf(3).x() < tablespace::centre.x());
+
+    // The others' cards lie open from the first round's deal, and yours do not.
+    REQUIRE(lesson.waitFor(1));
+    lesson.scene->setMotion(motion::Pace::Off);
+
+    for(int number = 1; number < 6; number++)
+    {
+        pressRight(lesson.window, "playAgain");
+        REQUIRE(lesson.waitPast(number));
+    }
+
+    CHECK(lesson.scene->openCardsItem(0)->isVisible());
+    CHECK(lesson.scene->openCardsItem(1)->isVisible());
+    CHECK(lesson.scene->openCardsItem(3)->isVisible());
+    CHECK_FALSE(lesson.scene->openCardsItem(2)->isVisible());
+    CHECK(lesson.scene->openCardsItem(3)->cards().size() == 3);
+}
+
+TEST_CASE("The whole tutorial is taught by the right presses, and the wrong ones are refused",
+          "[tutorial][tutorial-window]")
+{
+    Taught lesson;
+    lesson.begin();
+
+    const std::vector<int> seen = playToTheEnd(lesson, "gameOverMainMenu", true);
+
+    // Every step once, in order.
+    REQUIRE(seen.size() == 44);
+
+    for(std::size_t i = 0; i < seen.size(); i++)
+        CHECK(seen[i] == static_cast<int>(i) + 1);
+
+    // Main menu, the way out: the window is the menu page's again, with its menus.
+    pumpUntil(5000,
+              [&] { return requireChild<QStackedWidget>(lesson.window)->currentIndex() == 0; });
+    CHECK(requireChild<QStackedWidget>(lesson.window)->currentIndex() == 0);
+
+    pump(50);
+    CHECK(lesson.layer() == nullptr);
+    CHECK(requireChild<QAction>(lesson.window, "settingsAction")->isEnabled());
+}
+
+TEST_CASE("A fixed deal gives the lesson the same face every time", "[tutorial][tutorial-window]")
+{
+    constexpr std::uint32_t seed = 4242;
+
+    const GameDeal expected = tutorial::buildDeal(newgame::defaults().human.gender, seed);
+    const std::string face = expected.profiles.at(tutorial::kHumanSeat).avatar;
+    REQUIRE_FALSE(face.empty());
+
+    for(int run = 0; run < 2; run++)
+    {
+        Taught lesson;
+        driving::fixTheFace(lesson.window, seed);
+        lesson.begin();
+
+        REQUIRE(lesson.waitFor(1));
+
+        const std::shared_ptr<const GameSnapshot> snapshot = lesson.scene->lastSnapshot();
+        REQUIRE(snapshot != nullptr);
+        CHECK(snapshot->seats.at(tutorial::kHumanSeat).avatar == face);
+    }
+}
+
+TEST_CASE("The ring on a card of your hand stops where your player card begins",
+          "[tutorial][tutorial-window]")
+{
+    Taught lesson;
+    lesson.begin();
+
+    const auto* view = lesson.window.findChild<TableView*>();
+    REQUIRE(view != nullptr);
+
+    for(const int number : { 18, 26, 33 })
+    {
+        CAPTURE(number);
+        driving::playLessonTo(lesson.window, number);
+        REQUIRE(lesson.number() == number);
+        pump(150);
+
+        const SeatItem* you = lesson.scene->seatItem(tutorial::kHumanSeat);
+        const HandItem* hand = lesson.scene->handItem();
+        REQUIRE(you != nullptr);
+        REQUIRE(hand != nullptr);
+
+        const QRect panel = view->mapFromScene(you->mapRectToScene(you->layoutFor().panel))
+                                .boundingRect()
+                                .translated(view->viewport()->mapTo(&lesson.window, QPoint()));
+
+        // The cards do reach down behind the panel, so the ring has something to keep off.
+        QRectF cards;
+
+        for(std::size_t slot = 0; !hand->slotShape(slot).isEmpty(); slot++)
+            cards |= hand->slotShape(slot).boundingRect();
+
+        const QRect whole = view->mapFromScene(cards).boundingRect().translated(
+            view->viewport()->mapTo(&lesson.window, QPoint()));
+        REQUIRE(whole.bottom() > panel.top());
+
+        const std::vector<QRect>& rings = lesson.layer()->ringedRects();
+        REQUIRE_FALSE(rings.empty());
+
+        for(const QRect& ring : rings)
+            CHECK(ring.bottom() < panel.top());
+    }
+}
+
+TEST_CASE("Over a sheet the bubble keeps off the sheet and the dim is lighter",
+          "[tutorial][tutorial-window]")
+{
+    Taught lesson;
+    lesson.begin();
+
+    REQUIRE(lesson.waitFor(1));
+    lesson.scene->setMotion(motion::Pace::Off);
+
+    const QColor scrim = Theme::dark().table.scrim;
+
+    for(int number = 35; number <= 44; number++)
+    {
+        CAPTURE(number);
+        driving::playLessonTo(lesson.window, number);
+        REQUIRE(lesson.number() == number);
+        pump(150);
+
+        const CoachLayer* layer = lesson.layer();
+        const Overlay* sheet = nullptr;
+
+        for(const Overlay* found : lesson.window.findChildren<Overlay*>())
+        {
+            if(found->isVisible())
+                sheet = found;
+        }
+
+        REQUIRE(sheet != nullptr);
+
+        const QRect shown(sheet->mapTo(&lesson.window, sheet->sheetRect().topLeft()),
+                          sheet->sheetRect().size());
+        CHECK_FALSE(layer->bubbleRect().intersects(shown));
+        CHECK(layer->dimColour().alpha() < scrim.alpha());
+    }
+}
+
+TEST_CASE("At the least size the bubble of step 26 keeps off the score table and the open cards",
+          "[tutorial][tutorial-window]")
+{
+    Taught lesson;
+    lesson.begin();
+
+    REQUIRE(lesson.waitFor(1));
+    lesson.scene->setMotion(motion::Pace::Off);
+
+    driving::playLessonTo(lesson.window, 26);
+    REQUIRE(lesson.number() == 26);
+    pump(150);
+
+    auto* view = lesson.window.findChild<TableView*>();
+    REQUIRE(view != nullptr);
+
+    const CoachTargets targets(&lesson.window, view, lesson.scene);
+    const QRect bubble = lesson.layer()->bubbleRect();
+
+    std::vector<tutorial::Spot> spots;
+
+    for(const int seat : { 0, 1, 3 })
+    {
+        tutorial::Spot spot;
+        spot.part = tutorial::Part::OpenCards;
+        spot.seat = seat;
+        spots.push_back(spot);
+    }
+
+    tutorial::Spot board;
+    board.part = tutorial::Part::Scoreboard;
+    spots.push_back(board);
+
+    for(const tutorial::Spot& spot : spots)
+    {
+        const std::optional<CoachLayer::Target> found = targets.locate(spot);
+
+        if(!found)
+            continue;
+
+        CAPTURE(static_cast<int>(spot.part), spot.seat);
+        CAPTURE(bubble.left(), bubble.top(), bubble.right(), bubble.bottom());
+        CAPTURE(found->rect.left(), found->rect.top(), found->rect.right(), found->rect.bottom());
+        CHECK_FALSE(bubble.intersects(found->rect));
+    }
+}
+
+TEST_CASE("The final results are lit from their title down to the last row",
+          "[tutorial][tutorial-window]")
+{
+    Taught lesson;
+    lesson.begin();
+
+    REQUIRE(lesson.waitFor(1));
+    lesson.scene->setMotion(motion::Pace::Off);
+
+    driving::playLessonTo(lesson.window, 41);
+    REQUIRE(lesson.number() == 41);
+    pump(150);
+
+    const auto* title = requireChild<QLabel>(lesson.window, "gameOverTitle");
+    const auto* rows = requireChild<SheetTable>(lesson.window, "standings");
+    const int top = title->mapTo(&lesson.window, QPoint()).y();
+    const int bottom = rows->mapTo(&lesson.window, rows->rect().bottomLeft()).y();
+
+    const std::vector<QRect>& lit = lesson.layer()->litRects();
+    REQUIRE_FALSE(lit.empty());
+    CHECK(lit.front().top() <= top);
+    CHECK(lit.front().bottom() >= bottom);
+}
+
+TEST_CASE("The bubble waits for a card to land before it speaks of it",
+          "[tutorial][tutorial-window]")
+{
+    Taught lesson;
+    lesson.begin();
+
+    REQUIRE(lesson.waitFor(1));
+
+    // The default pace, so that cards fly, and a step is shown only when none is in the air:
+    // checked on every turn of the loop while each step is waited for. The first 19 steps take
+    // John's card, Bob's bid and the card John leads, which are all flights.
+    bool sawFlight = false;
+
+    for(int count = 0; count < 19; count++)
+    {
+        const int number = lesson.number();
+        REQUIRE(number != 0);
+
+        pressRight(lesson.window, "playAgain");
+
+        REQUIRE(pumpUntil(10000, [&]
+        {
+            if(lesson.scene->isMoving())
+            {
+                sawFlight = true;
+                CHECK(lesson.number() == 0);
+            }
+
+            return lesson.number() > number;
+        }));
+    }
+
+    CHECK(sawFlight);
+}
+
+TEST_CASE("Leave tutorial goes back to the menu, and the next game is a plain one",
+          "[tutorial][tutorial-window]")
+{
+    Taught lesson;
+    lesson.begin();
+
+    REQUIRE(lesson.waitFor(1));
+    pressRight(lesson.window, "playAgain");
+    REQUIRE(lesson.waitPast(1));
+
+    QTest::mouseClick(lesson.layer()->leaveButton(), Qt::LeftButton);
+
+    pumpUntil(5000,
+              [&] { return requireChild<QStackedWidget>(lesson.window)->currentIndex() == 0; });
+    CHECK(requireChild<QStackedWidget>(lesson.window)->currentIndex() == 0);
+
+    pump(50);
+    CHECK(lesson.layer() == nullptr);
+
+    // The menu bar's rows work again.
+    CHECK(requireChild<QAction>(lesson.window, "newGameAction")->isEnabled());
+
+    // A game dealt from New Game is not stepped: it runs to your bid by itself, and shows nobody's
+    // cards but yours.
+    driving::answerModalFreshSeatedGame(lesson.window, 300);
+    requireChild<QPushButton>(lesson.window, "newGame")->click();
+
+    BidStripItem* strip = lesson.scene->bidStripItem();
+    REQUIRE(pumpUntil(10000, [&] { return strip->isVisible(); }));
+
+    for(std::size_t seat = 0; seat < 4; seat++)
+        CHECK_FALSE(lesson.scene->openCardsItem(seat)->isVisible());
+
+    CHECK(lesson.layer() == nullptr);
+}
+
+TEST_CASE("Closing the window in the middle of a step stops the game and joins its thread",
+          "[tutorial][tutorial-window]")
+{
+    Taught lesson;
+    lesson.begin();
+
+    REQUIRE(lesson.waitFor(1));
+    pressRight(lesson.window, "playAgain");
+    REQUIRE(lesson.waitPast(1));
+
+    // The game is held at a step, and the thread is waiting to be let go.
+    lesson.window.close();
+
+    CHECK_FALSE(lesson.window.isVisible());
+}
+
+TEST_CASE("New Game at the end opens the setup dialog on what the player last chose, and the "
+          "lesson changes none of it",
+          "[tutorial][tutorial-window]")
+{
+    Taught lesson;
+
+    // What a real game would open on, set the way a player sets it, on Settings.
+    requireChild<QAction>(lesson.window, "settingsAction")->trigger();
+    SettingsSheet* settings = requireChild<SettingsSheet>(lesson.window);
+    requireChild<QSlider>(*settings, "settingsSpeed")->setValue(newgame::FastestSpeed);
+    requireChild<QCheckBox>(*settings, "settingsWait")->setChecked(false);
+    requireChild<QPushButton>(*settings, "settingsDone")->click();
+
+    lesson.begin();
+    lesson.scene->setMotion(motion::Pace::Off);
+
+    REQUIRE(lesson.waitFor(1));
+
+    // Up to the last step, whose two buttons are the way out.
+    for(;;)
+    {
+        const int number = lesson.number();
+
+        if(lesson.step()->ending == Ending::Finish)
+            break;
+
+        pressRight(lesson.window, "playAgain");
+        REQUIRE(lesson.waitPast(number));
+    }
+
+    QPushButton* newGame = shown(lesson.window, "playAgain");
+    REQUIRE(newGame != nullptr);
+    CHECK(newGame->text() == QStringLiteral("New Game"));
+
+    int speed = -1;
+    bool wait = true;
+
+    QTimer::singleShot(400, &lesson.window, [&]
+    {
+        auto* dialog = qobject_cast<NewGameDialog*>(QApplication::activeModalWidget());
+
+        if(!dialog)
+            return;
+
+        speed = dialog->config().botSpeed;
+        wait = dialog->config().waitAfterEachRound;
+        dialog->reject();
+    });
+
+    pressRight(lesson.window, "playAgain");
+
+    CHECK(speed == newgame::FastestSpeed);
+    CHECK_FALSE(wait);
+
+    // Cancelled: what a finished game does today, the final results back over the table.
+    pump(50);
+    CHECK(requireChild<GameOverPanel>(lesson.window)->isVisible());
+    CHECK(lesson.layer() == nullptr);
+}
