@@ -1,7 +1,7 @@
 #ifndef COACH_H
 #define COACH_H
 
-// The tutorial's teacher: 44 steps, each started by something in the stepped game and ended by one
+// The tutorial's teacher: 45 steps, each started by something in the stepped game and ended by one
 // press. It owns no widget and reads no scene: the window feeds it what happens and shows what it
 // says. The game is held at each callback until the coach lets it go, and nothing is timed.
 

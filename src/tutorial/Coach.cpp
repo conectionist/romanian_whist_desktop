@@ -387,14 +387,22 @@ const std::vector<StepDef>& definitions()
         // 16
         { game(StepKind::CardPlayed, 0, 1),
           Ending::Next,
-          { table(0), leadMark() },
-          QT_TRANSLATE_NOOP("tutorial", "%1 leads the Ace of clubs"),
+          { table(0) },
+          QT_TRANSLATE_NOOP("tutorial", "The first trick"),
           QT_TRANSLATE_NOOP(
               "tutorial",
-              "The first card sets the suit of the trick: clubs. The small gold rhombus "
-              "on the table marks the player who led."),
+              "%1 leads the Ace of clubs. The first card sets the suit of the trick (here, "
+              "clubs)."),
           { Word::Seat0 } },
         // 17
+        { after(),
+          Ending::Next,
+          { leadMark() },
+          QT_TRANSLATE_NOOP("tutorial", "The gold rhombus"),
+          QT_TRANSLATE_NOOP("tutorial",
+                            "The small gold rhombus on the table marks the player who led."),
+          {} },
+        // 18
         { game(StepKind::CardRequested, 1, 1),
           Ending::Next,
           { open(1), openCard(1, 1), table(0) },
@@ -404,7 +412,7 @@ const std::vector<StepDef>& definitions()
               "If you hold a card of the suit that was led, you must play a card of that "
               "suit. %1 holds one club, the King, so she must play it."),
           { Word::Seat1 } },
-        // 18
+        // 19
         { cardPrompt(1),
           Ending::Card,
           { hand(), handCard(1), tableCards() },
@@ -416,7 +424,7 @@ const std::vector<StepDef>& definitions()
               "the left. In a real game, a card you may not play is dimmed, and the panel "
               "on the left says why."),
           {} },
-        // 19
+        // 20
         { game(StepKind::CardRequested, 3, 1),
           Ending::Next,
           { player(3), openCard(3, 1, false), openCard(3, 2, false), table(0) },
@@ -427,7 +435,7 @@ const std::vector<StepDef>& definitions()
               "the suit that was led comes first. He must play the 9 of clubs, and his "
               "Jack of hearts has to wait."),
           { Word::Seat0, Word::Seat3 } },
-        // 20
+        // 21
         { game(StepKind::TrickWon, 0, 1),
           Ending::Next,
           { tableCards(), player(0) },
@@ -438,7 +446,7 @@ const std::vector<StepDef>& definitions()
               "wins: %1's Ace. The cards rank Ace, King, Queen, Jack, 10, 9, 8, 7. %1 now "
               "shows 1/2: one trick won of the two he bid."),
           { Word::Seat0 } },
-        // 21
+        // 22
         { after(),
           Ending::Next,
           { scoreboard() },
@@ -448,7 +456,7 @@ const std::vector<StepDef>& definitions()
               "This table shows every player's bid (%1), tricks won (%2), points (%3) and "
               "run (%4). The small tab on its edge folds it away and opens it again."),
           { Word::BidHeading, Word::TakenHeading, Word::PointsHeading, Word::RunHeading } },
-        // 22
+        // 23
         { game(StepKind::TrickStarted, 0, 2),
           Ending::LastTrick,
           { lastTrickButton() },
@@ -457,7 +465,7 @@ const std::vector<StepDef>& definitions()
               "tutorial", "The cards of a finished trick are cleared away. If you missed what was "
                           "played, Last trick shows it again.\n\nClick it."),
           {} },
-        // 23
+        // 24
         { lastTrickOpen(),
           Ending::Close,
           { lastTrickSheet(), lastTrickClose() },
@@ -467,7 +475,7 @@ const std::vector<StepDef>& definitions()
               "Here are the four cards, who played each, and who won.\n\nClick Close to go "
               "on."),
           {} },
-        // 24
+        // 25
         { game(StepKind::CardPlayed, 0, 2),
           Ending::Next,
           { table(0) },
@@ -477,14 +485,14 @@ const std::vector<StepDef>& definitions()
               "The player who wins a trick leads the next one. %1 leads again, with the "
               "Ace of spades, so the suit is now spades."),
           { Word::Seat0 } },
-        // 25
+        // 26
         { game(StepKind::CardRequested, 1, 2),
           Ending::Next,
           { open(1), openCard(1, 2) },
           QT_TRANSLATE_NOOP("tutorial", "%1 follows suit"),
           QT_TRANSLATE_NOOP("tutorial", "%1 holds one spade, the 9. She must play it."),
           { Word::Seat1 } },
-        // 26
+        // 27
         { cardPrompt(2),
           Ending::Card,
           { hand(), handCard(2), trump(), tableCards() },
@@ -496,7 +504,7 @@ const std::vector<StepDef>& definitions()
               "may play any card. Neither of yours can win this trick.\n\nPlay the Jack of "
               "clubs: click it, or press 1."),
           {} },
-        // 27
+        // 28
         { game(StepKind::CardRequested, 3, 2),
           Ending::Next,
           { open(3), openCard(3, 2) },
@@ -505,7 +513,7 @@ const std::vector<StepDef>& definitions()
               "tutorial", "%1 has no spade either, but he does hold a trump. Rule 2 leaves him no "
                           "choice: he must play the Jack of hearts."),
           { Word::Seat3 } },
-        // 28
+        // 29
         { game(StepKind::TrickWon, 3, 2),
           Ending::Next,
           { tableCards(), player(3) },
@@ -516,7 +524,7 @@ const std::vector<StepDef>& definitions()
               "trump, so the trick is his. When several trumps are played, the highest "
               "one wins."),
           { Word::Seat3 } },
-        // 29
+        // 30
         { game(StepKind::TrickStarted, 3, 3),
           Ending::Next,
           { open(0), open(1), open(3), hand() },
@@ -525,14 +533,14 @@ const std::vector<StepDef>& definitions()
                             "%1 won, so %1 leads. Everyone has a single card left, so nobody has a "
                             "choice."),
           { Word::Seat3 } },
-        // 30
+        // 31
         { game(StepKind::CardPlayed, 3, 3),
           Ending::Next,
           { table(3) },
           QT_TRANSLATE_NOOP("tutorial", "%1 leads the 8 of diamonds"),
           QT_TRANSLATE_NOOP("tutorial", "The suit of this trick is diamonds. %2 is next."),
           { Word::Seat3, Word::Seat0 } },
-        // 31
+        // 32
         { game(StepKind::CardPlayed, 0, 3),
           Ending::Next,
           { tableCards(), player(0) },
@@ -541,7 +549,7 @@ const std::vector<StepDef>& definitions()
                             "It is a diamond, so he follows suit, but it is lower than %2's 8. %1 "
                             "needed two tricks and has only one: he will miss his bid."),
           { Word::Seat0, Word::Seat3 } },
-        // 32
+        // 33
         { game(StepKind::CardPlayed, 1, 3),
           Ending::Next,
           { tableCards(), player(1) },
@@ -550,7 +558,7 @@ const std::vector<StepDef>& definitions()
               "tutorial", "Her 9 is the highest diamond so far. She bid 0, so this is a trick she "
                           "does not want."),
           { Word::Seat1 } },
-        // 33
+        // 34
         { cardPrompt(3),
           Ending::Card,
           { hand(), handCard(3), tableCards() },
@@ -559,7 +567,7 @@ const std::vector<StepDef>& definitions()
               "tutorial", "Diamonds were led. You have no diamond and no trump, so any card may be "
                           "played, and you have just one.\n\nPlay the 10 of clubs."),
           {} },
-        // 34
+        // 35
         { game(StepKind::TrickWon, 1, 3),
           Ending::Next,
           { tableCards(), player(1) },
@@ -569,7 +577,7 @@ const std::vector<StepDef>& definitions()
                             "diamonds were led. Only a card of the led suit, or a trump, can win a "
                             "trick. The 9 is the highest diamond on the table."),
           { Word::Seat1 } },
-        // 35
+        // 36
         { game(StepKind::RoundScored, -1, 0),
           Ending::Next,
           { roundResults() },
@@ -578,7 +586,7 @@ const std::vector<StepDef>& definitions()
               "tutorial",
               "The round is over. Each player's tricks are now compared with their bid."),
           {} },
-        // 36
+        // 37
         { after(),
           Ending::Next,
           { roundRow(2) },
@@ -587,7 +595,7 @@ const std::vector<StepDef>& definitions()
                             "You bid 0 and won 0 tricks: exactly your bid. An exact bid scores 5 "
                             "points, plus the bid: 5 + 0 = 5."),
           {} },
-        // 37
+        // 38
         { after(),
           Ending::Next,
           { roundRow(0), roundRow(3) },
@@ -597,7 +605,7 @@ const std::vector<StepDef>& definitions()
               "%1 and %2 each bid 2 and won 1. A missed bid loses the difference between "
               "the bid and the tricks won: each loses 1 point."),
           { Word::Seat0, Word::Seat3 } },
-        // 38
+        // 39
         { after(),
           Ending::Next,
           { roundRow(1) },
@@ -606,7 +614,7 @@ const std::vector<StepDef>& definitions()
               "tutorial", "%1 bid 0 but won a trick. Winning more than you bid is a miss just like "
                           "winning fewer: she loses 1 point as well."),
           { Word::Seat1 } },
-        // 39
+        // 40
         { after(),
           Ending::Next,
           { roundResults() },
@@ -618,7 +626,7 @@ const std::vector<StepDef>& definitions()
               "not count for this. Each new round is started by the next player round the "
               "table."),
           {} },
-        // 40
+        // 41
         { after(),
           Ending::Continue,
           { continueButton() },
@@ -627,7 +635,7 @@ const std::vector<StepDef>& definitions()
               "tutorial",
               "In a game, the results stay up until you click Continue.\n\nClick it now."),
           {} },
-        // 41
+        // 42
         { game(StepKind::GameOver, -1, 0),
           Ending::Next,
           { standings() },
@@ -636,7 +644,7 @@ const std::vector<StepDef>& definitions()
               "tutorial", "When every round has been played, the player with the most points wins. "
                           "With 5 points against −1, that is you. Lady Luck was on your side."),
           {} },
-        // 42
+        // 43
         { after(),
           Ending::Next,
           { finalHistory() },
@@ -647,7 +655,7 @@ const std::vector<StepDef>& definitions()
               "score. It opens from here, and during a game from the button at the top "
               "left of the table."),
           {} },
-        // 43
+        // 44
         { after(),
           Ending::Next,
           { menuBar() },
@@ -658,7 +666,7 @@ const std::vector<StepDef>& definitions()
               "how fast the others play, and open the Rules, where everything you have "
               "learned here is written in full."),
           {} },
-        // 44
+        // 45
         { after(),
           Ending::Finish,
           { finalNewGame(), finalMainMenu() },

@@ -280,11 +280,11 @@ TEST_CASE("A step that ends with Next rings everything it lights, as one ring wh
     CHECK(stage.layer.litRects().size() == 4);
     CHECK(stage.layer.ringedRects().size() == 4);
 
-    // Step 17 names its ring, on one card.
-    stage.layer.showStep(stepOf(16));
+    // Step 18 names its ring, on one card.
+    stage.layer.showStep(stepOf(17));
     CHECK(stage.layer.ringedRects().size() == 1);
 
-    // Step 19, with two cards of Bob's a few pixels apart: his panel, the two cards in one ring and
+    // Step 20, with two cards of Bob's a few pixels apart: his panel, the two cards in one ring and
     // the Ace on the felt.
     const QRect first(290, 640, 70, 100);
     const QRect second(366, 640, 70, 100);
@@ -299,7 +299,7 @@ TEST_CASE("A step that ends with Next rings everything it lights, as one ring wh
         return CoachLayer::Target{ rect, QRegion(rect) };
     }, surroundingsAt(big));
 
-    stage.layer.showStep(stepOf(18));
+    stage.layer.showStep(stepOf(19));
 
     CHECK(stage.layer.litRects().size() == 4);
     REQUIRE(stage.layer.ringedRects().size() == 3);
@@ -548,14 +548,14 @@ TEST_CASE("A bubble keeps off more of the sheet a step explains, and the dim is 
         return both.isEmpty() ? 0 : both.width() * both.height();
     };
 
-    // Step 36 lights one row of the round sheet.
-    stage.layer.showStep(stepOf(35));
+    // Step 37 lights one row of the round sheet.
+    stage.layer.showStep(stepOf(36));
     const QColor bare = stage.layer.dimColour();
     CHECK(bare == Theme::dark().table.scrim);
     const int without = overlap(stage.layer.bubbleRect());
 
     stage.layer.setLocator(locatorAt(size), surroundingsWithSheet(size));
-    stage.layer.showStep(stepOf(35));
+    stage.layer.showStep(stepOf(36));
 
     // Where the bubble would lie on the sheet, it lies on less of it; where it did not, it still
     // does not.
@@ -615,7 +615,7 @@ TEST_CASE("A body is set in paragraphs, with the gap between them in the bubble'
     stage.layer.showStep(stepOf(11));
     CHECK(stage.layer.paragraphCount() == 2);
 
-    stage.layer.showStep(stepOf(17));
+    stage.layer.showStep(stepOf(18));
     CHECK(stage.layer.paragraphCount() == 3);
 
     stage.layer.showStep(stepOf(1));
@@ -710,8 +710,8 @@ TEST_CASE("The bubble points at what it stands beside, and stands apart where th
 {
     Stage stage(big);
 
-    // Step 19: Bob's two open cards, with John's card on the felt: room below Bob's cards.
-    stage.layer.showStep(stepOf(18));
+    // Step 20: Bob's two open cards, with John's card on the felt: room below Bob's cards.
+    stage.layer.showStep(stepOf(19));
 
     const QRect bubble = stage.layer.bubbleRect();
     const QRect bobs = rectOf(Part::OpenCards, 3, 0);
@@ -740,7 +740,7 @@ TEST_CASE("The layer follows the window's size and puts the bubble again",
 {
     Stage stage(big);
 
-    stage.layer.showStep(stepOf(17));
+    stage.layer.showStep(stepOf(18));
     const QRect before = stage.layer.bubbleRect();
 
     stage.window.resize(least);

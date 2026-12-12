@@ -1400,7 +1400,7 @@ TEST_CASE("Frames of a window dragged from full screen to the least", "[.screens
 namespace
 {
 // The steps that get a picture, from the first lesson of the game to the final results.
-const std::vector<int> tutorialShots = { 2, 6, 12, 19, 20, 22, 26, 36, 41, 44 };
+const std::vector<int> tutorialShots = { 2, 6, 12, 20, 21, 23, 27, 37, 42, 45 };
 
 // A window opened on the menu page and taken through the lesson, a picture at each of `steps`.
 void shootLesson(const QSize size, const std::vector<int>& steps, const QString& dir,
@@ -1446,7 +1446,7 @@ TEST_CASE("Screenshots of the tutorial", "[.screenshot]")
     shootLesson(QSize(1366, 686), tutorialShots, dir, QStringLiteral("-1366"));
 }
 
-// tutorial-step-12-ro.png and tutorial-step-36-ro.png: two of the steps in Romanian, at 1920 x 1080.
+// tutorial-step-12-ro.png and tutorial-step-37-ro.png: two of the steps in Romanian, at 1920 x 1080.
 TEST_CASE("Screenshots of the tutorial in Romanian", "[.screenshot]")
 {
     const RomanianTranslation romanian;
@@ -1454,5 +1454,5 @@ TEST_CASE("Screenshots of the tutorial in Romanian", "[.screenshot]")
     const QString dir = shotsDirectory();
     REQUIRE(QDir().mkpath(dir));
 
-    shootLesson(QSize(1920, 1080), { 12, 36 }, dir, QStringLiteral("-ro"));
+    shootLesson(QSize(1920, 1080), { 12, 37 }, dir, QStringLiteral("-ro"));
 }

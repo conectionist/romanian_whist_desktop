@@ -202,7 +202,7 @@ Walk walkTheLesson()
         walk.steps.push_back(step);
 
         REQUIRE(step.number == expected);
-        REQUIRE(step.count == 44);
+        REQUIRE(step.count == 45);
         expected++;
 
         pressWrongThings(coach, step, playPrompt);
@@ -274,15 +274,15 @@ std::set<QString> placeholdersOf(const QString& text)
 
 }
 
-TEST_CASE("The lesson has 44 steps, and each ends as the storyboard says", "[tutorial][coach]")
+TEST_CASE("The lesson has 45 steps, and each ends as the storyboard says", "[tutorial][coach]")
 {
     const std::vector<StepDef>& steps = definitions();
-    REQUIRE(steps.size() == 44);
+    REQUIRE(steps.size() == 45);
 
     const std::vector<std::pair<std::size_t, Ending>> asks = {
-        { 12, Ending::Bid },      { 18, Ending::Card },  { 22, Ending::LastTrick },
-        { 23, Ending::Close },    { 26, Ending::Card },  { 33, Ending::Card },
-        { 40, Ending::Continue }, { 44, Ending::Finish }
+        { 12, Ending::Bid },      { 19, Ending::Card },  { 23, Ending::LastTrick },
+        { 24, Ending::Close },    { 27, Ending::Card },  { 34, Ending::Card },
+        { 41, Ending::Continue }, { 45, Ending::Finish }
     };
 
     for(std::size_t number = 1; number <= steps.size(); number++)
@@ -318,7 +318,7 @@ TEST_CASE("The coach walks the whole lesson against the real game, one press at 
 {
     const Walk walk = walkTheLesson();
 
-    REQUIRE(walk.steps.size() == 44);
+    REQUIRE(walk.steps.size() == 45);
     CHECK(walk.finished);
 
     // Every game step the coach received was let go once and never twice, and never two at
@@ -347,9 +347,9 @@ TEST_CASE("The coach walks the whole lesson against the real game, one press at 
     CHECK(stepNumber(walk, 10).title == "John bids 2");
     CHECK(stepNumber(walk, 11).title == "Carol bids 0");
     CHECK(stepNumber(walk, 14).title == "Bob bids 2");
-    CHECK_THAT(stepNumber(walk, 21).body.toStdString(),
+    CHECK_THAT(stepNumber(walk, 22).body.toStdString(),
                ContainsSubstring("bid (B), tricks won (T)"));
-    CHECK_THAT(stepNumber(walk, 21).body.toStdString(),
+    CHECK_THAT(stepNumber(walk, 22).body.toStdString(),
                ContainsSubstring("points (Pts) and run (Run)"));
 
     // What each step lights.
@@ -369,22 +369,25 @@ TEST_CASE("The coach walks the whole lesson against the real game, one press at 
     CHECK(lights(stepNumber(walk, 10), Part::OpenCards, 0));
     CHECK(lights(stepNumber(walk, 12), Part::BidStrip));
     CHECK(lights(stepNumber(walk, 13), Part::RoundPanel));
-    CHECK(lights(stepNumber(walk, 16), Part::LeadMark));
-    CHECK(lights(stepNumber(walk, 20), Part::TableCards));
-    CHECK(lights(stepNumber(walk, 21), Part::Scoreboard));
-    CHECK(lights(stepNumber(walk, 22), Part::LastTrickButton));
-    CHECK(lights(stepNumber(walk, 23), Part::LastTrickSheet));
-    CHECK(lights(stepNumber(walk, 35), Part::RoundResults));
-    CHECK(lights(stepNumber(walk, 36), Part::RoundRow, 2));
-    CHECK(lights(stepNumber(walk, 37), Part::RoundRow, 0));
-    CHECK(lights(stepNumber(walk, 37), Part::RoundRow, 3));
-    CHECK(lights(stepNumber(walk, 38), Part::RoundRow, 1));
-    CHECK(lights(stepNumber(walk, 40), Part::RoundContinue));
-    CHECK(lights(stepNumber(walk, 41), Part::Standings));
-    CHECK(lights(stepNumber(walk, 42), Part::FinalHistory));
-    CHECK(lights(stepNumber(walk, 43), Part::MenuBar));
-    CHECK(lights(stepNumber(walk, 44), Part::FinalNewGame));
-    CHECK(lights(stepNumber(walk, 44), Part::FinalMainMenu));
+    CHECK(lights(stepNumber(walk, 16), Part::TableCard, 0));
+    CHECK_FALSE(lights(stepNumber(walk, 16), Part::LeadMark));
+    CHECK(stepNumber(walk, 17).lit.size() == 1);
+    CHECK(lights(stepNumber(walk, 17), Part::LeadMark));
+    CHECK(lights(stepNumber(walk, 21), Part::TableCards));
+    CHECK(lights(stepNumber(walk, 22), Part::Scoreboard));
+    CHECK(lights(stepNumber(walk, 23), Part::LastTrickButton));
+    CHECK(lights(stepNumber(walk, 24), Part::LastTrickSheet));
+    CHECK(lights(stepNumber(walk, 36), Part::RoundResults));
+    CHECK(lights(stepNumber(walk, 37), Part::RoundRow, 2));
+    CHECK(lights(stepNumber(walk, 38), Part::RoundRow, 0));
+    CHECK(lights(stepNumber(walk, 38), Part::RoundRow, 3));
+    CHECK(lights(stepNumber(walk, 39), Part::RoundRow, 1));
+    CHECK(lights(stepNumber(walk, 41), Part::RoundContinue));
+    CHECK(lights(stepNumber(walk, 42), Part::Standings));
+    CHECK(lights(stepNumber(walk, 43), Part::FinalHistory));
+    CHECK(lights(stepNumber(walk, 44), Part::MenuBar));
+    CHECK(lights(stepNumber(walk, 45), Part::FinalNewGame));
+    CHECK(lights(stepNumber(walk, 45), Part::FinalMainMenu));
 
     // The rings, on the card or the control each ask is about.
     const Spot& bid = stepNumber(walk, 12).click.front();
@@ -392,9 +395,9 @@ TEST_CASE("The coach walks the whole lesson against the real game, one press at 
     CHECK(bid.index == 0);
 
     const std::vector<std::pair<int, Card>> asked = {
-        { 18, Card(Rank::Queen, Suit::Clubs) },
-        { 26, Card(Rank::Jack, Suit::Clubs) },
-        { 33, Card(Rank::Ten, Suit::Clubs) },
+        { 19, Card(Rank::Queen, Suit::Clubs) },
+        { 27, Card(Rank::Jack, Suit::Clubs) },
+        { 34, Card(Rank::Ten, Suit::Clubs) },
     };
 
     for(const auto& [number, card] : asked)
@@ -420,9 +423,9 @@ TEST_CASE("The coach walks the whole lesson against the real game, one press at 
         });
     };
 
-    CHECK(ringedOpen(17, 1, Card(Rank::King, Suit::Clubs)));
-    CHECK(ringedOpen(25, 1, Card(Rank::Nine, Suit::Spades)));
-    CHECK(ringedOpen(27, 3, Card(Rank::Jack, Suit::Hearts)));
+    CHECK(ringedOpen(18, 1, Card(Rank::King, Suit::Clubs)));
+    CHECK(ringedOpen(26, 1, Card(Rank::Nine, Suit::Spades)));
+    CHECK(ringedOpen(28, 3, Card(Rank::Jack, Suit::Hearts)));
 }
 
 TEST_CASE("A step that ends with Next rings all it lights unless it names a ring",
@@ -442,17 +445,17 @@ TEST_CASE("A step that ends with Next rings all it lights unless it names a ring
 
         // The steps that name a ring: the three that ring a card of the open hands, and the deal,
         // which rings the cards dealt on the round panel.
-        const bool names = i + 1 == 6 || i + 1 == 17 || i + 1 == 25 || i + 1 == 27;
+        const bool names = i + 1 == 6 || i + 1 == 18 || i + 1 == 26 || i + 1 == 28;
 
         for(const Spot& spot : step.lit)
             CHECK(spot.ring
                   == (!names || spot.part == Part::OpenCard || spot.part == Part::CardsDealt));
     }
 
-    // Step 19: Bob's panel and his two cards, and the Ace on the felt.
+    // Step 20: Bob's panel and his two cards, and the Ace on the felt.
     std::vector<Part> lit;
 
-    for(const Spot& spot : steps[18].lit)
+    for(const Spot& spot : steps[19].lit)
         lit.push_back(spot.part);
 
     CHECK(lit
@@ -467,7 +470,7 @@ TEST_CASE("A step that is not the one asked for takes no click, and Next no ask"
     // (pressWrongThings()), and so reaches the last step only if each was refused.
     const Walk walk = walkTheLesson();
 
-    CHECK(walk.steps.size() == 44);
+    CHECK(walk.steps.size() == 45);
 }
 
 TEST_CASE("The coach does nothing by itself and does nothing after it was left",
@@ -551,9 +554,9 @@ TEST_CASE("A body is in paragraphs where a click is asked for, and in the one st
 {
     // The breaks of each step's body: the sentence that says what to click or press is a paragraph
     // of its own.
-    const std::map<std::size_t, int> breaks = { { 12, 1 }, { 18, 2 }, { 19, 1 },
-                                                { 22, 1 }, { 23, 1 }, { 26, 1 },
-                                                { 33, 1 }, { 40, 1 }, { 44, 1 } };
+    const std::map<std::size_t, int> breaks = { { 12, 1 }, { 19, 2 }, { 20, 1 },
+                                                { 23, 1 }, { 24, 1 }, { 27, 1 },
+                                                { 34, 1 }, { 41, 1 }, { 45, 1 } };
 
     for(std::size_t number = 1; number <= definitions().size(); number++)
     {
@@ -603,7 +606,7 @@ TEST_CASE("Every word of the tutorial is in Romanian, with the same places for t
 
     CHECK(Coach::nextLabel() == QString::fromUtf8("Mai departe"));
     CHECK(Coach::leaveLabel() == QString::fromUtf8("Ieși din tutorial"));
-    CHECK(Coach::stepLabel(3, 44) == QString::fromUtf8("Pasul 3 din 44"));
+    CHECK(Coach::stepLabel(3, 45) == QString::fromUtf8("Pasul 3 din 45"));
 }
 
 TEST_CASE("The tutorial speaks Romanian with Romanian names and the scoreboard's own headings",
@@ -614,14 +617,13 @@ TEST_CASE("The tutorial speaks Romanian with Romanian names and the scoreboard's
 
     const Walk walk = walkTheLesson();
 
-    REQUIRE(walk.steps.size() == 44);
+    REQUIRE(walk.steps.size() == 45);
 
     CHECK(stepNumber(walk, 1).title == QString::fromUtf8("Bine ai venit!"));
     CHECK(stepNumber(walk, 10).title == QString::fromUtf8("Dănuț pariază 2"));
     CHECK(stepNumber(walk, 12).title == QString::fromUtf8("Pariul tău"));
-    CHECK_THAT(
-        stepNumber(walk, 21).body.toStdString(),
-        ContainsSubstring("pariul (L), mâinile făcute (F), punctele (Pct) și seria (Serie)"));
+    CHECK_THAT(stepNumber(walk, 22).body.toStdString(),
+               ContainsSubstring("(L), mâinile făcute (F), punctele (Pct) și seria (Serie)"));
     CHECK_THAT(stepNumber(walk, 2).body.toStdString(),
                ContainsSubstring("Dănuț sus, Mihai în dreapta, Adiță în stânga"));
 }

@@ -105,7 +105,7 @@ The owner wants to see each phase's visual result without running the app. When 
    felt, at 1920×1034. And `bidding-8-cards.png`: the 1920×1080 window at your first bid in a
    round of 8, with all nine bids on offer. And, with the tutorial, `tutorial-step-NN.png` and
    `tutorial-step-NN-1366.png`: the window at 1920×1080 and 1366×686 with the coach on steps 2, 6,
-   12, 19, 20, 22, 26, 36, 41 and 44, and `tutorial-step-12-ro.png` and `tutorial-step-36-ro.png`
+   12, 20, 21, 23, 27, 37, 42 and 45, and `tutorial-step-12-ro.png` and `tutorial-step-37-ro.png`
    in Romanian.
 2. Pair each one with the mock-up picture of the same name in `docs/ui-redesign/screenshots/`
    (`.jpg`): client on the left, mock-up on the right, each labelled. Save the pair as

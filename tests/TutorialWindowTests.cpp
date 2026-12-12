@@ -342,7 +342,7 @@ TEST_CASE("The whole tutorial is taught by the right presses, and the wrong ones
     const std::vector<int> seen = playToTheEnd(lesson, "gameOverMainMenu", true);
 
     // Every step once, in order.
-    REQUIRE(seen.size() == 44);
+    REQUIRE(seen.size() == 45);
 
     for(std::size_t i = 0; i < seen.size(); i++)
         CHECK(seen[i] == static_cast<int>(i) + 1);
@@ -388,7 +388,7 @@ TEST_CASE("The ring on a card of your hand stops where your player card begins",
     const auto* view = lesson.window.findChild<TableView*>();
     REQUIRE(view != nullptr);
 
-    for(const int number : { 18, 26, 33 })
+    for(const int number : { 19, 27, 34 })
     {
         CAPTURE(number);
         driving::playLessonTo(lesson.window, number);
@@ -433,7 +433,7 @@ TEST_CASE("Over a sheet the bubble keeps off the sheet and the dim is lighter",
 
     const QColor scrim = Theme::dark().table.scrim;
 
-    for(int number = 35; number <= 44; number++)
+    for(int number = 36; number <= 45; number++)
     {
         CAPTURE(number);
         driving::playLessonTo(lesson.window, number);
@@ -458,7 +458,7 @@ TEST_CASE("Over a sheet the bubble keeps off the sheet and the dim is lighter",
     }
 }
 
-TEST_CASE("At the least size the bubble of step 26 keeps off the score table and the open cards",
+TEST_CASE("At the least size the bubble of step 27 keeps off the score table and the open cards",
           "[tutorial][tutorial-window]")
 {
     Taught lesson;
@@ -467,8 +467,8 @@ TEST_CASE("At the least size the bubble of step 26 keeps off the score table and
     REQUIRE(lesson.waitFor(1));
     lesson.scene->setMotion(motion::Pace::Off);
 
-    driving::playLessonTo(lesson.window, 26);
-    REQUIRE(lesson.number() == 26);
+    driving::playLessonTo(lesson.window, 27);
+    REQUIRE(lesson.number() == 27);
     pump(150);
 
     auto* view = lesson.window.findChild<TableView*>();
@@ -565,7 +565,7 @@ TEST_CASE("Tab and Shift+Tab stay in the coach's bubble, over the table and over
     lesson.scene->setMotion(motion::Pace::Off);
 
     // A table step with Next, a table step that asks for a click, and a sheet step with Next.
-    for(const int number : { 1, 12, 36 })
+    for(const int number : { 1, 12, 37 })
     {
         CAPTURE(number);
         driving::playLessonTo(lesson.window, number);
@@ -692,7 +692,7 @@ TEST_CASE("The lesson has the score table and the trick panel open, and gives th
 
     open(true, true);
 
-    for(const int number : { 9, 15, 21 })
+    for(const int number : { 9, 15, 22 })
     {
         CAPTURE(number);
         driving::playLessonTo(lesson.window, number);
@@ -784,8 +784,8 @@ TEST_CASE("The final results are lit from their title down to the last row",
     REQUIRE(lesson.waitFor(1));
     lesson.scene->setMotion(motion::Pace::Off);
 
-    driving::playLessonTo(lesson.window, 41);
-    REQUIRE(lesson.number() == 41);
+    driving::playLessonTo(lesson.window, 42);
+    REQUIRE(lesson.number() == 42);
     pump(150);
 
     const auto* title = requireChild<QLabel>(lesson.window, "gameOverTitle");
