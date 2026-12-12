@@ -107,6 +107,31 @@ inline void pressRight(MainWindow& window, const char* finish)
     }
 }
 
+// Plays the lesson on by the one press each step asks for, as a player does, until `target` is
+// shown. The last step is not pressed.
+inline void playLessonTo(MainWindow& window, int target)
+{
+    const auto shownNumber = [&window]
+    {
+        const tutorial::Step* step = lessonStep(window);
+        return step ? step->number : 0;
+    };
+
+    for(;;)
+    {
+        REQUIRE(pumpUntil(30000, [&] { return shownNumber() != 0; }));
+
+        const int number = shownNumber();
+
+        if(number >= target)
+            return;
+
+        pressRight(window, "gameOverMainMenu");
+
+        REQUIRE(pumpUntil(30000, [&] { return shownNumber() > number; }));
+    }
+}
+
 }
 
 #endif

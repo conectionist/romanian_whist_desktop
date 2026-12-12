@@ -1402,31 +1402,6 @@ namespace
 // The steps that get a picture, from the first lesson of the game to the final results.
 const std::vector<int> tutorialShots = { 2, 6, 12, 19, 20, 22, 26, 36, 41, 44 };
 
-// Plays the lesson on by the one press each step asks for, as a player does, until `target` is
-// shown. The last step is not pressed.
-void playLessonTo(MainWindow& window, int target)
-{
-    const auto shownNumber = [&window]
-    {
-        const tutorial::Step* step = driving::lessonStep(window);
-        return step ? step->number : 0;
-    };
-
-    for(;;)
-    {
-        REQUIRE(pumpUntil(30000, [&] { return shownNumber() != 0; }));
-
-        const int number = shownNumber();
-
-        if(number >= target)
-            return;
-
-        driving::pressRight(window, "gameOverMainMenu");
-
-        REQUIRE(pumpUntil(30000, [&] { return shownNumber() > number; }));
-    }
-}
-
 // A window opened on the menu page and taken through the lesson, a picture at each of `steps`.
 void shootLesson(const QSize size, const std::vector<int>& steps, const QString& dir,
                  const QString& suffix)
@@ -1445,7 +1420,7 @@ void shootLesson(const QSize size, const std::vector<int>& steps, const QString&
 
     for(const int step : steps)
     {
-        playLessonTo(window, step);
+        driving::playLessonTo(window, step);
         REQUIRE(driving::lessonStep(window)->number == step);
         pump(150);
 

@@ -15,6 +15,7 @@
 #include "table/TrickItem.h"
 #include "table/TrickPanelItem.h"
 #include "table/TrumpTrayItem.h"
+#include "tutorial/Lesson.h"
 #include "ui/GameOverPanel.h"
 #include "ui/LastTrickSheet.h"
 #include "ui/MenuBar.h"
@@ -115,40 +116,53 @@ struct SceneMap
     }
 };
 
-// All of the hand's cards, as far as they show.
-std::optional<Target> handTarget(const SceneMap& map, const HandItem* hand)
+// What of a hand card shows: its panel next to your name sits over the cards' lower edge.
+QPainterPath shownOf(const HandItem* hand, std::size_t slot, const QPainterPath& coveredByPanel)
 {
-    QRectF covered;
+    return hand->slotShape(slot).subtracted(coveredByPanel);
+}
 
-    for(std::size_t slot = 0;; slot++)
-    {
-        const QPainterPath shape = hand->slotShape(slot);
+// All of the hand's cards, as far as they show.
+std::optional<Target> handTarget(const SceneMap& map, const HandItem* hand,
+                                 const QPainterPath& coveredByPanel)
+{
+    QRectF shown;
 
-        if(shape.isEmpty())
-            break;
+    for(std::size_t slot = 0; !hand->slotShape(slot).isEmpty(); slot++)
+        shown |= shownOf(hand, slot, coveredByPanel).boundingRect();
 
-        covered |= shape.boundingRect();
-    }
-
-    if(!hand->isVisible() || covered.isEmpty())
+    if(!hand->isVisible() || shown.isEmpty())
         return std::nullopt;
 
-    return map.boxed(covered);
+    return map.boxed(shown);
 }
 
 // One card of the hand, where it shows: only there does a click reach it.
-std::optional<Target> handCardTarget(const SceneMap& map, const HandItem* hand, int index)
+std::optional<Target> handCardTarget(const SceneMap& map, const HandItem* hand, int index,
+                                     const QPainterPath& coveredByPanel)
 {
     if(index < 0 || !hand->isVisible())
         return std::nullopt;
 
-    const QPainterPath shape = hand->slotShape(static_cast<std::size_t>(index));
+    const QPainterPath shape = shownOf(hand, static_cast<std::size_t>(index), coveredByPanel);
 
     if(shape.isEmpty())
         return std::nullopt;
 
     const QRegion click = map.region(shape);
     return Target{ click.boundingRect(), click };
+}
+
+// Your player card, in the scene: empty when it is not showing.
+QPainterPath humanPanelPath(const TableScene* scene)
+{
+    const SeatItem* item = scene->seatItem(static_cast<std::size_t>(tutorial::kHumanSeat));
+    QPainterPath path;
+
+    if(item && item->isVisible())
+        path.addRect(item->mapRectToScene(item->layoutFor().panel));
+
+    return path;
 }
 
 std::optional<Target> bidButtonTarget(const SceneMap& map, const BidStripItem* strip, int index)
@@ -249,8 +263,9 @@ std::optional<CoachLayer::Target> CoachTargets::locate(const tutorial::Spot& spo
 
     switch(spot.part)
     {
-    case Part::Hand:      return handTarget(map, scene->handItem());
-    case Part::HandCard:  return handCardTarget(map, scene->handItem(), spot.index);
+    case Part::Hand: return handTarget(map, scene->handItem(), humanPanelPath(scene));
+    case Part::HandCard:
+        return handCardTarget(map, scene->handItem(), spot.index, humanPanelPath(scene));
     case Part::BidStrip:  return map.panel(scene->bidStripItem());
     case Part::BidButton: return bidButtonTarget(map, scene->bidStripItem(), spot.index);
 

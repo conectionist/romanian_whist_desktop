@@ -370,6 +370,49 @@ TEST_CASE("A fixed deal gives the lesson the same face every time", "[tutorial][
     }
 }
 
+TEST_CASE("The ring on a card of your hand stops where your player card begins",
+          "[tutorial][tutorial-window]")
+{
+    Taught lesson;
+    lesson.begin();
+
+    const auto* view = lesson.window.findChild<TableView*>();
+    REQUIRE(view != nullptr);
+
+    for(const int number : { 18, 26, 33 })
+    {
+        CAPTURE(number);
+        driving::playLessonTo(lesson.window, number);
+        REQUIRE(lesson.number() == number);
+        pump(150);
+
+        const SeatItem* you = lesson.scene->seatItem(tutorial::kHumanSeat);
+        const HandItem* hand = lesson.scene->handItem();
+        REQUIRE(you != nullptr);
+        REQUIRE(hand != nullptr);
+
+        const QRect panel = view->mapFromScene(you->mapRectToScene(you->layoutFor().panel))
+                                .boundingRect()
+                                .translated(view->viewport()->mapTo(&lesson.window, QPoint()));
+
+        // The cards do reach down behind the panel, so the ring has something to keep off.
+        QRectF cards;
+
+        for(std::size_t slot = 0; !hand->slotShape(slot).isEmpty(); slot++)
+            cards |= hand->slotShape(slot).boundingRect();
+
+        const QRect whole = view->mapFromScene(cards).boundingRect().translated(
+            view->viewport()->mapTo(&lesson.window, QPoint()));
+        REQUIRE(whole.bottom() > panel.top());
+
+        const std::vector<QRect>& rings = lesson.layer()->ringedRects();
+        REQUIRE_FALSE(rings.empty());
+
+        for(const QRect& ring : rings)
+            CHECK(ring.bottom() < panel.top());
+    }
+}
+
 TEST_CASE("The bubble waits for a card to land before it speaks of it",
           "[tutorial][tutorial-window]")
 {
