@@ -601,9 +601,9 @@ std::optional<CoachLayer::Placement> CoachLayer::choose(const Frame& sized, cons
             return;
         }
 
-        for(const QRectF& lit : avoid)
+        for(const QRectF& kept : avoid)
         {
-            if(box.intersects(lit))
+            if(box.intersects(kept))
                 return;
         }
 

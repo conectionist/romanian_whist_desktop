@@ -556,8 +556,8 @@ void TableScene::placeOpenCards(const tablelayout::Layout& layout, std::size_t s
     // ahead closes up to stop short of it, or short of the window's edge.
     const qreal apart = tablelayout::gap;
     qreal left = corner.x();
-    const qreal top = corner.y();
-    const qreal bottom = top + height;
+    const qreal rowTop = corner.y();
+    const qreal bottom = rowTop + height;
 
     for(std::size_t pass = 0; pass < obstacles.size(); pass++)
     {
@@ -565,7 +565,7 @@ void TableScene::placeOpenCards(const tablelayout::Layout& layout, std::size_t s
 
         for(const QRectF& blocked : obstacles)
         {
-            const bool beside = blocked.bottom() > top - apart && blocked.top() < bottom + apart;
+            const bool beside = blocked.bottom() > rowTop - apart && blocked.top() < bottom + apart;
 
             if(beside && blocked.left() <= left && blocked.right() + apart > left)
             {
@@ -582,7 +582,7 @@ void TableScene::placeOpenCards(const tablelayout::Layout& layout, std::size_t s
 
     for(const QRectF& blocked : obstacles)
     {
-        const bool beside = blocked.bottom() > top - apart && blocked.top() < bottom + apart;
+        const bool beside = blocked.bottom() > rowTop - apart && blocked.top() < bottom + apart;
 
         if(beside && blocked.left() > left)
             right = std::min(right, blocked.left() - apart);
@@ -590,7 +590,7 @@ void TableScene::placeOpenCards(const tablelayout::Layout& layout, std::size_t s
 
     open->setRoom((right - left) / scale);
     scaleTo(*open, scale / layout.board);
-    open->setPos(layout.toTable(QPointF(left, top)));
+    open->setPos(layout.toTable(QPointF(left, rowTop)));
     open->show();
 }
 
