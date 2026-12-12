@@ -38,9 +38,10 @@ class GameOverPanel : public Overlay
 public:
     explicit GameOverPanel(QWidget* parent = nullptr);
 
-    // The ordinary ending. Both vectors come straight off the gameOver signal.
+    // The ordinary ending. Both vectors come straight off the gameOver signal. After the
+    // tutorial the green button says New Game, which is what it does there.
     void showResult(const std::vector<romanian_whist::Standing>& standings,
-                    const std::vector<romanian_whist::Standing>& winners);
+                    const std::vector<romanian_whist::Standing>& winners, bool lesson = false);
 
     // The other ending: the run slot caught something, so there are no standings to
     // show and nothing to play again from. The error takes the announcement's place

@@ -107,16 +107,22 @@
     </message>
     <message>
         <location line="+4"/>
+        <location line="+35"/>
         <source>Play again</source>
         <translation>Joacă din nou</translation>
     </message>
     <message>
-        <location line="+20"/>
+        <location line="-15"/>
         <source>Final results</source>
         <translation>Rezultate finale</translation>
     </message>
     <message>
-        <location line="+34"/>
+        <location line="+15"/>
+        <source>New Game</source>
+        <translation>Joc nou</translation>
+    </message>
+    <message>
+        <location line="+20"/>
         <source>The game ended in an error</source>
         <translation>Jocul s-a încheiat cu o eroare</translation>
     </message>
@@ -368,7 +374,7 @@
 <context>
     <name>TableScene</name>
     <message>
-        <location filename="../src/table/TableScene.cpp" line="+137"/>
+        <location filename="../src/table/TableScene.cpp" line="+138"/>
         <source>Round history</source>
         <translation>Istoricul rundelor</translation>
     </message>
@@ -416,7 +422,7 @@ Whist</source>
         <translation>Regulament</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+10"/>
         <source>File</source>
         <translation>Fișier</translation>
     </message>
@@ -475,7 +481,7 @@ Whist</source>
 <context>
     <name>gameover</name>
     <message>
-        <location filename="../src/ui/GameOverPanel.cpp" line="-174"/>
+        <location filename="../src/ui/GameOverPanel.cpp" line="-175"/>
         <source>%1 wins with a score of %2.</source>
         <translation>%1 câștigă cu scorul %2.</translation>
     </message>
@@ -1757,7 +1763,7 @@ Whist</source>
         <translation>Tu</translation>
     </message>
     <message>
-        <location filename="../src/tutorial/Coach.cpp" line="+197"/>
+        <location filename="../src/tutorial/Coach.cpp" line="+199"/>
         <source>Welcome</source>
         <translation>Bun venit</translation>
     </message>
@@ -1767,7 +1773,7 @@ Whist</source>
         <translation>În acest tutorial joci un joc scurt de Whist românesc, iar fiecare pas îți este explicat. Un lucru e diferit față de un joc adevărat: aici cărțile tuturor jucătorilor sunt arătate cu fața în sus. În mod normal cărțile nu se văd, iar fiecare jucător își vede doar cărțile lui. Tutorialul îți spune pe ce să apeși; nimic altceva nu reacționează. Nu merge niciodată mai departe de la sine. Poți ieși oricând cu „Ieși din tutorial”.</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+13"/>
         <source>The players</source>
         <translation>Jucătorii</translation>
     </message>
@@ -1777,7 +1783,7 @@ Whist</source>
         <translation>Whist-ul se joacă în 2–6 jucători. Aici sunteți patru: %1 sus, %2 în dreapta, %3 în stânga și tu, jos. Se joacă în sensul acelor de ceasornic: %1, %2, tu, %3.</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+10"/>
         <source>The cards</source>
         <translation>Cărțile</translation>
     </message>
@@ -1787,7 +1793,7 @@ Whist</source>
         <translation>Pachetul depinde de numărul de jucători: are întotdeauna câte opt cărți pentru fiecare. În patru jucători sunt 32 de cărți: de la as până la 7, din fiecare suită (sau culoare).</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+10"/>
         <source>The rounds</source>
         <translation>Rundele</translation>
     </message>
@@ -1797,7 +1803,7 @@ Whist</source>
         <translation>Un joc are multe runde, iar numărul rundei arată câte cărți primește fiecare jucător. În patru jucători: patru runde de 1 carte, apoi 2, 3, 4, 5, 6, 7, patru runde de 8, înapoi de la 7 la 2 și din nou patru runde de 1. Panoul acesta îți arată unde ești. În tutorial se joacă o singură rundă, de 3 cărți.</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+12"/>
         <source>Your cards</source>
         <translation>Cărțile tale</translation>
     </message>
@@ -1807,7 +1813,7 @@ Whist</source>
         <translation>Cărțile se împart la întâmplare: câte trei, fiindcă este runda de 3. Acestea sunt ale tale: dama, valetul și 10 de treflă.</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+9"/>
         <source>Open cards, only here</source>
         <translation>Cărți la vedere, doar aici</translation>
     </message>
@@ -1817,7 +1823,7 @@ Whist</source>
         <translation>Într-un joc adevărat îți vezi doar cărțile tale. Doar în acest tutorial, cărțile celorlalți jucători sunt arătate cu fața în sus, lângă numele lor, ca să poți urmări ce face fiecare și de ce.</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+10"/>
         <source>Two special rounds</source>
         <translation>Două runde speciale</translation>
     </message>
@@ -1827,7 +1833,7 @@ Whist</source>
         <translation>Unele jocuri se încheie cu două runde de o carte, în care se schimbă ce vezi. Când se joacă Fruntea, vezi cartea fiecăruia, în afară de a ta. Când se joacă Neveul, nimeni nu vede nicio carte. Jocul te anunță când începe una.</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+10"/>
         <source>The trump</source>
         <translation>Atuul</translation>
     </message>
@@ -1837,7 +1843,7 @@ Whist</source>
         <translation>După împărțire, se întoarce următoarea carte din pachet: aici, 10 de inimă roșie. Suita ei devine atu în această rundă, deci atuul este inima roșie. Un atu bate orice carte din altă suită. În rundele de 8 nu există atu, fiindcă se împart toate cărțile.</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+11"/>
         <source>The bids</source>
         <translation>Pariurile</translation>
     </message>
@@ -1847,18 +1853,18 @@ Whist</source>
         <translation>Înainte de joc, fiecare jucător spune câte mâini crede că va câștiga: acesta este pariul (sau licitația) lui. Runda de 3 are trei mâini, deci se poate paria 0, 1, 2 sau 3. Scopul este să câștigi exact atâtea mâini câte ai pariat. %1 pariază primul.</translation>
     </message>
     <message>
-        <location line="+7"/>
-        <location line="+31"/>
+        <location line="+10"/>
+        <location line="+42"/>
         <source>%1 bids 2</source>
         <translation>%1 pariază 2</translation>
     </message>
     <message>
-        <location line="-30"/>
+        <location line="-41"/>
         <source>%1 holds two Aces and he plays first, so he feels confident: he bids 2. His bid shows under his name as 0/2: tricks won so far, then tricks bid.</source>
         <translation>%1 are doi ași și joacă primul, așa că e încrezător: pariază 2. Pariul apare sub numele lui ca 0/2: mâini câștigate până acum, apoi mâini pariate.</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+9"/>
         <source>%1 bids 0</source>
         <translation>%1 pariază 0</translation>
     </message>
@@ -1868,7 +1874,7 @@ Whist</source>
         <translation>%1 are un popă, dar pariul de 2 al lui %2 l-a speriat. Pariază 0: speră să nu câștige nicio mână.</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+8"/>
         <source>Your bid</source>
         <translation>Pariul tău</translation>
     </message>
@@ -1878,7 +1884,7 @@ Whist</source>
         <translation>Acum e rândul tău. Ai o mână grea: trei trefle, iar atuul e inima roșie. Dar te simți norocos, așa că pariezi 0. Apasă pe 0 sau tastează 0.</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+10"/>
         <source>The last bidder&apos;s rule</source>
         <translation>Regula ultimului jucător</translation>
     </message>
@@ -1888,12 +1894,12 @@ Whist</source>
         <translation>%1 pariază ultimul, iar ultimul jucător are o restricție: totalul pariurilor nu poate fi egal cu numărul de mâini. Până acum pariurile sunt 2 + 0 + 0 = 2, iar runda are 3 mâini, deci %1 nu are voie să parieze 1. Astfel, cel puțin un jucător nu își nimerește pariul.</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+12"/>
         <source>%1 holds the Jack of hearts, a high trump, and wanted to bid 1. He is not allowed to, so he bids 2. When you are the last to bid, the bid you may not make is struck out.</source>
         <translation>%1 are valetul de inimă roșie, un atu mare, și ar fi vrut să parieze 1. Nu are voie, așa că pariază 2. Când ești tu ultimul la pariuri, pariul interzis apare tăiat.</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+10"/>
         <source>The tricks</source>
         <translation>Mâinile</translation>
     </message>
@@ -1903,7 +1909,7 @@ Whist</source>
         <translation>Acum începe jocul. Runda are trei mâini. În fiecare mână, fiecare jucător pune câte o carte, pe rând. Cel care a pariat primul începe prima mână, cu orice carte dorește: adică %1. Panoul acesta urmărește mâna: cine a început, ce suită e jos și cine câștigă.</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+11"/>
         <source>%1 leads the Ace of clubs</source>
         <translation>%1 pune asul de treflă</translation>
     </message>
@@ -1913,7 +1919,7 @@ Whist</source>
         <translation>Prima carte stabilește suita mâinii: treflă. Rombul mic, auriu, de pe masă arată cine a început mâna.</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+9"/>
         <source>Rule 1: follow suit</source>
         <translation>Regula 1: urmezi suita</translation>
     </message>
@@ -1923,7 +1929,7 @@ Whist</source>
         <translation>Dacă ai cel puțin o carte din suita primei cărți jucate, trebuie să pui o carte din aceeași suită. %1 are o singură treflă, popa, deci trebuie să o pună.</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+9"/>
         <source>Your turn</source>
         <translation>Rândul tău</translation>
     </message>
@@ -1933,7 +1939,7 @@ Whist</source>
         <translation>Toate cele trei cărți ale tale sunt trefle, deci poți pune oricare dintre ele. Pune dama: apasă pe ea sau tastează 1. Tastele 1–8 joacă cărțile tale, numărate de la stânga. Într-un joc adevărat, cartea pe care nu ai voie să o pui apare întunecată, iar panoul din stânga îți spune de ce.</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+11"/>
         <source>Suit before trump</source>
         <translation>Întâi suita, apoi atuul</translation>
     </message>
@@ -1943,7 +1949,7 @@ Whist</source>
         <translation>%1 a pus treflă. %2 are și treflă, și atu. Când le are pe amândouă, nu poate alege: întâi vine suita primei cărți. Trebuie să pună 9 de treflă, iar valetul de inimă roșie mai așteaptă.</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+10"/>
         <source>%1 wins the trick</source>
         <translation>%1 câștigă mâna</translation>
     </message>
@@ -1953,7 +1959,7 @@ Whist</source>
         <translation>Toate cele patru cărți sunt trefle și nimeni nu a pus atu, deci câștigă cea mai mare treflă: asul lui %1. Ordinea cărților este: as, popă, damă, valet, 10, 9, 8, 7. La %1 scrie acum 1/2: o mână câștigată din cele două pariate.</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+10"/>
         <source>The score table</source>
         <translation>Tabela de scor</translation>
     </message>
@@ -1963,7 +1969,7 @@ Whist</source>
         <translation>Tabela arată, pentru fiecare jucător, pariul (%1), mâinile făcute (%2), punctele (%3) și seria (%4). Clapeta mică de pe margine o strânge și o deschide la loc.</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+9"/>
         <source>Last trick</source>
         <translation>Ultima mână</translation>
     </message>
@@ -1973,7 +1979,7 @@ Whist</source>
         <translation>Cărțile unei mâini terminate sunt strânse de pe masă. Dacă nu ai apucat să vezi ce s-a jucat, „Ultima mână” ți le arată din nou. Apasă pe buton.</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+8"/>
         <source>The last trick, again</source>
         <translation>Ultima mână, din nou</translation>
     </message>
@@ -1983,7 +1989,7 @@ Whist</source>
         <translation>Aici sunt cele patru cărți, cine a pus-o pe fiecare și cine a câștigat. Apasă pe „Închide” ca să mergi mai departe.</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+9"/>
         <source>The winner leads</source>
         <translation>Câștigătorul începe</translation>
     </message>
@@ -1993,7 +1999,7 @@ Whist</source>
         <translation>Jucătorul care câștigă o mână o începe pe următoarea. %1 începe din nou, cu asul de inimă neagră, deci suita este acum inima neagră.</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+9"/>
         <source>%1 follows suit</source>
         <translation>%1 urmează suita</translation>
     </message>
@@ -2003,7 +2009,7 @@ Whist</source>
         <translation>%1 are o singură inimă neagră, pe 9. Trebuie să o pună.</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="+6"/>
         <source>Rules 2 and 3</source>
         <translation>Regulile 2 și 3</translation>
     </message>
@@ -2013,7 +2019,7 @@ Whist</source>
         <translation>Nu ai nicio inimă neagră. Regula 2: dacă nu ai carte din suita primei cărți, trebuie să pui atu, dacă ai. Nu ai nici inimă roșie, deci se aplică regula 3: poți pune orice carte. Niciuna dintre ale tale nu poate câștiga mâna. Pune valetul de treflă: apasă pe el sau tastează 1.</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+11"/>
         <source>%1 must play his trump</source>
         <translation>%1 trebuie să pună atu</translation>
     </message>
@@ -2023,7 +2029,7 @@ Whist</source>
         <translation>Nici %1 nu are inimă neagră, dar are un atu. Regula 2 nu îi lasă de ales: trebuie să pună valetul de inimă roșie.</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+8"/>
         <source>%1 wins with a trump</source>
         <translation>%1 câștigă cu atuul</translation>
     </message>
@@ -2033,7 +2039,7 @@ Whist</source>
         <translation>Un atu bate orice carte din altă suită, chiar și un as. %1 a pus singurul atu, deci mâna este a lui. Când se pun mai mulți atu, câștigă cel mai mare.</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+10"/>
         <source>The last trick of the round</source>
         <translation>Ultima mână a rundei</translation>
     </message>
@@ -2043,7 +2049,7 @@ Whist</source>
         <translation>%1 a câștigat, deci el începe. Fiecare mai are o singură carte, așa că nimeni nu mai are de ales.</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+8"/>
         <source>%1 leads the 8 of diamonds</source>
         <translation>%1 pune 8 de romb</translation>
     </message>
@@ -2053,7 +2059,7 @@ Whist</source>
         <translation>Suita acestei mâini este romb. Urmează %2.</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="+6"/>
         <source>%1 plays the 7 of diamonds</source>
         <translation>%1 pune 7 de romb</translation>
     </message>
@@ -2063,7 +2069,7 @@ Whist</source>
         <translation>Este romb, deci urmează suita, dar e mai mic decât 8-le lui %2. %1 avea nevoie de două mâini și are doar una: nu își va nimeri pariul.</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+8"/>
         <source>%1 plays the 9 of diamonds</source>
         <translation>%1 pune 9 de romb</translation>
     </message>
@@ -2073,7 +2079,7 @@ Whist</source>
         <translation>9-le lui este cel mai mare romb de până acum. A pariat 0, deci e o mână pe care nu și-o dorește.</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+8"/>
         <source>Your last card</source>
         <translation>Ultima ta carte</translation>
     </message>
@@ -2083,7 +2089,7 @@ Whist</source>
         <translation>Jos e romb. Nu ai nici romb, nici atu, deci poți pune orice carte, iar tu mai ai doar una. Pune 10 de treflă.</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+8"/>
         <source>%1 wins with the 9 of diamonds</source>
         <translation>%1 câștigă cu 9 de romb</translation>
     </message>
@@ -2093,7 +2099,7 @@ Whist</source>
         <translation>10-le tău e mai mare decât 9-le lui %1, dar nu câștigă: e treflă, iar jos a fost romb. O mână poate fi câștigată doar de o carte din suita primei cărți sau de un atu. 9 este cel mai mare romb de pe masă.</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+9"/>
         <source>The round&apos;s results</source>
         <translation>Rezultatele rundei</translation>
     </message>
@@ -2103,7 +2109,7 @@ Whist</source>
         <translation>Runda s-a terminat. Acum se compară mâinile câștigate de fiecare cu pariul lui.</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="+8"/>
         <source>An exact bid</source>
         <translation>Pariu corect</translation>
     </message>
@@ -2113,7 +2119,7 @@ Whist</source>
         <translation>Ai pariat 0 și ai câștigat 0 mâini: exact cât ai pariat. Un pariu corect aduce 5 puncte, plus numărul de mâini pariate: 5 + 0 = 5.</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+8"/>
         <source>A missed bid</source>
         <translation>Pariu greșit</translation>
     </message>
@@ -2123,7 +2129,7 @@ Whist</source>
         <translation>%1 și %2 au pariat câte 2 și au câștigat câte 1. La un pariu greșit se scade diferența dintre mâinile pariate și cele câștigate: fiecare pierde 1 punct.</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+9"/>
         <source>Too many is a miss too</source>
         <translation>Și prea multe mâini e greșit</translation>
     </message>
@@ -2133,7 +2139,7 @@ Whist</source>
         <translation>%1 a pariat 0, dar a câștigat o mână. Să câștigi mai mult decât ai pariat e tot pariu greșit, la fel ca atunci când câștigi mai puțin: pierde și el 1 punct.</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+8"/>
         <source>In a full game</source>
         <translation>Într-un joc întreg</translation>
     </message>
@@ -2143,7 +2149,7 @@ Whist</source>
         <translation>Punctele se adună de la o rundă la alta. Cinci pariuri corecte la rând aduc un bonus de 10 puncte, iar cinci greșite la rând costă 10; jocurile de 1 nu se pun la socoteală. Fiecare rundă nouă este începută de următorul jucător de la masă.</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+11"/>
         <source>Continue</source>
         <translation>Continuă</translation>
     </message>
@@ -2153,7 +2159,7 @@ Whist</source>
         <translation>Într-un joc, rezultatele rămân pe ecran până apeși pe „Continuă”. Apasă acum.</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="+7"/>
         <source>The winner</source>
         <translation>Câștigătorul</translation>
     </message>
@@ -2163,7 +2169,7 @@ Whist</source>
         <translation>După ce s-au jucat toate rundele, câștigă jucătorul cu cele mai multe puncte. Cu 5 puncte față de −1, acela ești tu. Ai avut noroc.</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+8"/>
         <source>Round history</source>
         <translation>Istoricul rundelor</translation>
     </message>
@@ -2173,7 +2179,7 @@ Whist</source>
         <translation>„Istoricul rundelor” arată toate rundele jocului: pariul, mâinile și scorul fiecărui jucător. Se deschide de aici, iar în timpul jocului din butonul din stânga sus.</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+10"/>
         <source>The menus</source>
         <translation>Meniurile</translation>
     </message>
@@ -2183,7 +2189,7 @@ Whist</source>
         <translation>În meniul „Joc” poți pune pauză (sau apasă Esc), poți deschide „Setări”, de unde alegi cât de repede joacă ceilalți, și „Regulament”, unde găsești scris pe larg tot ce ai învățat aici.</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+10"/>
         <source>You are ready</source>
         <translation>Ești gata</translation>
     </message>

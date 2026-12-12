@@ -74,6 +74,7 @@ add_executable(desktop_tests
     OpenCardsTests.cpp
     CoachTests.cpp
     CoachLayerTests.cpp
+    TutorialWindowTests.cpp
     TutorialTests.cpp
     ScreenshotTool.cpp
     ReadmePictures.cpp

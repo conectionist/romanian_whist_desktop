@@ -78,6 +78,7 @@ public:
     bool focusNextInside(bool forward);
 
     [[nodiscard]] bool hasStep() const { return step.has_value(); }
+    [[nodiscard]] const tutorial::Step* shownStep() const { return step ? &*step : nullptr; }
 
     // What the tests read: the bubble, where its pointer is, the spots as located, those with a
     // ring, the clickable part, the buttons and the size of the body's type.

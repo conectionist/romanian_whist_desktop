@@ -116,7 +116,7 @@ GameOverPanel::GameOverPanel(QWidget* parent) : Overlay(parent)
 }
 
 void GameOverPanel::showResult(const std::vector<Standing>& standings,
-                               const std::vector<Standing>& winners)
+                               const std::vector<Standing>& winners, bool lesson)
 {
     // A second game over must not append to the first one's table.
     rows->clearRows();
@@ -136,6 +136,7 @@ void GameOverPanel::showResult(const std::vector<Standing>& standings,
     rows->show();
     announcement->setText(gameover::winnerAnnouncement(winners));
 
+    playAgain->setText(lesson ? tr("New Game") : tr("Play again"));
     playAgain->show();
     playAgain->setDefault(true);
 
