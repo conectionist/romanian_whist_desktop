@@ -1,5 +1,6 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include "LessonDriving.h"
 #include "MainWindow.h"
 #include "WindowDriving.h"
 
@@ -49,6 +50,7 @@ using namespace tutorial;
 namespace
 {
 
+using driving::pressRight;
 using driving::pump;
 using driving::pumpUntil;
 using driving::requireChild;
@@ -71,17 +73,7 @@ struct Lesson
     // The lesson's own game, as the button starts it.
     void begin() { requireChild<QPushButton>(window, "tutorial")->click(); }
 
-    // The layer that is up, not one taken down and waiting to be deleted.
-    [[nodiscard]] CoachLayer* layer() const
-    {
-        for(CoachLayer* found : window.findChildren<CoachLayer*>("coachLayer"))
-        {
-            if(found->isVisible())
-                return found;
-        }
-
-        return nullptr;
-    }
+    [[nodiscard]] CoachLayer* layer() const { return driving::lessonLayer(window); }
 
     // The step on show, or 0 between steps and when there is no lesson.
     [[nodiscard]] int number() const
@@ -126,39 +118,6 @@ QPushButton* shown(MainWindow& window, const char* name)
     }
 
     return nullptr;
-}
-
-// The one press the step on show asks for, as a player makes it. `finish` is the button that ends
-// the lesson: playAgain or gameOverMainMenu.
-void pressRight(Lesson& lesson, const char* finish)
-{
-    const Step* step = lesson.step();
-    REQUIRE(step != nullptr);
-
-    MainWindow& window = lesson.window;
-    auto* strip = lesson.scene->bidStripItem();
-
-    switch(step->ending)
-    {
-    case Ending::Next: QTest::mouseClick(lesson.layer()->nextButton(), Qt::LeftButton); break;
-
-    case Ending::Bid:
-        REQUIRE(driving::clickBid(*strip, static_cast<unsigned int>(step->click.front().index)));
-        break;
-
-    // By the key, as the step says: 1 is the leftmost card.
-    case Ending::Card:
-        QTest::keyClick(&window, static_cast<Qt::Key>(Qt::Key_1 + step->click.front().index));
-        break;
-
-    case Ending::LastTrick: driving::clickCorner(lesson.scene->lastTrickButton()); break;
-
-    case Ending::Close: requireChild<QPushButton>(window, "closeLastTrick")->click(); break;
-
-    case Ending::Continue: requireChild<QPushButton>(window, "continueRound")->click(); break;
-
-    case Ending::Finish: requireChild<QPushButton>(window, finish)->click(); break;
-    }
 }
 
 bool anySheetOpen(MainWindow& window)
@@ -309,7 +268,7 @@ std::vector<int> playToTheEnd(Lesson& lesson, const char* finish, bool pressingW
 
         const bool last = lesson.step()->ending == Ending::Finish;
 
-        pressRight(lesson, finish);
+        pressRight(lesson.window, finish);
 
         if(last)
             break;
@@ -351,7 +310,7 @@ TEST_CASE(
 
     for(int number = 1; number < 6; number++)
     {
-        pressRight(lesson, "playAgain");
+        pressRight(lesson.window, "playAgain");
         REQUIRE(lesson.waitPast(number));
     }
 
@@ -404,7 +363,7 @@ TEST_CASE("The bubble waits for a card to land before it speaks of it",
         const int number = lesson.number();
         REQUIRE(number != 0);
 
-        pressRight(lesson, "playAgain");
+        pressRight(lesson.window, "playAgain");
 
         REQUIRE(pumpUntil(10000, [&]
         {
@@ -428,7 +387,7 @@ TEST_CASE("Leave tutorial goes back to the menu, and the next game is a plain on
     lesson.begin();
 
     REQUIRE(lesson.waitFor(1));
-    pressRight(lesson, "playAgain");
+    pressRight(lesson.window, "playAgain");
     REQUIRE(lesson.waitPast(1));
 
     QTest::mouseClick(lesson.layer()->leaveButton(), Qt::LeftButton);
@@ -464,7 +423,7 @@ TEST_CASE("Closing the window in the middle of a step stops the game and joins i
     lesson.begin();
 
     REQUIRE(lesson.waitFor(1));
-    pressRight(lesson, "playAgain");
+    pressRight(lesson.window, "playAgain");
     REQUIRE(lesson.waitPast(1));
 
     // The game is held at a step, and the thread is waiting to be let go.
@@ -499,7 +458,7 @@ TEST_CASE("New Game at the end opens the setup dialog on what the player last ch
         if(lesson.step()->ending == Ending::Finish)
             break;
 
-        pressRight(lesson, "playAgain");
+        pressRight(lesson.window, "playAgain");
         REQUIRE(lesson.waitPast(number));
     }
 
@@ -522,7 +481,7 @@ TEST_CASE("New Game at the end opens the setup dialog on what the player last ch
         dialog->reject();
     });
 
-    pressRight(lesson, "playAgain");
+    pressRight(lesson.window, "playAgain");
 
     CHECK(speed == newgame::FastestSpeed);
     CHECK_FALSE(wait);
