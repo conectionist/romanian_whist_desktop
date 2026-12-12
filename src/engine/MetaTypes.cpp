@@ -1,6 +1,7 @@
 #include "MetaTypes.h"
 
 #include "GameBridge.h"
+#include "GameStep.h"
 #include "Prompts.h"
 #include "RoundResult.h"
 
@@ -22,6 +23,7 @@ void registerMetaTypes()
     qRegisterMetaType<BetPrompt>();
     qRegisterMetaType<PlayPrompt>();
     qRegisterMetaType<RoundResult>();
+    qRegisterMetaType<GameStep>();
 
     qRegisterMetaType<romanian_whist::Card>();
 

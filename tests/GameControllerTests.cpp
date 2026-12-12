@@ -17,6 +17,7 @@
 #include <romanian_whist/strategies/reckoner/ReckonerKnobs.h>
 
 #include <QCoreApplication>
+#include <QEventLoop>
 #include <QStringList>
 
 #include <algorithm>
@@ -68,7 +69,10 @@ public:
 
 // Shared with HumanSeatTests through tests/GameFixtures.h; named here so call sites stay
 // unqualified.
+using fixtures::CallbackLog;
 using fixtures::Outcome;
+using fixtures::StepWatcher;
+using fixtures::StopOnExit;
 
 // What a watching strategy's memory says about its table, latched inside a slot: the strategy dies
 // with the engine in runGame(), so reading it after gameOver is a use-after-free. A direct
@@ -1300,4 +1304,411 @@ TEST_CASE("setPacing() on a controller with no game is a no-op", "[controller]")
     controller.setPacing(Pacing{});
 
     SUCCEED("setPacing() before prepare() did not dereference a null bridge");
+}
+
+TEST_CASE("releaseStep() on a controller with no game is a no-op", "[controller][step]")
+{
+    GameController controller;
+
+    REQUIRE_FALSE(controller.releaseStep());
+
+    controller.prepare(std::nullopt, instant());
+
+    // A game prepared and not started has no step held either.
+    REQUIRE_FALSE(controller.releaseStep());
+}
+
+TEST_CASE("Each game is prepared with the controller's stepped setting of that moment",
+          "[controller][step]")
+{
+    GameController controller;
+
+    // The steps a whole game raised, with every one released inside its own signal.
+    const auto play = [&controller](bool stepped)
+    {
+        controller.setStepped(stepped);
+        controller.prepare(std::nullopt, instant());
+
+        StepWatcher watcher(*controller.bridge());
+        watcher.releaseAtOnce();
+
+        Outcome outcome(controller);
+        controller.start(buildSetup());
+
+        REQUIRE(outcome.await());
+        REQUIRE(outcome.overCount == 1);
+
+        controller.stop();
+
+        return watcher.steps();
+    };
+
+    // On and then off, on one controller: the setting is read again by each prepare().
+    REQUIRE_FALSE(play(true).empty());
+    REQUIRE(play(false).empty());
+}
+
+TEST_CASE("A stepped game moves one callback on for each release", "[controller][step]")
+{
+    // Before the controller, so it outlives the game thread.
+    CallbackLog log;
+
+    GameController controller;
+    controller.setStepped(true);
+    controller.prepare(std::nullopt, instant());
+
+    StepWatcher watcher(*controller.bridge());
+    Outcome outcome(controller);
+    StopOnExit stopOnExit(controller);
+
+    GameDeal deal(buildSetup());
+    deal.observers.push_back(&log);
+    controller.start(std::move(deal));
+
+    constexpr std::size_t kReleased = 60;
+
+    for(std::size_t reached = 1; reached <= kReleased; reached++)
+    {
+        REQUIRE(watcher.awaitCount(reached));
+
+        // The game thread is inside the bridge's callback number `reached`: the observer after the
+        // bridge has not heard it, and there is no step beyond it. Two releases for one call would
+        // show here as a step too many.
+        REQUIRE(log.count() == reached - 1);
+        REQUIRE(watcher.count() == reached);
+
+        REQUIRE(controller.releaseStep());
+    }
+
+    // Held again, one step on, and a stop lands there.
+    REQUIRE(watcher.awaitCount(kReleased + 1));
+    REQUIRE(log.count() == kReleased);
+
+    std::atomic<bool> returned{ false };
+
+    std::thread stopper([&controller, &returned]
+    {
+        controller.stop();
+        returned = true;
+    });
+
+    const auto stopDeadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+
+    while(!returned && std::chrono::steady_clock::now() < stopDeadline)
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+
+    const bool joined = returned.load();
+
+    // The rescue: without it a stop that cannot end the hold leaves the stopper unjoinable.
+    if(!joined)
+        controller.releaseStep();
+
+    stopper.join();
+
+    REQUIRE(joined);
+
+    // Ended through the engine's own stop, and neither finished nor failed.
+    REQUIRE(outcome.stoppedCount == 1);
+    REQUIRE(outcome.overCount == 0);
+    REQUIRE(outcome.failedCount == 0);
+
+    // The steps are the callbacks the observer heard, one for one, in the engine's order. A stop
+    // lets the game run on to its next boundary, which raises none.
+    const std::vector<GameStep> steps = watcher.steps();
+    const std::vector<StepKind> heard = log.kinds();
+
+    REQUIRE(steps.size() == kReleased + 1);
+    REQUIRE(heard.size() >= kReleased);
+
+    for(std::size_t i = 0; i < kReleased; i++)
+        REQUIRE(steps[i].kind == heard[i]);
+
+    // Nothing is held now: the game is over, and so is the step.
+    REQUIRE_FALSE(controller.releaseStep());
+}
+
+TEST_CASE("A stepped game raises a step for every callback, in the engine's order",
+          "[controller][step]")
+{
+    CallbackLog log;
+
+    GameController controller;
+    controller.setStepped(true);
+    controller.prepare(std::nullopt, instant());
+
+    StepWatcher watcher(*controller.bridge());
+    watcher.releaseAtOnce();
+
+    std::vector<Standing> standings;
+    QObject context;
+    QObject::connect(controller.bridge(), &GameBridge::gameOver, &context,
+                     [&standings](std::vector<Standing> result, std::vector<Standing>)
+    { standings = std::move(result); }, Qt::DirectConnection);
+
+    Outcome outcome(controller);
+
+    GameDeal deal(buildSetup());
+    deal.observers.push_back(&log);
+    controller.start(std::move(deal));
+
+    REQUIRE(outcome.await());
+    REQUIRE(outcome.overCount == 1);
+
+    controller.stop();
+
+    const std::vector<GameStep> steps = watcher.steps();
+    const std::vector<StepKind> heard = log.kinds();
+
+    REQUIRE(steps.size() == heard.size());
+    REQUIRE(steps.front().kind == StepKind::GameStarted);
+    REQUIRE(steps.back().kind == StepKind::GameOver);
+
+    unsigned int trick = 0;
+
+    for(std::size_t i = 0; i < steps.size(); i++)
+    {
+        REQUIRE(steps[i].kind == heard[i]);
+
+        // The trick a card callback names is the one the engine began at its TrickStarted.
+        switch(steps[i].kind)
+        {
+        case StepKind::TrickStarted:
+            REQUIRE(steps[i].trick == trick + 1);
+            trick = steps[i].trick;
+            break;
+        case StepKind::CardRequested:
+        case StepKind::CardPlayed:
+        case StepKind::TrickWon:
+            REQUIRE(steps[i].trick == trick);
+            REQUIRE(steps[i].seat >= 0);
+            break;
+        case StepKind::BetRequested:
+        case StepKind::BetPlaced:
+            REQUIRE(steps[i].trick == 0);
+            REQUIRE(steps[i].seat >= 0);
+            break;
+        case StepKind::RoundStarted: trick = 0; [[fallthrough]];
+        default:
+            REQUIRE(steps[i].trick == 0);
+            REQUIRE(steps[i].seat == -1);
+            break;
+        }
+    }
+
+    // Held at every callback and yet the same game: the standings are the unstepped game's.
+    GameController plain;
+    plain.prepare(std::nullopt, instant());
+
+    std::vector<Standing> plainStandings;
+    QObject plainContext;
+    QObject::connect(plain.bridge(), &GameBridge::gameOver, &plainContext,
+                     [&plainStandings](std::vector<Standing> result, std::vector<Standing>)
+    { plainStandings = std::move(result); }, Qt::DirectConnection);
+
+    Outcome plainOutcome(plain);
+    plain.start(buildSetup());
+
+    REQUIRE(plainOutcome.await());
+    plain.stop();
+
+    REQUIRE_FALSE(standings.empty());
+    REQUIRE(standings.size() == plainStandings.size());
+
+    for(std::size_t i = 0; i < standings.size(); i++)
+    {
+        REQUIRE(standings[i].seat.index == plainStandings[i].seat.index);
+        REQUIRE(standings[i].score == plainStandings[i].score);
+    }
+}
+
+TEST_CASE("A human's prompt is raised only after the step that asks for it is released",
+          "[controller][step]")
+{
+    // The engine tells its observers a seat is asked and only then asks the provider, so the hold
+    // lands before the prompt. The coach depends on that: it explains a decision, and the player
+    // must not be able to take it first.
+    struct Prompts
+    {
+        std::mutex mutex;
+        std::size_t bets = 0;
+        std::size_t cards = 0;
+        BetPrompt bet;
+        PlayPrompt card;
+
+        std::pair<std::size_t, std::size_t> counts()
+        {
+            std::scoped_lock lock(mutex);
+            return { bets, cards };
+        }
+    } prompts;
+
+    GameController controller;
+    controller.setStepped(true);
+
+    constexpr unsigned int kHuman = 1;
+    constexpr int kHumanIndex = static_cast<int>(kHuman);
+    controller.prepare(Seat{ kHuman }, instant());
+
+    StepWatcher watcher(*controller.bridge());
+    StopOnExit stopOnExit(controller);
+
+    QObject context;
+    QObject::connect(controller.bridge(), &GameBridge::betRequested, &context,
+                     [&prompts](BetPrompt prompt)
+    {
+        std::scoped_lock lock(prompts.mutex);
+        prompts.bet = std::move(prompt);
+        prompts.bets++;
+    }, Qt::DirectConnection);
+    QObject::connect(controller.bridge(), &GameBridge::cardRequested, &context,
+                     [&prompts](PlayPrompt prompt)
+    {
+        std::scoped_lock lock(prompts.mutex);
+        prompts.card = std::move(prompt);
+        prompts.cards++;
+    }, Qt::DirectConnection);
+
+    controller.start(fixtures::buildSetup(2, 42u, kHuman));
+
+    const auto awaitPrompt = [&prompts](bool card)
+    {
+        const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+
+        while(std::chrono::steady_clock::now() < deadline)
+        {
+            const auto [bets, cards] = prompts.counts();
+
+            if(card ? cards == 1 : bets == 1)
+                return true;
+
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        }
+
+        return false;
+    };
+
+    bool answeredBet = false;
+    bool answeredCard = false;
+
+    for(std::size_t reached = 1; reached < 400 && !answeredCard; reached++)
+    {
+        REQUIRE(watcher.awaitCount(reached));
+
+        const GameStep step = watcher.steps()[reached - 1];
+        const bool humanBet = step.kind == StepKind::BetRequested && step.seat == kHumanIndex;
+        const bool humanCard = step.kind == StepKind::CardRequested && step.seat == kHumanIndex;
+
+        if(humanBet || humanCard)
+        {
+            // Asked for, and the provider not asked yet: held for as long as the test cares to look.
+            std::this_thread::sleep_for(fixtures::kStaysBlocked);
+
+            const auto [bets, cards] = prompts.counts();
+
+            REQUIRE(bets == (humanBet ? 0u : 1u));
+            REQUIRE(cards == 0);
+
+            REQUIRE(controller.releaseStep());
+            REQUIRE(awaitPrompt(humanCard));
+
+            if(humanBet)
+            {
+                BetPrompt prompt;
+
+                {
+                    std::scoped_lock lock(prompts.mutex);
+                    prompt = prompts.bet;
+                }
+
+                controller.provider()->submit(prompt.promptId, fixtures::lowestLegalBid(prompt));
+                answeredBet = true;
+            }
+            else
+            {
+                PlayPrompt prompt;
+
+                {
+                    std::scoped_lock lock(prompts.mutex);
+                    prompt = prompts.card;
+                }
+
+                controller.provider()->submit(prompt.promptId,
+                                              prompt.handIndex[fixtures::firstLegalSlot(prompt)]);
+                answeredCard = true;
+            }
+
+            continue;
+        }
+
+        REQUIRE(controller.releaseStep());
+    }
+
+    REQUIRE(answeredBet);
+    REQUIRE(answeredCard);
+}
+
+TEST_CASE("A step the dead game raised is not delivered to the next one", "[controller][step]")
+{
+    // The relay is the controller's own, like every other signal's, so prepare() purges it.
+    GameController controller;
+    controller.setStepped(true);
+
+    QObject receiver;
+    std::vector<GameStep> delivered;
+    QObject::connect(&controller, &GameController::stepReached, &receiver,
+                     [&delivered](GameStep step) { delivered.push_back(step); });
+
+    controller.prepare(std::nullopt, instant());
+
+    StepWatcher watcher(*controller.bridge());
+    controller.start(buildSetup());
+
+    // The first step is held and posted to this thread, whose loop has not run.
+    REQUIRE(watcher.awaitCount(1));
+    REQUIRE(delivered.empty());
+
+    controller.prepare(std::nullopt, instant());
+    QCoreApplication::processEvents();
+
+    REQUIRE(delivered.empty());
+
+    controller.stop();
+}
+
+TEST_CASE("A step crosses to this thread as a queued event, and can be released from there",
+          "[controller][step]")
+{
+    // The coach's own path: the signal is delivered by this thread's event loop, and answering it
+    // releases the game thread that raised it. Also what notices a missing metatype, which Qt
+    // answers with one line on stderr and a game that never moves on.
+    GameController controller;
+    controller.setStepped(true);
+    controller.prepare(std::nullopt, instant());
+
+    QObject receiver;
+    std::vector<GameStep> delivered;
+
+    QObject::connect(&controller, &GameController::stepReached, &receiver,
+                     [&delivered, &controller](GameStep step)
+    {
+        delivered.push_back(step);
+        controller.releaseStep();
+    });
+
+    StopOnExit stopOnExit(controller);
+    Outcome outcome(controller);
+    controller.start(buildSetup());
+
+    // Each step is released from its own event, so the last one is delivered, and released, last.
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+
+    while((delivered.empty() || delivered.back().kind != StepKind::GameOver)
+          && std::chrono::steady_clock::now() < deadline)
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+
+    REQUIRE_FALSE(delivered.empty());
+    REQUIRE(delivered.front().kind == StepKind::GameStarted);
+    REQUIRE(delivered.back().kind == StepKind::GameOver);
+    REQUIRE(outcome.await());
+    REQUIRE(outcome.overCount == 1);
 }

@@ -84,6 +84,16 @@ public:
     // snapshots (SeatView::openHand), for the tutorial.
     void setOpenHands(bool open) { openHands = open; }
 
+    // Whether each game prepared from now on holds at the end of every observer callback,
+    // raising stepReached(), until releaseStep(). Its timed beats are skipped. Stopping
+    // the game ends a hold.
+    void setStepped(bool on) { stepped = on; }
+
+    // Ends the hold at the step in progress, one step to a call. False, and nothing done,
+    // with no game or no step held. Release only a step stepReached() has reported: a
+    // second call before the next one arrives would release a step nobody has seen.
+    bool releaseStep();
+
     // New delays for the game in play. A no-op with no game: the next one takes its
     // pacing from prepare().
     void setPacing(Pacing pacing);
@@ -120,6 +130,7 @@ signals:
     void betRequested(BetPrompt prompt);
     void cardRequested(PlayPrompt prompt);
     void foreheadRoundHeld();
+    void stepReached(GameStep step);
 
     // The run slot caught an exception. Neither gameStopped nor gameOver follows, so
     // this is the only way the GUI learns the game ended. Raised on the bridge and
@@ -146,6 +157,7 @@ private:
 
     bool holdsForehead = false;
     bool openHands = false;
+    bool stepped = false;
 
     // The engine lives and dies on the game thread, inside runGame(). The pointer
     // is published and withdrawn under this mutex, and stop() calls requestStop()
