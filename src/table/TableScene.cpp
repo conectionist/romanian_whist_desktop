@@ -6,6 +6,7 @@
 #include "table/ForeheadNoticeItem.h"
 #include "table/HandItem.h"
 #include "table/LeadMarkItem.h"
+#include "table/OpenCardsItem.h"
 #include "table/PanelTabItem.h"
 #include "table/RackItem.h"
 #include "table/RoundPanelItem.h"
@@ -234,6 +235,9 @@ void TableScene::setTheme(const Theme& newTheme)
     trickTab->setTheme(theme);
     notice->setTheme(theme);
 
+    for(OpenCardsItem* open : openCards)
+        open->setTheme(theme);
+
     // Handed over by relayout() below whenever there is a snapshot - only a theme
     // set before the first one has to reach the strip from here.
     if(!snapshot)
@@ -265,6 +269,11 @@ void TableScene::ensureSeats(std::size_t count)
         BidBubbleItem* bubble = new BidBubbleItem;
         addItem(bubble);
         bubbles.push_back(bubble);
+
+        auto* open = new OpenCardsItem(&cards, &shadowPictures);
+        open->setTheme(theme);
+        addItem(open);
+        openCards.push_back(open);
     }
 
     // Hidden rather than deleted: a second game may seat more players again.
@@ -273,6 +282,7 @@ void TableScene::ensureSeats(std::size_t count)
         seats[i]->hide();
         racks[i]->hide();
         bubbles[i]->dismiss();
+        openCards[i]->hide();
     }
 }
 
@@ -385,6 +395,10 @@ void TableScene::placeLaidOut()
 
     const auto seatCount = static_cast<unsigned int>(snapshot->seats.size());
 
+    // Shown again below, for the seats this layout has a place for.
+    for(OpenCardsItem* open : openCards)
+        open->hide();
+
     // With no view yet, each seat at its spot at the table's own scale.
     if(!laidOut)
     {
@@ -436,6 +450,11 @@ void TableScene::placeLaidOut()
         if(i < bubbles.size())
             bubbles[i]->follow(seats[i]->mapRectToScene(seats[i]->layoutFor().panel),
                                seats[i]->scale());
+
+        // The bottom seat of a game nobody plays has no hand under it, so its cards take the
+        // top seats' place, beside the panel.
+        if(seats[i]->isVisible())
+            placeOpenCards(layout, i, position, atTop || yours);
     }
 
     // The fan grows from its top, which stays where the table puts it.
@@ -486,6 +505,78 @@ void TableScene::placeLaidOut()
                        layout.strip.width(), tablespace::feltRadius * board);
     put(*notice, layout.centre - QPointF(notice->size().width(), notice->size().height()) / 2.0,
         1.0);
+}
+
+void TableScene::placeOpenCards(const tablelayout::Layout& layout, std::size_t seat,
+                                unsigned int position, bool besideIt)
+{
+    OpenCardsItem* open = openCards[seat];
+
+    if(open->cards().empty())
+        return;
+
+    const QRectF panel =
+        layout.transform().mapRect(seats[seat]->mapRectToScene(seats[seat]->layoutFor().panel));
+
+    const qreal height = opencards::pixelHeight(layout);
+    const qreal scale = height / opencards::cardHeight;
+    const QPointF corner = besideIt ? panel.topRight() + opencards::besidePanel * scale
+                                    : panel.bottomLeft() + opencards::belowPanel * scale;
+
+    // What the row has to keep clear of: the corner panels and the edge panels at the room the
+    // layout holds for them, and the other seats' panels.
+    std::vector<QRectF> obstacles = { layout.round,  layout.history,  layout.lastTrick,
+                                      layout.scores, layout.scoreTab, layout.trickTab };
+
+    if(layout.trickShown)
+        obstacles.push_back(layout.trick);
+
+    for(std::size_t other = 0; other < layout.seats.size(); other++)
+    {
+        if(other != position)
+            obstacles.push_back(layout.seats[other]);
+    }
+
+    // A row that starts under an obstacle starts past it instead, and one with an obstacle
+    // ahead closes up to stop short of it, or short of the window's edge.
+    const qreal apart = tablelayout::gap;
+    qreal left = corner.x();
+    const qreal top = corner.y();
+    const qreal bottom = top + height;
+
+    for(std::size_t pass = 0; pass < obstacles.size(); pass++)
+    {
+        bool moved = false;
+
+        for(const QRectF& blocked : obstacles)
+        {
+            const bool beside = blocked.bottom() > top - apart && blocked.top() < bottom + apart;
+
+            if(beside && blocked.left() <= left && blocked.right() + apart > left)
+            {
+                left = blocked.right() + apart;
+                moved = true;
+            }
+        }
+
+        if(!moved)
+            break;
+    }
+
+    qreal right = laidViewport.width() - tablelayout::inset;
+
+    for(const QRectF& blocked : obstacles)
+    {
+        const bool beside = blocked.bottom() > top - apart && blocked.top() < bottom + apart;
+
+        if(beside && blocked.left() > left)
+            right = std::min(right, blocked.left() - apart);
+    }
+
+    open->setRoom((right - left) / scale);
+    scaleTo(*open, scale / layout.board);
+    open->setPos(layout.toTable(QPointF(left, top)));
+    open->show();
 }
 
 bool TableScene::event(QEvent* event)
@@ -551,6 +642,7 @@ seatlayout::Places TableScene::relayout()
         {
             item->hide();
             rack->hide();
+            openCards[i]->hide();
             continue;
         }
 
@@ -567,6 +659,9 @@ seatlayout::Places TableScene::relayout()
 
         item->setSeat(snapshot->seats[i], active, biddingOpen, theme);
         item->show();
+
+        // Shown, and placed, by placeLaidOut(), which knows where the panel is.
+        openCards[i]->setCards(snapshot->seats[i].openHand);
 
         // Every rack but yours: your hand is the fan at the bottom. A spectated
         // game has nobody there, so seat 0's rack stands on the rim at the bottom,

@@ -25,6 +25,7 @@ class BidStripItem;
 class ForeheadNoticeItem;
 class HandItem;
 class LeadMarkItem;
+class OpenCardsItem;
 class PanelTabItem;
 class RoundPanelItem;
 class ScoreboardItem;
@@ -115,6 +116,14 @@ public:
         return seat < bubbles.size() ? bubbles[seat] : nullptr;
     }
 
+    // Seat `seat`'s open cards, in a row beside its name panel, shown while the snapshot gives
+    // the seat any. The tutorial's window reads where they are. Null for a seat the table has
+    // never had.
+    [[nodiscard]] OpenCardsItem* openCardsItem(std::size_t seat) const
+    {
+        return seat < openCards.size() ? openCards[seat] : nullptr;
+    }
+
     // Lays the table out for a viewport of `size` and places every item by it: the
     // view then draws table space with the layout's transform(). `dragging` is a resize
     // still going on, which may fold an edge panel but not open one.
@@ -195,6 +204,11 @@ private:
     // layout, the seats where seatlayout puts them and the panels hidden.
     void placeLaidOut();
 
+    // Seat `seat`'s open cards in the pixels of the layout: beside its panel, which is wherever
+    // placeLaidOut() has just put it.
+    void placeOpenCards(const tablelayout::Layout& layout, std::size_t seat, unsigned int position,
+                        bool besideIt);
+
     Theme theme = Theme::light();
 
     motion::Pace animationPace = motion::Pace::Off;
@@ -233,6 +247,9 @@ private:
 
     // Every seat's bid bubble, indexed as `seats` is.
     std::vector<BidBubbleItem*> bubbles;
+
+    // Every seat's open cards, indexed as `seats` is.
+    std::vector<OpenCardsItem*> openCards;
 
     TrickItem* trick = nullptr;
 
