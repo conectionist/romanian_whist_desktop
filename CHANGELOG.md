@@ -12,6 +12,37 @@ into the GitHub release. A section runs to the next line that starts with two ha
 so its own headings take three.
 -->
 
+## 2.7.0
+
+**A tutorial that teaches the game at the real table, and the full rules in the Rules sheet.**
+
+### Added
+
+- **A tutorial for new players:** click **Tutorial** on the main menu. You play one real round of
+  three cards against three computer players, and a coach explains each part of the screen and
+  says which bid or card to click.
+  - It goes at your pace: every step waits for **Next**, or for the click it asks for.
+  - Only the click it asks for works, so you cannot go wrong.
+  - The other players' cards are face up, which happens only in the tutorial, so that you can
+    follow what each of them does and why.
+  - It covers the rounds, the deal, the trump, the bids, following suit, when you must trump, who
+    wins a trick, the score and the runs.
+  - It ends on the final results, where you can start a game of your own. **Leave tutorial** takes
+    you back to the main menu at any step.
+  - It is in English and in Romanian.
+- **The full rules:** the Rules sheet now has two views, **At a glance** and **Full rules**. The
+  full rules are a whole rulebook for someone who does not know the game: the cards, how a game
+  goes, how a round is played, the scoring, who starts and who wins. Switch between the views with
+  a click, or with the Left and Right keys. The sheet opens on the view you last looked at.
+
+### Changed
+
+- **The rules at a glance no longer say "You never have to overtrump."** Their line on playing
+  now reads "Follow suit if you can, otherwise trump if you can."
+- **The rules at a glance say what a Forehead and a Hidden round do for the whole round:** in a
+  Forehead round you see everyone's card but your own, and in a Hidden round nobody sees any
+  card.
+
 ## 2.6.0
 
 **A New Game dialog that lets you start at once and looks like the rest of the game, sheets that
