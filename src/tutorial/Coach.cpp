@@ -231,9 +231,9 @@ const std::vector<StepDef>& definitions()
           QT_TRANSLATE_NOOP("tutorial", "The players"),
           QT_TRANSLATE_NOOP(
               "tutorial",
-              "Whist is played by 2 to 6 players. Here there are four: %1 at the top, %2 "
-              "on the right, %3 on the left, and you at the bottom. Play goes round the "
-              "table clockwise: %1, %2, you, %3."),
+              "Romanian Whist is played by 2 to 6 players. Here there are four: %1 at the "
+              "top, %2 on the right, %3 on the left, and you at the bottom. Play goes round "
+              "the table clockwise: %1, %2, you, %3."),
           { Word::Seat0, Word::Seat1, Word::Seat3 } },
         // 3
         { after(),

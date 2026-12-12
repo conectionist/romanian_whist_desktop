@@ -297,6 +297,22 @@ TEST_CASE("The lesson has 44 steps, and each ends as the storyboard says", "[tut
     }
 }
 
+TEST_CASE("The game is Romanian Whist in the English words, and never the bare Whist",
+          "[tutorial][coach]")
+{
+    for(const StepDef& def : definitions())
+    {
+        for(const char* source : { def.title, def.body })
+        {
+            INFO(source);
+
+            const QString text = QString::fromUtf8(source);
+            CHECK(text.count(QStringLiteral("Whist"))
+                  == text.count(QStringLiteral("Romanian Whist")));
+        }
+    }
+}
+
 TEST_CASE("The coach walks the whole lesson against the real game, one press at a time",
           "[tutorial][coach]")
 {
@@ -559,6 +575,10 @@ TEST_CASE("Every word of the tutorial is in Romanian, with the same places for t
             CHECK(placeholdersOf(inRomanian(source)) == placeholdersOf(english(source)));
             CHECK(inRomanian(source).count(QStringLiteral("\n\n"))
                   == english(source).count(QStringLiteral("\n\n")));
+
+            // The game is Whist in Romanian, not Whist românesc.
+            CHECK_FALSE(inRomanian(source).contains(QStringLiteral("Whist rom"),
+                                                    Qt::CaseInsensitive));
         }
     }
 
