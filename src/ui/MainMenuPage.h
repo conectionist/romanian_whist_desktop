@@ -12,7 +12,7 @@
 
 #include <vector>
 
-// One of the menu page's two buttons: page.html's .panel.btn, a gold line icon and
+// One of the menu page's buttons: page.html's .panel.btn, a gold line icon and
 // a heading-face label, in device-independent pixels. It paints only its face
 // (tablebutton::paintFace()): the page paints the panel and its shadow.
 class MenuPageButton : public LitButton
@@ -37,8 +37,8 @@ private:
     Theme::TablePalette colours;
 };
 
-// The screen the client opens on, and returns to when a game is abandoned: New Game
-// and Quit, in the table's look. A page and not a dialog, so that no game exists
+// The screen the client opens on, and returns to when a game is abandoned: New Game,
+// Tutorial and Quit, in the table's look. A page and not a dialog, so that no game exists
 // while it is up: it is shown only after a game is stopped and joined.
 namespace menupage
 {
@@ -46,8 +46,8 @@ namespace menupage
 // The logo plaque is drawn at twice its size on the table: the page's title.
 inline constexpr qreal logoScale = 2.0;
 
-// Between the plaque and the first button, and between the two buttons - the
-// corner buttons' own gap (tablespace::buttonGap).
+// Between the plaque and the first button, and between two buttons - the corner
+// buttons' own gap (tablespace::buttonGap).
 inline constexpr int logoGap = 40;
 inline constexpr int buttonGap = 14;
 
@@ -73,6 +73,7 @@ public:
 
 signals:
     void newGameRequested();
+    void tutorialRequested();
     void quitRequested();
 
 protected:
@@ -94,6 +95,7 @@ private:
     Theme theme = Theme::dark();
 
     MenuPageButton* newGame = nullptr;
+    MenuPageButton* tutorial = nullptr;
     MenuPageButton* quit = nullptr;
     std::vector<MenuPageButton*> buttons;
 

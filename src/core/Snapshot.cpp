@@ -106,6 +106,13 @@ void refreshFromEngine(GameSnapshot& snapshot, const GameEngine& game)
             if(game.canSeeHand(viewer, romanian_whist::Seat{ i }))
                 seat.hand = layOutHand(player.getHand(), {}, trump).entries;
         }
+
+        // Not through canSeeHand(): the tutorial shows every hand, and the rack does not
+        // read this. The human's own cards are snapshot.hand.
+        seat.openHand.clear();
+
+        if(snapshot.openHands && !seat.isHuman)
+            seat.openHand = layOutHand(player.getHand(), {}, trump).entries;
     }
 
     rebuildTable(snapshot, game);

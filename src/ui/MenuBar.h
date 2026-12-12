@@ -161,6 +161,10 @@ public:
     // The menu that is open, if one is.
     [[nodiscard]] DropdownMenu* openMenu() const;
 
+    // While locked no menu opens, and the bar looks as it always does: the tutorial points at it
+    // without letting it be used.
+    void setLocked(bool lock) { locked = lock; }
+
     // Opens a menu as the keyboard does, its first item chosen: the target of Alt+F, Alt+G
     // and Alt+V, which a button opening its menu on a press would not answer.
     void showMenu(Menu which);
@@ -210,6 +214,7 @@ private:
     std::vector<MenuBarButton*> items;
     std::vector<DropdownMenu*> menus;
     bool keyboardOnBar = false;
+    bool locked = false;
 
     // A sibling, not a child, so the bar does not own it: guarded, and deleted
     // with the bar if the window has not already taken it down.

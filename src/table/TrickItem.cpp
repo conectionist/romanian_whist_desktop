@@ -314,6 +314,11 @@ void TrickItem::finish(std::size_t index)
     }
 
     updateStacking();
+
+    // Queued, so a card that lands as the next one is launched reports it later, to a trick that
+    // is flying again.
+    if(!isFlying())
+        QMetaObject::invokeMethod(this, &TrickItem::settled, Qt::QueuedConnection);
 }
 
 void TrickItem::finishLeaving()
@@ -513,6 +518,33 @@ void TrickItem::setTrick(const GameSnapshot& snapshot, const seatlayout::Places&
 
     shownRound = snapshot.roundNumber;
     seen = true;
+}
+
+std::optional<QRectF> TrickItem::cardRect(unsigned int seat) const
+{
+    for(std::size_t i = 0; i < shown.size() && i < cards.size(); i++)
+    {
+        if(shown[i].seat == seat && cards[i]->isVisible())
+            return cards[i]->mapRectToScene(cards[i]->cardRect());
+    }
+
+    return std::nullopt;
+}
+
+std::optional<QRectF> TrickItem::cardsRect() const
+{
+    std::optional<QRectF> covered;
+
+    for(std::size_t i = 0; i < shown.size() && i < cards.size(); i++)
+    {
+        if(!cards[i]->isVisible())
+            continue;
+
+        const QRectF rect = cards[i]->mapRectToScene(cards[i]->cardRect());
+        covered = covered ? covered->united(rect) : rect;
+    }
+
+    return covered;
 }
 
 QRectF TrickItem::boundingRect() const

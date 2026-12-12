@@ -96,6 +96,17 @@ qreal widthOf(const QString& text, const textruns::Style& style)
     return textruns::width({ textruns::Run{ text } }, style);
 }
 
+// The heights the table stacks: its heading with the rule under it, and one row.
+qreal headHeightOf(const Styles& styles)
+{
+    return 2.0 * headPadding + textruns::metrics(styles.head).lineSpacing + ruleWidth;
+}
+
+qreal rowHeightOf(const Styles& styles)
+{
+    return 2.0 * cellPadding + textruns::metrics(styles.cell).lineSpacing;
+}
+
 // A painter, or nothing: the panel is laid out by the same walk that paints it, so
 // the size it asks for is the size it draws.
 struct Canvas
@@ -206,7 +217,7 @@ qreal layOut(const scoreboard::Shown& shown, const scoreboard::Columns& columns,
     const Places places = placesFor(left, columns);
 
     const qreal headLine = textruns::metrics(styles.head).lineSpacing;
-    const qreal headHeight = 2.0 * headPadding + headLine + ruleWidth;
+    const qreal headHeight = headHeightOf(styles);
 
     if(painter)
     {
@@ -231,7 +242,7 @@ qreal layOut(const scoreboard::Shown& shown, const scoreboard::Columns& columns,
     y += headHeight;
 
     const qreal cellLine = textruns::metrics(styles.cell).lineSpacing;
-    const qreal rowHeight = 2.0 * cellPadding + cellLine;
+    const qreal rowHeight = rowHeightOf(styles);
 
     for(const scoreboard::Row& row : shown.rows)
     {
@@ -461,6 +472,22 @@ void ScoreboardItem::setFolded(bool fold)
     folded = fold;
     memo.invalidate();
     update();
+}
+
+QRectF ScoreboardItem::runRect() const
+{
+    if(folded || size().isEmpty() || showing.rows.empty())
+        return QRectF();
+
+    const Styles& styles = measuring();
+
+    // The column's own width is after the gap that sets it off from the one before.
+    const qreal left = borderWidth + paddingX + columns.player + columns.bid + columns.taken
+                     + columns.points + columnGap;
+    const qreal height = headHeightOf(styles)
+                       + static_cast<qreal>(showing.rows.size()) * rowHeightOf(styles);
+
+    return QRectF(left, borderWidth + paddingY, columns.run - columnGap, height);
 }
 
 QRectF ScoreboardItem::boundingRect() const

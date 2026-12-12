@@ -1,5 +1,6 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include "LessonDriving.h"
 #include "MainWindow.h"
 #include "RomanianTranslation.h"
 #include "ShotDriving.h"
@@ -895,6 +896,32 @@ void takeMenuAndDialog(const QString& dir)
     }
 }
 
+// The window teaching the lesson, at its twelfth step: where the coach asks for your first bid.
+void takeTutorial(const QString& dir)
+{
+    MainWindow window;
+    window.resize(1920, 1080);
+    window.show();
+    window.activateWindow();
+    REQUIRE(QTest::qWaitForWindowActive(&window));
+    pump(200);
+
+    // The same face for you on every run.
+    driving::fixTheFace(window, 42);
+
+    requireChild<QPushButton>(window, "tutorial")->click();
+    driving::playLessonTo(window, 12);
+    pump(150);
+
+    const QPixmap picture = window.grab();
+    const QString path = QDir(dir).filePath(QStringLiteral("tutorial.png"));
+    REQUIRE(picture.save(path));
+
+    std::cout << path.toStdString() << ": the tutorial's twelfth step\n";
+
+    CHECK(picture.deviceIndependentSize().toSize() == QSize(1920, 1080));
+}
+
 // ---- the recordings ----
 
 // Records a window as numbered pictures and the time each stays up. Play runs on the clock, so a
@@ -1183,6 +1210,7 @@ TEST_CASE("The README's stills", "[.readme][.readme-stills]")
     playStills(sixSeatGame, sixSeatShots, dir);
     playStills(historyGame, historyShots, dir);
     takeMenuAndDialog(dir);
+    takeTutorial(dir);
 
     // Installed after the English games, and taken out again with the scope.
     const RomanianTranslation romanian;

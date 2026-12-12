@@ -2,6 +2,7 @@
 
 #include "CardStringMaker.h"
 
+#include "core/HandLayout.h"
 #include "core/Snapshot.h"
 
 #include <romanian_whist/AiMoveProvider.h>
@@ -12,6 +13,7 @@
 #include <romanian_whist/strategies/LowRiskStrategy.h>
 
 #include <algorithm>
+#include <array>
 #include <cstdint>
 #include <memory>
 #include <optional>
@@ -337,5 +339,277 @@ TEST_CASE("A seated human sees their own hand in a normal round", "[snapshot]")
     {
         if(seat.seatIndex != 0)
             REQUIRE(seat.hand.empty());
+    }
+}
+
+namespace
+{
+std::vector<Card> cardsOf(const std::vector<HandEntry>& entries)
+{
+    std::vector<Card> cards;
+
+    for(const HandEntry& entry : entries)
+        cards.push_back(entry.card);
+
+    return cards;
+}
+
+// Every callback that publishes a frame, each handed to seen() with the engine. A game played
+// under it is read at every point the client reads it.
+struct EveryFrame : IGameObserver
+{
+    virtual void seen(const GameEngine& engine) = 0;
+
+    void onGameStarted(const GameEngine& engine) override { seen(engine); }
+    void onRoundStarted(const GameEngine& engine) override { seen(engine); }
+    void onBetRequested(const GameEngine& engine, Seat) override { seen(engine); }
+    void onBetPlaced(const GameEngine& engine, Seat, unsigned int) override { seen(engine); }
+    void onBettingComplete(const GameEngine& engine) override { seen(engine); }
+    void onTrickStarted(const GameEngine& engine, unsigned int, Seat) override { seen(engine); }
+    void onCardRequested(const GameEngine& engine, Seat) override { seen(engine); }
+    void onCardPlayed(const GameEngine& engine, Seat, const Card&) override { seen(engine); }
+    void onTrickWon(const GameEngine& engine, Seat, unsigned int) override { seen(engine); }
+    void onRoundScored(const GameEngine& engine) override { seen(engine); }
+    void onRoundComplete(const GameEngine& engine) override { seen(engine); }
+};
+
+// Takes each frame twice, with the open hands off and on, and holds both for the cases below to
+// read.
+struct OpenHandsFrames : EveryFrame
+{
+    int humanSeat = -1;
+
+    std::vector<GameSnapshot> plain;
+    std::vector<GameSnapshot> open;
+
+    void seen(const GameEngine& engine) override
+    {
+        for(const bool opened : { false, true })
+        {
+            GameSnapshot snapshot;
+            snapshot.humanSeat = humanSeat;
+            snapshot.openHands = opened;
+            refreshFromEngine(snapshot, engine);
+
+            (opened ? open : plain).push_back(std::move(snapshot));
+        }
+    }
+};
+
+OpenHandsFrames playForOpenHands(int humanSeat)
+{
+    OpenHandsFrames frames;
+    frames.humanSeat = humanSeat;
+
+    const auto engine = std::make_unique<GameEngine>();
+    engine->addObserver(&frames);
+    engine->start(buildSpectatorSetup());
+    engine->run();
+
+    return frames;
+}
+}
+
+TEST_CASE("With the open hands off no seat carries open cards", "[snapshot]")
+{
+    const OpenHandsFrames frames = playForOpenHands(0);
+
+    REQUIRE(frames.plain.size() > 500);
+
+    bool sawForeheadHand = false;
+
+    for(const GameSnapshot& snapshot : frames.plain)
+    {
+        REQUIRE_FALSE(snapshot.openHands);
+
+        for(const SeatView& seat : snapshot.seats)
+        {
+            REQUIRE(seat.openHand.empty());
+
+            // The rule the open cards must not weaken: a Forehead round still fills the other
+            // seats' hand, and nothing else does.
+            if(snapshot.roundType == RoundType::Forehead && seat.seatIndex != 0
+               && seat.cardsLeft > 0)
+            {
+                REQUIRE(seat.hand.size() == seat.cardsLeft);
+                sawForeheadHand = true;
+            }
+        }
+    }
+
+    REQUIRE(sawForeheadHand);
+}
+
+TEST_CASE("With the open hands on every other seat carries its cards in display order",
+          "[snapshot]")
+{
+    const OpenHandsFrames frames = playForOpenHands(0);
+
+    REQUIRE(frames.open.size() == frames.plain.size());
+
+    unsigned int filled = 0;
+
+    for(const GameSnapshot& snapshot : frames.open)
+    {
+        REQUIRE(snapshot.openHands);
+
+        for(const SeatView& seat : snapshot.seats)
+        {
+            // The human's own cards are snapshot.hand, so the seat holds none of these.
+            if(seat.isHuman)
+            {
+                REQUIRE(seat.openHand.empty());
+                continue;
+            }
+
+            REQUIRE(seat.openHand.size() == seat.cardsLeft);
+
+            for(const HandEntry& entry : seat.openHand)
+                REQUIRE(entry.legal);
+
+            if(!seat.openHand.empty())
+                filled++;
+        }
+    }
+
+    REQUIRE(filled > 0);
+}
+
+TEST_CASE("The open cards are the engine's hand in the order a hand is laid out", "[snapshot]")
+{
+    struct Reader : EveryFrame
+    {
+        unsigned int compared = 0;
+
+        void seen(const GameEngine& engine) override
+        {
+            GameSnapshot snapshot;
+            snapshot.humanSeat = 0;
+            snapshot.openHands = true;
+            refreshFromEngine(snapshot, engine);
+
+            for(unsigned int i = 1; i < engine.getPlayerCount(); i++)
+            {
+                const std::vector<HandEntry> expected =
+                    layOutHand(engine.getPlayers().at(i).getHand(), {},
+                               engine.getCurrentTrumpCard())
+                        .entries;
+
+                REQUIRE(cardsOf(snapshot.seats[i].openHand) == cardsOf(expected));
+                compared += expected.empty() ? 0u : 1u;
+            }
+        }
+    } reader;
+
+    GameEngine engine;
+    engine.addObserver(&reader);
+    engine.start(buildSpectatorSetup());
+    engine.run();
+
+    REQUIRE(reader.compared > 0);
+}
+
+TEST_CASE("The open cards leave what the human and the racks read alone", "[snapshot]")
+{
+    // Every frame twice, so the open cards are the only difference there can be: `hand` and
+    // `snapshot.hand` follow canSeeHand() as they did, which is what a rack draws faces from.
+    const OpenHandsFrames frames = playForOpenHands(0);
+
+    REQUIRE(frames.open.size() == frames.plain.size());
+
+    bool sawNormalRound = false;
+    bool sawHiddenRound = false;
+
+    for(std::size_t frame = 0; frame < frames.plain.size(); frame++)
+    {
+        const GameSnapshot& plain = frames.plain[frame];
+        const GameSnapshot& open = frames.open[frame];
+
+        REQUIRE(cardsOf(open.hand) == cardsOf(plain.hand));
+        REQUIRE(open.seats.size() == plain.seats.size());
+
+        for(std::size_t i = 0; i < plain.seats.size(); i++)
+        {
+            REQUIRE(cardsOf(open.seats[i].hand) == cardsOf(plain.seats[i].hand));
+            REQUIRE(open.seats[i].cardsLeft == plain.seats[i].cardsLeft);
+
+            if(plain.roundType == RoundType::Normal && i != 0 && plain.seats[i].cardsLeft > 0)
+            {
+                // A Normal round: the rack has nothing to draw faces from, and the open cards
+                // are there all the same.
+                REQUIRE(open.seats[i].hand.empty());
+                REQUIRE_FALSE(open.seats[i].openHand.empty());
+                sawNormalRound = true;
+            }
+
+            if(plain.roundType == RoundType::Hidden && i != 0 && plain.seats[i].cardsLeft > 0)
+            {
+                REQUIRE(open.seats[i].hand.empty());
+                REQUIRE_FALSE(open.seats[i].openHand.empty());
+                sawHiddenRound = true;
+            }
+        }
+    }
+
+    REQUIRE(sawNormalRound);
+    REQUIRE(sawHiddenRound);
+}
+
+TEST_CASE("A seat's open cards shrink as it plays them", "[snapshot]")
+{
+    struct Watcher : IGameObserver
+    {
+        std::array<std::vector<Card>, 4> openAtRequest;
+        unsigned int playsChecked = 0;
+
+        static GameSnapshot frame(const GameEngine& engine)
+        {
+            GameSnapshot snapshot;
+            snapshot.humanSeat = 0;
+            snapshot.openHands = true;
+            refreshFromEngine(snapshot, engine);
+
+            return snapshot;
+        }
+
+        void onCardRequested(const GameEngine& engine, Seat seat) override
+        {
+            openAtRequest[seat.index] = cardsOf(frame(engine).seats[seat.index].openHand);
+        }
+
+        void onCardPlayed(const GameEngine& engine, Seat seat, const Card& card) override
+        {
+            if(seat.index == 0)
+                return;
+
+            const std::vector<Card> before = openAtRequest[seat.index];
+            const std::vector<Card> after = cardsOf(frame(engine).seats[seat.index].openHand);
+
+            // One card fewer, and the one that went to the table is the one that is gone.
+            REQUIRE(before.size() == after.size() + 1);
+            REQUIRE(std::find(before.begin(), before.end(), card) != before.end());
+            REQUIRE(std::find(after.begin(), after.end(), card) == after.end());
+
+            playsChecked++;
+        }
+    } watcher;
+
+    GameEngine engine;
+    engine.addObserver(&watcher);
+    engine.start(buildSpectatorSetup());
+    engine.run();
+
+    REQUIRE(watcher.playsChecked > 100);
+}
+
+TEST_CASE("In a game nobody plays every seat's cards are open", "[snapshot]")
+{
+    // No human seat, so there is no seat whose hand is its own snapshot.hand.
+    const OpenHandsFrames frames = playForOpenHands(-1);
+
+    for(const GameSnapshot& snapshot : frames.open)
+    {
+        for(const SeatView& seat : snapshot.seats)
+            REQUIRE(seat.openHand.size() == seat.cardsLeft);
     }
 }

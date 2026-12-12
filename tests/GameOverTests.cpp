@@ -1,5 +1,8 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include "RomanianTranslation.h"
+
+#include "tutorial/Lesson.h"
 #include "ui/GameOverPanel.h"
 
 #include <QCoreApplication>
@@ -121,6 +124,59 @@ TEST_CASE("no winners is no announcement", "[game-over]")
 }
 
 // ---- the panel itself, offscreen ----
+
+TEST_CASE("A winner who is you is told you win, and any other winner is named", "[game-over]")
+{
+    const Seat you{ 2 };
+    const std::vector<Standing> yours{ standing(2, "You", 5, 1) };
+
+    REQUIRE(gameover::winnerAnnouncement(yours, you) == "You win with 5 points.");
+    REQUIRE(gameover::winnerAnnouncement(yours, std::nullopt) == "You wins with 5 points.");
+
+    // Another seat's win, a draw and a score below zero.
+    const std::vector<Standing> theirs{ standing(1, "Carol", 5, 1) };
+    REQUIRE(gameover::winnerAnnouncement(theirs, you) == "Carol wins with 5 points.");
+
+    const std::vector<Standing> tied{ standing(2, "You", 5, 1), standing(1, "Carol", 5, 1) };
+    REQUIRE(gameover::winnerAnnouncement(tied, you)
+            == "You and Carol tie for first with 5 points.");
+
+    const std::vector<Standing> below{ standing(2, "You", -3, 1) };
+    REQUIRE(gameover::winnerAnnouncement(below, you) == "You win with a score of -3.");
+}
+
+TEST_CASE("You win is said in Romanian with the plural the number takes", "[game-over]")
+{
+    const RomanianTranslation romanian;
+    const Seat you{ 2 };
+
+    const auto said = [&](int score)
+    {
+        return gameover::winnerAnnouncement({ standing(2, "Tu", score, 1) }, you);
+    };
+
+    REQUIRE(said(1) == QString::fromUtf8("Câștigi cu 1 punct."));
+    REQUIRE(said(5) == QString::fromUtf8("Câștigi cu 5 puncte."));
+    REQUIRE(said(20) == QString::fromUtf8("Câștigi cu 20 de puncte."));
+    REQUIRE(said(-3) == QString::fromUtf8("Câștigi cu scorul -3."));
+}
+
+TEST_CASE("After the lesson the panel tells you that you win, and a game that is not one does not",
+          "[game-over]")
+{
+    const std::vector<Standing> standings{ standing(tutorial::kHumanSeat, "You", 5, 1),
+                                           standing(0, "John", -1, 2) };
+
+    GameOverPanel panel;
+    QLabel* announcement = panel.findChild<QLabel*>("announcement");
+    REQUIRE(announcement);
+
+    panel.showResult(standings, { standings[0] }, true);
+    CHECK(announcement->text() == "You win with 5 points.");
+
+    panel.showResult(standings, { standings[0] });
+    CHECK(announcement->text() == "You wins with 5 points.");
+}
 
 TEST_CASE("The panel ranks by the engine's places, not by row", "[game-over]")
 {

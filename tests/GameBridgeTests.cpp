@@ -13,6 +13,7 @@
 #include <atomic>
 #include <chrono>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <thread>
@@ -20,6 +21,8 @@
 #include <vector>
 
 using namespace romanian_whist;
+
+using fixtures::StepWatcher;
 
 namespace
 {
@@ -420,6 +423,44 @@ TEST_CASE("Every publishing callback emits a snapshot the GUI thread owns", "[br
     // A spectator game names no human seat, so no hand is ever filled.
     for(const auto& snapshot : seen)
         REQUIRE(snapshot->humanSeat == -1);
+}
+
+TEST_CASE("The bridge fills the seats' open cards only when told to", "[bridge]")
+{
+    for(const bool open : { false, true })
+    {
+        INFO("open hands " << open);
+
+        GameBridge bridge(std::nullopt, instant());
+        bridge.setOpenHands(open);
+
+        std::vector<std::shared_ptr<const GameSnapshot>> seen;
+        QObject::connect(&bridge, &GameBridge::stateChanged,
+                         [&seen](std::shared_ptr<const GameSnapshot> snapshot)
+        { seen.push_back(std::move(snapshot)); });
+
+        GameEngine engine;
+        engine.addObserver(&bridge);
+        engine.start(buildSetup());
+        engine.run();
+
+        REQUIRE_FALSE(seen.empty());
+
+        bool sawCards = false;
+
+        for(const auto& snapshot : seen)
+        {
+            REQUIRE(snapshot->openHands == open);
+
+            for(const SeatView& seat : snapshot->seats)
+            {
+                REQUIRE(seat.openHand.size() == (open ? seat.cardsLeft : 0u));
+                sawCards = sawCards || !seat.openHand.empty();
+            }
+        }
+
+        REQUIRE(sawCards == open);
+    }
 }
 
 TEST_CASE("Every snapshot carries each seat's gender and face from its profile", "[bridge]")
@@ -1147,4 +1188,397 @@ TEST_CASE("The round result says whether the bridge held the game for it", "[bri
     REQUIRE(heldThread);
     REQUIRE(results.size() == 2);
     REQUIRE(results.back().held);
+}
+
+namespace
+{
+// A callback run on a thread of its own, as the game thread runs it, so that a hold can be watched
+// from the test thread. On the way out it cancels the bridge's holds and joins, so a failed check
+// that unwinds past a held callback does not hang the suite.
+class OnGameThread
+{
+public:
+    OnGameThread(GameBridge& _bridge, std::function<void()> work)
+        : bridge(_bridge),
+          thread([this, work = std::move(work)]
+    {
+        work();
+        done = true;
+    })
+    {
+    }
+
+    ~OnGameThread()
+    {
+        bridge.cancelPacing();
+        thread.join();
+    }
+
+    [[nodiscard]] bool returned() const { return done; }
+
+    // Returns false on timeout rather than hanging.
+    bool awaitReturn(std::chrono::milliseconds within = std::chrono::seconds(5))
+    {
+        const auto deadline = std::chrono::steady_clock::now() + within;
+
+        while(!done && std::chrono::steady_clock::now() < deadline)
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+
+        return done;
+    }
+
+private:
+    GameBridge& bridge;
+    std::atomic<bool> done{ false };
+    std::thread thread;
+};
+}
+
+TEST_CASE("A game that is not stepped raises no step and holds nowhere", "[bridge][step]")
+{
+    GameEngine engine;
+    engine.start(buildSetup());
+
+    GameBridge bridge(Seat{ 0u }, instant());
+    StepWatcher watcher(bridge);
+
+    OnGameThread worker(bridge, [&] { bridge.onRoundComplete(engine); });
+
+    REQUIRE(worker.awaitReturn());
+    REQUIRE(watcher.count() == 0);
+
+    // Nothing was held, so there is nothing to release.
+    REQUIRE_FALSE(bridge.releaseStep());
+}
+
+TEST_CASE("Each of the thirteen callbacks ends in its own step", "[bridge][step]")
+{
+    // A callback that forgot its step would be silent in a game, where the next one holds
+    // instead: the coach would then be a step behind for the rest of the game.
+    GameEngine engine;
+    engine.start(buildSetup());
+
+    GameBridge bridge(Seat{ 0u }, instant());
+    bridge.setStepped(true);
+
+    StepWatcher watcher(bridge);
+    watcher.releaseAtOnce();
+
+    const Seat seat{ 1u };
+    const Card card(Rank::Ace, Suit::Clubs);
+    const unsigned int trick = engine.getCurrentTrickNumber();
+
+    bridge.onGameStarted(engine);
+    bridge.onRoundStarted(engine);
+    bridge.onBetRequested(engine, seat);
+    bridge.onBetPlaced(engine, seat, 0u);
+    bridge.onBettingComplete(engine);
+    bridge.onTrickStarted(engine, 4u, seat);
+    bridge.onCardRequested(engine, seat);
+    bridge.onCardPlayed(engine, seat, card);
+    bridge.onTrickWon(engine, seat, 4u);
+    bridge.onRoundScored(engine);
+    bridge.onRoundComplete(engine);
+    bridge.onGameOver(engine);
+    bridge.onGameStopped(engine);
+
+    const std::vector<GameStep> expected = {
+        { StepKind::GameStarted },
+        { StepKind::RoundStarted },
+        { StepKind::BetRequested, 1 },
+        { StepKind::BetPlaced, 1 },
+        { StepKind::BettingComplete },
+        { StepKind::TrickStarted, 1, 4u },
+        { StepKind::CardRequested, 1, trick },
+        { StepKind::CardPlayed, 1, trick },
+        { StepKind::TrickWon, 1, 4u },
+        { StepKind::RoundScored },
+        { StepKind::RoundComplete },
+        { StepKind::GameOver },
+        { StepKind::GameStopped },
+    };
+
+    REQUIRE(watcher.steps() == expected);
+}
+
+TEST_CASE("A stepped callback holds after its frame until the step is released", "[bridge][step]")
+{
+    GameEngine engine;
+    engine.start(buildSetup());
+
+    GameBridge bridge(Seat{ 0u }, instant());
+    bridge.setStepped(true);
+
+    StepWatcher watcher(bridge);
+
+    std::atomic<int> frames{ 0 };
+    QObject::connect(&bridge, &GameBridge::stateChanged,
+                     [&frames](const std::shared_ptr<const GameSnapshot>&) { frames++; });
+
+    OnGameThread worker(bridge, [&] { bridge.onRoundComplete(engine); });
+
+    REQUIRE(watcher.awaitCount(1));
+
+    // The frame went out first, and the callback has not come back.
+    const int framesAtStep = frames;
+    std::this_thread::sleep_for(fixtures::kStaysBlocked);
+    const bool heldAtStep = !worker.returned();
+
+    REQUIRE(framesAtStep == 1);
+    REQUIRE(heldAtStep);
+    REQUIRE(bridge.releaseStep());
+    REQUIRE(worker.awaitReturn());
+
+    // The one step is spent: a second release finds nothing.
+    REQUIRE_FALSE(bridge.releaseStep());
+    REQUIRE(watcher.count() == 1);
+}
+
+TEST_CASE("A release that comes before the step does not release it", "[bridge][step]")
+{
+    GameEngine engine;
+    engine.start(buildSetup());
+
+    GameBridge bridge(Seat{ 0u }, instant());
+    bridge.setStepped(true);
+
+    StepWatcher watcher(bridge);
+
+    REQUIRE_FALSE(bridge.releaseStep());
+
+    OnGameThread worker(bridge, [&] { bridge.onRoundComplete(engine); });
+
+    REQUIRE(watcher.awaitCount(1));
+
+    std::this_thread::sleep_for(fixtures::kStaysBlocked);
+    const bool heldAtStep = !worker.returned();
+
+    REQUIRE(heldAtStep);
+    REQUIRE(bridge.releaseStep());
+    REQUIRE(worker.awaitReturn());
+}
+
+TEST_CASE("A stepped game skips its timed beats, and its dwell", "[bridge][step]")
+{
+    // Thirty seconds each: a hold that kept the timed wait as well would sit in it, and the
+    // deadline below would pass.
+    const std::chrono::milliseconds thirtySeconds(30000);
+
+    GameEngine engine;
+    engine.start(buildSetup());
+
+    GameBridge bridge(Seat{ 0u }, Pacing{ thirtySeconds, thirtySeconds, thirtySeconds });
+    bridge.setStepped(true);
+
+    StepWatcher watcher(bridge);
+    watcher.releaseAtOnce();
+
+    // A bot's bid is a beat, the end of the bids another, and a scored round the dwell.
+    OnGameThread worker(bridge, [&]
+    {
+        bridge.onBetPlaced(engine, Seat{ 1u }, 0u);
+        bridge.onBettingComplete(engine);
+        bridge.onRoundScored(engine);
+    });
+
+    REQUIRE(worker.awaitReturn(std::chrono::seconds(10)));
+    REQUIRE(watcher.count() == 3);
+}
+
+TEST_CASE("A stepped game still holds while it is paused", "[bridge][step]")
+{
+    GameEngine engine;
+    engine.start(buildSetup());
+
+    GameBridge bridge(Seat{ 0u }, instant());
+    bridge.setStepped(true);
+    bridge.setPaused(true);
+
+    StepWatcher watcher(bridge);
+    watcher.releaseAtOnce();
+
+    OnGameThread worker(bridge, [&] { bridge.onBettingComplete(engine); });
+
+    REQUIRE(watcher.awaitCount(1));
+
+    // The step is released already, and the pause holds on.
+    std::this_thread::sleep_for(fixtures::kStaysBlocked);
+    const bool heldByPause = !worker.returned();
+
+    REQUIRE(heldByPause);
+
+    bridge.setPaused(false);
+
+    REQUIRE(worker.awaitReturn());
+}
+
+TEST_CASE("A scored round's wait for Continue comes after its step, whichever is first",
+          "[bridge][step]")
+{
+    // Continue can land while the step is held, which is what the window's results sheet allows:
+    // the pause is set before the step, so that Continue clears it and a later release finds
+    // nothing left to wait for.
+    const bool continueFirst = GENERATE(true, false);
+
+    GameEngine engine;
+    engine.start(buildSetup());
+
+    Pacing waiting = instant();
+    waiting.waitAfterEachRound = true;
+
+    GameBridge bridge(Seat{ 0u }, waiting);
+    bridge.setStepped(true);
+
+    std::vector<RoundResult> results;
+    QObject::connect(&bridge, &GameBridge::roundScored,
+                     [&results](RoundResult result) { results.push_back(std::move(result)); });
+
+    StepWatcher watcher(bridge);
+
+    OnGameThread worker(bridge, [&] { bridge.onRoundScored(engine); });
+
+    REQUIRE(watcher.awaitCount(1));
+
+    // The result went out before the step.
+    REQUIRE(results.size() == 1);
+    REQUIRE(results.back().held);
+
+    if(continueFirst)
+    {
+        bridge.setPaused(false);
+
+        std::this_thread::sleep_for(fixtures::kStaysBlocked);
+        const bool heldByStep = !worker.returned();
+
+        REQUIRE(heldByStep);
+        REQUIRE(bridge.releaseStep());
+        REQUIRE(worker.awaitReturn());
+    }
+    else
+    {
+        REQUIRE(bridge.releaseStep());
+
+        std::this_thread::sleep_for(fixtures::kStaysBlocked);
+        const bool heldByPause = !worker.returned();
+
+        REQUIRE(heldByPause);
+
+        bridge.setPaused(false);
+
+        REQUIRE(worker.awaitReturn());
+    }
+}
+
+TEST_CASE("A Forehead round's notice holds before its step", "[bridge][step]")
+{
+    GameEngine engine;
+
+    GameSetup setup = buildSetup();
+    setup.all1GamesAreForehead = true;
+    engine.start(std::move(setup));
+
+    GameBridge bridge(Seat{ 0u }, instant());
+    bridge.setHoldsForeheadRounds(true);
+    bridge.setStepped(true);
+
+    StepWatcher watcher(bridge);
+
+    std::atomic<int> notices{ 0 };
+    QObject::connect(&bridge, &GameBridge::foreheadRoundHeld, [&notices] { notices++; });
+
+    OnGameThread worker(bridge, [&] { bridge.onRoundStarted(engine); });
+
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+    while(notices == 0 && std::chrono::steady_clock::now() < deadline)
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+
+    // Under the notice there is no step yet, and a release has nothing to release.
+    std::this_thread::sleep_for(fixtures::kStaysBlocked);
+    const std::size_t stepsUnderNotice = watcher.count();
+    const bool releasedUnderNotice = bridge.releaseStep();
+
+    REQUIRE(notices == 1);
+    REQUIRE(stepsUnderNotice == 0);
+    REQUIRE_FALSE(releasedUnderNotice);
+
+    bridge.releaseForeheadRound();
+
+    REQUIRE(watcher.awaitCount(1));
+
+    std::this_thread::sleep_for(fixtures::kStaysBlocked);
+    const bool heldAtStep = !worker.returned();
+
+    REQUIRE(heldAtStep);
+    REQUIRE(bridge.releaseStep());
+    REQUIRE(worker.awaitReturn());
+}
+
+TEST_CASE("cancelPacing() ends a held step, and no later step holds", "[bridge][step]")
+{
+    GameEngine engine;
+    engine.start(buildSetup());
+
+    GameBridge bridge(Seat{ 0u }, instant());
+    bridge.setStepped(true);
+
+    StepWatcher watcher(bridge);
+
+    OnGameThread worker(bridge, [&] { bridge.onRoundComplete(engine); });
+
+    REQUIRE(watcher.awaitCount(1));
+
+    bridge.cancelPacing();
+
+    REQUIRE(worker.awaitReturn());
+
+    // After a stop nobody is left to release a step, so none is raised or held.
+    OnGameThread later(bridge, [&]
+    {
+        bridge.onRoundComplete(engine);
+        bridge.onGameStopped(engine);
+    });
+
+    REQUIRE(later.awaitReturn());
+    REQUIRE(watcher.count() == 1);
+    REQUIRE_FALSE(bridge.releaseStep());
+}
+
+TEST_CASE("A whole game played with every step released at once is the unstepped game",
+          "[bridge][step]")
+{
+    // Driven on this thread: each step is released inside its own signal, so nothing waits.
+    const auto play = [](bool stepped)
+    {
+        GameBridge bridge(std::nullopt, instant());
+        bridge.setStepped(stepped);
+
+        StepWatcher watcher(bridge);
+        watcher.releaseAtOnce();
+
+        std::vector<Standing> standings;
+        QObject::connect(&bridge, &GameBridge::gameOver,
+                         [&standings](std::vector<Standing> result, std::vector<Standing>)
+        { standings = std::move(result); });
+
+        GameEngine engine;
+        engine.addObserver(&bridge);
+        engine.start(buildSetup());
+        engine.run();
+
+        return std::pair{ standings, watcher.count() };
+    };
+
+    const auto [plain, plainSteps] = play(false);
+    const auto [held, heldSteps] = play(true);
+
+    REQUIRE(plainSteps == 0);
+    REQUIRE(heldSteps > 0);
+    REQUIRE_FALSE(plain.empty());
+    REQUIRE(held.size() == plain.size());
+
+    for(std::size_t i = 0; i < plain.size(); i++)
+    {
+        REQUIRE(held[i].seat.index == plain[i].seat.index);
+        REQUIRE(held[i].score == plain[i].score);
+    }
 }

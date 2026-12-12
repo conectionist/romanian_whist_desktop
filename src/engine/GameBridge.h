@@ -1,6 +1,7 @@
 #ifndef GAME_BRIDGE_H
 #define GAME_BRIDGE_H
 
+#include "GameStep.h"
 #include "Prompts.h"
 #include "RoundResult.h"
 
@@ -95,6 +96,10 @@ signals:
     // releaseForeheadRound(). Raised after the round's first frame.
     void foreheadRoundHeld();
 
+    // In a stepped game, raised at the end of every observer callback, after its
+    // frame and its own signals. The game thread then holds until releaseStep().
+    void stepReached(GameStep step);
+
     // Raised by QtMoveProvider through the forwarders below: it has no signals.
     void betRequested(BetPrompt prompt);
     void cardRequested(PlayPrompt prompt);
@@ -134,10 +139,23 @@ public:
     // its own holds is set, as it may before it has shown the notice.
     void releaseForeheadRound();
 
+    // Whether the game holds at the end of every callback, raising stepReached() each time,
+    // and skips its timed beats: the hold is the beat. Call it before the bridge moves to
+    // the game thread: it takes no lock.
+    void setStepped(bool on) { stepped = on; }
+
+    // Ends the hold at the step the game thread is in, from the GUI thread. A no-op, and
+    // false, with none held: a release never waits for a step that has yet to come.
+    bool releaseStep();
+
     // New delays for the game in play. Called on the GUI thread. A beat already
     // under way takes the new length too; the wait after each round is read when
     // the next round is scored.
     void setPacing(Pacing pacing);
+
+    // Whether every snapshot carries every other seat's cards in SeatView::openHand, for the
+    // tutorial. Call it before the bridge moves to the game thread: it takes no lock.
+    void setOpenHands(bool open) { openHands = open; }
 
     // Who sits in each seat, in seat order, for publish() to stamp onto each
     // SeatView. Call it before the bridge moves to the game thread: it takes no lock.
@@ -150,6 +168,11 @@ private:
 
     // The round just scored, read off the engine on the game thread.
     [[nodiscard]] RoundResult buildRoundResult(const romanian_whist::GameEngine& engine) const;
+
+    // In a stepped game: tells the GUI which callback this is, then holds until
+    // releaseStep() or cancelPacing(). After a cancel it returns at once, so the game
+    // reaches its end without anybody left to release it.
+    void step(GameStep reached);
 
     // Names the delay instead of giving its length: setPacing() can change the
     // lengths mid-game, so pace() reads them under pacingMutex inside the wait.
@@ -199,9 +222,16 @@ private:
     bool pacingPaused = false;
 
     bool holdsForehead = false;
+    bool openHands = false;
+
+    // Read on the game thread, and set before it starts.
+    bool stepped = false;
 
     // The hold at a Forehead round's start. Guarded by pacingMutex.
     bool foreheadHeld = false;
+
+    // The hold in step(). Guarded by pacingMutex.
+    bool stepHeld = false;
 };
 
 // Qt 6 usually resolves a queued argument without these. Where it does not, the

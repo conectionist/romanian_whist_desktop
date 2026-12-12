@@ -57,6 +57,7 @@ qt_add_library(desktop_core STATIC
 
     src/engine/GameAbandoned.h
     src/engine/GameHolds.h
+    src/engine/GameStep.h
     src/engine/Prompts.h
     src/engine/RoundResult.h
     src/engine/QtMoveProvider.h
@@ -112,6 +113,8 @@ qt_add_library(desktop_core STATIC
     src/table/ForeheadNoticeItem.cpp
     src/table/CardItem.h
     src/table/CardItem.cpp
+    src/table/OpenCardsItem.h
+    src/table/OpenCardsItem.cpp
     src/table/RackItem.h
     src/table/RackItem.cpp
     src/table/SeatItem.h
@@ -169,6 +172,10 @@ qt_add_library(desktop_core STATIC
     src/ui/MenuBar.cpp
     src/ui/DropdownMenu.h
     src/ui/DropdownMenu.cpp
+    src/ui/CoachLayer.h
+    src/ui/CoachLayer.cpp
+    src/ui/CoachTargets.h
+    src/ui/CoachTargets.cpp
     src/ui/Overlay.h
     src/ui/Overlay.cpp
     src/ui/PauseOverlay.h
@@ -195,6 +202,15 @@ qt_add_library(desktop_core STATIC
     src/ui/WindowMenus.cpp
     src/ui/LogDock.h
     src/ui/LogDock.cpp
+
+    src/tutorial/Coach.h
+    src/tutorial/Coach.cpp
+    src/tutorial/Lesson.h
+    src/tutorial/Lesson.cpp
+    src/tutorial/ScriptedMoveProvider.h
+    src/tutorial/ScriptedMoveProvider.cpp
+    src/tutorial/TutorialDeal.h
+    src/tutorial/TutorialDeal.cpp
 )
 
 # C++20 because the engine demands it: romanian_whist_engine declares cxx_std_20 PUBLIC, so linking

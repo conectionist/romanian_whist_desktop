@@ -190,3 +190,16 @@ TEST_CASE("The tray is drawn once per ratio, and the wood, floor and sash are on
     REQUIRE(sash.red() > 2 * sash.green());
     REQUIRE(std::abs(sash.red() - table.sash.red()) < 60);
 }
+
+TEST_CASE("The tray says where its frame is, without the shadow", "[tray][tutorial]")
+{
+    TableScene scene;
+    scene.setSnapshot(std::make_shared<const GameSnapshot>(
+        withTrump(fullTable(), Card(Rank::Seven, Suit::Clubs))));
+
+    const TrumpTrayItem* tray = scene.trumpTrayItem();
+
+    CHECK(tray->frameRect() == trumptray::trayRect(6));
+    CHECK(tray->boundingRect().contains(tray->frameRect()));
+    CHECK(tray->boundingRect() != tray->frameRect());
+}

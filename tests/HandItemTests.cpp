@@ -1075,3 +1075,34 @@ TEST_CASE("The pointing hand goes the moment your turn ends", "[hand]")
     fan.item.setPlayable(false);
     REQUIRE(mouse.shown() == Qt::ArrowCursor);
 }
+
+TEST_CASE("A slot's shape is the part of its card that is not under the next", "[hand][tutorial]")
+{
+    Fanned fan(promptOf({ true, true, true }));
+
+    const std::vector<CardItem*> cards = fan.cards();
+
+    REQUIRE(cards.size() == 3);
+
+    // The strip along the middle card's left edge is on the first card and under the middle one.
+    const QSizeF size = cards[1]->cardSize();
+    const QPointF covered = cards[1]->mapToParent(QPointF(-size.width() / 2.0 + 2.0, 0.0));
+    const QPointF whole = fan.item.mapToScene(covered);
+
+    REQUIRE(onCard(*cards[0], covered));
+    REQUIRE(onCard(*cards[1], covered));
+
+    CHECK_FALSE(fan.item.slotShape(0).contains(whole));
+    CHECK(fan.item.slotShape(1).contains(whole));
+
+    // The last card is on top of the rest, and is all there is of it.
+    const QRectF face = cards[2]->mapRectToScene(cards[2]->cardRect());
+    CHECK(fan.item.slotShape(2).boundingRect().width() == Catch::Approx(face.width()).margin(2.0));
+
+    // What a click would reach is what the shape holds: each card's own left edge.
+    for(std::size_t slot = 0; slot < 3; slot++)
+        CHECK(fan.item.slotShape(slot).contains(fan.item.mapToScene(
+            cards[slot]->mapToParent(QPointF(-size.width() / 2.0 + 3.0, 0.0)))));
+
+    CHECK(fan.item.slotShape(3).isEmpty());
+}

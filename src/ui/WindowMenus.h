@@ -5,12 +5,15 @@
 
 #include <QObject>
 
+#include <vector>
+
 QT_BEGIN_NAMESPACE
 class QAction;
 class QMainWindow;
 QT_END_NAMESPACE
 
 class CardArtWindow;
+class MenuBar;
 
 // The window's menu bar - File, Game and View - and the actions in its menus. What a row
 // asks of the window leaves as a signal, so the window decides what each one does.
@@ -27,6 +30,10 @@ public:
 public slots:
     // Pause is greyed while the pause menu may not go up.
     void setPauseEnabled(bool enabled);
+
+    // The tutorial: no menu opens and no row or shortcut does anything, and the bar looks as it
+    // always does.
+    void setLocked(bool locked);
 
 signals:
     // A row was triggered, or its Alt shortcut pressed.
@@ -49,6 +56,11 @@ private:
 
     // Kept because Pause is the one row that is greyed from outside.
     QAction* pauseAction = nullptr;
+
+    MenuBar* bar = nullptr;
+    std::vector<QAction*> rows;
+    bool locked = false;
+    bool pauseAllowed = true;
 
     // Null until View > Card art is first chosen. Qt owns it through the parent; this
     // is a handle for raising the existing window.

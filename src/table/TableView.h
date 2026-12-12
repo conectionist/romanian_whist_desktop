@@ -30,6 +30,10 @@ public:
     // once it ends. Not true of a resize's first step, which is drawn sharp.
     [[nodiscard]] bool isSettling() const { return frozen; }
 
+signals:
+    // The table was laid out again: where its items are on the screen has changed.
+    void fitted();
+
 protected:
     void resizeEvent(QResizeEvent* event) override;
 

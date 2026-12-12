@@ -88,6 +88,8 @@ void TableView::fitTable()
     // itself, in table space, so the translation above is the whole of where the
     // table is drawn.
     setSceneRect(transform.inverted().mapRect(QRectF(QPointF(0.0, 0.0), size)));
+
+    emit fitted();
 }
 
 // The room, over the whole viewport: a window of another shape than the fit box

@@ -46,6 +46,8 @@ void GameController::prepare(std::optional<Seat> humanSeat, Pacing pacing)
 
     gameBridge = std::make_unique<GameBridge>(humanSeat, pacing);
     gameBridge->setHoldsForeheadRounds(holdsForehead);
+    gameBridge->setOpenHands(openHands);
+    gameBridge->setStepped(stepped);
 
     // The relay: every signal the game thread raises crosses into this object,
     // which outlives the game and so can purge what it left queued. Never
@@ -64,6 +66,7 @@ void GameController::prepare(std::optional<Seat> humanSeat, Pacing pacing)
     connect(gameBridge.get(), &GameBridge::gameFailed, this, &GameController::gameFailed);
     connect(gameBridge.get(), &GameBridge::foreheadRoundHeld, this,
             &GameController::foreheadRoundHeld);
+    connect(gameBridge.get(), &GameBridge::stepReached, this, &GameController::stepReached);
 
     // A spectator game has no human seat, so it gets no provider.
     movePlayer = humanSeat ? std::make_unique<QtMoveProvider>(gameBridge.get()) : nullptr;
@@ -227,6 +230,11 @@ void GameController::releaseForeheadRound()
 {
     if(gameBridge)
         gameBridge->releaseForeheadRound();
+}
+
+bool GameController::releaseStep()
+{
+    return gameBridge && gameBridge->releaseStep();
 }
 
 void GameController::setPacing(Pacing pacing)

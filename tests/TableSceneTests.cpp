@@ -1029,3 +1029,21 @@ TEST_CASE("A turn passing draws no seat's chrome again", "[table]")
         REQUIRE(scene.seatPanels().renders() == drawn);
     }
 }
+
+TEST_CASE("A seat's panel is found by seat number, and a seat the table never had is not",
+          "[table][tutorial]")
+{
+    TableScene scene;
+
+    CHECK(scene.seatItem(0) == nullptr);
+
+    scene.setSnapshot(std::make_shared<const GameSnapshot>(holdingThree(4, 1)));
+
+    for(std::size_t seat = 0; seat < 4; seat++)
+    {
+        REQUIRE(scene.seatItem(seat));
+        CHECK(scene.seatItem(seat)->isVisible());
+    }
+
+    CHECK(scene.seatItem(4) == nullptr);
+}

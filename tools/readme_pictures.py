@@ -54,6 +54,7 @@ STILLS = {
     "round-history.png": WINDOW,
     "final-results.png": WINDOW,
     "main-menu.png": WINDOW,
+    "tutorial.png": WINDOW,
     "new-game.png": ANY,
     "new-game-options.png": ANY,
     "ro/bidding.png": WINDOW,

@@ -832,3 +832,41 @@ TEST_CASE("A played card's shadow lies whole pixels from the card's corner", "[t
         REQUIRE(steps.y() == Catch::Approx(std::round(steps.y())).margin(1e-9));
     }
 }
+
+TEST_CASE("The trick says where each card lies and where all of them do", "[trick][tutorial]")
+{
+    QGraphicsScene scene;
+    CardRenderer renderer;
+    TrickItem trick(&renderer);
+    scene.addItem(&trick);
+
+    REQUIRE_FALSE(trick.cardsRect());
+    REQUIRE_FALSE(trick.cardRect(0));
+
+    setTrickOf(trick,
+               tableOf(4, 2,
+                       { played(0, romanian_whist::Rank::Ace),
+                         played(1, romanian_whist::Rank::King) }),
+               Theme::dark());
+
+    const std::vector<CardItem*> cards = cardsOf(trick);
+    REQUIRE(cards.size() >= 2);
+
+    const std::optional<QRectF> first = trick.cardRect(0);
+    const std::optional<QRectF> second = trick.cardRect(1);
+
+    REQUIRE(first);
+    REQUIRE(second);
+    CHECK(*first == cards[0]->mapRectToScene(cards[0]->cardRect()));
+    CHECK(*second == cards[1]->mapRectToScene(cards[1]->cardRect()));
+
+    // A seat that has played nothing has no card.
+    CHECK_FALSE(trick.cardRect(3));
+
+    REQUIRE(trick.cardsRect());
+    CHECK(*trick.cardsRect() == first->united(*second));
+
+    // The felt cleared: nothing left to point at.
+    setTrickOf(trick, tableOf(4, 2), Theme::dark());
+    CHECK_FALSE(trick.cardsRect());
+}
