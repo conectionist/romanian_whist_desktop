@@ -55,10 +55,13 @@ MainMenuPage::MainMenuPage(QWidget* parent) : QWidget(parent), logoPalette(theme
     newGame->setObjectName("newGame");
     newGame->setDefault(true);
 
+    tutorial = new MenuPageButton(icons::Icon::Tutorial, tr("Tutorial"), this);
+    tutorial->setObjectName("tutorial");
+
     quit = new MenuPageButton(icons::Icon::Exit, tr("Quit"), this);
     quit->setObjectName("quit");
 
-    buttons = { newGame, quit };
+    buttons = { newGame, tutorial, quit };
 
     for(MenuPageButton* button : buttons)
     {
@@ -72,6 +75,7 @@ MainMenuPage::MainMenuPage(QWidget* parent) : QWidget(parent), logoPalette(theme
     }
 
     connect(newGame, &QPushButton::clicked, this, &MainMenuPage::newGameRequested);
+    connect(tutorial, &QPushButton::clicked, this, &MainMenuPage::tutorialRequested);
     connect(quit, &QPushButton::clicked, this, &MainMenuPage::quitRequested);
 
     layOut();
@@ -106,7 +110,7 @@ void MainMenuPage::layOut()
 {
     // A fixed column, not buttons stretched to the window: the page is as wide as
     // the table it replaces, and a New Game button a metre across reads as a
-    // banner rather than as something to press. Both as wide as the wider.
+    // banner rather than as something to press. All as wide as the widest.
     int across = 0;
 
     for(MenuPageButton* button : buttons)
@@ -115,8 +119,10 @@ void MainMenuPage::layOut()
     const int down = newGame->sizeHint().height();
     const qreal plaqueHeight = logoRect().height();
 
-    // The plaque, the gap, and the two buttons, centred on the page as one.
-    const qreal total = plaqueHeight + menupage::logoGap + 2.0 * down + menupage::buttonGap;
+    // The plaque, the gap, and the buttons, centred on the page as one.
+    const qreal count = static_cast<qreal>(buttons.size());
+    const qreal total = plaqueHeight + menupage::logoGap + count * down
+                      + (count - 1.0) * menupage::buttonGap;
     const qreal top = std::max(0.0, (height() - total) / 2.0);
 
     logoCentre = QPointF(width() / 2.0, top + plaqueHeight / 2.0);
@@ -124,8 +130,13 @@ void MainMenuPage::layOut()
     const int left = (width() - across) / 2;
     const int first = static_cast<int>(std::round(top + plaqueHeight + menupage::logoGap));
 
-    newGame->setGeometry(left, first, across, down);
-    quit->setGeometry(left, first + down + menupage::buttonGap, across, down);
+    int y = first;
+
+    for(MenuPageButton* button : buttons)
+    {
+        button->setGeometry(left, y, across, down);
+        y += down + menupage::buttonGap;
+    }
 
     update();
 }

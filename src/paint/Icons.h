@@ -34,6 +34,9 @@ enum class Icon
     // A door frame with an arrow leaving it: Quit, here and on the menu page.
     Exit,
 
+    // A graduation cap: Tutorial, on the menu page.
+    Tutorial,
+
     // Two upright bars: Pause.
     Pause
 };

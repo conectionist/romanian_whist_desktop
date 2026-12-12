@@ -163,6 +163,11 @@
     </message>
     <message>
         <location line="+4"/>
+        <source>Tutorial</source>
+        <translation>Tutorial</translation>
+    </message>
+    <message>
+        <location line="+3"/>
         <source>Quit</source>
         <translation>Ieșire</translation>
     </message>
