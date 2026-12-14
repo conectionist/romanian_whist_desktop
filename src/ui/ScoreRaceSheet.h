@@ -72,7 +72,7 @@ public:
     ~ScoreRaceSheet() override;
 
     // Fills the sheet with a race and starts it from the first round. At Off, which is also
-    // reduce motion, the bars jump from round to round.
+    // reduce motion, the bars do not slide and nothing glows.
     void showRace(scorerace::Series series, motion::Pace pace);
 
     // Shows `step` settled, and pauses: 0 is before the first round.
@@ -106,13 +106,16 @@ private:
     [[nodiscard]] int rounds() const;
     [[nodiscard]] int endMs() const;
 
-    // Shows the race `ms` into its clock, and changes the words only when the round does.
+    // Shows the race `ms` into its clock, and changes the words only when the round or the finale
+    // does.
     void showAt(int ms);
 
     // The button's word for what it does next.
     void updateButton();
 
-    // The streak line's height: that of the tallest the game has, so the sheet never jumps.
+    // Heights fixed at the tallest the game will have, so the sheet never jumps: the line over the
+    // chart, which wraps for a long announcement, and the streak line.
+    void fitMeta();
     void fitStreakLine();
 
     QLabel* title = nullptr;
@@ -127,11 +130,13 @@ private:
     // `position`, which a seek moves with the clock stopped.
     QVariantAnimation* clock = nullptr;
 
-    scorerace::Timing timing;
+    scorerace::Schedule schedule;
     int position = 0;
 
-    // The round the words and the slider last showed, so they are set once a round.
+    // The round the words and the slider last showed, and whether it was the finale's, so they are
+    // set once a round.
     int shownStep = -1;
+    bool shownFinale = false;
 };
 
 #endif

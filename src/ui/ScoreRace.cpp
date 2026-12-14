@@ -1,10 +1,10 @@
 #include "ScoreRace.h"
 
 #include "table/RoundText.h"
+#include "ui/GameOverPanel.h"
 #include "ui/RoundSheet.h"
 
 #include <QCoreApplication>
-#include <QEasingCurve>
 
 #include <algorithm>
 #include <cmath>
@@ -14,13 +14,16 @@
 
 namespace
 {
-// The lead-in before the first move, then a move and a hold for each round.
+// The lead-in before the first move, a move for each round, and after one that paid a streak a
+// pause on it.
 constexpr int leadInMs = 500;
-constexpr int moveMs = 600;
-constexpr int holdMs = 300;
+constexpr int moveMs = 700;
+constexpr int pauseMs = 800;
 
-// With the bars jumping, the hold is the move's time and the hold's together.
-constexpr int stillHoldMs = 900;
+// The finale after the last round, and how much of it the others are dimmed over.
+constexpr int finaleMs = 1200;
+constexpr int dimInMs = 400;
+constexpr qreal dimmedOpacity = 0.4;
 
 std::vector<scorerace::Player> playersFor(const std::vector<RoundResult>& rounds,
                                           const std::vector<SeatView>& seats)
@@ -35,7 +38,10 @@ std::vector<scorerace::Player> playersFor(const std::vector<RoundResult>& rounds
         std::ranges::sort(ordered, {}, &SeatView::seatIndex);
 
         for(const SeatView& seat : ordered)
-            players.push_back({ QString::fromStdString(seat.name), seat.avatar, seat.isHuman });
+        {
+            players.push_back({ QString::fromStdString(seat.name), seat.avatar, seat.isHuman,
+                                seat.seatIndex });
+        }
 
         return players;
     }
@@ -45,7 +51,8 @@ std::vector<scorerace::Player> playersFor(const std::vector<RoundResult>& rounds
         const auto view = std::ranges::find(seats, seat.seatIndex, &SeatView::seatIndex);
 
         players.push_back({ QString::fromStdString(seat.name),
-                            view == seats.end() ? std::string() : view->avatar, seat.isHuman });
+                            view == seats.end() ? std::string() : view->avatar, seat.isHuman,
+                            seat.seatIndex });
     }
 
     return players;
@@ -102,6 +109,45 @@ int rankOf(const std::vector<int>& order, int player)
 qreal between(qreal from, qreal to, qreal t)
 {
     return from + (to - from) * t;
+}
+
+// Up from nothing and back to it across 0 to 1, so a bar that glows is not glowing at either end.
+qreal swell(qreal t)
+{
+    const qreal along = std::clamp(t, 0.0, 1.0);
+
+    return 4.0 * along * (1.0 - along);
+}
+
+// Whether any player was paid or fined a streak's ten in the round.
+bool paysOut(const scorerace::Step& step)
+{
+    return std::ranges::any_of(step.payouts, [](int payout) { return payout != 0; });
+}
+
+// Whether the last move is over and the finale has begun, which is when a winner is starred and
+// told.
+bool finaleBegun(const scorerace::Series& series, const scorerace::Moment& moment)
+{
+    const int rounds = series.rounds();
+
+    return rounds > 0 && std::clamp(moment.from, 0, rounds - 1) + 1 == rounds
+        && moment.progress >= 1.0 && moment.finale > 0.0;
+}
+
+QString roundLine(const scorerace::Series& series, int step)
+{
+    const int shown = std::clamp(step, 0, series.rounds());
+
+    if(shown == 0)
+        return QCoreApplication::translate("scorerace", "Before the first round");
+
+    const scorerace::Step& round = series.steps[static_cast<std::size_t>(shown)];
+
+    // One arg() taking all three: a name or a word with a %2 in it is not filled in.
+    return QCoreApplication::translate("scorerace", "Round %1 of %2 · %3")
+        .arg(QString::number(round.roundNumber), QString::number(round.roundCount),
+             infostrip::cardsText(round.trickCount));
 }
 }
 
@@ -177,19 +223,40 @@ scorerace::Series scorerace::fromRounds(const std::vector<RoundResult>& rounds,
     return series;
 }
 
-QString scorerace::metaFor(const Series& series, int step)
+int scorerace::stepOf(const Moment& moment)
 {
-    const int shown = std::clamp(step, 0, series.rounds());
+    return moment.progress > 0.0 ? moment.from + 1 : moment.from;
+}
 
-    if(shown == 0)
-        return QCoreApplication::translate("scorerace", "Before the first round");
+std::vector<romanian_whist::Standing> scorerace::winners(const Series& series)
+{
+    std::vector<romanian_whist::Standing> first;
 
-    const Step& round = series.steps[static_cast<std::size_t>(shown)];
+    if(series.rounds() == 0)
+        return first;
 
-    // One arg() taking all three: a name or a word with a %2 in it is not filled in.
-    return QCoreApplication::translate("scorerace", "Round %1 of %2 · %3")
-        .arg(QString::number(round.roundNumber), QString::number(round.roundCount),
-             infostrip::cardsText(round.trickCount));
+    const Step& last = series.steps.back();
+
+    for(std::size_t i = 0; i < series.players.size(); i++)
+    {
+        if(last.places[i] != 1)
+            continue;
+
+        const Player& player = series.players[i];
+
+        first.push_back({ romanian_whist::Seat{ player.seatIndex }, player.name.toStdString(),
+                          last.scores[i], last.places[i] });
+    }
+
+    return first;
+}
+
+QString scorerace::metaFor(const Series& series, const Moment& moment)
+{
+    if(finaleBegun(series, moment))
+        return gameover::winnerAnnouncement(winners(series));
+
+    return roundLine(series, stepOf(moment));
 }
 
 QStringList scorerace::streakLines(const Series& series, int step)
@@ -221,14 +288,7 @@ QStringList scorerace::streakLines(const Series& series, int step)
     return lines;
 }
 
-qreal scorerace::eased(qreal progress)
-{
-    static const QEasingCurve curve(QEasingCurve::InOutCubic);
-
-    return curve.valueForProgress(std::clamp(progress, 0.0, 1.0));
-}
-
-scorerace::Frame scorerace::frameAt(const Series& series, int from, qreal progress)
+scorerace::Frame scorerace::frameAt(const Series& series, const Moment& moment)
 {
     Frame frame;
     frame.axis = series.axis;
@@ -238,15 +298,22 @@ scorerace::Frame scorerace::frameAt(const Series& series, int from, qreal progre
 
     // A game with no round is its one step, standing still.
     const int rounds = series.rounds();
-    const int first = std::clamp(from, 0, std::max(0, rounds - 1));
+    const int first = std::clamp(moment.from, 0, std::max(0, rounds - 1));
     const Step& before = series.steps[static_cast<std::size_t>(first)];
     const Step& after = series.steps[static_cast<std::size_t>(rounds > 0 ? first + 1 : 0)];
 
-    const qreal along = std::clamp(progress, 0.0, 1.0);
-    const qreal t = rounds > 0 ? eased(along) : 0.0;
+    const qreal along = rounds > 0 ? std::clamp(moment.progress, 0.0, 1.0) : 0.0;
+    const bool settled = along >= 1.0;
 
-    // Only once the last move is over: a star on a bar still on its way would say it won.
-    const bool finished = rounds > 0 && first + 1 == rounds && along >= 1.0;
+    // The round on show: the one being moved to, from the first instant of its move.
+    const int onShow = along > 0.0 ? first + 1 : first;
+    const Step& round = series.steps[static_cast<std::size_t>(onShow)];
+
+    frame.finished = finaleBegun(series, moment);
+
+    // How far the others have dimmed, over the start of the finale.
+    const qreal dimmed = frame.finished ? std::clamp(moment.finale * finaleMs / dimInMs, 0.0, 1.0)
+                                        : 0.0;
 
     for(std::size_t i = 0; i < series.players.size(); i++)
     {
@@ -254,21 +321,28 @@ scorerace::Frame scorerace::frameAt(const Series& series, int from, qreal progre
 
         Bar bar;
         bar.player = player;
-        bar.slot = between(rankOf(before.order, player), rankOf(after.order, player), t);
-        bar.value = between(before.scores[i], after.scores[i], t);
+        bar.slot = between(rankOf(before.order, player), rankOf(after.order, player), along);
+        bar.value = between(before.scores[i], after.scores[i], along);
         bar.shown = static_cast<int>(std::lround(bar.value));
 
         // The place of whichever step the bar is nearer.
-        bar.place = t >= 0.5 ? after.places[i] : before.places[i];
+        bar.place = along >= 0.5 ? after.places[i] : before.places[i];
 
-        bar.delta = after.deltas[i];
-        bar.deltaAlpha = t;
-        bar.payout = after.payouts[i];
+        bar.showsDelta = onShow > 0;
+        bar.delta = round.deltas[i];
+        bar.payout = round.payouts[i];
 
-        // A swell that peaks half way and is gone at both ends, so a bar at rest never glows.
-        bar.glow = bar.payout != 0 ? 4.0 * t * (1.0 - t) : 0.0;
+        const bool winner = frame.finished && after.places[i] == 1;
+        bar.star = winner;
 
-        bar.star = finished && after.places[i] == 1;
+        if(bar.payout != 0 && settled)
+            bar.glow = swell(moment.pause);
+
+        if(winner)
+            bar.glow = std::max(bar.glow, swell(moment.finale));
+
+        if(frame.finished && !winner)
+            bar.opacity = 1.0 - (1.0 - dimmedOpacity) * dimmed;
 
         frame.bars.push_back(bar);
     }
@@ -276,55 +350,79 @@ scorerace::Frame scorerace::frameAt(const Series& series, int from, qreal progre
     return frame;
 }
 
-scorerace::Timing scorerace::timingFor(motion::Pace pace)
+scorerace::Schedule scorerace::scheduleFor(const Series& series, motion::Pace pace)
 {
-    if(motion::animates(pace))
-        return { leadInMs, moveMs, holdMs };
+    Schedule schedule;
+    schedule.slides = motion::animates(pace);
+    schedule.leadInMs = leadInMs;
+    schedule.moveMs = moveMs;
+    schedule.pauseMs = pauseMs;
+    schedule.finaleMs = schedule.slides ? finaleMs : 0;
 
-    return { leadInMs, 0, stillHoldMs };
+    if(series.rounds() == 0)
+        return schedule;
+
+    int at = leadInMs;
+
+    for(int round = 1; round <= series.rounds(); round++)
+    {
+        schedule.starts.push_back(at);
+        at += moveMs + (paysOut(series.steps[static_cast<std::size_t>(round)]) ? pauseMs : 0);
+    }
+
+    schedule.starts.push_back(at);
+
+    return schedule;
 }
 
-scorerace::Moment scorerace::settledAt(int step)
+scorerace::Moment scorerace::momentAt(int ms, const Schedule& schedule)
 {
-    return step > 0 ? Moment{ step - 1, 1.0 } : Moment{};
-}
+    const int rounds = schedule.rounds();
 
-int scorerace::stepOf(const Moment& moment)
-{
-    return moment.progress > 0.0 ? moment.from + 1 : moment.from;
-}
-
-scorerace::Moment scorerace::momentAt(int ms, int rounds, Timing timing)
-{
     if(rounds <= 0)
         return {};
 
-    const int slot = timing.moveMs + timing.holdMs;
+    // Over, and for good.
+    if(ms >= schedule.endMs())
+        return { rounds - 1, 1.0, 0.0, 1.0 };
 
-    if(slot <= 0)
-        return settledAt(rounds);
-
-    if(ms < timing.leadInMs)
+    if(ms < schedule.starts.front())
         return {};
 
-    const int round = (ms - timing.leadInMs) / slot;
+    // After the last round's time and before the end, so the finale has a length.
+    if(ms >= schedule.starts.back())
+    {
+        return { rounds - 1, 1.0, 0.0,
+                 static_cast<qreal>(ms - schedule.starts.back()) / schedule.finaleMs };
+    }
 
-    if(round >= rounds)
-        return settledAt(rounds);
+    const auto next = std::ranges::upper_bound(schedule.starts, ms);
+    const int round = static_cast<int>(next - schedule.starts.begin()) - 1;
+    const int within = ms - schedule.starts[static_cast<std::size_t>(round)];
 
-    const int within = (ms - timing.leadInMs) % slot;
+    if(!schedule.slides)
+        return { round, 1.0 };
 
-    // The move's own clock, which a move of no time never has: the round is settled throughout.
-    if(within < timing.moveMs)
-        return { round, static_cast<qreal>(within) / timing.moveMs };
+    if(within < schedule.moveMs)
+        return { round, static_cast<qreal>(within) / schedule.moveMs };
 
-    return { round, 1.0 };
+    // Only a round that paid has time beyond its move.
+    const int length = schedule.starts[static_cast<std::size_t>(round) + 1]
+                     - schedule.starts[static_cast<std::size_t>(round)];
+
+    return { round, 1.0,
+             static_cast<qreal>(within - schedule.moveMs) / (length - schedule.moveMs) };
 }
 
-int scorerace::msForStep(int step, Timing timing)
+int scorerace::msForStep(int step, const Schedule& schedule)
 {
     if(step <= 0)
         return 0;
 
-    return timing.leadInMs + (step - 1) * (timing.moveMs + timing.holdMs) + timing.moveMs;
+    if(step >= schedule.rounds())
+        return schedule.endMs();
+
+    const int start = schedule.starts[static_cast<std::size_t>(step) - 1];
+
+    return schedule.slides ? start + schedule.moveMs : start;
 }

@@ -107,8 +107,12 @@
     </message>
     <message>
         <location line="+5"/>
+        <source>Score race</source>
+        <translation>Cursa</translation>
+    </message>
+    <message>
         <source>Replay the scores</source>
-        <translation>Reia scorurile</translation>
+        <translation type="vanished">Reia scorurile</translation>
     </message>
     <message>
         <location line="+4"/>
@@ -1605,7 +1609,7 @@ Whist</source>
 <context>
     <name>scorerace</name>
     <message>
-        <location filename="../src/ui/ScoreRace.cpp" line="+185"/>
+        <location filename="../src/ui/ScoreRace.cpp" line="+143"/>
         <source>Before the first round</source>
         <translation>Înainte de prima rundă</translation>
     </message>
@@ -1615,7 +1619,7 @@ Whist</source>
         <translation>Runda %1 din %2 · %3</translation>
     </message>
     <message>
-        <location line="+25"/>
+        <location line="+134"/>
         <source>%1 hit five in a row: %2.</source>
         <translation>%1 a nimerit de cinci ori la rând: %2.</translation>
     </message>
@@ -1630,30 +1634,34 @@ Whist</source>
         <translation>%1.</translation>
     </message>
     <message>
-        <location line="+180"/>
         <source>The scores, round by round</source>
-        <translation>Scorurile, rundă cu rundă</translation>
+        <translation type="vanished">Scorurile, rundă cu rundă</translation>
     </message>
     <message>
-        <location line="+34"/>
-        <location line="+215"/>
+        <location line="+185"/>
+        <source>Score race</source>
+        <translation>Cursa scorurilor</translation>
+    </message>
+    <message>
+        <location line="+33"/>
+        <location line="+220"/>
         <source>Play</source>
         <translation>Redă</translation>
     </message>
     <message>
-        <location line="-214"/>
-        <location line="+210"/>
+        <location line="-219"/>
+        <location line="+215"/>
         <source>Pause</source>
         <translation>Pauză</translation>
     </message>
     <message>
-        <location line="-209"/>
-        <location line="+211"/>
+        <location line="-214"/>
+        <location line="+216"/>
         <source>Replay</source>
         <translation>Redă din nou</translation>
     </message>
     <message>
-        <location line="-182"/>
+        <location line="-187"/>
         <source>Close</source>
         <translation>Închide</translation>
     </message>

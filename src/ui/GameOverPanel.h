@@ -65,7 +65,7 @@ signals:
     // panel and closed back to it.
     void historyRequested();
 
-    // The quiet Replay the scores after it: the game's scores from zero as a bar chart race, opened
+    // The quiet Score race after it: the game's scores from zero as a bar chart race, opened
     // over this panel as the history is. Offered only after a game of rounds, so not on the failure
     // face and not after the tutorial.
     void raceRequested();

@@ -266,7 +266,7 @@ private:
     HistorySheet* historySheet = nullptr;
     LastTrickSheet* lastTrickSheet = nullptr;
 
-    // The standings' Replay the scores.
+    // The standings' Score race.
     ScoreRaceSheet* raceSheet = nullptr;
 
     // Every sheet the menu bar, the corner buttons and the standings open, in one

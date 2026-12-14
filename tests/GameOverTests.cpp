@@ -348,16 +348,15 @@ TEST_CASE("The standings offer the round history between their two ways on", "[g
     REQUIRE(history->geometry().right() < playAgain->geometry().left());
     REQUIRE(mainMenu->nextInFocusChain() == history);
 
-    // Replay the scores stands between Round history and Play again, and Tab goes through it.
+    // Score race stands between Round history and Play again, and Tab goes through it.
     QPushButton* race = panel.findChild<QPushButton*>("gameOverRace");
     REQUIRE(race != nullptr);
     REQUIRE(history->nextInFocusChain() == race);
     REQUIRE(race->nextInFocusChain() == playAgain);
 }
 
-TEST_CASE(
-    "The standings offer Replay the scores after a game, and not after a failure or the lesson",
-    "[game-over]")
+TEST_CASE("The standings offer the Score race after a game, and not after a failure or the lesson",
+          "[game-over]")
 {
     const std::vector<Standing> standings{ standing(0, "Ana", 47, 1) };
 
@@ -372,7 +371,7 @@ TEST_CASE(
     REQUIRE(playAgain != nullptr);
 
     // Quiet, and never the one Enter takes.
-    REQUIRE(race->text() == "Replay the scores");
+    REQUIRE(race->text() == "Score race");
     REQUIRE(static_cast<SheetButton*>(race)->kind() == SheetButton::Kind::Quiet);
     REQUIRE_FALSE(race->autoDefault());
     REQUIRE_FALSE(race->isDefault());
@@ -445,5 +444,9 @@ TEST_CASE("All four of the standings' buttons fit the sheet, in English and in R
             REQUIRE(box.left() > sheet.left());
             REQUIRE(box.right() < sheet.right());
         }
+
+        // The short name, because the whole one is too wide for the row in Romanian.
+        REQUIRE(panel.findChild<QPushButton*>("gameOverRace")->text()
+                == (romanian ? QStringLiteral("Cursa") : QStringLiteral("Score race")));
     }
 }

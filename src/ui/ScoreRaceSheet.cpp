@@ -232,7 +232,7 @@ void paintGlow(QPainter& painter, const Context& context, const QRectF& body, qr
 
 // Rightwards from where the bar ends on the positive side, which is the zero line for a bar below
 // it: the avatar, the score and the round's score. No bar lies there, and nothing jumps as a bar
-// crosses zero. The round's score fades in with the move.
+// crosses zero.
 void paintTip(QPainter& painter, const Context& context, const scorerace::Bar& bar, qreal end,
               qreal middle)
 {
@@ -255,7 +255,7 @@ void paintTip(QPainter& painter, const Context& context, const scorerace::Bar& b
     paintText(painter, take(geometry.valueWidth, rowHeight), Qt::AlignLeft,
               sheet::number(bar.shown), valueFont(), colours.cream);
 
-    if(bar.deltaAlpha <= 0.0)
+    if(!bar.showsDelta)
         return;
 
     QColor tone = colours.muted;
@@ -266,7 +266,7 @@ void paintTip(QPainter& painter, const Context& context, const scorerace::Bar& b
         tone = colours.bad;
 
     paintText(painter, take(geometry.deltaWidth, rowHeight), Qt::AlignLeft,
-              roundsheet::signedScore(bar.delta), deltaFont(), faded(tone, bar.deltaAlpha));
+              roundsheet::signedScore(bar.delta), deltaFont(), tone);
 }
 
 void paintBar(QPainter& painter, const Context& context, const scorerace::Bar& bar)
@@ -281,6 +281,9 @@ void paintBar(QPainter& painter, const Context& context, const scorerace::Bar& b
     const QRectF body(std::min(tip, context.geometry.zero), middle - barHeight / 2.0,
                       std::abs(tip - context.geometry.zero), barHeight);
 
+    // Everything of the bar is dimmed together, behind a winner.
+    painter.setOpacity(bar.opacity);
+
     paintLabels(painter, context, bar, top);
     paintGlow(painter, context, body, bar.glow);
 
@@ -289,6 +292,8 @@ void paintBar(QPainter& painter, const Context& context, const scorerace::Bar& b
                      player.isHuman ? colours.goldBright : colours.gold);
 
     paintTip(painter, context, bar, std::max(tip, context.geometry.zero), middle);
+
+    painter.setOpacity(1.0);
 }
 }
 
@@ -325,7 +330,7 @@ void ScoreRaceChart::setTheme(const Theme& given)
 
 scorerace::Frame ScoreRaceChart::frame() const
 {
-    return scorerace::frameAt(race, now.from, now.progress);
+    return scorerace::frameAt(race, now);
 }
 
 ScoreRaceChart::Scale ScoreRaceChart::scale() const
@@ -376,8 +381,7 @@ ScoreRaceSheet::ScoreRaceSheet(QWidget* parent) : Overlay(parent)
     QWidget* panel = this->panel();
     QVBoxLayout* inside = panelLayout();
 
-    title = new QLabel(QCoreApplication::translate("scorerace", "The scores, round by round"),
-                       panel);
+    title = new QLabel(QCoreApplication::translate("scorerace", "Score race"), panel);
     title->setObjectName("raceTitle");
     dress(title, sheet::Role::Title);
 
@@ -478,7 +482,7 @@ void ScoreRaceSheet::showRace(scorerace::Series series, motion::Pace pace)
 {
     clock->stop();
 
-    timing = scorerace::timingFor(pace);
+    schedule = scorerace::scheduleFor(series, pace);
     chart->setSeries(std::move(series));
 
     {
@@ -490,6 +494,8 @@ void ScoreRaceSheet::showRace(scorerace::Series series, motion::Pace pace)
     playButton->setEnabled(rounds() > 0);
 
     shownStep = -1;
+    shownFinale = false;
+    fitMeta();
     fitStreakLine();
     showAt(0);
     placeSheet();
@@ -501,7 +507,7 @@ void ScoreRaceSheet::showRace(scorerace::Series series, motion::Pace pace)
 void ScoreRaceSheet::seekStep(int step)
 {
     clock->stop();
-    showAt(scorerace::msForStep(std::clamp(step, 0, rounds()), timing));
+    showAt(scorerace::msForStep(std::clamp(step, 0, rounds()), schedule));
     updateButton();
 }
 
@@ -554,6 +560,7 @@ void ScoreRaceSheet::focusDefault()
 
 void ScoreRaceSheet::contentWidthChanged()
 {
+    fitMeta();
     fitStreakLine();
 }
 
@@ -591,24 +598,26 @@ int ScoreRaceSheet::rounds() const
 
 int ScoreRaceSheet::endMs() const
 {
-    return scorerace::msForStep(rounds(), timing);
+    return schedule.endMs();
 }
 
 void ScoreRaceSheet::showAt(int ms)
 {
     position = ms;
 
-    const scorerace::Moment moment = scorerace::momentAt(ms, rounds(), timing);
+    const scorerace::Moment moment = scorerace::momentAt(ms, schedule);
     chart->setMoment(moment);
 
     const int now = scorerace::stepOf(moment);
+    const bool finale = chart->frame().finished;
 
-    if(now == shownStep)
+    if(now == shownStep && finale == shownFinale)
         return;
 
     shownStep = now;
+    shownFinale = finale;
 
-    meta->setText(scorerace::metaFor(chart->series(), now));
+    meta->setText(scorerace::metaFor(chart->series(), moment));
     streak->setText(scorerace::streakLines(chart->series(), now).join(QLatin1Char('\n')));
 
     // Moved by the race, which is not a player asking for a round.
@@ -626,6 +635,28 @@ void ScoreRaceSheet::updateButton()
         playButton->setText(QCoreApplication::translate("scorerace", "Replay"));
     else
         playButton->setText(QCoreApplication::translate("scorerace", "Play"));
+}
+
+void ScoreRaceSheet::fitMeta()
+{
+    const scorerace::Series& series = chart->series();
+    const QFontMetrics metrics(meta->font());
+    const QRect room(0, 0, std::max(1, contentWidth()), 0);
+
+    int tallest = metrics.height();
+
+    for(int step = 0; step <= series.rounds(); step++)
+    {
+        const QString text =
+            scorerace::metaFor(series,
+                               scorerace::momentAt(scorerace::msForStep(step, schedule), schedule));
+
+        tallest = std::max(
+            tallest,
+            metrics.boundingRect(room, Qt::AlignHCenter | Qt::TextWordWrap, text).height());
+    }
+
+    meta->setMinimumHeight(tallest);
 }
 
 void ScoreRaceSheet::fitStreakLine()

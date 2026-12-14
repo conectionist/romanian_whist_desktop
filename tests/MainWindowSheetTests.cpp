@@ -614,13 +614,22 @@ TEST_CASE("The score race reads the table's card animations when it opens", "[ma
         return length;
     };
 
-    // With the cards still, the bars jump from round to round, and the race is the shorter for it.
-    REQUIRE(openedAt(motion::Pace::Off)
-            == scorerace::msForStep(rounds, scorerace::timingFor(motion::Pace::Off)));
-    REQUIRE(openedAt(motion::Pace::Slow)
-            == scorerace::msForStep(rounds, scorerace::timingFor(motion::Pace::Normal)));
-    REQUIRE(openedAt(motion::Pace::Quick)
-            == scorerace::msForStep(rounds, scorerace::timingFor(motion::Pace::Normal)));
+    // The game's own series, which the race is given when it opens.
+    requireChild<QPushButton>(*panel, "gameOverRace")->click();
+    const scorerace::Series series = requireChild<ScoreRaceChart>(*race, "raceChart")->series();
+    requireChild<QPushButton>(*race, "closeRace")->click();
+
+    // With the cards still, the bars do not slide and there is no finale, so the race is the
+    // shorter for it.
+    const int still = scorerace::scheduleFor(series, motion::Pace::Off).endMs();
+    const int moving = scorerace::scheduleFor(series, motion::Pace::Normal).endMs();
+
+    REQUIRE(series.rounds() == rounds);
+    REQUIRE(still < moving);
+
+    REQUIRE(openedAt(motion::Pace::Off) == still);
+    REQUIRE(openedAt(motion::Pace::Slow) == moving);
+    REQUIRE(openedAt(motion::Pace::Quick) == moving);
 }
 
 TEST_CASE("Last trick keeps the trick just won and a new game starts with none", "[main-window]")

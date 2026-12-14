@@ -113,7 +113,7 @@ GameOverPanel::GameOverPanel(QWidget* parent) : Overlay(parent)
     history->setAutoDefault(false);
 
     // Made between the history and Play again: Tab takes the buttons in the order they are made.
-    race = new SheetButton(tr("Replay the scores"), SheetButton::Kind::Quiet, panel);
+    race = new SheetButton(tr("Score race"), SheetButton::Kind::Quiet, panel);
     race->setObjectName("gameOverRace");
     race->setAutoDefault(false);
 

@@ -5,6 +5,7 @@
 #include "RomanianTranslation.h"
 #include "WindowDriving.h"
 #include "engine/GameBridge.h"
+#include "ui/GameOverPanel.h"
 #include "ui/ScoreRace.h"
 #include "ui/ScoreRaceSheet.h"
 
@@ -20,6 +21,7 @@
 #include <QSlider>
 #include <QString>
 #include <QTest>
+#include <QVariantAnimation>
 #include <QWidget>
 
 #include <algorithm>
@@ -171,6 +173,18 @@ QString streakOf(ScoreRaceSheet& sheet)
     return driving::requireChild<QLabel>(sheet, "raceStreak")->text();
 }
 
+// The moment `progress` of the way through the move from step `from`.
+Moment moving(int from, qreal progress)
+{
+    return Moment{ from, progress, 0.0, 0.0 };
+}
+
+// What the game-over panel is given for a winner.
+Standing standingOf(unsigned int seat, const std::string& name, int score, unsigned int place)
+{
+    return Standing{ romanian_whist::Seat{ seat }, name, score, place };
+}
+
 // The bars' whole numbers in player order.
 std::vector<int> shown(const Frame& frame)
 {
@@ -221,6 +235,8 @@ TEST_CASE("The players are named by the rounds and shown with the table's faces"
     REQUIRE_FALSE(series.players[1].isHuman);
 
     // By seat, not by place in the list: the table lists Cristina first.
+    REQUIRE(series.players[0].seatIndex == 0);
+    REQUIRE(series.players[2].seatIndex == 2);
     REQUIRE(series.players[0].avatar == "woman-long-brown-hair");
     REQUIRE(series.players[1].avatar == "man-hat-mustache");
     REQUIRE(series.players[2].avatar == "woman-long-red-hair");
@@ -243,16 +259,17 @@ TEST_CASE("Before any round the race is the table's players at nothing", "[race]
     REQUIRE(series.players[0].name == QStringLiteral("Ana"));
     REQUIRE(series.players[1].name == QStringLiteral("Bogdan"));
     REQUIRE(series.players[2].name == QStringLiteral("Cristina"));
+    REQUIRE(series.players[2].seatIndex == 2);
 
     // Still a frame, standing at the start.
-    const Frame frame = frameAt(series, 0, 0.7);
+    const Frame frame = frameAt(series, moving(0, 0.7));
     REQUIRE(frame.bars.size() == 3);
     REQUIRE(shown(frame) == std::vector<int>{ 0, 0, 0 });
     REQUIRE(frame.bars[1].slot == Approx(1.0));
     REQUIRE_FALSE(frame.bars[0].star);
 
     REQUIRE(fromRounds({}, {}).players.empty());
-    REQUIRE(frameAt(Series{}, 0, 0.0).bars.empty());
+    REQUIRE(frameAt(Series{}, Moment{}).bars.empty());
 }
 
 TEST_CASE("A seat a round does not name keeps its score", "[race]")
@@ -391,13 +408,67 @@ TEST_CASE("The line over the chart names the round shown", "[race]")
 {
     const Series series = threeSeries();
 
-    REQUIRE(metaFor(series, 0) == QStringLiteral("Before the first round"));
-    REQUIRE(metaFor(series, 2) == QStringLiteral("Round 2 of 26 · 1 card"));
-    REQUIRE(metaFor(series, 3) == QStringLiteral("Round 3 of 26 · 2 cards"));
+    const QString before = QStringLiteral("Before the first round");
+
+    REQUIRE(metaFor(series, Moment{}) == before);
+    REQUIRE(metaFor(series, moving(0, 0.0)) == before);
+
+    // The round being moved to is named from the first instant of its move, and kept through its
+    // pause.
+    REQUIRE(metaFor(series, moving(0, 0.001)).startsWith(QStringLiteral("Round 1 of 26")));
+    REQUIRE(metaFor(series, moving(1, 0.5)) == QStringLiteral("Round 2 of 26 · 1 card"));
+    REQUIRE(metaFor(series, Moment{ 2, 1.0, 0.5, 0.0 })
+            == QStringLiteral("Round 3 of 26 · 2 cards"));
 
     // Out of range is the nearest end.
-    REQUIRE(metaFor(series, -1) == metaFor(series, 0));
-    REQUIRE(metaFor(series, 9) == metaFor(series, 3));
+    REQUIRE(metaFor(series, moving(-1, 0.0)) == before);
+    REQUIRE(metaFor(series, moving(9, 0.5)) == metaFor(series, moving(2, 0.5)));
+}
+
+TEST_CASE("The line over the chart announces the winners as the standings do, in the finale",
+          "[race]")
+{
+    const Series series = threeSeries();
+    const Schedule schedule = scheduleFor(series, motion::Pace::Normal);
+
+    // Cristina, by herself, in first place with 20.
+    REQUIRE(winners(series).size() == 1);
+    REQUIRE(winners(series)[0].seat.index == 2);
+    REQUIRE(winners(series)[0].name == "Cristina");
+    REQUIRE(winners(series)[0].score == 20);
+    REQUIRE(winners(series)[0].place == 1);
+
+    // The panel's own sentence, which is not written a second time.
+    const QString announced = gameover::winnerAnnouncement({ standingOf(2, "Cristina", 20, 1) });
+
+    REQUIRE(announced == QStringLiteral("Cristina wins with 20 points."));
+    REQUIRE(metaFor(series, momentAt(schedule.endMs(), schedule)) == announced);
+    REQUIRE(metaFor(series, momentAt(schedule.endMs() - 1, schedule)) == announced);
+
+    // Not before the finale has begun: through the last round's pause it is still the round.
+    const int finale = schedule.starts.back();
+
+    REQUIRE(metaFor(series, momentAt(finale - 1, schedule))
+            == QStringLiteral("Round 3 of 26 · 2 cards"));
+    REQUIRE(metaFor(series, momentAt(finale, schedule))
+            == QStringLiteral("Round 3 of 26 · 2 cards"));
+    REQUIRE(metaFor(series, momentAt(finale + 1, schedule)) == announced);
+
+    // A tie names both and says so, as the panel does.
+    const Series tied = fromRounds({ tiedRounds()[0], tiedRounds()[1] }, {});
+    const Schedule drawn = scheduleFor(tied, motion::Pace::Normal);
+
+    REQUIRE(winners(tied).size() == 2);
+
+    const QString both = gameover::winnerAnnouncement({ standingOf(0, "Ana", 11, 1),
+                                                        standingOf(1, "Bogdan", 11, 1) });
+
+    REQUIRE(both == QStringLiteral("Ana and Bogdan tie for first with 11 points."));
+    REQUIRE(metaFor(tied, momentAt(drawn.endMs(), drawn)) == both);
+
+    // Nobody wins a game that has not been played.
+    REQUIRE(winners(fromRounds({}, threeSeats())).empty());
+    REQUIRE(winners(Series{}).empty());
 }
 
 TEST_CASE("The streak line names whoever was paid or fined", "[race]")
@@ -420,18 +491,18 @@ TEST_CASE("The streak line names whoever was paid or fined", "[race]")
 
 // ---- a frame ----
 
-TEST_CASE("A frame moves values and rows between two steps on an eased clock", "[race]")
+TEST_CASE("A frame moves values and rows between two steps in a straight line", "[race]")
 {
     const Series series = threeSeries();
 
     // From the first round to the second: Ana 5 to 11 and from second place to first, Bogdan 6 to
     // 5 and the other way.
-    const Frame start = frameAt(series, 1, 0.0);
+    const Frame start = frameAt(series, moving(1, 0.0));
     REQUIRE(shown(start) == std::vector<int>{ 5, 6, -1 });
     REQUIRE(start.bars[0].slot == Approx(1.0));
     REQUIRE(start.bars[1].slot == Approx(0.0));
 
-    const Frame middle = frameAt(series, 1, 0.5);
+    const Frame middle = frameAt(series, moving(1, 0.5));
     REQUIRE(middle.bars[0].value == Approx(8.0));
     REQUIRE(middle.bars[0].shown == 8);
     REQUIRE(middle.bars[1].value == Approx(5.5));
@@ -442,74 +513,211 @@ TEST_CASE("A frame moves values and rows between two steps on an eased clock", "
     REQUIRE(middle.bars[2].slot == Approx(2.0));
     REQUIRE(middle.bars[2].value == Approx(1.5));
 
-    const Frame end = frameAt(series, 1, 1.0);
+    const Frame end = frameAt(series, moving(1, 1.0));
     REQUIRE(shown(end) == std::vector<int>{ 11, 5, 4 });
     REQUIRE(end.bars[0].slot == Approx(0.0));
     REQUIRE(end.bars[1].slot == Approx(1.0));
 
-    // In and out slowly, which a quarter of the way shows: a sixteenth, not a quarter.
-    REQUIRE(eased(0.5) == Approx(0.5));
-    REQUIRE(eased(0.25) == Approx(0.0625));
-    REQUIRE(frameAt(series, 1, 0.25).bars[0].value == Approx(5.0 + 6.0 * 0.0625));
+    // At an even speed: a quarter of the way is a quarter of the distance, where an eased move
+    // would have gone a sixteenth.
+    REQUIRE(frameAt(series, moving(1, 0.25)).bars[0].value == Approx(5.0 + 6.0 * 0.25));
+    REQUIRE(frameAt(series, moving(1, 0.75)).bars[0].value == Approx(5.0 + 6.0 * 0.75));
+    REQUIRE(frameAt(series, moving(1, 0.25)).bars[0].slot == Approx(0.75));
 
     // Out of range is the nearest end of the move, and of the game.
-    REQUIRE(shown(frameAt(series, 1, 7.0)) == shown(end));
-    REQUIRE(shown(frameAt(series, 99, 1.0)) == std::vector<int>{ 16, 11, 20 });
-    REQUIRE(shown(frameAt(series, -4, 0.0)) == std::vector<int>{ 0, 0, 0 });
+    REQUIRE(shown(frameAt(series, moving(1, 7.0))) == shown(end));
+    REQUIRE(shown(frameAt(series, moving(99, 1.0))) == std::vector<int>{ 16, 11, 20 });
+    REQUIRE(shown(frameAt(series, moving(-4, 0.0))) == std::vector<int>{ 0, 0, 0 });
     REQUIRE(start.axis == series.axis);
 }
 
-TEST_CASE("The place changes half way and the round's score fades in over the move", "[race]")
+TEST_CASE("The place changes half way, and the round on show keeps its full strength", "[race]")
 {
     const Series series = threeSeries();
 
     // Ana is second after the first round and first after the second.
-    REQUIRE(frameAt(series, 1, 0.0).bars[0].place == 2);
-    REQUIRE(frameAt(series, 1, 0.49).bars[0].place == 2);
-    REQUIRE(frameAt(series, 1, 0.5).bars[0].place == 1);
-    REQUIRE(frameAt(series, 1, 1.0).bars[0].place == 1);
+    REQUIRE(frameAt(series, moving(1, 0.0)).bars[0].place == 2);
+    REQUIRE(frameAt(series, moving(1, 0.49)).bars[0].place == 2);
+    REQUIRE(frameAt(series, moving(1, 0.5)).bars[0].place == 1);
+    REQUIRE(frameAt(series, moving(1, 1.0)).bars[0].place == 1);
 
-    // What the round was worth is the one being moved to: Ana's 6, and Bogdan's -1.
-    REQUIRE(frameAt(series, 1, 0.5).bars[0].delta == 6);
-    REQUIRE(frameAt(series, 1, 0.5).bars[1].delta == -1);
+    // Nothing is shown before the first round: not in the lead-in, nor at the instant its move
+    // starts.
+    for(const Moment& moment : { Moment{}, moving(0, 0.0) })
+    {
+        for(const Bar& bar : frameAt(series, moment).bars)
+        {
+            REQUIRE_FALSE(bar.showsDelta);
+            REQUIRE(bar.delta == 0);
+        }
+    }
 
-    REQUIRE(frameAt(series, 1, 0.0).bars[0].deltaAlpha == Approx(0.0));
-    REQUIRE(frameAt(series, 1, 0.5).bars[0].deltaAlpha == Approx(0.5));
-    REQUIRE(frameAt(series, 1, 1.0).bars[0].deltaAlpha == Approx(1.0));
+    // From the first instant of a move, what the round moved to was worth: Ana's 6 and Bogdan's -1
+    // in the second, the same at its start, half way, at its end and through the pause after it.
+    for(const Moment& moment :
+        { moving(1, 0.001), moving(1, 0.5), moving(1, 1.0), Moment{ 1, 1.0, 0.5, 0.0 } })
+    {
+        const Frame frame = frameAt(series, moment);
+
+        REQUIRE(frame.bars[0].showsDelta);
+        REQUIRE(frame.bars[0].delta == 6);
+        REQUIRE(frame.bars[1].delta == -1);
+    }
+
+    // Until the next move starts, when the one before's stays: the first round's at the very start
+    // of the second move.
+    const Frame start = frameAt(series, moving(1, 0.0));
+    REQUIRE(start.bars[0].showsDelta);
+    REQUIRE(start.bars[0].delta == series.steps[1].deltas[0]);
+    REQUIRE(start.bars[1].delta == series.steps[1].deltas[1]);
 }
 
-TEST_CASE("A bar glows for a payout while it moves and never at rest", "[race]")
+TEST_CASE("A bar glows only in the pause after a payout and across the finale", "[race]")
 {
     const Series series = threeSeries();
+    const Schedule schedule = scheduleFor(series, motion::Pace::Normal);
 
-    // Cristina's ten comes in the third round, the move from step 2.
-    REQUIRE(frameAt(series, 2, 0.0).bars[2].payout == 10);
-    REQUIRE(frameAt(series, 2, 0.0).bars[2].glow == Approx(0.0));
-    REQUIRE(frameAt(series, 2, 0.5).bars[2].glow == Approx(1.0));
-    REQUIRE(frameAt(series, 2, 1.0).bars[2].glow == Approx(0.0));
+    // The third round is the one that pays, Cristina's ten: it is paused on from 2600 to 3400, and
+    // the finale follows to 4600.
+    REQUIRE(schedule.starts == std::vector<int>{ 500, 1200, 1900, 3400 });
 
-    // Nobody else's bar, and not in a round that paid nothing.
-    REQUIRE(frameAt(series, 2, 0.5).bars[0].glow == Approx(0.0));
-    REQUIRE(frameAt(series, 1, 0.5).bars[2].glow == Approx(0.0));
+    qreal brightest = 0.0;
+
+    for(int ms = 0; ms <= schedule.endMs() + 50; ms++)
+    {
+        const Frame frame = frameAt(series, momentAt(ms, schedule));
+        const qreal glow = frame.bars[2].glow;
+
+        INFO("at " << ms << " ms");
+
+        // Nobody else is paid, and nobody else wins.
+        REQUIRE(frame.bars[0].glow == 0.0);
+        REQUIRE(frame.bars[1].glow == 0.0);
+
+        // Not through the moves, which is every moment before 2600.
+        if(ms <= 2600)
+            REQUIRE(glow == 0.0);
+
+        REQUIRE(glow >= 0.0);
+        REQUIRE(glow <= 1.0);
+        brightest = std::max(brightest, glow);
+    }
+
+    // Up and down across the pause, and across the finale, and out at the end of each.
+    const auto glowAt = [&](int ms)
+    {
+        return frameAt(series, momentAt(ms, schedule)).bars[2].glow;
+    };
+
+    REQUIRE(glowAt(2600) == 0.0);
+    REQUIRE(glowAt(2800) == Approx(0.75));
+    REQUIRE(glowAt(3000) == Approx(1.0));
+    REQUIRE(glowAt(3399) < 0.01);
+    REQUIRE(glowAt(3400) == 0.0);
+    REQUIRE(glowAt(3700) == Approx(0.75));
+    REQUIRE(glowAt(4000) == Approx(1.0));
+    REQUIRE(glowAt(4600) == 0.0);
+    REQUIRE(glowAt(99999) == 0.0);
+    REQUIRE(brightest == Approx(1.0).margin(0.001));
+
+    // The payout is what the bar is told it was paid, in the round on show.
+    REQUIRE(frameAt(series, moving(2, 0.5)).bars[2].payout == 10);
+    REQUIRE(frameAt(series, moving(1, 0.5)).bars[2].payout == 0);
 }
 
-TEST_CASE("Every winner of the settled final frame is starred", "[race]")
+TEST_CASE("A payout in a round with more after it pauses there, and glows there", "[race]")
+{
+    Series series = fromRounds({ threeRounds()[0], threeRounds()[1] }, {});
+    series.steps[1].payouts[0] = 10;
+
+    const Schedule schedule = scheduleFor(series, motion::Pace::Normal);
+
+    // Ana's payout in the first round holds the race for 800 ms before the second round's move.
+    REQUIRE(schedule.starts == std::vector<int>{ 500, 2000, 2700 });
+
+    const auto glowAt = [&](int ms)
+    {
+        return frameAt(series, momentAt(ms, schedule)).bars[0].glow;
+    };
+
+    REQUIRE(glowAt(900) == 0.0);
+    REQUIRE(glowAt(1200) == 0.0);
+    REQUIRE(glowAt(1600) == Approx(1.0));
+    REQUIRE(glowAt(2000) == 0.0);
+    REQUIRE(glowAt(2300) == 0.0);
+
+    // Held on the first round through it, and the second round's move after it.
+    REQUIRE(stepOf(momentAt(1600, schedule)) == 1);
+    REQUIRE(momentAt(2000, schedule) == moving(1, 0.0));
+}
+
+TEST_CASE("The finale stars the winners and dims the rest over its start", "[race]")
 {
     const Series series = threeSeries();
+    const Schedule schedule = scheduleFor(series, motion::Pace::Normal);
+    const int finale = schedule.starts.back();
 
-    // Cristina wins by herself, once she has got there.
-    const Frame done = frameAt(series, 2, 1.0);
-    REQUIRE(done.bars[2].place == 1);
-    REQUIRE(done.bars[2].star);
-    REQUIRE_FALSE(done.bars[0].star);
-    REQUIRE_FALSE(done.bars[1].star);
+    const auto frameAtMs = [&](int ms)
+    {
+        return frameAt(series, momentAt(ms, schedule));
+    };
 
-    REQUIRE_FALSE(frameAt(series, 2, 0.99).bars[2].star);
-    REQUIRE_FALSE(frameAt(series, 1, 1.0).bars[0].star);
+    // Not before it: not at the end of the last move, nor through the pause after it.
+    for(const int ms : { 0, 1000, 2599, 2600, 3000, finale })
+    {
+        const Frame frame = frameAtMs(ms);
 
-    // A tie for first is starred twice.
+        INFO("at " << ms << " ms");
+        REQUIRE_FALSE(frame.finished);
+
+        for(const Bar& bar : frame.bars)
+        {
+            REQUIRE_FALSE(bar.star);
+            REQUIRE(bar.opacity == 1.0);
+        }
+    }
+
+    REQUIRE_FALSE(frameAt(series, moving(1, 1.0)).bars[0].star);
+    REQUIRE_FALSE(frameAt(series, moving(2, 0.99)).bars[2].star);
+
+    // Cristina wins by herself, and the others fade to 40% over the first 400 ms of the finale.
+    const Frame begun = frameAtMs(finale + 1);
+
+    REQUIRE(begun.finished);
+    REQUIRE(begun.bars[2].place == 1);
+    REQUIRE(begun.bars[2].star);
+    REQUIRE_FALSE(begun.bars[0].star);
+    REQUIRE_FALSE(begun.bars[1].star);
+    REQUIRE(begun.bars[0].opacity == Approx(1.0).margin(0.01));
+
+    REQUIRE(frameAtMs(finale + 200).bars[0].opacity == Approx(0.7));
+    REQUIRE(frameAtMs(finale + 200).bars[1].opacity == Approx(0.7));
+    REQUIRE(frameAtMs(finale + 400).bars[0].opacity == Approx(0.4));
+    REQUIRE(frameAtMs(finale + 800).bars[1].opacity == Approx(0.4));
+
+    // And the winner never dims, or fades back.
+    for(int ms = finale + 1; ms <= schedule.endMs() + 10; ms += 13)
+        REQUIRE(frameAtMs(ms).bars[2].opacity == 1.0);
+
+    // The end is the same, and so is a seek to the last step.
+    const Frame over = frameAtMs(schedule.endMs());
+    const Frame seek = frameAtMs(msForStep(series.rounds(), schedule));
+
+    for(const Frame& frame : { over, seek })
+    {
+        REQUIRE(frame.finished);
+        REQUIRE(frame.bars[2].star);
+        REQUIRE(frame.bars[0].opacity == Approx(0.4));
+        REQUIRE(frame.bars[1].opacity == Approx(0.4));
+
+        for(const Bar& bar : frame.bars)
+            REQUIRE(bar.glow == 0.0);
+    }
+
+    // A tie for first leaves both of them bright, and starred, and dims the one behind.
     const Series tied = fromRounds({ tiedRounds()[0], tiedRounds()[1] }, {});
-    const Frame draw = frameAt(tied, 1, 1.0);
+    const Schedule drawn = scheduleFor(tied, motion::Pace::Normal);
+    const Frame draw = frameAt(tied, momentAt(drawn.endMs(), drawn));
 
     REQUIRE(shown(draw) == std::vector<int>{ 11, 11, 4 });
     REQUIRE(draw.bars[0].star);
@@ -518,114 +726,204 @@ TEST_CASE("Every winner of the settled final frame is starred", "[race]")
     REQUIRE(draw.bars[0].place == 1);
     REQUIRE(draw.bars[1].place == 1);
     REQUIRE(draw.bars[2].place == 3);
+    REQUIRE(draw.bars[0].opacity == 1.0);
+    REQUIRE(draw.bars[1].opacity == 1.0);
+    REQUIRE(draw.bars[2].opacity == Approx(0.4));
+
+    // Both of them glow across the finale.
+    const Frame midway = frameAt(tied, momentAt(drawn.starts.back() + 600, drawn));
+    REQUIRE(midway.bars[0].glow == Approx(1.0));
+    REQUIRE(midway.bars[1].glow == Approx(1.0));
+    REQUIRE(midway.bars[2].glow == 0.0);
 }
 
 // ---- the clock ----
 
-TEST_CASE("The clock has a lead-in, then a move and a hold for each round", "[race]")
+TEST_CASE("The schedule is a lead-in, a move a round, a pause after a payout and a finale",
+          "[race]")
 {
     for(const motion::Pace pace : { motion::Pace::Quick, motion::Pace::Normal, motion::Pace::Slow })
     {
         // Not what Card animations sets: only Off changes the clock.
-        const Timing timing = timingFor(pace);
+        const Schedule schedule = scheduleFor(threeSeries(), pace);
 
-        REQUIRE(timing.leadInMs == 500);
-        REQUIRE(timing.moveMs == 600);
-        REQUIRE(timing.holdMs == 300);
+        REQUIRE(schedule.slides);
+        REQUIRE(schedule.leadInMs == 500);
+        REQUIRE(schedule.moveMs == 700);
+        REQUIRE(schedule.pauseMs == 800);
+        REQUIRE(schedule.finaleMs == 1200);
+        REQUIRE(schedule.rounds() == 3);
+
+        // Moves back to back, 700 apart, and the third, which pays, takes 800 more before the
+        // finale.
+        REQUIRE(schedule.starts == std::vector<int>{ 500, 1200, 1900, 3400 });
+        REQUIRE(schedule.endMs() == 4600);
     }
 
-    const Timing timing = timingFor(motion::Pace::Normal);
+    // A game that pays nothing has no pause at all.
+    const Series quiet = fromRounds({ threeRounds()[0], threeRounds()[1] }, {});
+    const Schedule none = scheduleFor(quiet, motion::Pace::Normal);
 
-    REQUIRE(momentAt(0, 3, timing) == Moment{ 0, 0.0 });
-    REQUIRE(momentAt(499, 3, timing) == Moment{ 0, 0.0 });
+    REQUIRE(none.starts == std::vector<int>{ 500, 1200, 1900 });
+    REQUIRE(none.endMs() == 1900 + 1200);
 
-    // Half way through the first move, then in its hold, then at the start of the second move.
-    REQUIRE(momentAt(500 + 300, 3, timing) == Moment{ 0, 0.5 });
-    REQUIRE(momentAt(500 + 600, 3, timing) == Moment{ 0, 1.0 });
-    REQUIRE(momentAt(500 + 899, 3, timing) == Moment{ 0, 1.0 });
-    REQUIRE(momentAt(500 + 900, 3, timing) == Moment{ 1, 0.0 });
+    // And no game, no race.
+    const Schedule nothing = scheduleFor(fromRounds({}, threeSeats()), motion::Pace::Normal);
 
-    // The race ends with its last move, and stays there.
-    REQUIRE(msForStep(3, timing) == 500 + 2 * 900 + 600);
-    REQUIRE(momentAt(msForStep(3, timing), 3, timing) == settledAt(3));
-    REQUIRE(momentAt(99999, 3, timing) == settledAt(3));
-
-    // No rounds, no race.
-    REQUIRE(momentAt(1234, 0, timing) == Moment{});
-    REQUIRE(msForStep(0, timing) == 0);
+    REQUIRE(nothing.rounds() == 0);
+    REQUIRE(nothing.endMs() == 0);
+    REQUIRE(momentAt(1234, nothing) == Moment{});
+    REQUIRE(msForStep(0, nothing) == 0);
+    REQUIRE(msForStep(3, nothing) == 0);
 }
 
-TEST_CASE("A step's time is the moment it is settled, at every pace", "[race]")
+TEST_CASE("The clock runs the moves back to back, then the pause and the finale", "[race]")
 {
+    const Schedule schedule = scheduleFor(threeSeries(), motion::Pace::Normal);
+
+    // The lead-in.
+    REQUIRE(momentAt(-5, schedule) == Moment{});
+    REQUIRE(momentAt(0, schedule) == Moment{});
+    REQUIRE(momentAt(499, schedule) == Moment{});
+
+    // Half way through the first move, and the second move the instant the first is over, with no
+    // hold between.
+    REQUIRE(momentAt(500, schedule) == moving(0, 0.0));
+    REQUIRE(momentAt(500 + 350, schedule) == moving(0, 0.5));
+    REQUIRE(momentAt(1199, schedule).from == 0);
+    REQUIRE(momentAt(1199, schedule).progress == Approx(699.0 / 700.0));
+    REQUIRE(momentAt(1200, schedule) == moving(1, 0.0));
+    REQUIRE(momentAt(1900, schedule) == moving(2, 0.0));
+
+    // The third move is over at 2600, and the race pauses on it until 3400.
+    REQUIRE(momentAt(2599, schedule).progress < 1.0);
+    REQUIRE(momentAt(2600, schedule) == Moment{ 2, 1.0, 0.0, 0.0 });
+    REQUIRE(momentAt(3000, schedule) == Moment{ 2, 1.0, 0.5, 0.0 });
+    REQUIRE(momentAt(3399, schedule).pause == Approx(799.0 / 800.0));
+
+    // Then the finale, which is over, and stays over, at 4600.
+    REQUIRE(momentAt(3400, schedule) == Moment{ 2, 1.0, 0.0, 0.0 });
+    REQUIRE(momentAt(4000, schedule) == Moment{ 2, 1.0, 0.0, 0.5 });
+    REQUIRE(momentAt(4599, schedule).finale < 1.0);
+    REQUIRE(momentAt(4600, schedule) == Moment{ 2, 1.0, 0.0, 1.0 });
+    REQUIRE(momentAt(99999, schedule) == Moment{ 2, 1.0, 0.0, 1.0 });
+}
+
+TEST_CASE("A step's time is when it is first shown settled, at every pace", "[race]")
+{
+    const std::vector<Series> games{ threeSeries(), fromRounds(sixRounds(), {}),
+                                     fromRounds({ threeRounds()[0], threeRounds()[1] }, {}) };
+
     for(const motion::Pace pace :
         { motion::Pace::Off, motion::Pace::Quick, motion::Pace::Normal, motion::Pace::Slow })
     {
-        const Timing timing = timingFor(pace);
-
-        for(const int rounds : { 1, 3, 24 })
+        for(const Series& series : games)
         {
+            const Schedule schedule = scheduleFor(series, pace);
+            const int rounds = series.rounds();
+
+            int previous = -1;
+
             for(int step = 0; step <= rounds; step++)
             {
                 INFO("step " << step << " of " << rounds);
 
-                const Moment settled = settledAt(step);
+                const int ms = msForStep(step, schedule);
+                const Moment moment = momentAt(ms, schedule);
+                const Frame frame = frameAt(series, moment);
+                const auto& scores = series.steps[static_cast<std::size_t>(step)].scores;
 
-                REQUIRE(stepOf(settled) == step);
-                REQUIRE(momentAt(msForStep(step, timing), rounds, timing) == settled);
+                REQUIRE(ms > previous);
+                previous = ms;
+
+                // The step's own scores, at rest, whichever of the two ways it is reached.
+                REQUIRE(stepOf(moment) == step);
+                REQUIRE(shown(frame) == scores);
+
+                for(const Bar& bar : frame.bars)
+                    REQUIRE(bar.glow == 0.0);
+
+                // The last of them is the finished race.
+                REQUIRE(frame.finished == (step == rounds));
             }
 
-            // One millisecond before, the move to a step is still going (or at Off, the step
-            // before it is on show), and the steps never go backwards.
-            for(int step = 1; step <= rounds; step++)
+            // The steps never go backwards, and the finale is where the race stops.
+            int last = 0;
+
+            for(int ms = -3; ms <= schedule.endMs() + 100; ms++)
             {
-                const int before = stepOf(momentAt(msForStep(step, timing) - 1, rounds, timing));
+                const int step = stepOf(momentAt(ms, schedule));
 
-                REQUIRE(before >= step - 1);
-                REQUIRE(before <= step);
+                REQUIRE(step >= last);
+                last = step;
             }
+
+            REQUIRE(last == rounds);
         }
     }
 }
 
-TEST_CASE("At Off the bars jump, so a moment inside a round is that round settled", "[race]")
+TEST_CASE("At Off nothing slides and nothing glows, and the pace is the same", "[race]")
 {
-    const Timing still = timingFor(motion::Pace::Off);
-
-    REQUIRE(still.moveMs == 0);
-    REQUIRE(still.holdMs == 900);
-
     const Series series = threeSeries();
+    const Schedule still = scheduleFor(series, motion::Pace::Off);
+    const Schedule animated = scheduleFor(series, motion::Pace::Normal);
 
-    // Anywhere in the second round's slot, never between two steps.
-    for(const int into : { 0, 1, 450, 899 })
+    REQUIRE_FALSE(still.slides);
+    REQUIRE(still.finaleMs == 0);
+
+    // A round takes what its move would, 700 ms, and a payout round 800 more: the rounds start
+    // when they would, and the race ends with the last of them.
+    REQUIRE(still.starts == animated.starts);
+    REQUIRE(still.endMs() == 3400);
+    REQUIRE(animated.endMs() == still.endMs() + 1200);
+
+    for(int ms = 0; ms <= still.endMs() + 50; ms++)
     {
-        const Moment moment = momentAt(still.leadInMs + 900 + into, 3, still);
+        const Moment moment = momentAt(ms, still);
+        const Frame frame = frameAt(series, moment);
+        const Step& step = series.steps[static_cast<std::size_t>(stepOf(moment))];
 
-        REQUIRE(moment == settledAt(2));
-        REQUIRE(shown(frameAt(series, moment.from, moment.progress))
+        INFO("at " << ms << " ms");
+
+        // The lead-in, or a round that is settled: never between two.
+        REQUIRE((moment.progress == 0.0 || moment.progress == 1.0));
+        REQUIRE(moment.pause == 0.0);
+
+        for(std::size_t i = 0; i < frame.bars.size(); i++)
+        {
+            const int rank = static_cast<int>(std::ranges::find(step.order, static_cast<int>(i))
+                                              - step.order.begin());
+
+            REQUIRE(frame.bars[i].value == step.scores[i]);
+            REQUIRE(frame.bars[i].slot == rank);
+            REQUIRE(frame.bars[i].glow == 0.0);
+        }
+    }
+
+    // Anywhere in the second round's time it is that round, settled.
+    for(const int into : { 0, 1, 350, 699 })
+    {
+        REQUIRE(shown(frameAt(series, momentAt(1200 + into, still)))
                 == std::vector<int>{ 11, 5, 4 });
     }
 
-    // And no glow anywhere in the race, which would have nothing to swell over.
-    for(int ms = 0; ms <= msForStep(3, still) + 100; ms += 7)
+    // The last round, which pays, is on show for its 1500 ms with nobody dimmed, and then the end
+    // is all there at once: the winner starred and the others dimmed, without a glow.
+    for(const int ms : { 1900, 2600, 3000, 3399 })
     {
-        const Moment moment = momentAt(ms, 3, still);
-
-        for(const Bar& bar : frameAt(series, moment.from, moment.progress).bars)
-            REQUIRE(bar.glow == Approx(0.0));
+        REQUIRE_FALSE(frameAt(series, momentAt(ms, still)).finished);
+        REQUIRE(frameAt(series, momentAt(ms, still)).bars[0].opacity == 1.0);
     }
 
-    // Where it moves, a bar glows at some moment of the move.
-    const Timing moving = timingFor(motion::Pace::Normal);
-    qreal brightest = 0.0;
+    const Frame done = frameAt(series, momentAt(3400, still));
 
-    for(int ms = 0; ms <= msForStep(3, moving); ms++)
-    {
-        const Moment moment = momentAt(ms, 3, moving);
-        brightest = std::max(brightest, frameAt(series, moment.from, moment.progress).bars[2].glow);
-    }
-
-    REQUIRE(brightest > 0.9);
+    REQUIRE(done.finished);
+    REQUIRE(done.bars[2].star);
+    REQUIRE(done.bars[2].opacity == 1.0);
+    REQUIRE(done.bars[0].opacity == Approx(0.4));
+    REQUIRE(done.bars[1].opacity == Approx(0.4));
+    REQUIRE(done.bars[2].glow == 0.0);
 }
 
 // ---- a game ----
@@ -677,7 +975,9 @@ TEST_CASE("The race of a played game ends on the engine's own standings", "[race
     REQUIRE(series.rounds() == static_cast<int>(rounds.size()));
 
     const Step& last = series.steps.back();
-    const Frame done = frameAt(series, series.rounds() - 1, 1.0);
+    const Schedule schedule = scheduleFor(series, motion::Pace::Normal);
+    const Moment over = momentAt(schedule.endMs(), schedule);
+    const Frame done = frameAt(series, over);
 
     for(const Standing& standing : standings)
     {
@@ -699,6 +999,21 @@ TEST_CASE("The race of a played game ends on the engine's own standings", "[race
 
     // The leader of the last step is in first place.
     REQUIRE(last.places[static_cast<std::size_t>(last.order.front())] == 1);
+
+    // The finale's winners are the engine's, and are told as the panel tells them.
+    const std::vector<Standing> told = scorerace::winners(series);
+
+    REQUIRE(told.size() == winners.size());
+
+    for(std::size_t i = 0; i < told.size(); i++)
+    {
+        REQUIRE(told[i].seat.index == winners[i].seat.index);
+        REQUIRE(told[i].name == winners[i].name);
+        REQUIRE(told[i].score == winners[i].score);
+        REQUIRE(told[i].place == winners[i].place);
+    }
+
+    REQUIRE(metaFor(series, over) == gameover::winnerAnnouncement(winners));
 }
 
 // ---- the sheet ----
@@ -711,6 +1026,7 @@ TEST_CASE("The race opens playing, and a seek shows a round settled and pauses",
     QSlider* slider = sliderOf(sheet);
     QPushButton* play = playOf(sheet);
     ScoreRaceChart* chart = chartOf(sheet);
+    const Schedule schedule = scheduleFor(chart->series(), motion::Pace::Normal);
 
     // One step a round and one for the start.
     REQUIRE(slider->minimum() == 0);
@@ -727,16 +1043,25 @@ TEST_CASE("The race opens playing, and a seek shows a round settled and pauses",
     REQUIRE(play->text() == QStringLiteral("Play"));
     REQUIRE(metaOf(sheet) == QStringLiteral("Round 2 of 26 · 1 card"));
     REQUIRE(shown(chart->frame()) == std::vector<int>{ 11, 5, 4 });
-    REQUIRE(chart->moment() == settledAt(2));
+    REQUIRE(chart->moment() == momentAt(msForStep(2, schedule), schedule));
 
     sheet.seekStep(0);
 
     REQUIRE(metaOf(sheet) == QStringLiteral("Before the first round"));
     REQUIRE(shown(chart->frame()) == std::vector<int>{ 0, 0, 0 });
 
-    // Past either end is the end.
+    // Past either end is the end, which is the finished race: the winner announced, the others
+    // dimmed and nothing glowing.
     sheet.seekStep(99);
     REQUIRE(sheet.step() == 3);
+    REQUIRE(metaOf(sheet) == QStringLiteral("Cristina wins with 20 points."));
+    REQUIRE(chart->frame().finished);
+    REQUIRE(chart->frame().bars[2].star);
+    REQUIRE(chart->frame().bars[0].opacity == Approx(0.4));
+
+    for(const Bar& bar : chart->frame().bars)
+        REQUIRE(bar.glow == 0.0);
+
     sheet.seekStep(-5);
     REQUIRE(sheet.step() == 0);
 }
@@ -800,12 +1125,14 @@ TEST_CASE("The slider and the arrow keys move the race and pause it", "[race]")
 
     REQUIRE_FALSE(sheet.isPlaying());
     REQUIRE(metaOf(sheet) == QStringLiteral("Round 2 of 26 · 1 card"));
-    REQUIRE(chartOf(sheet)->moment() == settledAt(2));
+
+    const Schedule schedule = scheduleFor(chartOf(sheet)->series(), motion::Pace::Normal);
+    REQUIRE(chartOf(sheet)->moment() == momentAt(msForStep(2, schedule), schedule));
 
     // Left and Right on the play button, where the keyboard starts.
     QTest::keyClick(play, Qt::Key_Left);
     REQUIRE(sheet.step() == 1);
-    REQUIRE(chartOf(sheet)->moment() == settledAt(1));
+    REQUIRE(chartOf(sheet)->moment() == momentAt(msForStep(1, schedule), schedule));
 
     QTest::keyClick(play, Qt::Key_Right);
     QTest::keyClick(play, Qt::Key_Right);
@@ -901,6 +1228,129 @@ TEST_CASE("A game with no round has nothing to play", "[race]")
     REQUIRE_FALSE(chartOf(sheet)->grab().isNull());
 }
 
+TEST_CASE("The sheet shows the payout pause, the finale and the end as the clock reaches them",
+          "[race]")
+{
+    ScoreRaceSheet sheet;
+    sheet.showRace(threeSeries(), motion::Pace::Normal);
+
+    ScoreRaceChart* chart = chartOf(sheet);
+    QPushButton* play = playOf(sheet);
+    QVariantAnimation* clock = driving::requireChild<QVariantAnimation>(sheet, "raceClock");
+    const Schedule schedule = scheduleFor(chart->series(), motion::Pace::Normal);
+
+    REQUIRE(driving::requireChild<QLabel>(sheet, "raceTitle")->text()
+            == QStringLiteral("Score race"));
+    REQUIRE(sheet.isPlaying());
+    REQUIRE(clock->duration() == schedule.endMs());
+
+    // The clock is moved by hand, so that nothing waits on time. In the third round's pause: the
+    // round is still named, its streak line is up, and Cristina's bar glows.
+    clock->setCurrentTime(3000);
+
+    REQUIRE(metaOf(sheet) == QStringLiteral("Round 3 of 26 · 2 cards"));
+    REQUIRE(streakOf(sheet) == QStringLiteral("Cristina hit five in a row: +10."));
+    REQUIRE_FALSE(chart->frame().finished);
+    REQUIRE(chart->frame().bars[2].glow == Approx(1.0));
+    REQUIRE(chart->frame().bars[0].glow == 0.0);
+    REQUIRE(sheet.step() == 3);
+
+    // In the finale: the winner announced, the others dimmed and the winner glowing, and the
+    // button still says Pause, because the race is not over.
+    clock->setCurrentTime(4000);
+
+    REQUIRE(metaOf(sheet) == QStringLiteral("Cristina wins with 20 points."));
+    REQUIRE(chart->frame().finished);
+    REQUIRE(chart->frame().bars[2].star);
+    REQUIRE(chart->frame().bars[2].glow == Approx(1.0));
+    REQUIRE(chart->frame().bars[0].opacity == Approx(0.4));
+    REQUIRE(sheet.isPlaying());
+    REQUIRE(play->text() == QStringLiteral("Pause"));
+
+    // Replay is offered only once the finale is over.
+    clock->setCurrentTime(schedule.endMs() - 1);
+
+    REQUIRE(sheet.isPlaying());
+    REQUIRE(play->text() == QStringLiteral("Pause"));
+
+    clock->setCurrentTime(schedule.endMs());
+
+    REQUIRE_FALSE(sheet.isPlaying());
+    REQUIRE(play->text() == QStringLiteral("Replay"));
+    REQUIRE(chart->frame().finished);
+    REQUIRE(chart->frame().bars[2].glow == 0.0);
+    REQUIRE(chart->frame().bars[0].opacity == Approx(0.4));
+}
+
+TEST_CASE("The sheet at Off shows each round settled and the finish all at once", "[race]")
+{
+    ScoreRaceSheet sheet;
+    sheet.showRace(threeSeries(), motion::Pace::Off);
+
+    ScoreRaceChart* chart = chartOf(sheet);
+    QVariantAnimation* clock = driving::requireChild<QVariantAnimation>(sheet, "raceClock");
+
+    // 700 ms a round and 800 more for the third's payout, and no finale after it.
+    REQUIRE(clock->duration() == 3400);
+
+    clock->setCurrentTime(1500);
+    REQUIRE(metaOf(sheet) == QStringLiteral("Round 2 of 26 · 1 card"));
+    REQUIRE(shown(chart->frame()) == std::vector<int>{ 11, 5, 4 });
+
+    clock->setCurrentTime(3000);
+    REQUIRE(metaOf(sheet) == QStringLiteral("Round 3 of 26 · 2 cards"));
+    REQUIRE_FALSE(chart->frame().finished);
+
+    for(const Bar& bar : chart->frame().bars)
+    {
+        REQUIRE(bar.glow == 0.0);
+        REQUIRE(bar.opacity == 1.0);
+    }
+
+    clock->setCurrentTime(3400);
+    REQUIRE_FALSE(sheet.isPlaying());
+    REQUIRE(metaOf(sheet) == QStringLiteral("Cristina wins with 20 points."));
+    REQUIRE(chart->frame().finished);
+    REQUIRE(chart->frame().bars[0].opacity == Approx(0.4));
+    REQUIRE(chart->frame().bars[2].opacity == 1.0);
+    REQUIRE(chart->frame().bars[2].glow == 0.0);
+}
+
+TEST_CASE("The line over the chart keeps its height when a long announcement comes", "[race]")
+{
+    const RomanianTranslation romanian;
+
+    // Six players level on points: the longest announcement a game has, which wraps.
+    Series series = fromRounds(sixRounds(), {});
+    Step& last = series.steps.back();
+    last.scores.assign(6, 15);
+    last.places.assign(6, 1);
+
+    QWidget page;
+    page.resize(1920, 1034);
+
+    ScoreRaceSheet sheet(&page);
+    sheet.showRace(series, motion::Pace::Normal);
+    sheet.pause();
+    page.show();
+    driving::pump(50);
+
+    QLabel* meta = driving::requireChild<QLabel>(sheet, "raceMeta");
+
+    sheet.seekStep(2);
+    driving::pump(50);
+
+    const QRect before = sheet.sheetRect();
+    const int line = meta->height();
+
+    sheet.seekStep(3);
+    driving::pump(50);
+
+    REQUIRE(meta->text().contains(QStringLiteral("Florin")));
+    REQUIRE(meta->height() == line);
+    REQUIRE(sheet.sheetRect() == before);
+}
+
 TEST_CASE("The streak line shows for a payout and the sheet does not move for it", "[race]")
 {
     QWidget page;
@@ -989,8 +1439,13 @@ TEST_CASE("The race sheet stays on the page, and fits it unscrolled when there i
             REQUIRE_FALSE(chartOf(sheet)->grab().isNull());
         }
 
-        chartOf(sheet)->setMoment(Moment{ 2, 0.5 });
-        REQUIRE_FALSE(chartOf(sheet)->grab().isNull());
+        // Between two steps, in a payout's pause, and in the finale with the others half dimmed.
+        for(const Moment& moment :
+            { moving(2, 0.5), Moment{ 2, 1.0, 0.5, 0.0 }, Moment{ 2, 1.0, 0.0, 0.1 } })
+        {
+            chartOf(sheet)->setMoment(moment);
+            REQUIRE_FALSE(chartOf(sheet)->grab().isNull());
+        }
     }
 }
 
@@ -1002,7 +1457,7 @@ TEST_CASE("The race's own words are said in Romanian", "[race]")
     sheet.showRace(threeSeries(), motion::Pace::Normal);
 
     REQUIRE(driving::requireChild<QLabel>(sheet, "raceTitle")->text()
-            == QString::fromUtf8("Scorurile, rundă cu rundă"));
+            == QString::fromUtf8("Cursa scorurilor"));
     REQUIRE(driving::requireChild<QPushButton>(sheet, "closeRace")->text()
             == QString::fromUtf8("Închide"));
 
@@ -1013,9 +1468,11 @@ TEST_CASE("The race's own words are said in Romanian", "[race]")
     REQUIRE(playOf(sheet)->text() == QString::fromUtf8("Redă"));
     REQUIRE(metaOf(sheet) == QString::fromUtf8("Runda 2 din 26 · 1 carte"));
 
+    // The winner is announced in the panel's own Romanian, and the last round's streak stays.
     sheet.seekStep(3);
     REQUIRE(playOf(sheet)->text() == QString::fromUtf8("Redă din nou"));
-    REQUIRE(metaOf(sheet) == QString::fromUtf8("Runda 3 din 26 · 2 cărți"));
+    REQUIRE(metaOf(sheet) == QString::fromUtf8("Cristina câștigă cu 20 de puncte."));
+    REQUIRE(metaOf(sheet) == gameover::winnerAnnouncement({ standingOf(2, "Cristina", 20, 1) }));
     REQUIRE(streakOf(sheet) == QString::fromUtf8("Cristina a nimerit de cinci ori la rând: +10."));
 
     sheet.seekStep(0);
