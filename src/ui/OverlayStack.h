@@ -269,9 +269,9 @@ private:
     // The standings' Replay the scores.
     ScoreRaceSheet* raceSheet = nullptr;
 
-    // Every sheet the menu bar and the corner buttons open, in one list, so that
-    // one more is added here and nowhere else: showMenuSheet(), dropMenuSheets()
-    // and openMenuSheet() all go through it.
+    // Every sheet the menu bar, the corner buttons and the standings open, in one
+    // list, so that one more is added here and nowhere else: showMenuSheet(),
+    // dropMenuSheets() and openMenuSheet() all go through it.
     std::vector<Overlay*> menuSheets;
 
     // And every sheet at all, those and the pause menu, the round sheet and the

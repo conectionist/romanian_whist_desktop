@@ -238,7 +238,11 @@ TEST_CASE("Before any round the race is the table's players at nothing", "[race]
 
     REQUIRE(series.rounds() == 0);
     REQUIRE(series.players.size() == 3);
-    REQUIRE(series.players[0].name == QStringLiteral("Cristina"));
+
+    // In seat order, though the table listed Cristina, seat 2, first.
+    REQUIRE(series.players[0].name == QStringLiteral("Ana"));
+    REQUIRE(series.players[1].name == QStringLiteral("Bogdan"));
+    REQUIRE(series.players[2].name == QStringLiteral("Cristina"));
 
     // Still a frame, standing at the start.
     const Frame frame = frameAt(series, 0, 0.7);

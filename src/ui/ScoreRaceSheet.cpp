@@ -195,7 +195,8 @@ void paintLabels(QPainter& painter, const Context& context, const scorerace::Bar
     const QFont font = nameFont(strong);
 
     const QRectF place(0.0, top, geometry.placeWidth, rowHeight);
-    paintText(painter, place, Qt::AlignRight, QStringLiteral("%1.").arg(bar.place), nameFont(false),
+    paintText(painter, place, Qt::AlignRight,
+              QCoreApplication::translate("scorerace", "%1.").arg(bar.place), nameFont(false),
               colours.muted);
 
     const QRectF name(geometry.nameLeft, top, geometry.nameWidth, rowHeight);

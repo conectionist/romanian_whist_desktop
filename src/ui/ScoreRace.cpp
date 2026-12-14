@@ -27,10 +27,14 @@ std::vector<scorerace::Player> playersFor(const std::vector<RoundResult>& rounds
 {
     std::vector<scorerace::Player> players;
 
-    // Before the first round the table's names will do, as the history's headings do.
+    // Before the first round the table's names will do, as the history's headings do, in seat
+    // order whichever order the table lists its seats in.
     if(rounds.empty())
     {
-        for(const SeatView& seat : seats)
+        std::vector<SeatView> ordered = seats;
+        std::ranges::sort(ordered, {}, &SeatView::seatIndex);
+
+        for(const SeatView& seat : ordered)
             players.push_back({ QString::fromStdString(seat.name), seat.avatar, seat.isHuman });
 
         return players;

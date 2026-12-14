@@ -348,8 +348,7 @@ TEST_CASE("The standings offer the round history between their two ways on", "[g
     REQUIRE(history->geometry().right() < playAgain->geometry().left());
     REQUIRE(mainMenu->nextInFocusChain() == history);
 
-    // Replay the scores stands between them, hidden here: Tab goes through it, over to Play again
-    // once it is shown.
+    // Replay the scores stands between Round history and Play again, and Tab goes through it.
     QPushButton* race = panel.findChild<QPushButton*>("gameOverRace");
     REQUIRE(race != nullptr);
     REQUIRE(history->nextInFocusChain() == race);

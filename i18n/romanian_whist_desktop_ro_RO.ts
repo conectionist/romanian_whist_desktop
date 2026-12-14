@@ -1605,7 +1605,7 @@ Whist</source>
 <context>
     <name>scorerace</name>
     <message>
-        <location filename="../src/ui/ScoreRace.cpp" line="+180"/>
+        <location filename="../src/ui/ScoreRace.cpp" line="+185"/>
         <source>Before the first round</source>
         <translation>Înainte de prima rundă</translation>
     </message>
@@ -1615,17 +1615,22 @@ Whist</source>
         <translation>Runda %1 din %2 · %3</translation>
     </message>
     <message>
-        <location line="+24"/>
+        <location line="+25"/>
         <source>%1 hit five in a row: %2.</source>
         <translation>%1 a nimerit de cinci ori la rând: %2.</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+2"/>
         <source>%1 missed five in a row: %2.</source>
         <translation>%1 a greșit de cinci ori la rând: %2.</translation>
     </message>
     <message>
-        <location filename="../src/ui/ScoreRaceSheet.cpp" line="+374"/>
+        <location filename="../src/ui/ScoreRaceSheet.cpp" line="+199"/>
+        <source>%1.</source>
+        <translation>%1.</translation>
+    </message>
+    <message>
+        <location line="+180"/>
         <source>The scores, round by round</source>
         <translation>Scorurile, rundă cu rundă</translation>
     </message>
