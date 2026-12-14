@@ -35,19 +35,24 @@ roundsheet::Result roundsheet::resultFor(const RoundSeatResult& seat)
              sheet::number(seat.totalScore + seat.roundScore) };
 }
 
-QString roundsheet::roundScoreFor(const RoundSeatResult& seat)
+QString roundsheet::signedScore(int score)
 {
     // The sign is the cue and the colour only makes it quick. A negative number
     // carries its own minus; a positive one has to be given its plus, or the two
     // columns read as unrelated kinds of number.
-    if(seat.roundScore > 0)
-        return QStringLiteral("+%1").arg(seat.roundScore);
+    if(score > 0)
+        return QStringLiteral("+%1").arg(score);
 
     // The minus sign the Total column writes too (sheet::number()).
-    if(seat.roundScore < 0)
-        return sheet::number(seat.roundScore);
+    if(score < 0)
+        return sheet::number(score);
 
     return QStringLiteral("0");
+}
+
+QString roundsheet::roundScoreFor(const RoundSeatResult& seat)
+{
+    return signedScore(seat.roundScore);
 }
 
 QStringList roundsheet::streakWarnings(const RoundResult& result)

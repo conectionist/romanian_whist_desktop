@@ -31,6 +31,7 @@ class Overlay;
 class PauseOverlay;
 class RoundSheet;
 class RulesSheet;
+class ScoreRaceSheet;
 class SettingsSheet;
 class TableScene;
 class TableView;
@@ -45,7 +46,7 @@ namespace tutorial
 enum class Ending;
 }
 
-// The seven sheets over the window's pages: creating them, raising one over another,
+// The eight sheets over the window's pages: creating them, raising one over another,
 // holding the game while one is open, and giving the keyboard back when one closes.
 // The window says what the table shows, and hears what the sheets ask of it in signals.
 class OverlayStack : public QObject
@@ -194,6 +195,10 @@ private:
     // opening it: showHistory() opens it, and a round scored under it refills it.
     void fillHistory();
 
+    // Opens the score race over the standings, from the game's rounds and the faces at the
+    // table, and starts it. Never in the lesson, whose rounds are not a game to look back on.
+    void showRace();
+
     // The menu bar's sheet that is up, one of menuSheets, or null. They open over
     // everything else, so whatever raises itself while one is up puts it back on top.
     [[nodiscard]] Overlay* openMenuSheet() const;
@@ -261,13 +266,16 @@ private:
     HistorySheet* historySheet = nullptr;
     LastTrickSheet* lastTrickSheet = nullptr;
 
+    // The standings' Replay the scores.
+    ScoreRaceSheet* raceSheet = nullptr;
+
     // Every sheet the menu bar and the corner buttons open, in one list, so that
     // one more is added here and nowhere else: showMenuSheet(), dropMenuSheets()
     // and openMenuSheet() all go through it.
     std::vector<Overlay*> menuSheets;
 
     // And every sheet at all, those and the pause menu, the round sheet and the
-    // standings: the seven whose showing covers the table (eventFilter()).
+    // standings: the eight whose showing covers the table (eventFilter()).
     std::vector<Overlay*> sheets;
 
     Gate lesson;

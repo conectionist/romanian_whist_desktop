@@ -27,6 +27,7 @@ add_executable(desktop_tests
     GameOverTests.cpp
     RoundSheetTests.cpp
     HistorySheetTests.cpp
+    ScoreRaceTests.cpp
     LastTrickSheetTests.cpp
     MainWindowTests.cpp
     MainWindowPauseTests.cpp

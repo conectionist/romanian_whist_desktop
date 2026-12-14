@@ -29,6 +29,8 @@
 #include "ui/PauseOverlay.h"
 #include "ui/RoundSheet.h"
 #include "ui/RulesSheet.h"
+#include "ui/ScoreRace.h"
+#include "ui/ScoreRaceSheet.h"
 #include "ui/SettingsSheet.h"
 
 #include <QCoreApplication>
@@ -878,11 +880,28 @@ TEST_CASE("Screenshots of the sheets", "[.screenshot]")
     last->setCards(&scene.cardRenderer());
     last->showTrick(sheetTrick(), 10);
 
+    // The score race over those twelve rounds, each shot its own sheet: before the first round, at
+    // the round of six, where three players are paid a streak's ten, and after the last.
+    const scorerace::Series replay = scorerace::fromRounds(sheetHistory(), sheetTable().seats);
+
+    ScoreRaceSheet* raceStart = new ScoreRaceSheet(&page);
+    ScoreRaceSheet* raceMid = new ScoreRaceSheet(&page);
+    ScoreRaceSheet* raceEnd = new ScoreRaceSheet(&page);
+
+    for(ScoreRaceSheet* race : { raceStart, raceMid, raceEnd })
+        race->showRace(replay, motion::defaultPace);
+
+    raceStart->seekStep(0);
+    raceMid->seekStep(11);
+    raceEnd->seekStep(replay.rounds());
+
     const std::vector<std::pair<const char*, Overlay*>> shots = {
         { "sheet-pause.png", pause },          { "sheet-round.png", round },
         { "sheet-game-over.png", over },       { "sheet-rules.png", rules },
         { "sheet-rules-full.png", fullRules }, { "sheet-settings.png", settings },
-        { "sheet-history.png", history },      { "sheet-last-trick.png", last }
+        { "sheet-history.png", history },      { "sheet-last-trick.png", last },
+        { "sheet-race-start.png", raceStart }, { "sheet-race-mid.png", raceMid },
+        { "sheet-race-end.png", raceEnd }
     };
 
     for(const auto& [file, sheet] : shots)

@@ -112,17 +112,23 @@ GameOverPanel::GameOverPanel(QWidget* parent) : Overlay(parent)
     history->setObjectName("gameOverHistory");
     history->setAutoDefault(false);
 
+    // Made between the history and Play again: Tab takes the buttons in the order they are made.
+    race = new SheetButton(tr("Replay the scores"), SheetButton::Kind::Quiet, panel);
+    race->setObjectName("gameOverRace");
+    race->setAutoDefault(false);
+
     playAgain = new SheetButton(tr("Play again"), SheetButton::Kind::Primary, panel);
     playAgain->setObjectName("playAgain");
     playAgain->setDefault(true);
 
     // Side by side at the bottom: two ways on from a game that has ended, the
-    // green one last, and a look back between them. No Close button: the window's
+    // green one last, and two looks back between them. No Close button: the window's
     // close button and the menu page's Quit already end the session.
-    actions = addActions({ mainMenu, history, playAgain });
+    actions = addActions({ mainMenu, history, race, playAgain });
 
     connect(playAgain, &QPushButton::clicked, this, &GameOverPanel::playAgainRequested);
     connect(history, &QPushButton::clicked, this, &GameOverPanel::historyRequested);
+    connect(race, &QPushButton::clicked, this, &GameOverPanel::raceRequested);
     connect(mainMenu, &QPushButton::clicked, this, &GameOverPanel::mainMenuRequested);
 }
 
@@ -153,6 +159,9 @@ void GameOverPanel::showResult(const std::vector<Standing>& standings,
     playAgain->show();
     playAgain->setDefault(true);
 
+    // The lesson's rounds are not a game to look back on.
+    race->setVisible(!lesson);
+
     mainMenu->setKind(SheetButton::Kind::Quiet);
     mainMenu->setDefault(false);
     placeMainMenu(false);
@@ -176,6 +185,9 @@ void GameOverPanel::showFailure(const QString& what)
     // with the same settings, is not the offer to make. Main menu is then the one
     // way on, and the green one.
     playAgain->hide();
+
+    // Nor scores to replay: the game did not finish.
+    race->hide();
     mainMenu->setKind(SheetButton::Kind::Primary);
     mainMenu->setDefault(true);
     placeMainMenu(true);

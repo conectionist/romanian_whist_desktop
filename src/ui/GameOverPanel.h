@@ -15,7 +15,8 @@ QT_BEGIN_NAMESPACE
 class QLabel;
 QT_END_NAMESPACE
 
-// The end of the game: the final standings, who won, and the two ways on.
+// The end of the game: the final standings, who won, and the two ways on, with a look back at the
+// rounds beside them.
 namespace gameover
 {
 
@@ -64,6 +65,11 @@ signals:
     // panel and closed back to it.
     void historyRequested();
 
+    // The quiet Replay the scores after it: the game's scores from zero as a bar chart race, opened
+    // over this panel as the history is. Offered only after a game of rounds, so not on the failure
+    // face and not after the tutorial.
+    void raceRequested();
+
 private:
     // One standing: place, name, score, and the star every winner takes. The place
     // is Standing::place, never a row counter: seats level on points share a place,
@@ -71,7 +77,7 @@ private:
     void addRow(const romanian_whist::Standing& standing, bool isWinner);
 
     // Main menu before Round history, or - on the failure face, where it is the
-    // green one - after it.
+    // green one - after it. The Tab order moves with it.
     void placeMainMenu(bool last);
 
     QLabel* title = nullptr;
@@ -87,6 +93,7 @@ private:
 
     SheetButton* playAgain = nullptr;
     SheetButton* history = nullptr;
+    SheetButton* race = nullptr;
     SheetButton* mainMenu = nullptr;
 
     // The buttons' row, which placeMainMenu() reorders.
