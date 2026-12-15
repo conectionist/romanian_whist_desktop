@@ -366,21 +366,23 @@ unsigned int newgame::seatCount(const Config& config)
 
 unsigned int newgame::roundCount(const Config& config)
 {
-    // Scoreboard::initialize(), read as arithmetic: N one-card rounds, 2..7,
-    // N eight-card rounds, 7..2, N one-card rounds - which is 3N + 12 whichever
-    // end it starts from - and then the appended forehead and hidden pair.
+    // Scoreboard::initialize(), read as arithmetic: three blocks of N rounds, with
+    // 2..7 between them, up or down - which is 3N + 12 in 1-8-1 and in 8-1-8 - and
+    // then the appended forehead and hidden pair.
     return 3u * seatCount(config) + 12u + (config.endWithForeheadAndHidden ? 2u : 0u);
 }
 
 namespace
 {
 
-// Every trick the game deals, from roundCount()'s schedule: N rounds of one card,
-// 2..7, N of eight, 7..2 and N of one - 10N + 54 tricks whichever end it starts
-// from - and the appended Forehead and Hidden rounds, one each.
+// Every trick the game deals, from roundCount()'s schedule: 2..7 twice, which is 54, and
+// for each seat three rounds, 1 + 8 + 1 tricks in 1-8-1 and 8 + 1 + 8 in 8-1-8. Then the
+// appended Forehead and Hidden rounds, one each.
 unsigned int trickCount(const newgame::Config& config)
 {
-    return 10u * newgame::seatCount(config) + 54u + (config.endWithForeheadAndHidden ? 2u : 0u);
+    const unsigned int perSeat = config.structure == GameStructure::S_818 ? 17u : 10u;
+
+    return perSeat * newgame::seatCount(config) + 54u + (config.endWithForeheadAndHidden ? 2u : 0u);
 }
 
 // What the game spends waiting on the bots, at `pacing`: a beat after each bot's bid

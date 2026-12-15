@@ -166,8 +166,8 @@ Config defaults();
 unsigned int seatCount(const Config& config);
 
 // 3*seats + 12, plus the two appended rounds. From Scoreboard::initialize(): S_181
-// deals N rounds of one card, then 2..7, then N of eight, then 7..2, then N of one,
-// and S_818 the same backwards, so the structure does not change the count.
+// deals N rounds of one card, 2..7, N of eight, 7..2 and N of one. S_818 swaps the ones
+// and the eights, which changes the tricks but not the count of rounds.
 unsigned int roundCount(const Config& config);
 
 // With you playing, your own pace is most of a game: about 30 minutes for two players

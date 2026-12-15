@@ -192,9 +192,9 @@ TEST_CASE("The round count is the engine's own schedule", "[new-game]")
 
 TEST_CASE("The structure and the forehead rule do not change the round count", "[new-game]")
 {
-    // S_818 is the same schedule read backwards, and all1GamesAreForehead retypes rounds rather
-    // than adding any, so the formula names neither: a roundCount() that consulted either would
-    // pass with the defaults and fail here.
+    // S_818 swaps the blocks of one-card and eight-card rounds, and all1GamesAreForehead retypes
+    // rounds, so neither adds any and the formula names neither: a roundCount() that consulted
+    // either would pass with the defaults and fail here.
     newgame::Config config = playingConfig();
 
     const unsigned int base = newgame::roundCount(config);
@@ -789,6 +789,25 @@ TEST_CASE("Waiting after each round leaves the round's dwell out of the estimate
     REQUIRE(newgame::estimatedMinutes(six) == 39);
 }
 
+// By hand, six players in 8-1-8, waiting after each round: 32 rounds and 158 tricks are 982 beats
+// of 700 ms and 158 dwells of 1.2 s, 877 s at the default. The bots wait twice that at the slowest
+// and nothing at Instant, about 15 minutes either way.
+TEST_CASE("A game you play in counts the tricks of an 8-1-8 game", "[new-game]")
+{
+    newgame::Config six = playingConfig(5);
+    six.structure = GameStructure::S_818;
+    six.waitAfterEachRound = true;
+
+    six.botSpeed = newgame::DefaultSpeed;
+    REQUIRE(newgame::estimatedMinutes(six) == 50);
+
+    six.botSpeed = newgame::SlowestSpeed;
+    REQUIRE(newgame::estimatedMinutes(six) == 65);
+
+    six.botSpeed = newgame::FastestSpeed;
+    REQUIRE(newgame::estimatedMinutes(six) == 35);
+}
+
 TEST_CASE("A watched game's estimate follows the bot speed", "[new-game]")
 {
     newgame::Config config = watchingConfig(5);
@@ -830,6 +849,28 @@ TEST_CASE("A watched game's estimate is the time the game takes", "[new-game]")
         for(int bots = 2; bots <= 6; bots++)
         {
             newgame::Config config = watchingConfig(bots);
+            config.botSpeed = speed;
+
+            INFO(bots << " bots at speed " << speed);
+            REQUIRE(newgame::estimatedMinutes(config) == minutes[speed][bots - 2]);
+        }
+    }
+}
+
+// 8-1-8 has the same rounds but two blocks of eight cards, so 17 tricks a seat against 10.
+TEST_CASE("A watched game's estimate counts the tricks of an 8-1-8 game", "[new-game]")
+{
+    static constexpr int minutes[][5] = {
+        { 6, 9, 11, 14, 17 }, { 5, 6, 8, 11, 13 }, { 3, 4, 6, 7, 9 },
+        { 2, 2, 3, 4, 4 },    { 0, 0, 0, 0, 0 },
+    };
+
+    for(int speed = newgame::SlowestSpeed; speed <= newgame::FastestSpeed; speed++)
+    {
+        for(int bots = 2; bots <= 6; bots++)
+        {
+            newgame::Config config = watchingConfig(bots);
+            config.structure = GameStructure::S_818;
             config.botSpeed = speed;
 
             INFO(bots << " bots at speed " << speed);
