@@ -13,6 +13,7 @@ class QMainWindow;
 QT_END_NAMESPACE
 
 class CardArtWindow;
+class GameTimer;
 class MenuBar;
 
 // The window's menu bar - File, Game and View - and the actions in its menus. What a row
@@ -26,6 +27,9 @@ public:
     // on the window after it: that makes a QMenuBar, and installing that deletes this bar.
     // `logAction` is the log dock's own toggle, which goes in View as its Log row.
     WindowMenus(QMainWindow* window, QAction* logAction, const Theme& theme);
+
+    // The game's time in the middle of the bar, which the window starts and stops.
+    [[nodiscard]] GameTimer* gameTimer() const;
 
 public slots:
     // Pause is greyed while the pause menu may not go up.

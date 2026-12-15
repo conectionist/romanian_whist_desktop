@@ -5,6 +5,7 @@
 #include "WindowDriving.h"
 #include "paint/Theme.h"
 #include "ui/DropdownMenu.h"
+#include "ui/GameTimer.h"
 #include "ui/MenuBar.h"
 
 #include <QAction>
@@ -23,6 +24,7 @@
 #include <QTest>
 #include <QWidget>
 
+#include <chrono>
 #include <cmath>
 #include <cstdlib>
 #include <functional>
@@ -33,6 +35,7 @@
 namespace
 {
 using driving::pump;
+using namespace std::chrono_literals;
 
 // A window holding a bar with the three menus MainWindow builds, and their rows.
 struct Fixture
@@ -214,6 +217,24 @@ int firstInkColumn(const QImage& image, const QRect& area, int background)
     return -1;
 }
 
+// The last row of the area with ink in it, found the way firstInkColumn() finds a column. The text
+// sits on its baseline, so this is where two lines of text agree or do not.
+int lastInkRow(const QImage& image, const QRect& area, int background)
+{
+    constexpr int clearStep = 80;
+
+    for(int y = area.bottom(); y >= area.top(); y--)
+    {
+        for(int x = area.left(); x <= area.right(); x++)
+        {
+            if(!near(image.pixelColor(x, y), image.pixelColor(background, y), clearStep))
+                return y;
+        }
+    }
+
+    return -1;
+}
+
 }
 
 TEST_CASE("The menu bar is 46 high with File Game and View at the left", "[menu-bar]")
@@ -250,7 +271,98 @@ TEST_CASE("The menu bar is 46 high with File Game and View at the left", "[menu-
     REQUIRE(buttons.at(0)->x() == menubar::sidePadding);
     REQUIRE(buttons.at(1)->x() == buttons.at(0)->x() + buttons.at(0)->width() + menubar::itemGap);
     REQUIRE(buttons.at(2)->x() == buttons.at(1)->x() + buttons.at(1)->width() + menubar::itemGap);
-    REQUIRE(fixture.bar->findChildren<QWidget*>(Qt::FindDirectChildrenOnly).size() == 3);
+
+    // The three buttons and the game timer, and nothing else.
+    const QList<QWidget*> children =
+        fixture.bar->findChildren<QWidget*>(Qt::FindDirectChildrenOnly);
+    REQUIRE(children.size() == 4);
+    REQUIRE(children.contains(fixture.bar->gameTimer()));
+}
+
+TEST_CASE("The game timer is hidden at first and lies in the middle of the bar", "[menu-bar]")
+{
+    Fixture fixture;
+
+    GameTimer* timer = fixture.bar->gameTimer();
+    REQUIRE(timer != nullptr);
+    REQUIRE(timer->parentWidget() == fixture.bar);
+    REQUIRE_FALSE(timer->isVisible());
+
+    timer->start();
+    REQUIRE(timer->isVisible());
+
+    // On the items' line, as tall as an item.
+    const MenuBarButton* view = fixture.button("menuView");
+    REQUIRE(timer->y() == view->y());
+    REQUIRE(timer->height() == view->height());
+
+    // Centred on the window, not on the room right of View, and clear of View at the least width
+    // the window has. In whole pixels: an odd room has no exact middle.
+    for(const int width : { 760, 1000, 1366, 1920 })
+    {
+        CAPTURE(width);
+
+        fixture.window.resize(width, 600);
+        pump(50);
+
+        REQUIRE(fixture.bar->width() == width);
+        REQUIRE(std::abs(2 * timer->x() + timer->width() - width) <= 1);
+        REQUIRE(timer->x() > view->x() + view->width());
+    }
+}
+
+TEST_CASE("The game timer lets the mouse through and takes no keyboard", "[menu-bar]")
+{
+    Fixture fixture;
+
+    GameTimer* timer = fixture.bar->gameTimer();
+    timer->start();
+    pump(20);
+
+    // Whatever is under it takes the click: the bar's own, which does nothing.
+    REQUIRE(timer->testAttribute(Qt::WA_TransparentForMouseEvents));
+    REQUIRE(fixture.bar->childAt(timer->geometry().center()) == nullptr);
+
+    REQUIRE(timer->focusPolicy() == Qt::NoFocus);
+}
+
+TEST_CASE("The game timer is drawn in the muted colour on the line of the menus' names",
+          "[menu-bar]")
+{
+    driving::FakeClock clock;
+    Fixture fixture;
+
+    // A time with figures on both sides of the colon, which does not change while the test looks.
+    // Belleza's figures are old-style, so some, 4 and 7 among them, hang below the baseline: these
+    // stand on it.
+    GameTimer* timer = fixture.bar->gameTimer();
+    clock.installOn(*timer);
+    timer->start();
+    clock.now += 10min + 20s;
+    timer->refresh();
+    pump(50);
+
+    REQUIRE(timer->text() == QStringLiteral("10:20"));
+
+    QImage image = fixture.bar->grab().toImage().convertToFormat(QImage::Format_ARGB32);
+    image.setDevicePixelRatio(1.0);
+    image = image.scaled(fixture.bar->size());
+
+    // The brightest pixel is one a figure covers whole: muted, where the names are cream.
+    const Theme::TablePalette& palette = Theme::dark().table;
+    REQUIRE(near(brightestIn(image, timer->geometry()), palette.muted, 16));
+
+    // Right of everything, where the bar is bare, is the background to tell ink from.
+    const int bare = image.width() - 20;
+    const QRect file = fixture.button("menuFile")->geometry();
+
+    const int nameBottom = lastInkRow(image, file, bare);
+    const int timeBottom = lastInkRow(image, timer->geometry(), bare);
+
+    // Both lines stand on one baseline, to a pixel: rasterisers differ in how they snap one.
+    REQUIRE(nameBottom >= 0);
+    REQUIRE(timeBottom >= 0);
+    REQUIRE(std::abs(timeBottom - nameBottom) <= 1);
 }
 
 TEST_CASE("A bar button is as wide as its padding and label", "[menu-bar]")

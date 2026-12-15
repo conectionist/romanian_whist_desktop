@@ -5,6 +5,7 @@
 
 #include "table/BidStripItem.h"
 #include "table/TableButtonItem.h"
+#include "ui/GameTimer.h"
 #include "ui/NewGameDialog.h"
 #include "ui/Overlay.h"
 
@@ -27,6 +28,7 @@
 #include <QTimer>
 #include <QWidget>
 
+#include <chrono>
 #include <functional>
 #include <memory>
 #include <source_location>
@@ -38,6 +40,23 @@
 
 namespace driving
 {
+
+// The time a game timer reads in a test. It stands where it is put and moves only when the test
+// moves it, so what the timer shows does not depend on how fast the machine is. It has to outlive
+// the timer that reads it, and stay where it is.
+struct FakeClock
+{
+    GameTimer::Clock::time_point now;
+
+    FakeClock() = default;
+    FakeClock(const FakeClock&) = delete;
+    FakeClock& operator=(const FakeClock&) = delete;
+
+    void installOn(GameTimer& timer)
+    {
+        timer.setClock([this] { return now; });
+    }
+};
 
 // Runs the event loop for a while. Not a sleep: the queued snapshots this is waiting for are
 // delivered by the loop, so a blocking wait would hold the very thread that has to deliver them.

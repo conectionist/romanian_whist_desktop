@@ -14,6 +14,7 @@
 #include <vector>
 
 class DropdownMenu;
+class GameTimer;
 
 // The mock-up's menu bar, page.html's .menubar. A widget of our own, installed with
 // QMainWindow::setMenuWidget(), so that it is painted to the mock-up's numbers and not a
@@ -152,6 +153,9 @@ public:
 
     void setTheme(const Theme& theme);
 
+    // The game's time, in the middle of the bar and hidden until a game starts.
+    [[nodiscard]] GameTimer* gameTimer() const;
+
     // For tests.
     [[nodiscard]] MenuBarShadow* shadow() const;
     [[nodiscard]] const std::vector<MenuBarButton*>& buttons() const;
@@ -190,6 +194,9 @@ private:
     // Lays the shadow along the bar's bottom edge and raises it.
     void placeShadow();
 
+    // Centres the timer on the bar. The row would centre it in the room View leaves.
+    void placeTimer();
+
     void addMenu(DropdownMenu* menu, const QString& name);
 
     // The panel's top-left corner, in global coordinates.
@@ -219,6 +226,9 @@ private:
     // A sibling, not a child, so the bar does not own it: guarded, and deleted
     // with the bar if the window has not already taken it down.
     QPointer<MenuBarShadow> shade;
+
+    // Placed by hand, not in the row. Qt owns it through the bar, so this is a handle.
+    GameTimer* timer = nullptr;
 };
 
 #endif

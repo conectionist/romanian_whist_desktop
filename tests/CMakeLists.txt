@@ -65,6 +65,7 @@ add_executable(desktop_tests
     TableViewTests.cpp
     HudTests.cpp
     MenuBarTests.cpp
+    GameTimerTests.cpp
     RulesSheetTests.cpp
     SettingsSheetTests.cpp
     OverlayTests.cpp

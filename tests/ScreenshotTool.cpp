@@ -21,6 +21,7 @@
 #include "tutorial/Coach.h"
 #include "ui/DropdownMenu.h"
 #include "ui/GameOverPanel.h"
+#include "ui/GameTimer.h"
 #include "ui/HistorySheet.h"
 #include "ui/LanguageDialog.h"
 #include "ui/LastTrickSheet.h"
@@ -54,6 +55,7 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cmath>
 #include <cstddef>
 #include <iostream>
@@ -68,11 +70,13 @@
 // QApplication TestApp.cpp builds and the card art, which a separate target would compile again.
 namespace
 {
+using namespace std::chrono_literals;
 using driving::answerModalStrictly;
 using driving::clickBid;
 using driving::DialogAnswer;
 using driving::pump;
 using driving::pumpUntil;
+using driving::requireChild;
 using shots::describe;
 using shots::fillShotDialog;
 using shots::firstPlayableSlot;
@@ -176,8 +180,23 @@ bool clickLowestBid(BidStripItem& strip)
     return false;
 }
 
+// The window's game timer at `elapsed` and staying there, so that two runs' pictures show the same
+// time and can be compared.
+void holdTimerAt(MainWindow& window, std::chrono::seconds elapsed)
+{
+    GameTimer* timer = requireChild<GameTimer>(window);
+
+    // Started on a clock that has not moved, then moved on: the timer cannot be set to a time.
+    const GameTimer::Clock::time_point began = GameTimer::Clock::now();
+    timer->setClock([began] { return began; });
+    timer->start();
+    timer->setClock([began, elapsed] { return began + elapsed; });
+}
+
 void capture(MainWindow& window, const TableScene& scene, const Capture& shot, const QString& dir)
 {
+    holdTimerAt(window, 12min + 47s);
+
     // The engine is parked on the prompt, so nothing moves while the last frame
     // settles.
     pump(200);

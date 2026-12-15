@@ -3,6 +3,7 @@
 #include "paint/Fonts.h"
 #include "paint/Shadows.h"
 #include "ui/DropdownMenu.h"
+#include "ui/GameTimer.h"
 
 #include <QAction>
 #include <QApplication>
@@ -269,6 +270,8 @@ MenuBar::MenuBar(const Items& given, QWidget* window) : QWidget(window)
         row->addWidget(button);
 
     row->addStretch(1);
+
+    timer = new GameTimer(this);
 }
 
 MenuBar::~MenuBar()
@@ -329,7 +332,14 @@ void MenuBar::setTheme(const Theme& _theme)
     if(shade)
         shade->setTheme(theme);
 
+    timer->setTheme(theme);
+
     update();
+}
+
+GameTimer* MenuBar::gameTimer() const
+{
+    return timer;
 }
 
 MenuBarShadow* MenuBar::shadow() const
@@ -561,6 +571,7 @@ void MenuBar::resizeEvent(QResizeEvent* event)
 {
     QWidget::resizeEvent(event);
     placeShadow();
+    placeTimer();
 }
 
 void MenuBar::moveEvent(QMoveEvent* event)
@@ -578,4 +589,11 @@ void MenuBar::placeShadow()
 
     // Over the central widget, which the window may have been given after this.
     shade->raise();
+}
+
+void MenuBar::placeTimer()
+{
+    // On the items' line: centred in the bar above its border.
+    timer->move((width() - timer->width()) / 2,
+                (height() - menubar::borderWidth - timer->height()) / 2);
 }
