@@ -102,7 +102,7 @@ newgame::Config playingConfig(int opponents = 3)
     newgame::Config config;
     config.human = PlayerProfile{ "Dan", Gender::Male };
 
-    static const char* names[] = { "Ana", "Bogdan", "Cristina", "Elena", "Florin" };
+    static const char* names[] = { "Ana", "Bogdan", "Cristina", "Elena", "Florin", "Gabi" };
 
     for(int i = 0; i < opponents; i++)
     {
@@ -119,7 +119,7 @@ newgame::Config playingConfig(int opponents = 3)
 
 newgame::Config watchingConfig(int bots = 4)
 {
-    newgame::Config config = playingConfig(bots > 5 ? 5 : bots);
+    newgame::Config config = playingConfig(bots);
     config.spectator = true;
     return config;
 }
@@ -683,9 +683,9 @@ TEST_CASE("The summary line names the round count it computed", "[new-game]")
     config.endWithForeheadAndHidden = false;
     REQUIRE(newgame::summaryText(config).contains(QString::number(newgame::roundCount(config))));
 
-    // And a watched game at the instant end of the slider - the one estimate that
-    // rounds to nothing - still says something, rather than promising a game of
-    // about zero minutes.
+    // And a watched game at the instant end of the slider, with no wait after a round -
+    // the one estimate that rounds to nothing - still says something, rather than
+    // promising a game of about zero minutes.
     config = watchingConfig();
     config.botSpeed = newgame::FastestSpeed;
     REQUIRE(newgame::estimatedMinutes(config) == 0);
@@ -813,6 +813,43 @@ TEST_CASE("A watched game's estimate follows the bot speed", "[new-game]")
     // Well under the game a person plays in: the bots alone are quick.
     config.botSpeed = newgame::DefaultSpeed;
     REQUIRE(newgame::estimatedMinutes(config) < newgame::estimatedMinutes(playingConfig(5)));
+}
+
+// Against whole games timed at each speed, from two bots to six: 5.6, 7.3, 9.2, 11.3 and 13.6
+// minutes at the slowest, and 1.4, 1.8, 2.3, 2.8 and 3.4 one step short of Instant.
+TEST_CASE("A watched game's estimate is the time the game takes", "[new-game]")
+{
+    static constexpr int minutes[][5] = {
+        { 6, 7, 9, 11, 14 }, { 4, 5, 7, 8, 10 }, { 3, 4, 5, 6, 7 },
+        { 1, 2, 2, 3, 3 },   { 0, 0, 0, 0, 0 },
+    };
+
+    for(int speed = newgame::SlowestSpeed; speed <= newgame::FastestSpeed; speed++)
+    {
+        for(int bots = 2; bots <= 6; bots++)
+        {
+            newgame::Config config = watchingConfig(bots);
+            config.botSpeed = speed;
+
+            INFO(bots << " bots at speed " << speed);
+            REQUIRE(newgame::estimatedMinutes(config) == minutes[speed][bots - 2]);
+        }
+    }
+}
+
+// The wait swaps each round's dwell for the time you take to press Continue, 5 seconds a round. By
+// hand, four bots at the default: 26 rounds and 96 tricks are 514 beats of 250 ms, 96 dwells of
+// 1.2 s and 26 waits of 5 s, 373.7 s. At Instant the 130 s of waits are all there is.
+TEST_CASE("A watched game that waits after each round counts the waits", "[new-game]")
+{
+    newgame::Config four = watchingConfig(4);
+    four.waitAfterEachRound = true;
+
+    four.botSpeed = newgame::DefaultSpeed;
+    REQUIRE(newgame::estimatedMinutes(four) == 6);
+
+    four.botSpeed = newgame::FastestSpeed;
+    REQUIRE(newgame::estimatedMinutes(four) == 2);
 }
 
 TEST_CASE("A fixed deal seeds the bots that draw, so the game repeats", "[new-game]")

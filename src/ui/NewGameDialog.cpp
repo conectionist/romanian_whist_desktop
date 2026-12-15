@@ -383,9 +383,9 @@ unsigned int trickCount(const newgame::Config& config)
     return 10u * newgame::seatCount(config) + 54u + (config.endWithForeheadAndHidden ? 2u : 0u);
 }
 
-// What the game spends waiting on the bots in a game you play, at `pacing`: a beat
-// after each bot's bid and one as the bidding ends, a beat before each bot's card,
-// and the dwell after each trick, and after each round unless the game waits there.
+// What the game spends waiting on the bots, at `pacing`: a beat after each bot's bid
+// and one as the bidding ends, a beat before each bot's card, and the dwell after each
+// trick, and after each round unless the game waits there.
 std::chrono::milliseconds botWaiting(const newgame::Config& config, const Pacing& pacing)
 {
     const long long bots = static_cast<long long>(config.bots.size());
@@ -395,43 +395,37 @@ std::chrono::milliseconds botWaiting(const newgame::Config& config, const Pacing
     const long long beats = rounds * (bots + 1) + tricks * bots;
     const long long dwells = tricks + (config.waitAfterEachRound ? 0 : rounds);
 
-    return pacing.beat * beats + pacing.trickDwell * dwells;
+    const std::chrono::milliseconds beat = config.spectator ? pacing.spectatorBeat : pacing.beat;
+
+    return beat * beats + pacing.trickDwell * dwells;
 }
 
 }
 
 int newgame::estimatedMinutes(const Config& config)
 {
-    // With you at the table, your pace is most of the game: about 30 minutes for
-    // two players and 5 more for each player added, with the bots at the default
-    // speed. Another speed adds or takes off what the bots then wait more or less.
-    if(!config.spectator)
+    std::chrono::milliseconds total = botWaiting(config, pacingFor(config.botSpeed));
+
+    if(config.spectator)
     {
+        // The bots' own thinking is left out: a few seconds a game at the strongest level.
+        if(config.waitAfterEachRound)
+            total += watchingPausePerRound * static_cast<long long>(roundCount(config));
+    }
+    else
+    {
+        // With you at the table, your pace is most of the game: about 30 minutes for
+        // two players and 5 more for each player added, with the bots at the default
+        // speed. Another speed adds or takes off what the bots then wait more or less.
         const int seats = static_cast<int>(seatCount(config));
-        const std::chrono::milliseconds measured =
-            std::chrono::minutes(playingMinutesForTwo
-                                 + playingMinutesPerSeat * std::max(seats - 2, 0));
 
-        const std::chrono::milliseconds total = measured
-                                              + botWaiting(config, pacingFor(config.botSpeed))
-                                              - botWaiting(config, pacingFor(DefaultSpeed));
-
-        // To the nearest minute: the measure is in whole minutes, and truncating
-        // would take one off it for a few seconds the bots save.
-        return static_cast<int>(std::lround(static_cast<double>(total.count()) / 60000.0));
+        total += std::chrono::minutes(playingMinutesForTwo
+                                      + playingMinutesPerSeat * std::max(seats - 2, 0));
+        total -= botWaiting(config, pacingFor(DefaultSpeed));
     }
 
-    // A watched game is the bots' pace: a rule of thumb off the slider. The
-    // schedule runs 1..8 and back, so it averages about four tricks a round at any
-    // table size. Each trick costs one spectator beat per seat plus one dwell.
-    const Pacing pacing = pacingFor(config.botSpeed);
-
-    constexpr int averageTricksPerRound = 4;
-
-    const auto perTrick = pacing.spectatorBeat * seatCount(config) + pacing.trickDwell;
-    const auto total = perTrick * averageTricksPerRound * roundCount(config);
-
-    return static_cast<int>(std::chrono::duration_cast<std::chrono::minutes>(total).count());
+    // To the nearest minute: truncating would take one off for a few seconds.
+    return static_cast<int>(std::lround(static_cast<double>(total.count()) / 60000.0));
 }
 
 QString newgame::lineupText(const Config& config)

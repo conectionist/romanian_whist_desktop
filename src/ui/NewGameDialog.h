@@ -19,6 +19,7 @@
 #include <QStringList>
 
 #include <array>
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <iterator>
@@ -169,12 +170,16 @@ unsigned int seatCount(const Config& config);
 // and S_818 the same backwards, so the structure does not change the count.
 unsigned int roundCount(const Config& config);
 
-// How long a game takes, in whole minutes, as a rule of thumb. With you playing,
-// your own pace is most of it: about 30 minutes for two players and 5 more for each
-// player added. A watched game goes at the bots' pace.
+// With you playing, your own pace is most of a game: about 30 minutes for two players
+// and 5 more for each player added.
 inline constexpr int playingMinutesForTwo = 30;
 inline constexpr int playingMinutesPerSeat = 5;
 
+// A watched game goes at the bots' pace. This is added for each round when the game waits
+// for Continue: a guess at how long you look at the round sheet.
+inline constexpr std::chrono::seconds watchingPausePerRound{ 5 };
+
+// How long a game takes, in whole minutes, as a rule of thumb.
 int estimatedMinutes(const Config& config);
 
 // The live line: "26 rounds - about 20 minutes". The count is exact, and the time
