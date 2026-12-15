@@ -414,9 +414,8 @@ int newgame::estimatedMinutes(const Config& config)
     }
     else
     {
-        // With you at the table, your pace is most of the game: about 30 minutes for
-        // two players and 5 more for each player added, with the bots at the default
-        // speed. Another speed adds or takes off what the bots then wait more or less.
+        // The playing minutes are with the bots at the default speed. Another speed
+        // adds or takes off what the bots then wait more or less.
         const int seats = static_cast<int>(seatCount(config));
 
         total += std::chrono::minutes(playingMinutesForTwo

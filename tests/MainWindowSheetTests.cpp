@@ -323,7 +323,7 @@ TEST_CASE("Settings' card animations change the table of a game in play", "[main
 
 // A watched game dealt at the slowest pace and sped to the fastest from Settings reaches its end
 // inside a deadline the slowest pace could not meet. Two bots over 20 rounds at the slowest take
-// about four minutes (a 500 ms beat a card and 2.4 s a trick), and at the fastest a second or two.
+// about five and a half minutes, and at the fastest a second or two.
 TEST_CASE("Settings speeds up the game in play", "[main-window]")
 {
     MainWindow window;
