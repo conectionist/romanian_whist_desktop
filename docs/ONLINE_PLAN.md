@@ -69,11 +69,15 @@ with the rest of the client while the work goes on.
 
 1. **Solo play stays offline.** The client opens no connection until the player chooses Play online.
 2. **The client applies no rule of the game online.** Legal cards, the barred bid, the winner of a
-   trick and every score come from the server.
+   trick and every score come from the server. The one exception is the final ranking after a return to
+   a game that is over, which the server does not send again (trap 15).
 3. **The local game does not change.** The existing tests pass without edits, other than the ones a
    renamed type forces.
 4. **A message the client does not know is ignored,** and so is a field it does not know. The server
    adds both within a version (`stillHere` came that way), and an installed client cannot be reloaded.
+   A value it does not know never costs it the message: an unknown level is shown as a computer player
+   with no level named, an unknown presence as `here`, an unknown error code as a general sentence, and
+   an unknown event only draws its snapshot.
 5. **Text from other people is plain text,** everywhere, tooltips included.
 6. **Every new string is in English and Romanian** when its phase closes. The web app's Romanian for
    the same sentences is in its `src/i18n/ro.page.json`.
@@ -82,17 +86,18 @@ with the rest of the client while the work goes on.
 
 ### The seam
 
-`MainWindow` connects to nine `GameController` signals. Two are for local play only (`stepReached`, for
-the tutorial, and `foreheadRoundHeld`). It answers through `controller.provider()->submit()` in
-`onBidChosen()` and `onCardPicked()`.
+`MainWindow` connects to nine `GameController` signals. One is for local play only: `stepReached`, for
+the tutorial. It answers through `controller.provider()->submit()` in `onBidChosen()` and
+`onCardPicked()`.
 
 So the two kinds of game share a small base class, `GameSource`, and the window listens to it:
 
 ```
                     GameSource   signals: stateChanged, betRequested, cardRequested,
                         |                 roundScored, gameOver, gameStopped, gameFailed,
-                        |                 promptWithdrawn (new)
-                        |        answer(promptId, choice)
+                        |                 foreheadRoundHeld,
+                        |                 gameBegan (new), promptWithdrawn (new)
+                        |        answer(promptId, choice), releaseForeheadRound()
             +-----------+-----------+
       GameController           OnlineGame
       engine, game thread      WebSocket, GUI thread
@@ -101,6 +106,14 @@ So the two kinds of game share a small base class, `GameSource`, and the window 
 `GameController` keeps `prepare()`, `start()`, `stop()` and the rest: they are about the engine, and
 `OnlineGame` has no use for them. `OnlineGame` lives on the GUI thread, so it needs no mutex, no queued
 metatypes and no purge of queued signals.
+
+- **`gameBegan`** tells the window to clear what belongs to the last game. Today only
+  `MainWindow::startGame()` does that: the prompts, the fan, the table's motion, the sheets, the history
+  and the table's state. That part moves into a function of its own, which `startGame()` and
+  `gameBegan` both use.
+- **`foreheadRoundHeld`** asks for the Forehead notice. The local game waits behind it. `OnlineGame`
+  raises it when a Forehead round starts, and holds nothing on the server: it only keeps your
+  `betRequested` back until `releaseForeheadRound()`, so that the bid strip comes after the notice.
 
 ### New code, in `src/online/`
 
@@ -118,20 +131,25 @@ The screens go in `src/ui/`, beside the sheets they resemble.
 
 | From the server | To the window |
 |---|---|
+| `game` with `gameStarted` | `gameBegan`, before anything else |
 | `game`, any event | `stateChanged`, first, as `GameBridge::publish()` does |
+| `game` with `roundStarted`, in a Forehead round | then `foreheadRoundHeld` |
 | `game` with `roundScored` | then `roundScored` |
 | `game` with `gameOver` | then `gameOver` |
 | `game` with `gameStopped` | `gameFailed`, **not** `gameStopped`: see [trap 1](#4-traps) |
 | `prompt`, kind `bet` | `betRequested` |
 | `prompt`, kind `play` | `cardRequested` |
-| `promptClosed` by `computer` | `promptWithdrawn`: the strip and the fan let go |
-| `sync` | The table is redrawn whole, then the open prompt, if any |
-| `tableState`, `held`, `stillHere`, `restarting`, `error` | Signals of `OnlineGame`'s own, for the lobby and the notices |
+| `promptClosed` by `computer` | `promptWithdrawn`: the strip, the fan and the trick panel let go, and the Forehead notice goes |
+| `sync` | `gameBegan`, since a `sync` replaces everything. Then the table is redrawn whole, with its history and last trick, then the `sync`'s prompt. A prompt that was open before and is not in the `sync` is gone: the computer may have answered it |
+| `tableState` with the state `closed` | A signal of its own: the table is gone, and nothing more comes from it |
+| Any other `tableState`, `held`, `stillHere`, `restarting`, `error` | Signals of `OnlineGame`'s own, for the lobby and the notices |
 
 ### What conversion has to get right
 
 - **`SeatView::isHuman` means "you"**, not "a person". Online it is `seat == snapshot.you`.
 - **Names come with the snapshot; gender and portrait come from `tableState.seats`.**
+- **A round result has no names, no seat numbers and no "you".** Its seats are in table order, so all
+  three come from the position and the snapshot. In a `sync` that goes for every round of the history.
 - **Rounds are 0-based on the wire** and 1-based in `GameSnapshot` and `RoundResult`.
 - **Your own cards go to `GameSnapshot::hand`, never to your `SeatView::hand`,** which is for the
   other seats in a Forehead round.
@@ -155,11 +173,14 @@ Each was found by reading the code as it is now. The last column is the phase th
 | 5 | **The round sheet would stay up after the game moved on.** `dropUnwaitedRoundSheet()` leaves a held sheet alone, because locally only Continue ends the hold. Online it ends by itself after 30 s | Hide the sheet when the game's next message arrives | 2 |
 | 6 | **A prompt can be taken back.** Locally it stays until it is answered. Online the turn timer runs out and the computer moves | `promptWithdrawn` | 2 |
 | 7 | **Rules would describe the wrong game.** `showRules()` reads `lastConfig`, the last local game's setup | Online, build the `newgame::Config` from the table's settings | 2 |
-| 8 | **File > New Game, during an online game, would start a local one over it** | Greyed while at a table | 2 |
+| 8 | **New Game and Play again would start a local game over the online table, and Main menu would leave it without telling the server.** The last two are on the results panel, so a finished game does not make them safe | New Game and Play again are greyed while at a table. Every way to the main menu sends `leaveTable` | 2 |
 | 9 | **History and Last trick would be empty after a reconnect.** `OverlayStack` fills them from signals as they pass | A way to hand it the `sync`'s `history` and `lastTrick` | 3 |
 | 10 | **A name with markup in it would be drawn as markup in a tooltip.** The sheets' labels are plain text already, but `SheetTable` gives long names to `setToolTip()`, which guesses. Locally you type the names yourself; online others do | Escape what goes into a tooltip | 2 |
 | 11 | **The client saves nothing today,** and `QSettings` needs an organisation name, which `main()` does not set | Set it, and check that the window class and the `.desktop` match still hold | 1 |
 | 12 | **An old client stops working when the protocol changes.** The server accepts only its own version, and an installed client cannot reload itself as the web app does | [D1](#7-decisions-with-defaults) | 5 |
+| 13 | **A second game at the same table would start on the first one's leftovers:** the results panel still up, Esc and Pause dead, and a history of both games. The host can start one at any time, and no `startGame()` runs here to clear the window | `gameBegan` | 2 |
+| 14 | **Showing that someone went away could make your cards unclickable.** Presence arrives in `tableState`, and the name panels are drawn from the snapshot, so raising `stateChanged` is the obvious way to redraw them. But `render()` always disarms the fan, and no new `prompt` follows to arm it | Presence reaches the name panels by a way of its own, never through `stateChanged` | 3 |
+| 15 | **A game that ended while you were away would show no results.** Standings come only with the `gameOver` event, and a `sync` has none | Rank the snapshot's totals, as the web app's `resultFromSnapshot()` does | 3 |
 
 ## 5. Phases
 
@@ -182,17 +203,23 @@ First, because it is the one part that can work on every developer's machine and
   `clang-tidy`. CI uses Qt 6.10.3, not the 6.11 used locally.
 - `tls` taken off both plugin denylists in `CMakeLists.txt`, Linux and Windows. macOS has no denylist.
 - A hidden command-line option, `--check-online`. It connects to the server, says `hello`, prints the
-  server's version or the reason it could not, and exits. It runs before the language dialog, which
-  would otherwise wait for an answer.
+  server's version or the reason it could not, and exits with 0 only after a `welcome`. It runs before
+  the language dialog, which would otherwise wait for an answer.
 - The "Verify the deploy" steps fail when there is no TLS plugin in the package. The Linux smoke test
   also checks that the packaged client has working TLS on all three Ubuntu versions. That needs the
   system's OpenSSL added to its package list ([D4](#7-decisions-with-defaults)).
+- `libgssapi-krb5-2` in that list too. Qt WebSockets brings in Qt Network, which cannot load without it,
+  and then the client does not start at all, solo play included. The list stands for what a stock Ubuntu
+  desktop has, so check first that all three have this library. If one does not, the package ships it,
+  as it ships `libxcb-cursor`.
 
 **Done when**
 
 - `--check-online` gets a `welcome` from `wss://online.ewhist.ro/ws` out of the **packaged** Linux,
   Windows and macOS builds. One run of it in the Windows and macOS CI jobs is enough, and is then
-  taken out: a pull request should not fail because the live server is down.
+  taken out: a pull request should not fail because the live server is down. The Windows step needs
+  `shell: bash`: PowerShell, the default there, does not wait for a program with a window, so the step
+  would pass whatever happened.
 - The growth of each package is written down.
 
 ### Phase 1: The protocol — M
@@ -207,6 +234,9 @@ No change on screen.
 - `Connection`:
   - it sends `hello` with the protocol version, the saved token and `language::current()`, and waits
     for `welcome`, then `sync`;
+  - it pings the server every 10 seconds, and counts the connection as lost after 20 seconds with
+    nothing heard. A network that goes quiet closes no socket, so nothing else would say so. The server
+    answers pings by itself, and they do not count against its message limit;
   - after a drop it tries again in 1, 2, 4, 8 and then every 15 seconds;
   - it does not try again after `openElsewhere`, or two clients would take the seat from each other
     for ever, nor after `version`;
@@ -217,15 +247,19 @@ No change on screen.
 - `--server <url>`, for a local server. The default is `wss://online.ewhist.ro/ws`.
 
 **Follow:** the web app's `src/net/` (`connection.ts`, `decode.ts`), `src/play/store.ts` and
-`src/play/model.ts`, which already aims for the shape of `GameSnapshot`.
+`src/play/model.ts`, which already aims for the shape of `GameSnapshot`. But not `decode.ts`'s
+strictness: it refuses a message for any field or value it does not know, which is right for a web app
+released with its server and breaks rule 4 here.
 
 **Done when**
 
-- Every sample decodes, and one with an added field and one of an unknown type are accepted.
+- Every sample decodes. So does one with an added field, one of an unknown type, and one each with an
+  unknown level, presence, event and error code.
 - Each line of [What conversion has to get right](#what-conversion-has-to-get-right) has a test.
 - A blind prompt and the snapshot around it are shown to carry no card of yours.
 - `Connection` is tested against a `QWebSocketServer` inside the test: the first `hello`, a drop and a
-  return with the token, and each case above where it must not simply try again.
+  return with the token, a server that goes quiet without closing, and each case above where it must
+  not simply try again.
 
 ### Phase 2: A game at the table — M
 
@@ -238,21 +272,32 @@ The first online game, with the lobby left to the web app. This is where the pla
 - `OnlineGame`, and `--join <code>` on the command line. Someone makes the table on the web app, the
   client joins it, and the host starts the game. The option stays useful later, so no screen is built
   here to be thrown away.
-- Traps 1, 4, 5, 6, 7, 8 and 10:
+- `--name <name>` beside it, since the server seats nobody without a name, a gender and a portrait that
+  suits it. Until phase 4 the gender is New Game's default and the portrait is the first in the
+  catalogue that suits it. `PlayerProfile::avatar` is empty until a local game is dealt, and the server
+  refuses an empty one.
+- Traps 1, 4, 5, 6, 7, 8, 10 and 13:
   - **Esc and Pause** raise "Leave the table?", with Stay and Leave table. Leaving sends `leaveTable`
-    and returns to the main menu.
+    and returns to the main menu. So does Main menu on the results panel, without asking.
   - **Rules, History and Last trick** open over the game, which goes on behind them.
   - **Settings** shows the animation speed alone ([D6](#7-decisions-with-defaults)).
-  - **The Forehead notice** is shown and holds nothing ([D7](#7-decisions-with-defaults)).
+  - **The Forehead notice** is shown and holds nothing on the server
+    ([D7](#7-decisions-with-defaults)).
   - **Continue** on the round sheet sends `continue`.
   - **Closing the window** keeps your seat ([D5](#7-decisions-with-defaults)).
-- After `leaveTable`, whatever still arrives from that game is dropped until the `sync` that says you
-  are at no table.
+- After `leaveTable`, whatever still arrives from that game is dropped, until the first of these:
+  - a `sync` with no table: you have left;
+  - a `sync` with a table: the connection was lost before the server heard you, and you have your seat
+    again, so `leaveTable` is sent once more;
+  - an `error`: leaving was refused, and the table is shown again;
+  - the table's `closed`.
 
 **Done when**
 
 - A whole game of 1-8-1 is played against a person on the web app, its Forehead and Hidden rounds
   included.
+- A second game is played at the same table, after a local one in the same window, and neither leaves
+  anything behind.
 - Every row of the trap table marked 2 has a test.
 - It is known whether messages that arrive in a burst need a queue. Play at Instant speed, and once
   with the connection held back for a few seconds. The result is written in the outcome
@@ -262,8 +307,13 @@ The first online game, with the lobby left to the web app. This is where the pla
 
 **Work**
 
-- **Coming back.** A `sync` in the middle of a game redraws the table with no animation, restores the
-  open prompt, and gives `OverlayStack` the history and the last trick (trap 9).
+- **Coming back.** What a `sync` shows depends on what happened meanwhile:
+  - the game goes on: the table is redrawn with no animation, `OverlayStack` gets the history and the
+    last trick (trap 9), and the open prompt comes back, if there still is one;
+  - the game is over: the results panel, with the ranking worked out here (trap 15);
+  - you are at no table: the main menu, with a notice that says so.
+- **A table the server closed,** after five minutes with nobody there: back to the main menu, with the
+  same notice. Every prompt and sheet of its game goes.
 - **Notices,** which the client has nothing like: one strip of them at the top of the table, in the
   panels' style. They say that:
   - the connection was lost and is being tried again;
@@ -272,9 +322,12 @@ The first online game, with the lobby left to the web app. This is where the pla
   - the server is restarting, and until when games may go on.
 - **"Are you still there?"** A notice with a button that sends `back`. Any other message sent in time
   is an answer too, so playing a card takes the notice down.
+- **Taking your seat back.** Once a computer player has your seat, for this or any other reason, you get
+  no more prompts. So a second notice stays up for as long as that lasts: "A computer player is playing
+  for you", with an I'm back button that also sends `back`.
 - **Your turn's countdown:** a ring round your name panel for the last 15 seconds, as the web app has.
 - **Who is here,** on the name panels: away, or a computer player standing in. It is said in words or
-  by a shape as well as by colour, as [`DECISIONS.md`](DECISIONS.md) requires.
+  by a shape as well as by colour, as [`DECISIONS.md`](DECISIONS.md) requires. Trap 14 is here.
 - **Time** is counted from when a message arrived, since the server sends the milliseconds left and
   not a time of day.
 
@@ -284,8 +337,14 @@ The first online game, with the lobby left to the web app. This is where the pla
 
 - the network is cut for 10 seconds on your turn, and you come back to the same prompt;
 - it is cut for a minute, and you take your seat back from the computer player;
+- it goes quiet without closing, by a firewall rule that drops the packets, and the notice is up within
+  20 seconds;
+- it is cut during the last trick, and you come back to the results;
 - the client is killed, started again, and is back in the game;
 - your turn runs out;
+- someone else goes away on your turn, and you can still play your card;
+- "Are you still there?" goes unanswered, and I'm back gives you the seat again;
+- the table is closed by the server, with `online_idle_ms` set short in its `config.json`;
 - the same seat is opened from a second client;
 - the server is stopped while a game runs.
 
