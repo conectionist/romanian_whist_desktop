@@ -52,6 +52,7 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <iostream>
@@ -76,6 +77,7 @@ using driving::requireChild;
 using shots::describe;
 using shots::fillShotDialog;
 using shots::firstPlayableSlot;
+using shots::holdTimerAt;
 
 // Where the pictures go: `WHIST_README_DIR`, or shots/readme under the current directory, which
 // .gitignore keeps out of a commit. The Romanian ones go under ro/ and the recordings' frames
@@ -685,12 +687,22 @@ void closeSheet(Play& play, Sheet sheet)
         requireChild<QPushButton>(play.window, "closeHistory")->click();
 }
 
+// How far into the game a picture of `round` is: a minute and a half a round, which for 26 rounds
+// is about what New Game estimates, and the middle of the round shown.
+std::chrono::seconds timeInto(unsigned int round)
+{
+    return std::chrono::seconds(90) * round - std::chrono::seconds(45);
+}
+
 void take(Play& play, const Shot& shot, const QString& dir)
 {
     play.settle();
 
     const std::shared_ptr<const GameSnapshot> s = play.scene->lastSnapshot();
     REQUIRE(s != nullptr);
+
+    // The timer is in the picture, and a real game's time is different on every run.
+    holdTimerAt(play.window, timeInto(s->roundNumber));
 
     openSheet(play, shot.sheet);
     pump(200);

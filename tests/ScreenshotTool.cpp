@@ -21,7 +21,6 @@
 #include "tutorial/Coach.h"
 #include "ui/DropdownMenu.h"
 #include "ui/GameOverPanel.h"
-#include "ui/GameTimer.h"
 #include "ui/HistorySheet.h"
 #include "ui/LanguageDialog.h"
 #include "ui/LastTrickSheet.h"
@@ -76,10 +75,10 @@ using driving::clickBid;
 using driving::DialogAnswer;
 using driving::pump;
 using driving::pumpUntil;
-using driving::requireChild;
 using shots::describe;
 using shots::fillShotDialog;
 using shots::firstPlayableSlot;
+using shots::holdTimerAt;
 
 // What a picture is expected to show, read back off the scene's snapshot. The decision count is
 // only as good as its assumptions, such as the engine prompting for a forced card, and a change in
@@ -178,19 +177,6 @@ bool clickLowestBid(BidStripItem& strip)
     }
 
     return false;
-}
-
-// The window's game timer at `elapsed` and staying there, so that two runs' pictures show the same
-// time and can be compared.
-void holdTimerAt(MainWindow& window, std::chrono::seconds elapsed)
-{
-    GameTimer* timer = requireChild<GameTimer>(window);
-
-    // Started on a clock that has not moved, then moved on: the timer cannot be set to a time.
-    const GameTimer::Clock::time_point began = GameTimer::Clock::now();
-    timer->setClock([began] { return began; });
-    timer->start();
-    timer->setClock([began, elapsed] { return began + elapsed; });
 }
 
 void capture(MainWindow& window, const TableScene& scene, const Capture& shot, const QString& dir)

@@ -217,8 +217,8 @@ int firstInkColumn(const QImage& image, const QRect& area, int background)
     return -1;
 }
 
-// The last row of the area with ink in it, found the way firstInkColumn() finds a column. The text
-// sits on its baseline, so this is where two lines of text agree or do not.
+// The last row of the area with ink in it: a pixel a clear step from the one at `background` in its
+// own row. The text sits on its baseline, so this is where two lines of text agree or do not.
 int lastInkRow(const QImage& image, const QRect& area, int background)
 {
     constexpr int clearStep = 80;
@@ -296,8 +296,9 @@ TEST_CASE("The game timer is hidden at first and lies in the middle of the bar",
     REQUIRE(timer->y() == view->y());
     REQUIRE(timer->height() == view->height());
 
-    // Centred on the window, not on the room right of View, and clear of View at the least width
-    // the window has. In whole pixels: an odd room has no exact middle.
+    // Centred on the window, not on the room right of View, and clear of View. In whole pixels: an
+    // odd room has no exact middle. The window is never narrower than 1366, so 760 is a harder case
+    // for the clearance than it will meet.
     for(const int width : { 760, 1000, 1366, 1920 })
     {
         CAPTURE(width);

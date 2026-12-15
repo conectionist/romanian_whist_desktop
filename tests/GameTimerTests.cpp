@@ -117,8 +117,6 @@ TEST_CASE("The tick is aimed at the next whole second of the game", "[game-timer
 
     fixture.timer->start();
 
-    // A single shot, and precise: an interval of a second would drift past each second's end, and
-    // a figure would sooner or later be skipped.
     QTimer* tick = fixture.tick();
     REQUIRE(tick != nullptr);
     REQUIRE(tick->isSingleShot());
@@ -176,7 +174,7 @@ TEST_CASE("A stopped timer keeps the time it had and stays shown", "[game-timer]
     fixture.timer->start();
     fixture.pass(5s);
 
-    // The total at this moment, not at the last tick: the clock moved on since the last refresh.
+    // The clock moves on past the last refresh, which no tick has read.
     fixture.clock.now += 2s;
     fixture.timer->stop();
 

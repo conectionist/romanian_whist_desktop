@@ -1,9 +1,11 @@
 #ifndef SHOT_DRIVING_H
 #define SHOT_DRIVING_H
 
+#include "MainWindow.h"
 #include "WindowDriving.h"
 #include "core/GameSnapshot.h"
 #include "table/HandItem.h"
+#include "ui/GameTimer.h"
 #include "ui/NewGameDialog.h"
 
 #include <QCheckBox>
@@ -16,6 +18,7 @@
 #include <QString>
 #include <QStringList>
 
+#include <chrono>
 #include <cstddef>
 #include <memory>
 #include <optional>
@@ -28,6 +31,19 @@ namespace shots
 
 using driving::DialogAnswer;
 using driving::need;
+
+// The window's game timer at `elapsed` and staying there, so that two runs' pictures show the same
+// time and can be compared.
+inline void holdTimerAt(MainWindow& window, std::chrono::seconds elapsed)
+{
+    GameTimer* timer = driving::requireChild<GameTimer>(window);
+
+    // Started on a clock that has not moved, then moved on: the timer cannot be set to a time.
+    const GameTimer::Clock::time_point began = GameTimer::Clock::now();
+    timer->setClock([began] { return began; });
+    timer->start();
+    timer->setClock([began, elapsed] { return began + elapsed; });
+}
 
 // The fields of `got` that are not what `want` asked for, by name. A field added to newgame::Config
 // that changes the game has to be added here, or the dialog is free to deal it at any value.

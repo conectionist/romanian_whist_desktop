@@ -66,8 +66,8 @@ protected:
     void paintEvent(QPaintEvent* event) override;
 
 private:
-    // Milliseconds since start(), never below zero: a clock set back leaves the time at 0:00 and
-    // does not count it backwards.
+    // Milliseconds since start(). A clock set back lowers the time, and only a fall below zero is
+    // prevented.
     [[nodiscard]] std::chrono::milliseconds sinceStart() const;
 
     Theme theme = Theme::light();
