@@ -13,6 +13,7 @@
 #include "ui/NewGameDialog.h"
 #include "ui/RoundSheet.h"
 #include "ui/RulesSheet.h"
+#include "ui/ScoreRaceSheet.h"
 #include "ui/SettingsSheet.h"
 
 #include <QAction>
@@ -33,6 +34,10 @@
 #include <QStackedWidget>
 #include <QString>
 #include <QTimer>
+#include <QVariantAnimation>
+
+#include <cstddef>
+#include <memory>
 
 // The Rules, Settings, round history and last trick sheets, and the corner buttons that open them.
 namespace
@@ -495,6 +500,136 @@ TEST_CASE("The standings open the whole history and its last round", "[main-wind
 
     REQUIRE(panel->isVisible());
     REQUIRE(window.focusWidget() == panel->findChild<QPushButton*>("playAgain"));
+}
+
+TEST_CASE("The standings open the score race, and Close and Esc come back to them", "[main-window]")
+{
+    MainWindow window;
+    window.resize(1000, 700);
+    window.show();
+    pump(200);
+
+    GameOverPanel* panel = window.findChild<GameOverPanel*>();
+    ScoreRaceSheet* race = window.findChild<ScoreRaceSheet*>();
+    TableScene* scene = window.findChild<TableScene*>();
+    REQUIRE(panel != nullptr);
+    REQUIRE(race != nullptr);
+    REQUIRE(scene != nullptr);
+
+    answerModalShortWatchedGame(window, 300);
+    requireChild<QPushButton>(window, "newGame")->click();
+
+    REQUIRE(pumpUntil(60000, [panel] { return panel->isVisible(); }));
+    REQUIRE_FALSE(race->isVisible());
+
+    const std::shared_ptr<const GameSnapshot> table = scene->lastSnapshot();
+    REQUIRE(table != nullptr);
+
+    const int rounds = static_cast<int>(table->roundCount);
+    REQUIRE(rounds > 0);
+
+    requireChild<QPushButton>(*panel, "gameOverRace")->click();
+
+    // Over the standings, which stay up under it, and playing from the first round.
+    REQUIRE(race->isVisible());
+    REQUIRE(panel->isVisible());
+    REQUIRE(race->isPlaying());
+
+    // Every round of the game, and the faces the table has.
+    ScoreRaceChart* chart = requireChild<ScoreRaceChart>(*race, "raceChart");
+    REQUIRE(chart->series().rounds() == rounds);
+    REQUIRE(requireChild<QSlider>(*race, "raceSlider")->maximum() == rounds);
+    REQUIRE(chart->series().players.size() == table->seats.size());
+
+    for(std::size_t i = 0; i < table->seats.size(); i++)
+    {
+        REQUIRE(chart->series().players[i].avatar == table->seats[i].avatar);
+        REQUIRE_FALSE(table->seats[i].avatar.empty());
+    }
+
+    // The keyboard on Play, so Space pauses.
+    QPushButton* play = requireChild<QPushButton>(*race, "racePlay");
+    REQUIRE(window.focusWidget() == play);
+
+    // Closed, back to the standings, the keyboard on Play again, and the race stopped.
+    KeyboardMovedOnHide qtsMove(requireChild<QPushButton>(*panel, "gameOverMainMenu"));
+    race->installEventFilter(&qtsMove);
+
+    requireChild<QPushButton>(*race, "closeRace")->click();
+    pump(50);
+
+    race->removeEventFilter(&qtsMove);
+
+    REQUIRE_FALSE(race->isVisible());
+    REQUIRE_FALSE(race->isPlaying());
+    REQUIRE(panel->isVisible());
+    REQUIRE(window.focusWidget() == panel->findChild<QPushButton*>("playAgain"));
+
+    // Opened again it starts from the first round, and Esc closes it as it closes every sheet.
+    requireChild<QPushButton>(*panel, "gameOverRace")->click();
+    REQUIRE(race->isVisible());
+    REQUIRE(race->isPlaying());
+    REQUIRE(race->step() == 0);
+
+    QKeyEvent escape(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
+    QCoreApplication::sendEvent(&window, &escape);
+
+    REQUIRE_FALSE(race->isVisible());
+    REQUIRE_FALSE(race->isPlaying());
+    REQUIRE(panel->isVisible());
+    REQUIRE(window.focusWidget() == panel->findChild<QPushButton*>("playAgain"));
+}
+
+TEST_CASE("The score race reads the table's card animations when it opens", "[main-window]")
+{
+    MainWindow window;
+    window.resize(1000, 700);
+    window.show();
+    pump(200);
+
+    GameOverPanel* panel = window.findChild<GameOverPanel*>();
+    ScoreRaceSheet* race = window.findChild<ScoreRaceSheet*>();
+    TableScene* scene = window.findChild<TableScene*>();
+    REQUIRE(panel != nullptr);
+    REQUIRE(race != nullptr);
+    REQUIRE(scene != nullptr);
+
+    answerModalShortWatchedGame(window, 300);
+    requireChild<QPushButton>(window, "newGame")->click();
+
+    REQUIRE(pumpUntil(60000, [panel] { return panel->isVisible(); }));
+
+    const int rounds = static_cast<int>(scene->lastSnapshot()->roundCount);
+    QVariantAnimation* clock = requireChild<QVariantAnimation>(*race, "raceClock");
+
+    const auto openedAt = [&](motion::Pace pace)
+    {
+        scene->setMotion(pace);
+        requireChild<QPushButton>(*panel, "gameOverRace")->click();
+        REQUIRE(race->isVisible());
+
+        const int length = clock->duration();
+        requireChild<QPushButton>(*race, "closeRace")->click();
+
+        return length;
+    };
+
+    // The game's own series, which the race is given when it opens.
+    requireChild<QPushButton>(*panel, "gameOverRace")->click();
+    const scorerace::Series series = requireChild<ScoreRaceChart>(*race, "raceChart")->series();
+    requireChild<QPushButton>(*race, "closeRace")->click();
+
+    // With the cards still, the bars do not slide and there is no finale, so the race is the
+    // shorter for it.
+    const int still = scorerace::scheduleFor(series, motion::Pace::Off).endMs();
+    const int moving = scorerace::scheduleFor(series, motion::Pace::Normal).endMs();
+
+    REQUIRE(series.rounds() == rounds);
+    REQUIRE(still < moving);
+
+    REQUIRE(openedAt(motion::Pace::Off) == still);
+    REQUIRE(openedAt(motion::Pace::Slow) == moving);
+    REQUIRE(openedAt(motion::Pace::Quick) == moving);
 }
 
 TEST_CASE("Last trick keeps the trick just won and a new game starts with none", "[main-window]")

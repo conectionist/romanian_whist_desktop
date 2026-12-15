@@ -11,6 +11,8 @@
 #include "ui/PauseOverlay.h"
 #include "ui/RoundSheet.h"
 #include "ui/RulesSheet.h"
+#include "ui/ScoreRace.h"
+#include "ui/ScoreRaceSheet.h"
 #include "ui/SettingsSheet.h"
 
 #include <QCoreApplication>
@@ -99,11 +101,18 @@ OverlayStack::OverlayStack(QStackedWidget* pages, MainMenuPage* menuPage, TableV
         hideMenuSheets();
     });
 
-    menuSheets = { rulesSheet, settingsSheet, historySheet, lastTrickSheet };
+    // Opened from the standings and closed back to them, as the history is.
+    raceSheet = new ScoreRaceSheet(pages);
+    raceSheet->setTheme(theme);
+    raceSheet->hide();
+
+    connect(raceSheet, &ScoreRaceSheet::closeRequested, this, &OverlayStack::hideMenuSheets);
+
+    menuSheets = { rulesSheet, settingsSheet, historySheet, lastTrickSheet, raceSheet };
 
     // Every sheet, as it comes up, lets the table's lit things go out under it.
-    sheets = { pauseOverlay,  roundSheet,   gameOverPanel, rulesSheet,
-               settingsSheet, historySheet, lastTrickSheet };
+    sheets = { pauseOverlay,  roundSheet,   gameOverPanel,  rulesSheet,
+               settingsSheet, historySheet, lastTrickSheet, raceSheet };
 
     for(Overlay* sheet : sheets)
         sheet->installEventFilter(this);
@@ -113,6 +122,7 @@ OverlayStack::OverlayStack(QStackedWidget* pages, MainMenuPage* menuPage, TableV
     // own button. Each closes back to the sheet it opened from.
     connect(roundSheet, &RoundSheet::historyRequested, this, &OverlayStack::showHistory);
     connect(gameOverPanel, &GameOverPanel::historyRequested, this, &OverlayStack::showHistory);
+    connect(gameOverPanel, &GameOverPanel::raceRequested, this, &OverlayStack::showRace);
 
     connect(gameOverPanel, &GameOverPanel::mainMenuRequested, this, [this]
     {
@@ -330,6 +340,22 @@ void OverlayStack::fillHistory()
     }
 
     historySheet->showHistory(roundHistory, names);
+}
+
+void OverlayStack::showRace()
+{
+    if(lesson)
+        return;
+
+    // The faces from the table, which a round's result does not carry.
+    std::vector<SeatView> seats;
+
+    if(const std::shared_ptr<const GameSnapshot> snapshot = scene->lastSnapshot())
+        seats = snapshot->seats;
+
+    // At the pace the table moves at: Off is also reduce motion.
+    raceSheet->showRace(scorerace::fromRounds(roundHistory, seats), scene->motionPace());
+    showMenuSheet(raceSheet);
 }
 
 void OverlayStack::showLastTrick()

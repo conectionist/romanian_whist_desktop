@@ -35,9 +35,11 @@ struct Result
 
 Result resultFor(const RoundSeatResult& seat);
 
-// The round score with its sign, which carries the meaning; the widget colours it
-// as well. "+7", "−1" with the minus sign U+2212, as wide as the plus in tabular
-// figures, and "0".
+// A score with its sign, which carries the meaning; the widget colours it as well.
+// "+7", "−1" with the minus sign U+2212, as wide as the plus in tabular figures, and "0".
+QString signedScore(int score);
+
+// The seat's round score, as signedScore() writes it.
 QString roundScoreFor(const RoundSeatResult& seat);
 
 // The warning lines: the engine awards +/-10 on the fifth consecutive exact bid or

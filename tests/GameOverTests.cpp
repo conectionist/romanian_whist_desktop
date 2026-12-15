@@ -10,7 +10,9 @@
 #include <QPushButton>
 #include <QString>
 #include <QStringList>
+#include <QWidget>
 
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -345,5 +347,106 @@ TEST_CASE("The standings offer the round history between their two ways on", "[g
     REQUIRE(mainMenu->geometry().right() < history->geometry().left());
     REQUIRE(history->geometry().right() < playAgain->geometry().left());
     REQUIRE(mainMenu->nextInFocusChain() == history);
-    REQUIRE(history->nextInFocusChain() == playAgain);
+
+    // Score race stands between Round history and Play again, and Tab goes through it.
+    QPushButton* race = panel.findChild<QPushButton*>("gameOverRace");
+    REQUIRE(race != nullptr);
+    REQUIRE(history->nextInFocusChain() == race);
+    REQUIRE(race->nextInFocusChain() == playAgain);
+}
+
+TEST_CASE("The standings offer the Score race after a game, and not after a failure or the lesson",
+          "[game-over]")
+{
+    const std::vector<Standing> standings{ standing(0, "Ana", 47, 1) };
+
+    GameOverPanel panel;
+    panel.showResult(standings, standings);
+
+    QPushButton* race = panel.findChild<QPushButton*>("gameOverRace");
+    QPushButton* history = panel.findChild<QPushButton*>("gameOverHistory");
+    QPushButton* playAgain = panel.findChild<QPushButton*>("playAgain");
+    REQUIRE(race != nullptr);
+    REQUIRE(history != nullptr);
+    REQUIRE(playAgain != nullptr);
+
+    // Quiet, and never the one Enter takes.
+    REQUIRE(race->text() == "Score race");
+    REQUIRE(static_cast<SheetButton*>(race)->kind() == SheetButton::Kind::Quiet);
+    REQUIRE_FALSE(race->autoDefault());
+    REQUIRE_FALSE(race->isDefault());
+    REQUIRE_FALSE(race->isHidden());
+
+    // Between the history and Play again.
+    panel.resize(1280, 754);
+    panel.show();
+    QCoreApplication::processEvents();
+
+    REQUIRE(history->geometry().right() < race->geometry().left());
+    REQUIRE(race->geometry().right() < playAgain->geometry().left());
+    REQUIRE(history->nextInFocusChain() == race);
+    REQUIRE(race->nextInFocusChain() == playAgain);
+
+    int asked = 0;
+    QObject::connect(&panel, &GameOverPanel::raceRequested, [&asked] { asked++; });
+
+    race->click();
+    REQUIRE(asked == 1);
+
+    // The failure face has no finished game to replay, and the lesson's rounds are not one.
+    panel.showFailure("the deck ran out");
+    REQUIRE(race->isHidden());
+
+    panel.showResult(standings, standings);
+    REQUIRE_FALSE(race->isHidden());
+
+    panel.showResult(standings, standings, true);
+    REQUIRE(race->isHidden());
+
+    panel.showResult(standings, standings);
+    REQUIRE_FALSE(race->isHidden());
+}
+
+TEST_CASE("All four of the standings' buttons fit the sheet, in English and in Romanian",
+          "[game-over]")
+{
+    const std::vector<Standing> standings{ standing(0, "Ana", 47, 1) };
+
+    for(const bool romanian : { false, true })
+    {
+        INFO("Romanian: " << romanian);
+
+        std::optional<RomanianTranslation> translation;
+
+        if(romanian)
+            translation.emplace();
+
+        QWidget page;
+        page.resize(1920, 1034);
+
+        GameOverPanel panel(&page);
+        panel.showResult(standings, standings);
+        page.show();
+        QCoreApplication::processEvents();
+
+        const QRect sheet = panel.sheetRect();
+
+        for(const char* name :
+            { "gameOverMainMenu", "gameOverHistory", "gameOverRace", "playAgain" })
+        {
+            QPushButton* button = panel.findChild<QPushButton*>(name);
+            REQUIRE(button != nullptr);
+
+            // Its edges in the panel, which is what the sheet's frame is measured in.
+            const QRect box(button->mapTo(&panel, QPoint(0, 0)), button->size());
+
+            INFO(name);
+            REQUIRE(box.left() > sheet.left());
+            REQUIRE(box.right() < sheet.right());
+        }
+
+        // The short name, because the whole one is too wide for the row in Romanian.
+        REQUIRE(panel.findChild<QPushButton*>("gameOverRace")->text()
+                == (romanian ? QStringLiteral("Cursa") : QStringLiteral("Score race")));
+    }
 }
