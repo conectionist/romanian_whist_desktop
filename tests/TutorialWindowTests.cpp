@@ -22,6 +22,7 @@
 #include "ui/CoachLayer.h"
 #include "ui/CoachTargets.h"
 #include "ui/GameOverPanel.h"
+#include "ui/GameTimer.h"
 #include "ui/HistorySheet.h"
 #include "ui/LastTrickSheet.h"
 #include "ui/MenuBar.h"
@@ -1051,4 +1052,27 @@ TEST_CASE("New Game at the end opens the setup dialog on what the player last ch
     pump(50);
     CHECK(requireChild<GameOverPanel>(lesson.window)->isVisible());
     CHECK(lesson.layer() == nullptr);
+}
+
+TEST_CASE("The game timer stays hidden through the lesson and on its final results",
+          "[tutorial][tutorial-window]")
+{
+    Taught lesson;
+    const GameTimer* timer = requireChild<GameTimer>(lesson.window);
+
+    lesson.begin();
+    REQUIRE(lesson.waitFor(1));
+    lesson.scene->setMotion(motion::Pace::Off);
+
+    CHECK_FALSE(timer->isVisible());
+    CHECK_FALSE(timer->isRunning());
+
+    // The final results are where a game's timer would freeze, and the lesson has none to freeze.
+    driving::playLessonTo(lesson.window, 42);
+    REQUIRE(lesson.number() == 42);
+    pump(150);
+
+    CHECK(shown(lesson.window, "gameOverMainMenu") != nullptr);
+    CHECK_FALSE(timer->isVisible());
+    CHECK(timer->text().isEmpty());
 }

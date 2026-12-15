@@ -8,9 +8,13 @@
 #include "table/TableScene.h"
 #include "table/TableView.h"
 #include "ui/GameOverPanel.h"
+#include "ui/GameTimer.h"
 #include "ui/MainMenuPage.h"
 #include "ui/MenuBar.h"
 #include "ui/PauseOverlay.h"
+#include "ui/RoundSheet.h"
+#include "ui/RulesSheet.h"
+#include "ui/SettingsSheet.h"
 
 #include <QAction>
 #include <QApplication>
@@ -26,6 +30,7 @@
 #include <QTimer>
 
 #include <algorithm>
+#include <chrono>
 #include <cstdlib>
 
 // The flow through the real window: menu, deal, pause, resume, abandon, a second game. The
@@ -33,13 +38,26 @@
 // that closed itself on the way back to the menu or started game two without clearing game one.
 namespace
 {
+using namespace std::chrono_literals;
 using driving::answerModalFastSeatedGame;
 using driving::answerModalShortWatchedGame;
+using driving::answerModalWaitingWatchedGame;
 using driving::answerModalWatching;
 using driving::clickBid;
+using driving::FakeClock;
 using driving::pump;
 using driving::pumpUntil;
 using driving::requireChild;
+
+// The clock moved on by `by`, and the timer's tick reading it: true once the timer shows `expected`.
+// The deadline is far past the second the tick is away.
+bool ticksTo(const GameTimer& timer, FakeClock& clock, std::chrono::milliseconds by,
+             const char* expected)
+{
+    clock.now += by;
+
+    return pumpUntil(10000, [&] { return timer.text() == QString::fromLatin1(expected); });
+}
 }
 
 TEST_CASE("The client opens on the menu with no game running", "[main-window]")
@@ -644,4 +662,210 @@ TEST_CASE("New Game from the menu bar replaces a running game", "[main-window]")
 
     QAction* pauseItem = requireChild<QAction>(window, "pauseAction");
     REQUIRE(pauseItem->isEnabled());
+}
+
+TEST_CASE("The game timer starts with the deal and runs under the pause, the sheets and the New "
+          "Game dialog",
+          "[main-window]")
+{
+    // Declared first, so it outlives the window's timer that reads it.
+    FakeClock clock;
+    MainWindow window;
+    window.resize(1000, 700);
+    window.show();
+    pump(200);
+
+    GameTimer* timer = requireChild<GameTimer>(window);
+    clock.installOn(*timer);
+
+    // The menu page has no game to time.
+    REQUIRE_FALSE(timer->isVisible());
+
+    // A game you play, parked at your bid, so the table holds still while sheets come and go.
+    answerModalFastSeatedGame(window, 300);
+    requireChild<QPushButton>(window, "newGame")->click();
+
+    REQUIRE(timer->isVisible());
+    REQUIRE(timer->isRunning());
+    REQUIRE(timer->text() == QStringLiteral("0:00"));
+
+    // 900 ms into the second, which the clock keeps through the rest of the case: each tick after
+    // the first is then a tenth of a second away, and the case does not wait out a second for
+    // every sheet.
+    REQUIRE(ticksTo(*timer, clock, 12min + 47s + 900ms, "12:47"));
+
+    // Pause.
+    requireChild<QAction>(window, "pauseAction")->trigger();
+    PauseOverlay* pause = requireChild<PauseOverlay>(window);
+    REQUIRE(pause->isVisible());
+    REQUIRE(ticksTo(*timer, clock, 1min, "13:47"));
+    requireChild<QPushButton>(*pause, "resume")->click();
+
+    // Settings.
+    requireChild<QAction>(window, "settingsAction")->trigger();
+    SettingsSheet* settings = requireChild<SettingsSheet>(window);
+    REQUIRE(settings->isVisible());
+    REQUIRE(ticksTo(*timer, clock, 1min, "14:47"));
+    requireChild<QPushButton>(*settings, "settingsDone")->click();
+
+    // Rules.
+    requireChild<QAction>(window, "rulesAction")->trigger();
+    RulesSheet* rules = requireChild<RulesSheet>(window);
+    REQUIRE(rules->isVisible());
+    REQUIRE(ticksTo(*timer, clock, 1min, "15:47"));
+    requireChild<QPushButton>(*rules, "rulesClose")->click();
+
+    // The New Game dialog runs its own event loop, and the timer ticks in it. Cancelled, the game
+    // and its time go on.
+    bool ticked = false;
+    QTimer::singleShot(300, &window, [&]
+    {
+        QDialog* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget());
+        if(!dialog)
+            return;
+
+        ticked = ticksTo(*timer, clock, 1min, "16:47");
+        dialog->reject();
+    });
+
+    requireChild<QAction>(window, "newGameAction")->trigger();
+
+    REQUIRE(ticked);
+    REQUIRE(timer->isRunning());
+    REQUIRE(ticksTo(*timer, clock, 1min, "17:47"));
+}
+
+TEST_CASE("The game timer runs under a round's results", "[main-window]")
+{
+    FakeClock clock;
+    MainWindow window;
+    window.resize(1000, 700);
+    window.show();
+    pump(200);
+
+    GameTimer* timer = requireChild<GameTimer>(window);
+    clock.installOn(*timer);
+
+    RoundSheet* sheet = requireChild<RoundSheet>(window);
+
+    answerModalWaitingWatchedGame(window, 300);
+    requireChild<QPushButton>(window, "newGame")->click();
+
+    // The game is held at the sheet until Continue, so the clock is the only thing that moves.
+    REQUIRE(pumpUntil(20000, [sheet] { return sheet->isVisible(); }));
+    REQUIRE(timer->isRunning());
+    REQUIRE(ticksTo(*timer, clock, 90s, "1:30"));
+}
+
+TEST_CASE("The game timer freezes at the total when the game ends, and the next game starts it "
+          "again from zero",
+          "[main-window]")
+{
+    FakeClock clock;
+    MainWindow window;
+    window.resize(1000, 700);
+    window.show();
+    pump(200);
+
+    GameTimer* timer = requireChild<GameTimer>(window);
+    clock.installOn(*timer);
+
+    GameOverPanel* panel = requireChild<GameOverPanel>(window);
+
+    answerModalShortWatchedGame(window, 300);
+    requireChild<QPushButton>(window, "newGame")->click();
+
+    // Moved before the event loop runs again, so the game's whole length is this one step.
+    clock.now += 12min + 47s;
+
+    REQUIRE(pumpUntil(30000, [panel] { return panel->isVisible(); }));
+
+    REQUIRE(timer->isVisible());
+    REQUIRE_FALSE(timer->isRunning());
+    REQUIRE(timer->text() == QStringLiteral("12:47"));
+
+    // Readable above the final results, not under them.
+    const QRect timerArea(timer->mapTo(&window, QPoint()), timer->size());
+    const QRect panelArea(panel->mapTo(&window, QPoint()), panel->size());
+    REQUIRE_FALSE(timerArea.intersects(panelArea));
+
+    // Frozen: time goes on and the figures do not, through a tick's worth of event loop.
+    clock.now += 1h;
+    pump(1500);
+
+    REQUIRE(timer->isVisible());
+    REQUIRE(timer->text() == QStringLiteral("12:47"));
+
+    // The next game, dealt from the results, counts from zero and not on from the total.
+    answerModalFastSeatedGame(window, 300);
+    requireChild<QPushButton>(*panel, "playAgain")->click();
+
+    REQUIRE(timer->isVisible());
+    REQUIRE(timer->isRunning());
+    REQUIRE(timer->text() == QStringLiteral("0:00"));
+    REQUIRE(ticksTo(*timer, clock, 5s, "0:05"));
+}
+
+TEST_CASE("The game timer freezes when the game fails, and goes with the way back to the menu",
+          "[main-window]")
+{
+    FakeClock clock;
+    MainWindow window;
+    window.resize(1000, 700);
+    window.show();
+    pump(200);
+
+    GameTimer* timer = requireChild<GameTimer>(window);
+    clock.installOn(*timer);
+
+    answerModalFastSeatedGame(window, 300);
+    requireChild<QPushButton>(window, "newGame")->click();
+    REQUIRE(timer->isRunning());
+
+    // Delivered by name, as the bridge delivers it, with time that no tick has read yet.
+    clock.now += 5min + 3s;
+    REQUIRE(QMetaObject::invokeMethod(&window, "showFailure", Qt::DirectConnection,
+                                      Q_ARG(QString, QStringLiteral("the game broke"))));
+
+    REQUIRE(timer->isVisible());
+    REQUIRE_FALSE(timer->isRunning());
+    REQUIRE(timer->text() == QStringLiteral("5:03"));
+
+    clock.now += 1h;
+    pump(1500);
+    REQUIRE(timer->text() == QStringLiteral("5:03"));
+
+    // Main menu from the panel: the timer is gone, with the game.
+    requireChild<QPushButton>(*requireChild<GameOverPanel>(window), "gameOverMainMenu")->click();
+    pump(200);
+
+    REQUIRE_FALSE(timer->isVisible());
+    REQUIRE_FALSE(timer->isRunning());
+    REQUIRE(timer->text().isEmpty());
+}
+
+TEST_CASE("The game timer is gone with a game abandoned to the menu", "[main-window]")
+{
+    FakeClock clock;
+    MainWindow window;
+    window.resize(1000, 700);
+    window.show();
+    pump(200);
+
+    GameTimer* timer = requireChild<GameTimer>(window);
+    clock.installOn(*timer);
+
+    answerModalFastSeatedGame(window, 300);
+    requireChild<QPushButton>(window, "newGame")->click();
+    REQUIRE(timer->isVisible());
+
+    clock.now += 2min;
+
+    requireChild<QAction>(window, "pauseAction")->trigger();
+    requireChild<QPushButton>(*requireChild<PauseOverlay>(window), "mainMenu")->click();
+    pump(200);
+
+    REQUIRE_FALSE(timer->isVisible());
+    REQUIRE_FALSE(timer->isRunning());
+    REQUIRE(timer->text().isEmpty());
 }

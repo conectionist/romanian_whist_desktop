@@ -54,6 +54,7 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cmath>
 #include <cstddef>
 #include <iostream>
@@ -68,6 +69,7 @@
 // QApplication TestApp.cpp builds and the card art, which a separate target would compile again.
 namespace
 {
+using namespace std::chrono_literals;
 using driving::answerModalStrictly;
 using driving::clickBid;
 using driving::DialogAnswer;
@@ -76,6 +78,7 @@ using driving::pumpUntil;
 using shots::describe;
 using shots::fillShotDialog;
 using shots::firstPlayableSlot;
+using shots::holdTimerAt;
 
 // What a picture is expected to show, read back off the scene's snapshot. The decision count is
 // only as good as its assumptions, such as the engine prompting for a forced card, and a change in
@@ -178,6 +181,8 @@ bool clickLowestBid(BidStripItem& strip)
 
 void capture(MainWindow& window, const TableScene& scene, const Capture& shot, const QString& dir)
 {
+    holdTimerAt(window, 12min + 47s);
+
     // The engine is parked on the prompt, so nothing moves while the last frame
     // settles.
     pump(200);

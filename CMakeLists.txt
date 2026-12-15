@@ -170,6 +170,8 @@ qt_add_library(desktop_core STATIC
     src/ui/LanguageDialog.cpp
     src/ui/MenuBar.h
     src/ui/MenuBar.cpp
+    src/ui/GameTimer.h
+    src/ui/GameTimer.cpp
     src/ui/DropdownMenu.h
     src/ui/DropdownMenu.cpp
     src/ui/CoachLayer.h

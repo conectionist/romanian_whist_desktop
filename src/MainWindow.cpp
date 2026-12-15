@@ -13,6 +13,7 @@
 #include "tutorial/TutorialDeal.h"
 #include "ui/CoachLayer.h"
 #include "ui/CoachTargets.h"
+#include "ui/GameTimer.h"
 #include "ui/LogDock.h"
 #include "ui/MainMenuPage.h"
 #include "ui/NewGameDialog.h"
@@ -349,6 +350,7 @@ void MainWindow::abandonToMenu()
     trickPanel->clearPrompt();
 
     overlays->setTableState(OverlayStack::TableState::NoGame);
+    menus->gameTimer()->clear();
     showMainMenu();
 
     overlays->restoreFocus(hadKeyboard);
@@ -396,8 +398,16 @@ void MainWindow::startGame(GameDeal deal, std::optional<Seat> humanSeat, Pacing 
     controller.setStepped(!lesson.empty());
     controller.setOpenHands(!lesson.empty());
 
+    // A lesson is not timed.
     if(!lesson.empty())
+    {
         beginTutorial(std::move(lesson));
+        menus->gameTimer()->clear();
+    }
+    else
+    {
+        menus->gameTimer()->start();
+    }
 
     // The seat decides three things at once: GameBridge stamps it onto every
     // snapshot as humanSeat, GameController builds a QtMoveProvider for it, and
@@ -772,6 +782,9 @@ void MainWindow::onGameOver(std::vector<Standing> standings, std::vector<Standin
     // NoGame: the pause must not open over it, since there is nothing to hold.
     overlays->setTableState(OverlayStack::TableState::Finished);
 
+    // Frozen at the total, which stays readable above the standings. The lesson never started it.
+    menus->gameTimer()->stop();
+
     overlays->showStandings(standings, winners, coach != nullptr);
 }
 
@@ -785,6 +798,8 @@ void MainWindow::showFailure(QString what)
     // they move has to be moved here too - otherwise the pause menu is still
     // reachable on a game whose thread has already unwound.
     overlays->setTableState(OverlayStack::TableState::Finished);
+
+    menus->gameTimer()->stop();
 
     dropForeheadNotice();
     bidStrip->clearPrompt();

@@ -100,6 +100,11 @@ WindowMenus::WindowMenus(QMainWindow* window, QAction* logAction, const Theme& t
     });
 }
 
+GameTimer* WindowMenus::gameTimer() const
+{
+    return bar->gameTimer();
+}
+
 void WindowMenus::setPauseEnabled(bool enabled)
 {
     pauseAllowed = enabled;
