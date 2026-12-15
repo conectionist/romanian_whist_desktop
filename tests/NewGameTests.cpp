@@ -167,34 +167,45 @@ void startWith(GameEngine& engine, GameDeal deal)
 }
 }
 
-TEST_CASE("The round count is the engine's own schedule", "[new-game]")
+TEST_CASE("The round and trick counts are the engine's own schedule", "[new-game]")
 {
-    // 3N + 12, plus the appended forehead and hidden pair. What matters is not the arithmetic but
-    // that it agrees with the engine, which is why this case builds a real game and asks it.
-    for(int opponents = 1; opponents <= 5; opponents++)
+    // What matters is not the arithmetic but that it agrees with the engine, which is why this
+    // case builds a real game of each structure and asks it.
+    for(const GameStructure structure : { GameStructure::S_181, GameStructure::S_818 })
     {
-        for(const bool appended : { true, false })
+        for(int opponents = 1; opponents <= 5; opponents++)
         {
-            newgame::Config config = playingConfig(opponents);
-            config.endWithForeheadAndHidden = appended;
+            for(const bool appended : { true, false })
+            {
+                newgame::Config config = playingConfig(opponents);
+                config.structure = structure;
+                config.endWithForeheadAndHidden = appended;
 
-            GameDeal deal = newgame::buildDeal(config);
-            deal.setup.seats.at(0).moveProvider = std::make_unique<NullProvider>();
+                GameDeal deal = newgame::buildDeal(config);
+                deal.setup.seats.at(0).moveProvider = std::make_unique<NullProvider>();
 
-            GameEngine engine;
-            startWith(engine, std::move(deal));
+                GameEngine engine;
+                startWith(engine, std::move(deal));
 
-            INFO("opponents " << opponents << ", appended " << appended);
-            REQUIRE(newgame::roundCount(config) == engine.getRoundCount());
+                unsigned int tricks = 0;
+
+                for(unsigned int i = 0; i < engine.getRoundCount(); i++)
+                    tricks += engine.getRound(i).getTrickCount();
+
+                INFO((structure == GameStructure::S_818 ? "8-1-8" : "1-8-1")
+                     << ", opponents " << opponents << ", appended " << appended);
+                REQUIRE(newgame::roundCount(config) == engine.getRoundCount());
+                REQUIRE(newgame::trickCount(config) == tricks);
+            }
         }
     }
 }
 
 TEST_CASE("The structure and the forehead rule do not change the round count", "[new-game]")
 {
-    // S_818 swaps the blocks of one-card and eight-card rounds, and all1GamesAreForehead retypes
-    // rounds, so neither adds any and the formula names neither: a roundCount() that consulted
-    // either would pass with the defaults and fail here.
+    // S_818 deals its blocks in another order, and all1GamesAreForehead retypes rounds, so
+    // neither adds any and the formula names neither: a roundCount() that consulted either would
+    // pass with the defaults and fail here.
     newgame::Config config = playingConfig();
 
     const unsigned int base = newgame::roundCount(config);

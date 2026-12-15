@@ -165,10 +165,14 @@ Config defaults();
 // Bots plus the human, unless nobody is playing.
 unsigned int seatCount(const Config& config);
 
-// 3*seats + 12, plus the two appended rounds. From Scoreboard::initialize(): S_181
-// deals N rounds of one card, 2..7, N of eight, 7..2 and N of one. S_818 swaps the ones
-// and the eights, which changes the tricks but not the count of rounds.
+// From Scoreboard::initialize(): S_181 deals N rounds of one card, 2..7, N of eight, 7..2
+// and N of one, and S_818 deals N of eight, 7..2, N of one, 2..7 and N of eight. Both are
+// 3N + 12 rounds, plus the two appended ones.
 unsigned int roundCount(const Config& config);
+
+// The tricks in those rounds: 10N + 54 in S_181 and 17N + 54 in S_818, plus one for each
+// appended round.
+unsigned int trickCount(const Config& config);
 
 // With you playing, your own pace is most of a game: about 30 minutes for two players
 // and 5 more for each player added.

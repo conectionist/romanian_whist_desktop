@@ -366,24 +366,19 @@ unsigned int newgame::seatCount(const Config& config)
 
 unsigned int newgame::roundCount(const Config& config)
 {
-    // Scoreboard::initialize(), read as arithmetic: three blocks of N rounds, with
-    // 2..7 between them, up or down - which is 3N + 12 in 1-8-1 and in 8-1-8 - and
-    // then the appended forehead and hidden pair.
     return 3u * seatCount(config) + 12u + (config.endWithForeheadAndHidden ? 2u : 0u);
+}
+
+unsigned int newgame::trickCount(const Config& config)
+{
+    // Three rounds a seat, 1 + 8 + 1 tricks or 8 + 1 + 8. The 54 is 2..7 twice.
+    const unsigned int perSeat = config.structure == GameStructure::S_818 ? 17u : 10u;
+
+    return perSeat * seatCount(config) + 54u + (config.endWithForeheadAndHidden ? 2u : 0u);
 }
 
 namespace
 {
-
-// Every trick the game deals, from roundCount()'s schedule: 2..7 twice, which is 54, and
-// for each seat three rounds, 1 + 8 + 1 tricks in 1-8-1 and 8 + 1 + 8 in 8-1-8. Then the
-// appended Forehead and Hidden rounds, one each.
-unsigned int trickCount(const newgame::Config& config)
-{
-    const unsigned int perSeat = config.structure == GameStructure::S_818 ? 17u : 10u;
-
-    return perSeat * newgame::seatCount(config) + 54u + (config.endWithForeheadAndHidden ? 2u : 0u);
-}
 
 // What the game spends waiting on the bots, at `pacing`: a beat after each bot's bid
 // and one as the bidding ends, a beat before each bot's card, and the dwell after each
@@ -392,7 +387,7 @@ std::chrono::milliseconds botWaiting(const newgame::Config& config, const Pacing
 {
     const long long bots = static_cast<long long>(config.bots.size());
     const long long rounds = newgame::roundCount(config);
-    const long long tricks = trickCount(config);
+    const long long tricks = newgame::trickCount(config);
 
     const long long beats = rounds * (bots + 1) + tricks * bots;
     const long long dwells = tricks + (config.waitAfterEachRound ? 0 : rounds);
