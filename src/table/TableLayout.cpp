@@ -126,7 +126,7 @@ struct Placed
 };
 
 // The other players' cards round the rim and yours on your hand, about the table's centre.
-void placeSeats(unsigned int seatCount, bool watched, Layout& p)
+void placeSeats(unsigned int seatCount, Layout& p)
 {
     using namespace tablelayout;
 
@@ -170,13 +170,9 @@ void placeSeats(unsigned int seatCount, bool watched, Layout& p)
 
     const QSizeF yours = (p.forms.slimYou ? slimPanel : tablespace::panelSize) * p.scales.you;
 
-    qreal upper = p.fan.top() + cover * tablespace::handCardHeight * p.scales.hand;
-
-    // A rack's cards reach past the wood, so this card keeps outside the rim as the others do.
-    if(watched)
-        upper = std::max(upper, rim);
-
-    p.seats[0] = QRectF(QPointF(-yours.width() / 2.0, upper), yours);
+    p.seats[0] = QRectF(QPointF(-yours.width() / 2.0,
+                                p.fan.top() + cover * tablespace::handCardHeight * p.scales.hand),
+                        yours);
 }
 
 // Moves the table, your hand and the cards from about the table's centre into the
@@ -330,7 +326,7 @@ Placed arrange(unsigned int seatCount, QSizeF viewport, qreal board, const Forms
                            (widest.top() - centre.y()) * board),
                    widest.size() * scales.hand);
 
-    placeSeats(seatCount, sizes.watched, p);
+    placeSeats(seatCount, p);
     centreIn(viewport, placed);
     placeCorners(viewport, sizes, p);
     placeEdges(seatCount, viewport, sizes, placed);

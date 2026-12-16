@@ -214,7 +214,7 @@ void TableScene::announceBids(const GameSnapshot* last, const GameSnapshot& next
         const bool yours = std::cmp_equal(i, next.humanSeat);
 
         bubbles[i]->say(bidbubble::textFor(yours, next.seats[i].bet), place->panel,
-                        seats[i]->scale(), viewTop(), animationPace, theme.table);
+                        seats[i]->scale(), bubbleLimit(), animationPace, theme.table);
     }
 }
 
@@ -330,8 +330,6 @@ tablelayout::Sizes TableScene::layoutSizes() const
     sizes.history = history->fullSize();
     sizes.lastTrick = lastTrick->fullSize();
     sizes.strip = largestStrip();
-    sizes.watched = snapshot && !snapshot->seats.empty()
-                 && !seatlayout::humanSeated(layoutSeats(), snapshot->humanSeat);
 
     return sizes;
 }
@@ -349,9 +347,12 @@ bool TableScene::layoutStale() const
     return laidOut && (laidSeats != layoutSeats() || laidSizes != layoutSizes());
 }
 
-qreal TableScene::viewTop() const
+qreal TableScene::bubbleLimit() const
 {
-    return laidOut ? laidOut->toTable(QPointF()).y() : -std::numeric_limits<qreal>::infinity();
+    if(!laidOut || laidOut->forms.slimTop)
+        return -std::numeric_limits<qreal>::infinity();
+
+    return laidOut->toTable(QPointF()).y();
 }
 
 void TableScene::toggleScores()
@@ -496,7 +497,7 @@ void TableScene::placeLaidOut()
         // A bid still showing over the seat goes with it.
         if(i < bubbles.size())
             bubbles[i]->follow(seats[i]->mapRectToScene(seats[i]->layoutFor().panel),
-                               seats[i]->scale(), viewTop());
+                               seats[i]->scale(), bubbleLimit());
 
         // The bottom seat of a game nobody plays has no hand under it, so its cards take the
         // top seats' place, beside the panel.

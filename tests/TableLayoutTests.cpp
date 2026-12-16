@@ -2,10 +2,8 @@
 #include <catch2/generators/catch_generators.hpp>
 
 #include "TableFixtures.h"
-#include "table/RackItem.h"
 #include "table/TableLayout.h"
 #include "table/TableScene.h"
-#include "table/TableSpace.h"
 #include "ui/NewGameDialog.h"
 
 #include <QSizeF>
@@ -83,15 +81,12 @@ TEST_CASE("Every window from the least up fits every table", "[table-layout]")
 {
     const unsigned int seats = GENERATE(2u, 3u, 4u, 5u, 6u);
     const std::string name = GENERATE(std::string(), widestName);
-    const bool watched = GENERATE(false, true);
-
-    tablelayout::Sizes sizes = sizesFor(seats, name);
-    sizes.watched = watched;
+    const tablelayout::Sizes sizes = sizesFor(seats, name);
 
     for(const QSizeF& window : windows)
     {
-        INFO(seats << " players, names '" << name << "', " << (watched ? "watched, " : "")
-                   << window.width() << " x " << window.height());
+        INFO(seats << " players, names '" << name << "', " << window.width() << " x "
+                   << window.height());
 
         const tablelayout::Solved solved = tablelayout::solve(seats, window, sizes);
         INFO("why: " << solved.why.toStdString());
@@ -219,26 +214,6 @@ TEST_CASE("Your card overlaps your hand and every other card is off the table", 
                            std::clamp(layout.centre.y(), card.top(), card.bottom()));
 
         REQUIRE(QLineF(near, layout.centre).length() >= wood);
-    }
-}
-
-// Nobody plays, so the bottom player's cards stand in a rack on the rim and not in a hand.
-TEST_CASE("A watched game's bottom card keeps clear of its rack", "[table-layout]")
-{
-    const unsigned int seats = GENERATE(2u, 3u, 4u, 5u, 6u);
-
-    tablelayout::Sizes sizes = sizesFor(seats);
-    sizes.watched = true;
-
-    const qreal reach = tablespace::rackRadius + rackitem::extent(rackitem::mostCards).bottom();
-
-    for(const QSizeF& window : windows)
-    {
-        INFO(seats << " players, " << window.width() << " x " << window.height());
-
-        const Layout layout = tablelayout::layOut(seats, window, sizes);
-
-        REQUIRE(layout.seats[0].top() >= layout.centre.y() + reach * layout.board);
     }
 }
 

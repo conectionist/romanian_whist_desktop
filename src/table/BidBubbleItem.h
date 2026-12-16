@@ -53,9 +53,9 @@ class BidBubbleItem : public QGraphicsObject
 public:
     explicit BidBubbleItem(QGraphicsItem* parent = nullptr);
 
-    // Shows `text` at rectOver() and lets it go by itself: 1.6 s, or at Off held still for
-    // 1.5 s and then gone (the mock-up's reduced-motion rule). A new bid replaces the one
-    // showing, from the start.
+    // Shows `text` over `panel`, its top no higher than `leastTop`, and lets it go by itself:
+    // 1.6 s, or at Off held still for 1.5 s and then gone (the mock-up's reduced-motion rule).
+    // A new bid replaces the one showing, from the start.
     void say(const QString& text, const QRectF& panel, qreal scale, qreal leastTop,
              motion::Pace pace, const Theme::TablePalette& colours);
 

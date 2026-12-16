@@ -6,6 +6,7 @@
 #include "paint/Theme.h"
 #include "table/BidBubbleItem.h"
 #include "table/Motion.h"
+#include "table/SeatItem.h"
 #include "table/SeatLayout.h"
 #include "table/TableLayout.h"
 #include "table/TableScene.h"
@@ -243,8 +244,7 @@ TEST_CASE("A bubble goes with its seat when the window is resized", "[bubble]")
     REQUIRE(bubble->clock()->currentTime() == 500);
 }
 
-// The top player's panel is as little as 8 pixels under the window's top, with no room over it.
-TEST_CASE("The top player's bubble stays in the window, resized or not", "[bubble]")
+TEST_CASE("The top player's bubble stays in the window, above the name", "[bubble]")
 {
     const unsigned int seats = GENERATE(2u, 4u, 6u);
     const unsigned int top = seats / 2;
@@ -275,22 +275,51 @@ TEST_CASE("The top player's bubble stays in the window, resized or not", "[bubbl
         return view.viewportTransform().mapRect(bubble->mapRectToScene(own));
     };
 
+    // In the card's own units, above the line the name is written on.
+    constexpr qreal nameTop = 24.0;
+
     // Where it was said, and then where each resize takes it.
     REQUIRE(pill().top() >= -1e-6);
 
-    for(const QSize& window : { QSize(2560, 1394), QSize(1366, 640), QSize(1920, 904) })
+    for(const QSize& window : { QSize(2560, 1394), QSize(3840, 2114), QSize(1920, 904) })
     {
         INFO(seats << " players, " << window.width() << " x " << window.height());
 
         view.resize(window);
         view.finishResize();
 
-        const QRectF card = scene.layout()->seats[seatlayout::stepsFromBottom(seats, 0, top)];
+        const tablelayout::Layout& layout = *scene.layout();
+        const QRectF card = layout.seats[seatlayout::stepsFromBottom(seats, 0, top)];
 
+        REQUIRE_FALSE(layout.forms.slimTop);
         REQUIRE(pill().top() >= -1e-6);
         REQUIRE(pill().top() < card.top());
+        REQUIRE(pill().bottom() < card.top() + nameTop * layout.scales.top);
         REQUIRE(pill().center().x() == Approx(card.center().x()).margin(1.0));
     }
+}
+
+TEST_CASE("A bubble over the slim top card keeps its place", "[bubble]")
+{
+    TableScene scene;
+    scene.setTheme(Theme::dark());
+
+    show(scene, bidding(6, {}));
+
+    TableView view(&scene);
+    view.resize(1366, 640);
+    view.finishResize();
+    view.show();
+
+    show(scene, bidding(6, { 3 }));
+
+    REQUIRE(scene.layout()->forms.slimTop);
+
+    const BidBubbleItem* bubble = scene.bidBubble(3);
+    const SeatItem* seat = scene.seatItem(3);
+    const QRectF panel = seat->mapRectToScene(seat->layoutFor().panel);
+
+    REQUIRE(bubble->pos() == bidbubble::rectOver(panel, bubble->text(), seat->scale()).topLeft());
 }
 
 TEST_CASE("A spectated game's bids are all said as a bot's", "[bubble]")
