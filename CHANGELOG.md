@@ -12,6 +12,39 @@ into the GitHub release. A section runs to the next line that starts with two ha
 so its own headings take three.
 -->
 
+## 2.8.0
+
+**Watch how the scores changed as a bar chart race, see how long your game has taken, and play
+against a Cyborg that bids better.**
+
+### Added
+
+- **The score race:** click **Score race** on the final results to see the game again as a race of
+  bars, one for each player, from zero to the final scores. The bars grow, shrink and change places
+  round by round, and each shows what the round was worth, such as "+7" or "−2".
+  - When five exact bids or five misses in a row pay their +10 or −10, the race stops for a moment
+    and says whose they are.
+  - Pause it, replay it, or go to any round with the slider or the Left and Right keys.
+  - With **Card animations** Off, nothing slides: the rounds show one after another.
+- **A game timer** in the middle of the menu bar shows how long your game has taken, from the deal
+  to the final results. It keeps counting while the game is paused or a sheet is open.
+
+### Changed
+
+- **Cyborg bids better in rounds of one and two cards.** In a round of one card, it takes the bids
+  before its own into account, and when it bids last and may choose, it no longer bids 0 whatever
+  it holds. When it bids first in a round of two cards and has no trump, it bids 0. A fixed deal
+  with a Cyborg in it can play out differently than in 2.7.0.
+
+### Fixed
+
+- **New Game's time estimate is right for a game you only watch.** It was too low at every number
+  of players and every speed.
+- **New Game's time estimate is right for an 8-1-8 game**, which has twice as many rounds of eight
+  cards as a 1-8-1 game. It used to count both alike.
+- **The top of a large window no longer cuts off the top player's bid bubble** with 2, 4 or 6
+  players.
+
 ## 2.7.0
 
 **A tutorial that teaches the game at the real table, and the full rules in the Rules sheet.**
