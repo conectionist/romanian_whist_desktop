@@ -204,6 +204,10 @@ private:
     // Whether the layout was made for another table or other panel sizes.
     [[nodiscard]] bool layoutStale() const;
 
+    // How high a bubble may go, in table space: the window's top edge. No limit while the top
+    // card is slim, whose name a lowered bubble would cover, or with no layout.
+    [[nodiscard]] qreal bubbleLimit() const;
+
     // A tab was clicked: the player's choice for that panel from now on.
     void toggleScores();
     void toggleTrick();

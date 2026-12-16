@@ -1,10 +1,12 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
 #include "core/GameSnapshot.h"
 #include "paint/Theme.h"
 #include "table/BidBubbleItem.h"
 #include "table/Motion.h"
+#include "table/SeatItem.h"
 #include "table/SeatLayout.h"
 #include "table/TableLayout.h"
 #include "table/TableScene.h"
@@ -97,6 +99,22 @@ TEST_CASE("A bubble sits centred over the top of its panel", "[bubble]")
     REQUIRE(bubble.top() == Approx(panel.top() + 1.0 - 18.0));
     REQUIRE(bubble.bottom() > panel.top());
     REQUIRE(bubble.width() > 28.0);
+}
+
+TEST_CASE("A bubble goes no higher than it is let", "[bubble]")
+{
+    const QRectF panel(100.0, 8.0, 259.0, 118.0);
+    const QString text = QStringLiteral("Bids 3");
+
+    // Its own place is at -9.
+    const QRectF held = bidbubble::rectOver(panel, text, 1.0, 0.0);
+
+    REQUIRE(held.top() == 0.0);
+    REQUIRE(held.center().x() == Approx(panel.center().x()));
+    REQUIRE(held.size() == bidbubble::rectOver(panel, text).size());
+
+    // Nothing moves where there is room.
+    REQUIRE(bidbubble::rectOver(panel, text, 1.0, -20.0) == bidbubble::rectOver(panel, text));
 }
 
 TEST_CASE("A bot's bid and yours are said over their panels", "[bubble]")
@@ -224,6 +242,84 @@ TEST_CASE("A bubble goes with its seat when the window is resized", "[bubble]")
 
     // At the same moment of its time, not said again.
     REQUIRE(bubble->clock()->currentTime() == 500);
+}
+
+TEST_CASE("The top player's bubble stays in the window, above the name", "[bubble]")
+{
+    const unsigned int seats = GENERATE(2u, 4u, 6u);
+    const unsigned int top = seats / 2;
+
+    TableScene scene;
+    scene.setTheme(Theme::dark());
+    scene.setMotion(motion::Pace::Normal);
+
+    show(scene, bidding(seats, {}));
+
+    TableView view(&scene);
+    view.resize(1920, 1034);
+    view.finishResize();
+    view.show();
+
+    show(scene, bidding(seats, { top }));
+
+    BidBubbleItem* bubble = scene.bidBubble(top);
+    REQUIRE(bubble->isVisible());
+
+    // Held past its rise, so that where it is comes from the layout alone.
+    bubble->clock()->pause();
+    bubble->clock()->setCurrentTime(500);
+
+    const auto pill = [&]
+    {
+        const QRectF own(QPointF(), bidbubble::sizeFor(bubble->text()));
+        return view.viewportTransform().mapRect(bubble->mapRectToScene(own));
+    };
+
+    // In the card's own units, above the line the name is written on.
+    constexpr qreal nameTop = 24.0;
+
+    // Where it was said, and then where each resize takes it.
+    REQUIRE(pill().top() >= -1e-6);
+
+    for(const QSize& window : { QSize(2560, 1394), QSize(3840, 2114), QSize(1920, 904) })
+    {
+        INFO(seats << " players, " << window.width() << " x " << window.height());
+
+        view.resize(window);
+        view.finishResize();
+
+        const tablelayout::Layout& layout = *scene.layout();
+        const QRectF card = layout.seats[seatlayout::stepsFromBottom(seats, 0, top)];
+
+        REQUIRE_FALSE(layout.forms.slimTop);
+        REQUIRE(pill().top() >= -1e-6);
+        REQUIRE(pill().top() < card.top());
+        REQUIRE(pill().bottom() < card.top() + nameTop * layout.scales.top);
+        REQUIRE(pill().center().x() == Approx(card.center().x()).margin(1.0));
+    }
+}
+
+TEST_CASE("A bubble over the slim top card keeps its place", "[bubble]")
+{
+    TableScene scene;
+    scene.setTheme(Theme::dark());
+
+    show(scene, bidding(6, {}));
+
+    TableView view(&scene);
+    view.resize(1366, 640);
+    view.finishResize();
+    view.show();
+
+    show(scene, bidding(6, { 3 }));
+
+    REQUIRE(scene.layout()->forms.slimTop);
+
+    const BidBubbleItem* bubble = scene.bidBubble(3);
+    const SeatItem* seat = scene.seatItem(3);
+    const QRectF panel = seat->mapRectToScene(seat->layoutFor().panel);
+
+    REQUIRE(bubble->pos() == bidbubble::rectOver(panel, bubble->text(), seat->scale()).topLeft());
 }
 
 TEST_CASE("A spectated game's bids are all said as a bot's", "[bubble]")
