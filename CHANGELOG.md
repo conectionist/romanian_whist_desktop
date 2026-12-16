@@ -42,6 +42,8 @@ against a Cyborg that bids better.**
   of players and every speed.
 - **New Game's time estimate is right for an 8-1-8 game**, which has twice as many rounds of eight
   cards as a 1-8-1 game. It used to count both alike.
+- **The top of a large window no longer cuts off the top player's bid bubble** with 2, 4 or 6
+  players.
 
 ## 2.7.0
 
