@@ -876,9 +876,9 @@ TEST_CASE("A drag may fold an edge panel but opens it again only once it ends", 
     REQUIRE(scene.layout()->scoresOpen);
     REQUIRE(scene.layout()->trickShown);
 
-    // Down to the least window and back, without letting go.
+    // Down to the least window and back, without letting go. No events are processed on the way:
+    // on a slow machine the settle timer would fire in them, and that ends the drag.
     view.resize(tablelayout::leastViewport);
-    QCoreApplication::processEvents();
 
     const bool folded = !scene.layout()->scoresOpen;
     const bool hidden = !scene.layout()->trickShown;
@@ -887,7 +887,6 @@ TEST_CASE("A drag may fold an edge panel but opens it again only once it ends", 
     REQUIRE((folded || hidden));
 
     view.resize(1920, 1080);
-    QCoreApplication::processEvents();
 
     REQUIRE(scene.layout()->scoresOpen == !folded);
     REQUIRE(scene.layout()->trickShown == !hidden);
