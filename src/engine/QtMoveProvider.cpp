@@ -5,12 +5,15 @@
 
 #include "core/HandLayout.h"
 
+#include <romanian_whist/CardValidator.h>
+
 #include <algorithm>
 #include <utility>
 #include <vector>
 
 using romanian_whist::BetContext;
 using romanian_whist::Card;
+using romanian_whist::CardValidator;
 using romanian_whist::PlayContext;
 using romanian_whist::RoundType;
 
@@ -76,8 +79,8 @@ unsigned int QtMoveProvider::makeBet(const BetContext& context)
 
 std::optional<std::size_t> QtMoveProvider::playCard(const PlayContext& context)
 {
-    const std::vector<Card> legal = validator.getLegalCards(context.hand, context.trump,
-                                                            context.leadSuit);
+    const std::vector<Card> legal = CardValidator::getLegalCards(context.hand, context.trump,
+                                                                 context.leadSuit);
 
     // No legal play, so nothing to prompt for. The engine's own strategies return
     // the same.

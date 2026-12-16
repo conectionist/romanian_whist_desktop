@@ -3,7 +3,6 @@
 
 #include "Prompts.h"
 
-#include <romanian_whist/CardValidator.h>
 #include <romanian_whist/IMoveProvider.h>
 
 #include <condition_variable>
@@ -36,9 +35,6 @@ public:
 
 private:
     GameBridge* bridge; // non-owning; outlives this
-
-    // An object, because getLegalCards() is a non-static member.
-    romanian_whist::CardValidator validator;
 
     std::mutex mutex;
     std::condition_variable cv;
