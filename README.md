@@ -121,7 +121,7 @@ The menus, the table, the scoreboard, the dialogs and the rules are all in Roman
     <td><img src="docs/readme/ro/final-results.png" alt="The final results in Romanian"></td>
   </tr>
   <tr>
-    <td>The rules (<i>Regulile pe scurt</i>).</td>
+    <td>The rules (<i>Reguli</i>).</td>
     <td>Final results (<i>Rezultate finale</i>).</td>
   </tr>
 </table>
