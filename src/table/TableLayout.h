@@ -91,8 +91,8 @@ struct Scales
 
 Scales scalesFor(QSizeF viewport, qreal squeeze = 1.0);
 
-// The panels' sizes in their own units, each at the largest it gets in this game, so
-// a snapshot does not move the layout.
+// What the layout is given of the game: the panels' sizes in their own units, each at the
+// largest it gets in this game, so a snapshot does not move the layout.
 struct Sizes
 {
     QSizeF scores;
@@ -102,6 +102,10 @@ struct Sizes
     QSizeF history;
     QSizeF lastTrick;
     QSizeF strip;
+
+    // Whether nobody plays: the bottom player's cards then stand in a rack on the rim, as
+    // everyone's do, and not in a hand under their panel.
+    bool watched = false;
 
     bool operator==(const Sizes&) const = default;
 };

@@ -11,6 +11,7 @@
 #include <QString>
 
 #include <cstddef>
+#include <limits>
 
 class QVariantAnimation;
 
@@ -26,10 +27,11 @@ QString textFor(bool yours, unsigned int bet);
 // The pill's size for `text`: the heading face at 19 inside 4 above and below, 14 either side.
 QSizeF sizeFor(const QString& text);
 
-// Where it goes over a panel whose rect is `panel`, in table space: centred on it,
-// its top 18 above the panel's padding box (`top: -18px` inside a 1-unit border).
-// `scale` is the panel's own, which the bubble is drawn at too.
-QRectF rectOver(const QRectF& panel, const QString& text, qreal scale = 1.0);
+// Where it goes over `panel`, in table space, at the panel's own `scale`: centred, its top 18
+// above the panel's padding box (`top: -18px` inside a 1-unit border), but never above
+// `leastTop`, since a panel at the window's top has no room over it.
+QRectF rectOver(const QRectF& panel, const QString& text, qreal scale = 1.0,
+                qreal leastTop = -std::numeric_limits<qreal>::infinity());
 
 // How it looks `progress` of the way through its 1.6 s (page.html's @keyframes
 // bubble): rising 6 and fading in over the first 12%, held to 80%, then fading out.
@@ -51,15 +53,15 @@ class BidBubbleItem : public QGraphicsObject
 public:
     explicit BidBubbleItem(QGraphicsItem* parent = nullptr);
 
-    // Shows `text` over the panel at `panel`, drawn at its `scale`, and lets it go by
-    // itself: 1.6 s, or at Off held still for 1.5 s and then gone (the mock-up's
-    // reduced-motion rule). A new bid replaces the one showing, from the start.
-    void say(const QString& text, const QRectF& panel, qreal scale, motion::Pace pace,
-             const Theme::TablePalette& colours);
+    // Shows `text` at rectOver() and lets it go by itself: 1.6 s, or at Off held still for
+    // 1.5 s and then gone (the mock-up's reduced-motion rule). A new bid replaces the one
+    // showing, from the start.
+    void say(const QString& text, const QRectF& panel, qreal scale, qreal leastTop,
+             motion::Pace pace, const Theme::TablePalette& colours);
 
     // Over the panel where it is now, at its scale now, and still at the same moment of its
     // time: the window was resized while it showed. Nothing while it is hidden.
-    void follow(const QRectF& panel, qreal scale);
+    void follow(const QRectF& panel, qreal scale, qreal leastTop);
 
     // Gone now: a new game, or a table with fewer seats.
     void dismiss();

@@ -142,7 +142,8 @@ public:
     // The layout fitTo() last made, or none before a view has fitted the table.
     [[nodiscard]] const std::optional<tablelayout::Layout>& layout() const { return laidOut; }
 
-    // What the layout is given of the panels: each one's size at its largest so far.
+    // What the layout is given of the game: each panel's size at its largest so far, and
+    // whether anybody plays.
     [[nodiscard]] tablelayout::Sizes layoutSizes() const;
 
     // The tabs that fold the scores and hide the trick panel. For tests.
@@ -203,6 +204,10 @@ private:
 
     // Whether the layout was made for another table or other panel sizes.
     [[nodiscard]] bool layoutStale() const;
+
+    // The window's top edge in table space, which a bubble may not pass: above everything
+    // with no layout.
+    [[nodiscard]] qreal viewTop() const;
 
     // A tab was clicked: the player's choice for that panel from now on.
     void toggleScores();

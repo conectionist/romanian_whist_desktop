@@ -72,12 +72,12 @@ QSizeF bidbubble::sizeFor(const QString& text)
     return QSizeF(metrics.horizontalAdvance(text) + 2.0 * padX, metrics.height() + 2.0 * padY);
 }
 
-QRectF bidbubble::rectOver(const QRectF& panel, const QString& text, qreal scale)
+QRectF bidbubble::rectOver(const QRectF& panel, const QString& text, qreal scale, qreal leastTop)
 {
     const QSizeF size = sizeFor(text) * scale;
 
     return QRectF(QPointF(panel.center().x() - size.width() / 2.0,
-                          panel.top() + (panelBorder - above) * scale),
+                          std::max(panel.top() + (panelBorder - above) * scale, leastTop)),
                   size);
 }
 
@@ -114,8 +114,8 @@ BidBubbleItem::BidBubbleItem(QGraphicsItem* parent) : QGraphicsObject(parent)
     connect(timeline, &QAbstractAnimation::finished, this, [this] { hide(); });
 }
 
-void BidBubbleItem::say(const QString& text, const QRectF& panel, qreal scale, motion::Pace pace,
-                        const Theme::TablePalette& colours)
+void BidBubbleItem::say(const QString& text, const QRectF& panel, qreal scale, qreal leastTop,
+                        motion::Pace pace, const Theme::TablePalette& colours)
 {
     timeline->stop();
 
@@ -128,7 +128,7 @@ void BidBubbleItem::say(const QString& text, const QRectF& panel, qreal scale, m
         memo.invalidate();
     }
 
-    setPos(bidbubble::rectOver(panel, text, scale).topLeft());
+    setPos(bidbubble::rectOver(panel, text, scale, leastTop).topLeft());
     scaleTo(*this, scale);
 
     still = !motion::animates(pace);
@@ -139,12 +139,12 @@ void BidBubbleItem::say(const QString& text, const QRectF& panel, qreal scale, m
     timeline->start();
 }
 
-void BidBubbleItem::follow(const QRectF& panel, qreal scale)
+void BidBubbleItem::follow(const QRectF& panel, qreal scale, qreal leastTop)
 {
     if(!isVisible())
         return;
 
-    setPos(bidbubble::rectOver(panel, words, scale).topLeft());
+    setPos(bidbubble::rectOver(panel, words, scale, leastTop).topLeft());
     scaleTo(*this, scale);
 }
 

@@ -12,6 +12,7 @@
 #include "table/RoundPanelItem.h"
 #include "table/ScoreboardItem.h"
 #include "table/SeatItem.h"
+#include "table/SeatLayout.h"
 #include "table/TableButtonItem.h"
 #include "table/TableLayout.h"
 #include "table/TableScene.h"
@@ -26,6 +27,7 @@
 #include <QEventLoop>
 #include <QGraphicsItem>
 #include <QImage>
+#include <QLineF>
 #include <QPainter>
 #include <QPoint>
 #include <QPointF>
@@ -118,6 +120,59 @@ TEST_CASE("The table is drawn where its layout puts it, at its scale", "[table]"
             REQUIRE(centre.y() + wood <= viewport.height() + 1e-6);
         }
     }
+}
+
+TEST_CASE("A watched game after a played one is laid out again, clear of the bottom rack",
+          "[table]")
+{
+    TableScene scene;
+
+    GameSnapshot played = seatedTable(3, 0);
+    GameSnapshot watched = seatedTable(3, -1);
+
+    for(GameSnapshot* game : { &played, &watched })
+    {
+        for(SeatView& seat : game->seats)
+            seat.cardsLeft = rackitem::mostCards;
+    }
+
+    scene.setSnapshot(std::make_shared<const GameSnapshot>(played));
+
+    TableView view(&scene);
+    view.resize(1920, 904);
+    view.show();
+
+    REQUIRE(scene.layout().has_value());
+    const qreal yours = scene.layout()->board;
+
+    // As many players and the same names: only who plays has changed.
+    scene.setSnapshot(std::make_shared<const GameSnapshot>(watched));
+
+    const QPointF bottom = seatlayout::rackOrigin(*seatlayout::rackAngle(tablespace::bottomPanel));
+    const RackItem* rack = nullptr;
+
+    for(QGraphicsItem* item : scene.items())
+    {
+        const auto* found = dynamic_cast<const RackItem*>(item);
+
+        if(found && found->isVisible() && QLineF(found->pos(), bottom).length() < 1e-9)
+            rack = found;
+    }
+
+    REQUIRE(rack != nullptr);
+    REQUIRE(rack->shown().count == rackitem::mostCards);
+
+    const SeatItem* seat = scene.seatItem(0);
+    const QRectF cards = rack->mapRectToScene(rackitem::extent(rackitem::mostCards));
+    const QRectF panel = seat->mapRectToScene(seat->layoutFor().panel);
+
+    REQUIRE(cards.bottom() <= panel.top());
+
+    // And back: your card is on your hand again, at the table's size before.
+    scene.setSnapshot(std::make_shared<const GameSnapshot>(played));
+
+    REQUIRE(scene.layout()->board == yours);
+    REQUIRE(scene.layout()->seats[0].intersects(scene.layout()->fan));
 }
 
 // A resize scales the table and moves nothing on it: the table, the racks, the trick and the rhombus
