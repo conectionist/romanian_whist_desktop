@@ -12,6 +12,23 @@ into the GitHub release. A section runs to the next line that starts with two ha
 so its own headings take three.
 -->
 
+## 2.9.0
+
+**The Reckoners play better, and their four levels now rank from Alpha, the weakest, to Delta, the
+strongest.**
+
+### Changed
+
+- **No Reckoner plays a random card or bid any more.** Each one imagines possible deals, sorts its
+  choices from wrong to best, and plays the best one or settles for a lesser one, as often as its
+  level says: Alpha often settles, Beta settles for a good choice, Gamma plays the best one most of
+  the time, and Delta always does. None of them picks a choice it judges bad. Alpha, which played
+  by rule, now imagines deals too.
+- **Reckoner Gamma and Delta no longer bid far too high.**
+- **The Reckoners' tooltips in New Game** say how each one plays now.
+- A fixed deal with a Reckoner in it can play out differently than in 2.8.0. The other computer
+  players play as before.
+
 ## 2.8.0
 
 **Watch how the scores changed as a bar chart race, see how long your game has taken, and play

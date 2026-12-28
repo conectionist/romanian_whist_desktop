@@ -14,7 +14,6 @@
 #include <romanian_whist/strategies/LowRiskStrategy.h>
 #include <romanian_whist/strategies/ReckonerStrategy.h>
 #include <romanian_whist/strategies/common/RoundMemory.h>
-#include <romanian_whist/strategies/reckoner/ReckonerKnobs.h>
 
 #include <QCoreApplication>
 #include <QEventLoop>
@@ -255,9 +254,7 @@ TEST_CASE("A Reckoner seat is registered with the engine before it starts", "[co
     // What buildDeal() cannot prove alone: NewGameTests asserts that a Reckoner level yields an
     // observer, and this asserts the observer reaches the engine before start(), which fires
     // onGameStarted() as its last act, where the strategy resolves its own seat from its name.
-    static_assert(reckoner::ReckonerKnobs::alpha().K_play == 0
-                      && reckoner::ReckonerKnobs::alpha().K_bid == 0,
-                  "the seat below relies on Alpha sampling nothing");
+    static_assert(fixtures::alphaIsCheapestReckoner(), "the seat below stands in for every preset");
 
     const auto reckonerConfig = []
     {
@@ -267,9 +264,8 @@ TEST_CASE("A Reckoner seat is registered with the engine before it starts", "[co
                         { "Bogdan", Gender::Male },
                         { "Reckoner", Gender::Male } };
         config.botLevels = { newgame::BotLevel::LowRisk, newgame::BotLevel::Ducking,
-                             // Alpha samples nothing (K_play and K_bid are 0), so the whole
-                             // 23-round game costs only the base policy. Registration is the same
-                             // code at every preset.
+                             // Alpha, the cheapest preset, so the whole 23-round game costs the
+                             // least. Registration is the same code at every preset.
                              newgame::BotLevel::ReckonerAlpha };
         config.shuffleSeed = 42u;
 
@@ -518,19 +514,7 @@ TEST_CASE("The default table registers every one of its watching seats", "[contr
     // The game the client opens on: four seats, a human, a Reckoner, a Cyborg and a LowRisk that
     // watches nothing. The cases above have one watching strategy and no human seat, so two
     // observer types in one run and a human seat that start() fills by index are tested only here.
-    static_assert(reckoner::ReckonerKnobs::alpha().K_play == 0
-                      && reckoner::ReckonerKnobs::alpha().K_bid == 0,
-                  "the override below relies on Alpha sampling nothing");
-
     newgame::Config config = newgame::defaults();
-
-    // The Reckoner is overridden to Alpha: the default is Beta, which samples sixty imagined deals
-    // a card, a cost this suite should not carry to count observers. Registration is the same code
-    // at every level.
-    for(auto& level : config.botLevels)
-        if(newgame::isReckoner(level))
-            level = newgame::BotLevel::ReckonerAlpha;
-
     config.shuffleSeed = 42u;
 
     REQUIRE(config.bots.size() == 3);

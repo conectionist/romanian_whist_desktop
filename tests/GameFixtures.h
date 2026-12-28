@@ -13,6 +13,7 @@
 #include <romanian_whist/strategies/DuckingStrategy.h>
 #include <romanian_whist/strategies/FirstCardStrategy.h>
 #include <romanian_whist/strategies/LowRiskStrategy.h>
+#include <romanian_whist/strategies/reckoner/ReckonerKnobs.h>
 
 #include <QObject>
 #include <QString>
@@ -23,6 +24,7 @@
 #include <condition_variable>
 #include <cstddef>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -363,6 +365,20 @@ public:
 private:
     GameController& controller;
 };
+
+// Whether Alpha samples no more deals than any other Reckoner preset, so that a test that plays a
+// whole game with a Reckoner can seat Alpha for all four at the least cost.
+constexpr bool alphaIsCheapestReckoner()
+{
+    using Knobs = romanian_whist::reckoner::ReckonerKnobs;
+    constexpr Knobs alpha = Knobs::alpha();
+
+    for(const Knobs& other : { Knobs::beta(), Knobs::gamma(), Knobs::delta() })
+        if(other.K_play < alpha.K_play || other.K_bid < alpha.K_bid)
+            return false;
+
+    return true;
+}
 
 } // namespace fixtures
 

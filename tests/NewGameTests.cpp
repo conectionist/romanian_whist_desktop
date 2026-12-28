@@ -950,12 +950,7 @@ TEST_CASE("A fixed deal seeds the bots that draw, so the game repeats", "[new-ga
 
 TEST_CASE("Every bot level names a strategy that can be built", "[new-game]")
 {
-    // ReckonerAlpha carries the full game for all four presets: its K_play and K_bid are 0, so it
-    // samples nothing. A retune that gives it a search fails the build here instead of running
-    // rollouts under three sanitizers.
-    static_assert(reckoner::ReckonerKnobs::alpha().K_play == 0
-                      && reckoner::ReckonerKnobs::alpha().K_bid == 0,
-                  "the comment above relies on Alpha sampling nothing");
+    static_assert(fixtures::alphaIsCheapestReckoner(), "Alpha stands in for every preset below");
 
     // The list doubles as the combo's index, so a level added without a provider case would be a
     // table of names that silently plays something else: every level has to name something
@@ -983,8 +978,8 @@ TEST_CASE("Every bot level names a strategy that can be built", "[new-game]")
         }
 
         // The Reckoner presets are one code path and four tables of numbers, and the engine's suite
-        // plays Gamma (200 deals per card) and Delta (400) in full: Alpha stands in for them here.
-        // The Cyborg samples nothing, so it plays its whole game.
+        // plays each of them in full: Alpha, the cheapest, stands in for them here. The Cyborg
+        // samples nothing, so it plays its whole game.
         if(newgame::isReckoner(level) && level != newgame::BotLevel::ReckonerAlpha)
             continue;
 
@@ -1019,8 +1014,8 @@ TEST_CASE("Every Reckoner tooltip quotes the knobs its seat is built with", "[ne
         return QStringLiteral("%1%").arg(qRound(fraction * 100.0f));
     };
 
-    // As a whole figure, so Beta's 5% cannot pass by sitting inside its 15%, nor a sample count
-    // inside a percentage.
+    // As a whole figure, so a 5% cannot pass by sitting inside a 15%, nor a sample count inside a
+    // percentage.
     const auto quotes = [](const QString& tooltip, const QString& figure)
     {
         return tooltip.contains(QRegularExpression(
@@ -1036,47 +1031,26 @@ TEST_CASE("Every Reckoner tooltip quotes the knobs its seat is built with", "[ne
 
         QStringList figures;
 
-        // Only the figures a player can feel: the deals it imagines, how often it plays or bids at
-        // random, and the weight it gives an opponent's points. A zero is skipped, because its
-        // sentence says "no" or "never" instead.
-        if(preset.knobs.epsilon > 0.0f)
-            figures << percent(preset.knobs.epsilon);
+        // Only the figures a player can feel: the deals it imagines, the weight it gives an
+        // opponent's points, and how often it plays its best choice. None and all of the time are
+        // skipped, as the sentence says them in words: "ignores", "rather than the best", "always".
+        figures << QString::number(preset.knobs.K_play);
 
-        // Bid noise only where the engine rolls it: RolloutEngine::chooseBid() returns before its
-        // noise when K_bid is 0, so at Alpha the knob is inert whatever it holds.
-        const bool bidNoiseActs = preset.knobs.bidNoise > 0.0f && preset.knobs.K_bid > 0;
+        for(const float weight : { preset.knobs.lambdaDefault, preset.knobs.lambdaLeader })
+            if(weight > 0.0f)
+                figures << percent(weight);
 
-        if(bidNoiseActs)
-            figures << percent(preset.knobs.bidNoise);
+        const float best = preset.knobs.bestPercent
+                         / (preset.knobs.arguablePercent + preset.knobs.reasonablyGoodPercent
+                            + preset.knobs.bestPercent);
 
-        // The weights act only inside rollouts, so a preset that imagines no deals has none to
-        // quote, whatever its lambdas hold.
-        if(preset.knobs.K_play > 0)
-        {
-            figures << QString::number(preset.knobs.K_play);
-
-            for(const float weight : { preset.knobs.lambdaDefault, preset.knobs.lambdaLeader })
-                if(weight > 0.0f)
-                    figures << percent(weight);
-        }
-
-        // Something has to be checked, so a preset cannot pass by quoting nothing.
-        REQUIRE_FALSE(figures.isEmpty());
+        if(best > 0.0f && best < 1.0f)
+            figures << percent(best);
 
         for(const QString& figure : figures)
         {
             INFO("figure " << figure.toStdString());
             REQUIRE(quotes(tooltip, figure));
-        }
-
-        // And not the noise it never rolls, unless another knob shares the figure, in which case
-        // the tooltip has to quote it anyway.
-        const QString inert = percent(preset.knobs.bidNoise);
-
-        if(preset.knobs.bidNoise > 0.0f && !bidNoiseActs && !figures.contains(inert))
-        {
-            INFO("inert figure " << inert.toStdString());
-            REQUIRE_FALSE(quotes(tooltip, inert));
         }
     }
 }
