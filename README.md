@@ -159,7 +159,7 @@ The full rules are under **Rules** in the app, and in the engine's
 | Ducking | Bids 0 no matter what, and gets rid of its high cards whenever they can't win. |
 | Cyborg | Works out exact odds for every card, bids the count with the best expected score, and re-plans every trick. |
 | Reckoner (Alpha) | Imagines possible deals before each card and bid, ignores the other players' points, and often settles for a choice that isn't the best. |
-| Reckoner (Beta, Gamma, Delta) | Imagines possible deals before each card and bid, and counts part of every point an opponent scores against its own. Beta settles for a good choice rather than the best, Gamma plays the best one most of the time, and Delta always does. From Alpha to Delta, each plays stronger than the one before. |
+| Reckoner (Beta, Gamma, Delta) | Imagines possible deals before each card and bid, and when it picks a card, counts part of every point an opponent scores against its own. Beta settles for a good choice rather than the best when there is one, Gamma plays the best one most of the time, and Delta always does. From Alpha to Delta, each plays stronger than the one before. |
 
 In the New Game dialog, open **More options** and hover over a choice in an opponent's list for
 the details.

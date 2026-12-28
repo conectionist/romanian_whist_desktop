@@ -36,9 +36,9 @@
 namespace fixtures
 {
 
-// Zero pacing, so a whole 26-round game runs in milliseconds. Every publish is
-// followed by one of these waits, and at 250ms a card a full schedule would be
-// several minutes per test case.
+// Zero pacing, so a whole 26-round game takes only its bots' thinking, a second or two at
+// most with a Reckoner. Every publish is followed by one of these waits, and at 250ms a
+// card a full schedule would be several minutes per test case.
 inline Pacing instant()
 {
     return Pacing{ std::chrono::milliseconds(0), std::chrono::milliseconds(0),
@@ -366,15 +366,20 @@ private:
     GameController& controller;
 };
 
-// Whether Alpha samples no more deals than any other Reckoner preset, so that a test that plays a
-// whole game with a Reckoner can seat Alpha for all four at the least cost.
+// Whether Alpha samples no more deals than any other Reckoner preset, and looks no further ahead,
+// so that a test that plays a whole game with a Reckoner can seat Alpha for all four at the least
+// cost.
 constexpr bool alphaIsCheapestReckoner()
 {
     using Knobs = romanian_whist::reckoner::ReckonerKnobs;
     constexpr Knobs alpha = Knobs::alpha();
 
     for(const Knobs& other : { Knobs::beta(), Knobs::gamma(), Knobs::delta() })
-        if(other.K_play < alpha.K_play || other.K_bid < alpha.K_bid)
+        if(other.K_play < alpha.K_play || other.K_bid < alpha.K_bid
+           || other.bidLookAheadBids < alpha.bidLookAheadBids
+           || other.bidLookAheadDeals < alpha.bidLookAheadDeals
+           || other.ownLookAheadTricks < alpha.ownLookAheadTricks
+           || other.ownLookAheadDeals < alpha.ownLookAheadDeals)
             return false;
 
     return true;

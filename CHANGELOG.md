@@ -21,8 +21,8 @@ strongest.**
 
 - **No Reckoner plays a random card or bid any more.** Each one imagines possible deals, sorts its
   choices from wrong to best, and plays the best one or settles for a lesser one, as often as its
-  level says: Alpha often settles, Beta settles for a good choice, Gamma plays the best one most of
-  the time, and Delta always does. None of them picks a choice it judges bad. Alpha, which played
+  level says: Alpha often settles, Beta settles for a good choice when there is one, Gamma plays the
+  best one most of the time, and Delta always does. None of them picks a choice it judges bad. Alpha, which played
   by rule, now imagines deals too.
 - **Reckoner Gamma and Delta no longer bid far too high.**
 - **The Reckoners' tooltips in New Game** say how each one plays now.

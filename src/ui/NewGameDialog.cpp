@@ -392,7 +392,7 @@ int newgame::estimatedMinutes(const Config& config)
 
     if(config.spectator)
     {
-        // The bots' own thinking is left out: a few seconds a game at the strongest level.
+        // The bots' own thinking is left out: under a minute a game, even with six Reckoner Deltas.
         if(config.waitAfterEachRound)
             total += watchingPausePerRound * static_cast<long long>(roundCount(config));
     }
@@ -723,7 +723,7 @@ QString newgame::tooltipFor(BotLevel level)
         return QCoreApplication::translate(
                    "newgame", "Weighs %1 imagined deals before each card, counts %2% of every "
                               "point an opponent scores against its own, and settles for a good "
-                              "choice rather than the best.")
+                              "choice rather than the best when there is one.")
             .arg(QString::number(knobs.K_play), percent(knobs.lambdaDefault));
     }
 
@@ -744,7 +744,8 @@ QString newgame::tooltipFor(BotLevel level)
         return QCoreApplication::translate(
                    "newgame", "Weighs %1 imagined deals before each card, counts %2% of every "
                               "point an opponent scores against its own, %3% of the leader's, "
-                              "and plays the best choice %4% of the time, a good one otherwise.")
+                              "and plays the best choice at least %4% of the time, a good one "
+                              "otherwise.")
             .arg(QString::number(knobs.K_play), percent(knobs.lambdaDefault),
                  percent(knobs.lambdaLeader), percent(best));
     }

@@ -977,9 +977,9 @@ TEST_CASE("Every bot level names a strategy that can be built", "[new-game]")
             REQUIRE(seat.moveProvider != nullptr);
         }
 
-        // The Reckoner presets are one code path and four tables of numbers, and the engine's suite
-        // plays each of them in full: Alpha, the cheapest, stands in for them here. The Cyborg
-        // samples nothing, so it plays its whole game.
+        // The engine's suite plays each Reckoner preset in full, so Alpha, the cheapest, stands in
+        // for them here: it is built and seated as the others are. The Cyborg samples nothing, so it
+        // plays its whole game.
         if(newgame::isReckoner(level) && level != newgame::BotLevel::ReckonerAlpha)
             continue;
 
@@ -1033,7 +1033,7 @@ TEST_CASE("Every Reckoner tooltip quotes the knobs its seat is built with", "[ne
 
         // Only the figures a player can feel: the deals it imagines, the weight it gives an
         // opponent's points, and how often it plays its best choice. None and all of the time are
-        // skipped, as the sentence says them in words: "ignores", "rather than the best", "always".
+        // skipped, as the sentence says them in words: "ignores", "not the best", "always".
         figures << QString::number(preset.knobs.K_play);
 
         for(const float weight : { preset.knobs.lambdaDefault, preset.knobs.lambdaLeader })
@@ -1125,9 +1125,9 @@ TEST_CASE("Every combo row is the level its index names", "[new-game]")
 
 TEST_CASE("The dialog opens on a Reckoner at Beta, the Cyborg and LowRisk", "[new-game]")
 {
-    // The terminal's quick game, but with the Reckoner at Beta: its Gamma is often no stronger and
-    // samples over three times the deals. Pinned because nothing else would notice defaults()
-    // drift: every other case that opens on it overrides its levels or only counts them.
+    // The terminal's quick game, but with the Reckoner at Beta. Pinned because nothing else would
+    // notice defaults() drift: every other case that opens on it overrides its levels or checks only
+    // the kinds of bot it seats.
     const newgame::Config config = newgame::defaults();
 
     REQUIRE_FALSE(config.spectator);

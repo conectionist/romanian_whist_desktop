@@ -208,7 +208,7 @@
         <translation>Femeie</translation>
     </message>
     <message>
-        <location line="+854"/>
+        <location line="+855"/>
         <source>New Game</source>
         <translation>Joc nou</translation>
     </message>
@@ -666,7 +666,7 @@ Whist</source>
         <translation type="vanished">Cântărește %1 de împărțiri imaginate înaintea fiecărei cărți, nu joacă niciodată la întâmplare și socotește %2% din fiecare punct al unui adversar împotriva propriului scor, %3% din ale liderului.</translation>
     </message>
     <message>
-        <location filename="../src/ui/NewGameDialog.cpp" line="-1340"/>
+        <location filename="../src/ui/NewGameDialog.cpp" line="-1341"/>
         <source>two</source>
         <comment>bots</comment>
         <translation>doi</translation>
@@ -836,16 +836,16 @@ Whist</source>
     </message>
     <message>
         <location line="+19"/>
-        <source>Weighs %1 imagined deals before each card, counts %2% of every point an opponent scores against its own, and settles for a good choice rather than the best.</source>
-        <translation>Cântărește %1 de împărțiri imaginate înaintea fiecărei cărți, socotește %2% din fiecare punct al unui adversar împotriva propriului scor și se mulțumește cu o alegere bună în locul celei mai bune.</translation>
+        <source>Weighs %1 imagined deals before each card, counts %2% of every point an opponent scores against its own, and settles for a good choice rather than the best when there is one.</source>
+        <translation>Cântărește %1 de împărțiri imaginate înaintea fiecărei cărți, socotește %2% din fiecare punct al unui adversar împotriva propriului scor și se mulțumește cu o alegere bună în locul celei mai bune, când există una.</translation>
     </message>
     <message>
         <location line="+21"/>
-        <source>Weighs %1 imagined deals before each card, counts %2% of every point an opponent scores against its own, %3% of the leader&apos;s, and plays the best choice %4% of the time, a good one otherwise.</source>
-        <translation>Cântărește %1 de împărțiri imaginate înaintea fiecărei cărți, socotește %2% din fiecare punct al unui adversar împotriva propriului scor și %3% din ale liderului. Face cea mai bună alegere în %4% din cazuri, iar în rest una bună.</translation>
+        <source>Weighs %1 imagined deals before each card, counts %2% of every point an opponent scores against its own, %3% of the leader&apos;s, and plays the best choice at least %4% of the time, a good one otherwise.</source>
+        <translation>Cântărește %1 de împărțiri imaginate înaintea fiecărei cărți, socotește %2% din fiecare punct al unui adversar împotriva propriului scor și %3% din ale liderului. Face cea mai bună alegere în cel puțin %4% din cazuri, iar în rest una bună.</translation>
     </message>
     <message>
-        <location line="+17"/>
+        <location line="+18"/>
         <source>Weighs %1 imagined deals before each card, counts %2% of every point an opponent scores against its own, %3% of the leader&apos;s, and always plays the best choice.</source>
         <translation>Cântărește %1 de împărțiri imaginate înaintea fiecărei cărți, socotește %2% din fiecare punct al unui adversar împotriva propriului scor și %3% din ale liderului. Face întotdeauna cea mai bună alegere.</translation>
     </message>
