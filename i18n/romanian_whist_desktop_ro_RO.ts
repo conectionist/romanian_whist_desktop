@@ -208,7 +208,7 @@
         <translation>Femeie</translation>
     </message>
     <message>
-        <location line="+864"/>
+        <location line="+855"/>
         <source>New Game</source>
         <translation>Joc nou</translation>
     </message>
@@ -383,7 +383,7 @@
 <context>
     <name>TableScene</name>
     <message>
-        <location filename="../src/table/TableScene.cpp" line="+138"/>
+        <location filename="../src/table/TableScene.cpp" line="+139"/>
         <source>Round history</source>
         <translation>Istoricul rundelor</translation>
     </message>
@@ -662,12 +662,11 @@ Whist</source>
 <context>
     <name>newgame</name>
     <message>
-        <location filename="../src/ui/NewGameDialog.cpp" line="-1350"/>
         <source>Weighs %1 imagined deals before each card, never plays at random, and counts %2% of every point an opponent scores against its own, %3% of the leader&apos;s.</source>
-        <translation>Cântărește %1 de împărțiri imaginate înaintea fiecărei cărți, nu joacă niciodată la întâmplare și socotește %2% din fiecare punct al unui adversar împotriva propriului scor, %3% din ale liderului.</translation>
+        <translation type="vanished">Cântărește %1 de împărțiri imaginate înaintea fiecărei cărți, nu joacă niciodată la întâmplare și socotește %2% din fiecare punct al unui adversar împotriva propriului scor, %3% din ale liderului.</translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location filename="../src/ui/NewGameDialog.cpp" line="-1341"/>
         <source>two</source>
         <comment>bots</comment>
         <translation>doi</translation>
@@ -702,7 +701,7 @@ Whist</source>
         <translation>Jucător</translation>
     </message>
     <message>
-        <location line="+109"/>
+        <location line="+99"/>
         <source>You watch %1 bots play</source>
         <translation>Privești cum joacă %1 roboți</translation>
     </message>
@@ -832,16 +831,34 @@ Whist</source>
     </message>
     <message>
         <location line="+15"/>
-        <source>Imagines no deals and plays by rule, but plays a random legal card %1% of the time.</source>
-        <translation>Nu imaginează împărțiri și joacă după reguli, dar joacă o carte permisă la întâmplare în %1% din cazuri.</translation>
+        <source>Weighs %1 imagined deals before each card, ignores the other players&apos; points, and often settles for a choice that is not the best, but never one it judges bad.</source>
+        <translation>Cântărește %1 de împărțiri imaginate înaintea fiecărei cărți, nu ține seama de punctele celorlalți jucători și se mulțumește adesea cu o alegere care nu e cea mai bună, dar niciodată cu una pe care o socotește proastă.</translation>
+    </message>
+    <message>
+        <location line="+19"/>
+        <source>Weighs %1 imagined deals before each card, counts %2% of every point an opponent scores against its own, and settles for a good choice rather than the best when there is one.</source>
+        <translation>Cântărește %1 de împărțiri imaginate înaintea fiecărei cărți, socotește %2% din fiecare punct al unui adversar împotriva propriului scor și se mulțumește cu o alegere bună în locul celei mai bune, când există una.</translation>
     </message>
     <message>
         <location line="+21"/>
-        <source>Weighs %1 imagined deals before each card and counts %2% of every point an opponent scores against its own, but plays a random legal card %3% of the time and nudges its bid by up to one %4% of the time.</source>
-        <translation>Cântărește %1 de împărțiri imaginate înaintea fiecărei cărți și socotește %2% din fiecare punct al unui adversar împotriva propriului scor, dar joacă o carte permisă la întâmplare în %3% din cazuri și își mută licitația cu cel mult unu în %4% din cazuri.</translation>
+        <source>Weighs %1 imagined deals before each card, counts %2% of every point an opponent scores against its own, %3% of the leader&apos;s, and plays the best choice at least %4% of the time, a good one otherwise.</source>
+        <translation>Cântărește %1 de împărțiri imaginate înaintea fiecărei cărți, socotește %2% din fiecare punct al unui adversar împotriva propriului scor și %3% din ale liderului. Face cea mai bună alegere în cel puțin %4% din cazuri, iar în rest una bună.</translation>
     </message>
     <message>
-        <location line="+158"/>
+        <location line="+18"/>
+        <source>Weighs %1 imagined deals before each card, counts %2% of every point an opponent scores against its own, %3% of the leader&apos;s, and always plays the best choice.</source>
+        <translation>Cântărește %1 de împărțiri imaginate înaintea fiecărei cărți, socotește %2% din fiecare punct al unui adversar împotriva propriului scor și %3% din ale liderului. Face întotdeauna cea mai bună alegere.</translation>
+    </message>
+    <message>
+        <source>Imagines no deals and plays by rule, but plays a random legal card %1% of the time.</source>
+        <translation type="vanished">Nu imaginează împărțiri și joacă după reguli, dar joacă o carte permisă la întâmplare în %1% din cazuri.</translation>
+    </message>
+    <message>
+        <source>Weighs %1 imagined deals before each card and counts %2% of every point an opponent scores against its own, but plays a random legal card %3% of the time and nudges its bid by up to one %4% of the time.</source>
+        <translation type="vanished">Cântărește %1 de împărțiri imaginate înaintea fiecărei cărți și socotește %2% din fiecare punct al unui adversar împotriva propriului scor, dar joacă o carte permisă la întâmplare în %3% din cazuri și își mută licitația cu cel mult unu în %4% din cazuri.</translation>
+    </message>
+    <message>
+        <location line="+135"/>
         <source>Bot speed</source>
         <translation>Viteza roboților</translation>
     </message>

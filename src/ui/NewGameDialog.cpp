@@ -73,8 +73,8 @@ Gender genderOf(const QComboBox* box)
 }
 
 // The first three are the terminal client's quick game, two bots that remember the
-// round and a simple one, but with the Reckoner at Beta: its Gamma is often no
-// stronger and samples over three times the deals. A fourth is Gamma.
+// round and a simple one, but with the Reckoner at Beta, a milder opponent than
+// Gamma for a first game. A fourth is Gamma.
 newgame::BotLevel defaultLevel(int index)
 {
     static constexpr std::array levels = { newgame::BotLevel::ReckonerBeta,
@@ -208,19 +208,6 @@ QStringList allNames(const newgame::Config& config)
 QString percent(float fraction)
 {
     return QString::number(qRound(fraction * 100.0f));
-}
-
-// Gamma's tooltip and Delta's, which differ only in their numbers - so one
-// sentence, and the two cannot drift apart in wording. What it says in words is
-// checked where each is called, since a parameter cannot be static_asserted.
-QString searchingTooltip(const reckoner::ReckonerKnobs& knobs)
-{
-    return QCoreApplication::translate("newgame",
-                                       "Weighs %1 imagined deals before each card, never plays at "
-                                       "random, and counts %2% of every point an opponent scores "
-                                       "against its own, %3% of the leader's.")
-        .arg(QString::number(knobs.K_play), percent(knobs.lambdaDefault),
-             percent(knobs.lambdaLeader));
 }
 
 // A count of bots in words, as lineupText() says it: two to six.
@@ -405,7 +392,7 @@ int newgame::estimatedMinutes(const Config& config)
 
     if(config.spectator)
     {
-        // The bots' own thinking is left out: a few seconds a game at the strongest level.
+        // The bots' own thinking is left out: under a minute a game, even with six Reckoner Deltas.
         if(config.waitAfterEachRound)
             total += watchingPausePerRound * static_cast<long long>(roundCount(config));
     }
@@ -679,8 +666,8 @@ QString newgame::nameOf(BotLevel level)
 QString newgame::tooltipFor(BotLevel level)
 {
     // The engine's STRATEGIES.md lead table, one row each, except the Reckoner's
-    // four: it says Alpha remembers one trick and Delta solves the last two, and
-    // the engine does neither. Theirs come from the knobs the seat is built with.
+    // four, which share one row there. Theirs come from the knobs the seat is built
+    // with.
     switch(level)
     {
     case BotLevel::Random:
@@ -704,66 +691,80 @@ QString newgame::tooltipFor(BotLevel level)
                        "odds on every card, and re-plans every trick which cards "
                        "win and which go.");
 
-    // No sabotage clause: with no deals imagined there are no rollouts for the
-    // lambdas to weigh. No bid clause either, though Alpha's bidNoise is 0.20:
-    // RolloutEngine::chooseBid() returns before its noise when K_bid is 0.
+    // No share of the opponents' points: Alpha weighs them at 0.
     case BotLevel::ReckonerAlpha:
     {
         constexpr reckoner::ReckonerKnobs knobs = reckoner::ReckonerKnobs::alpha();
-        static_assert(knobs.K_play == 0 && knobs.K_bid == 0,
-                      "the tooltip says it imagines no deals, and has no bid noise to quote");
-        static_assert(knobs.epsilon > 0.0f, "the tooltip says it plays a random card");
+        static_assert(knobs.K_play > 0, "the tooltip says it imagines deals");
+        static_assert(knobs.lambdaDefault == 0.0f && knobs.lambdaLeader == 0.0f,
+                      "the tooltip says it ignores the other players' points");
+        static_assert(knobs.bestPercent == 0.0f && knobs.arguablePercent > 0.0f,
+                      "the tooltip says it often settles for a choice that is not the best");
 
         return QCoreApplication::translate(
-                   "newgame", "Imagines no deals and plays by rule, but plays a random "
-                              "legal card %1% of the time.")
-            .arg(percent(knobs.epsilon));
+                   "newgame", "Weighs %1 imagined deals before each card, ignores the other "
+                              "players' points, and often settles for a choice that is not the "
+                              "best, but never one it judges bad.")
+            .arg(QString::number(knobs.K_play));
     }
 
     // No leader clause, because Beta weighs the score leader like everyone else.
     case BotLevel::ReckonerBeta:
     {
         constexpr reckoner::ReckonerKnobs knobs = reckoner::ReckonerKnobs::beta();
-        static_assert(knobs.K_play > 0,
+        static_assert(knobs.K_play > 0 && knobs.lambdaDefault > 0.0f,
                       "the tooltip says it imagines deals, and weighs opponents in them");
         static_assert(knobs.lambdaLeader == knobs.lambdaDefault,
                       "the tooltip gives no leader weight");
-        static_assert(knobs.epsilon > 0.0f && knobs.bidNoise > 0.0f,
-                      "the tooltip says it plays at random");
-        static_assert(
-            knobs.K_bid > 0,
-            "the tooltip says it nudges its bid, which chooseBid() does only after sampling");
+        static_assert(knobs.arguablePercent == 0.0f && knobs.bestPercent == 0.0f
+                          && knobs.reasonablyGoodPercent > 0.0f,
+                      "the tooltip says it settles for a good choice rather than the best");
 
-        // "by up to one", not "one off": bid noise, when it fires, adds -1, 0 or +1.
         return QCoreApplication::translate(
-                   "newgame", "Weighs %1 imagined deals before each card and counts %2% "
-                              "of every point an opponent scores against its own, but "
-                              "plays a random legal card %3% of the time and nudges its "
-                              "bid by up to one %4% of the time.")
-            .arg(QString::number(knobs.K_play), percent(knobs.lambdaDefault),
-                 percent(knobs.epsilon), percent(knobs.bidNoise));
+                   "newgame", "Weighs %1 imagined deals before each card, counts %2% of every "
+                              "point an opponent scores against its own, and settles for a good "
+                              "choice rather than the best when there is one.")
+            .arg(QString::number(knobs.K_play), percent(knobs.lambdaDefault));
     }
 
     case BotLevel::ReckonerGamma:
     {
         constexpr reckoner::ReckonerKnobs knobs = reckoner::ReckonerKnobs::gamma();
-        static_assert(knobs.K_play > 0,
+        static_assert(knobs.K_play > 0 && knobs.lambdaDefault > 0.0f,
                       "the tooltip says it imagines deals, and weighs opponents in them");
-        static_assert(knobs.epsilon == 0.0f && knobs.bidNoise == 0.0f,
-                      "the tooltip says it never plays at random");
+        static_assert(knobs.arguablePercent == 0.0f && knobs.reasonablyGoodPercent > 0.0f
+                          && knobs.bestPercent > 0.0f,
+                      "the tooltip says it plays the best choice or else a good one");
 
-        return searchingTooltip(knobs);
+        // The three percentages are weights of their sum.
+        const float best = knobs.bestPercent
+                         / (knobs.arguablePercent + knobs.reasonablyGoodPercent
+                            + knobs.bestPercent);
+
+        return QCoreApplication::translate(
+                   "newgame", "Weighs %1 imagined deals before each card, counts %2% of every "
+                              "point an opponent scores against its own, %3% of the leader's, "
+                              "and plays the best choice at least %4% of the time, a good one "
+                              "otherwise.")
+            .arg(QString::number(knobs.K_play), percent(knobs.lambdaDefault),
+                 percent(knobs.lambdaLeader), percent(best));
     }
 
     case BotLevel::ReckonerDelta:
     {
         constexpr reckoner::ReckonerKnobs knobs = reckoner::ReckonerKnobs::delta();
-        static_assert(knobs.K_play > 0,
+        static_assert(knobs.K_play > 0 && knobs.lambdaDefault > 0.0f,
                       "the tooltip says it imagines deals, and weighs opponents in them");
-        static_assert(knobs.epsilon == 0.0f && knobs.bidNoise == 0.0f,
-                      "the tooltip says it never plays at random");
+        static_assert(knobs.arguablePercent == 0.0f && knobs.reasonablyGoodPercent == 0.0f
+                          && knobs.bestPercent > 0.0f,
+                      "the tooltip says it always plays the best choice");
 
-        return searchingTooltip(knobs);
+        return QCoreApplication::translate(
+                   "newgame", "Weighs %1 imagined deals before each card, counts %2% of every "
+                              "point an opponent scores against its own, %3% of the leader's, "
+                              "and always plays the best choice.")
+            .arg(QString::number(knobs.K_play), percent(knobs.lambdaDefault),
+                 percent(knobs.lambdaLeader));
     }
     }
 
